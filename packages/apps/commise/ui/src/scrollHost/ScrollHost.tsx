@@ -23,7 +23,7 @@
  *
  * ORCHESTRATION of the screen's scroll: it holds the state its chrome reads and moves the scroller.
  *
- * @pattern Mediator over the document's scroll — the chrome reads, nothing else listens
+ * @pattern Mediator over the document's scroll — the chrome reads it through this host
  * @pattern Observer — the heading watch and the scroll spy, through the one `currentSectionOf` algorithm
  */
 import { useEffect, useMemo, useState, type FC } from 'react';
@@ -31,6 +31,7 @@ import { useEffect, useMemo, useState, type FC } from 'react';
 import type { ScrollBind, ScrollHostApi, ScrollHostWebProps, ScrollTarget } from './props.js';
 import { createCurrentChangeSubject } from './currentChange.js';
 import { currentSectionOf } from './currentSection.js';
+import { scrollBehaviorOf } from '../motion/scrollBehaviorOf.js';
 import { ScrollHostContext } from './scrollHostContext.js';
 import { INITIAL_SCROLL_STATE, nextScrollState } from './scrollState.js';
 import { REVEAL_GAP_DP } from '../fieldReveal/fieldReveal.js';
@@ -64,15 +65,6 @@ const INERT_BIND: ScrollBind = {
     onMomentumScrollEnd: () => undefined,
     scrollEventThrottle: 16,
 };
-
-/** The behaviour a jump takes: smooth, or instant under reduced motion. Reads the media query. */
-function jumpBehavior(): ScrollBehavior {
-    // A browser without `matchMedia` reports no preference, so the jump keeps the default motion.
-    const reduce =
-        typeof window.matchMedia === 'function' && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-
-    return reduce ? 'auto' : 'smooth';
-}
 
 /** A computed length in px, or 0 for `auto`, an empty value or a length jsdom does not compute. */
 const pxOf = (length: string): number => {
@@ -245,7 +237,7 @@ export const ScrollHost: FC<ScrollHostWebProps> = ({
             onCurrentChange: changes.subscribe,
             scrollToTop: () => {
                 setHeld(undefined);
-                window.scrollTo({ top: 0, behavior: jumpBehavior() });
+                window.scrollTo({ top: 0, behavior: scrollBehaviorOf() });
             },
             scrollToSection: (id) => {
                 const target = document.getElementById(id);
@@ -255,10 +247,10 @@ export const ScrollHost: FC<ScrollHostWebProps> = ({
                 }
 
                 // `scrollIntoView` keeps it clear of the sticky chrome: it adds the heading's own `scroll-margin-top`
-                // to the document's `scroll-padding-top`, where a screen sets one. Focus follows the jump (it carries
-                // `tabIndex={-1}`), without a second scroll.
-                target.scrollIntoView({ behavior: jumpBehavior(), block: 'start' });
+                // to the document's `scroll-padding-top`, where a screen sets one. Focus goes first (the target
+                // carries `tabIndex={-1}`), so a scroll that answers the focus move never cuts the jump short.
                 target.focus({ preventScroll: true });
+                target.scrollIntoView({ behavior: scrollBehaviorOf(), block: 'start' });
                 // `null` state: Next's own shallow-update path, so its router learns the hash (`__NA` would skip that).
                 window.history.replaceState(null, '', `#${id}`);
                 setHeld(id);
@@ -270,10 +262,10 @@ export const ScrollHost: FC<ScrollHostWebProps> = ({
                     return false;
                 }
 
-                // Centred: the sticky header and the action bar sit at the viewport's edges. Focus follows without a
-                // second scroll (SC 2.4.3), and no hash is recorded: a field is not an address.
-                target.scrollIntoView({ behavior: jumpBehavior(), block: 'center' });
+                // Centred: the sticky header and the action bar sit at the viewport's edges. Focus goes first,
+                // without its own scroll (SC 2.4.3), and no hash is recorded: a field is not an address.
                 target.focus({ preventScroll: true });
+                target.scrollIntoView({ behavior: scrollBehaviorOf(), block: 'center' });
 
                 return true;
             },
@@ -299,7 +291,7 @@ export const ScrollHost: FC<ScrollHostWebProps> = ({
                 });
 
                 if (place !== null) {
-                    window.scrollTo({ top: place, behavior: jumpBehavior() });
+                    window.scrollTo({ top: place, behavior: scrollBehaviorOf() });
                 }
 
                 return true;
@@ -313,7 +305,7 @@ export const ScrollHost: FC<ScrollHostWebProps> = ({
 
                 // The browser's own smallest scroll, inside the document's `scroll-padding`: nothing moves for an
                 // element that shows.
-                target.scrollIntoView({ behavior: jumpBehavior(), block: 'nearest' });
+                target.scrollIntoView({ behavior: scrollBehaviorOf(), block: 'nearest' });
 
                 return true;
             },
@@ -335,7 +327,7 @@ export const ScrollHost: FC<ScrollHostWebProps> = ({
                 });
 
                 if (target !== null) {
-                    window.scrollTo({ top: target, behavior: jumpBehavior() });
+                    window.scrollTo({ top: target, behavior: scrollBehaviorOf() });
                 }
 
                 return true;

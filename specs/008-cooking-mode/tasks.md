@@ -8,17 +8,17 @@
 
 ## US Reference
 
-| ID     | Story                                                                | Priority        | FRs            |
-| ------ | -------------------------------------------------------------------- | --------------- | -------------- |
-| US-001 | Enter Cooking Mode and see one step at a time in large readable text | P2 Must Have    | FR-032         |
-| US-002 | Navigate forward/backward through steps without losing position      | P2 Must Have    | FR-033         |
-| US-003 | Start timers directly from timed steps                               | P2 Must Have    | FR-034         |
-| US-004 | Receive clear alert when a timer completes                           | P2 Must Have    | FR-034         |
-| US-005 | Keep device screen awake while Cooking Mode is active                | P2 Must Have    | FR-035         |
-| US-006 | Use voice commands for next/back/timer                               | Should Have     | FR-033, FR-034 |
-| US-007 | Recover an in-progress session after short interruption              | Should Have     | FR-033, FR-035 |
-| US-008 | Check off ingredients in a side panel while cooking                  | **P3 v1 scope** | **FR-032a**    |
-| US-009 | Apply cook-time scaling guidance in mode                             | **P3 v1 scope** | **FR-034a**    |
+| ID     | Story                                                                                              | Priority        | FRs            |
+| ------ | -------------------------------------------------------------------------------------------------- | --------------- | -------------- |
+| US-001 | Enter Cooking Mode and see the current step in large readable text, with the coming steps below it | P2 Must Have    | FR-032         |
+| US-002 | Navigate forward/backward through steps without losing position                                    | P2 Must Have    | FR-033         |
+| US-003 | Start timers directly from timed steps                                                             | P2 Must Have    | FR-034         |
+| US-004 | Receive clear alert when a timer completes                                                         | P2 Must Have    | FR-034         |
+| US-005 | Keep device screen awake while Cooking Mode is active                                              | P2 Must Have    | FR-035         |
+| US-006 | Use voice commands for next/back/timer                                                             | Should Have     | FR-033, FR-034 |
+| US-007 | Recover an in-progress session after short interruption                                            | Should Have     | FR-033, FR-035 |
+| US-008 | Check off ingredients in a side panel while cooking                                                | **P3 v1 scope** | **FR-032a**    |
+| US-009 | Apply cook-time scaling guidance in mode                                                           | **P3 v1 scope** | **FR-034a**    |
 
 > **Scope change (2026-08-05 revalidation gate).** US-008 and US-009 were promoted from _Could Have_ into v1 scope and now have
 > backing requirements `FR-032a` / `FR-034a` (spec.md D-001). US-006 (voice control) remains _Should Have_ and US-007 remains as
@@ -53,7 +53,7 @@ they cover; the arrows above show coverage order, not "wait until implemented".
 
 ---
 
-## US-001 — Enter Cooking Mode and see one step at a time in large readable text
+## US-001 — Enter Cooking Mode and see the current step in large readable text, with the coming steps below it
 
 - [ ] **T-000** [P1] [US-001] Scaffold the two new packages — `packages/shared/cooking/` (`@kitchensink/cooking-core`) and `packages/apps/commise/features/cooking/` (`@commise/features-cooking`)
     - **Depends on**: none
@@ -154,10 +154,13 @@ they cover; the arrows above show coverage order, not "wait until implemented".
 
 ## US-007 — Recover an in-progress session after short interruption
 
-- [ ] **T-013** [P3] [US-007] Implement session persistence and 24h resume logic (IndexedDB / AsyncStorage) — `packages/shared/cooking/src/sessionPersistence.ts`
-    - **Depends on**: T-002
-    - **Implements**: plan.md §8 Session Resume, FR-033, FR-035
-    - **Acceptance**: Session saved on pause/exit; resume prompt shown if <24h; restores step index and active timers; start-fresh option clears cache.
+- [ ] **T-013** [P3] [US-007] The kept cooking session of ADR-0094, with the 4-hour and 24-hour rules — `packages/apps/commise/features/recipes/src/session/kept`
+    - **Depends on**: T-002. The open part also waits for KEPT-SCREEN (named under "Cooking page redesign")
+    - **Implements**: FR-038 to FR-040, FR-033, FR-035
+    - **One store**: this is the only store of a cooking session. No second one is built in `cooking-core` or elsewhere.
+    - **Built, with unit tests beside it in `__tests__/`**: the record (`keptRecord.ts`), the store (`keptSessionStore.ts`) and the 4-hour and 24-hour rules (`sessionClock.ts`).
+    - **Open until KEPT-SCREEN merges**: the cooking screen takes its step from this record. The question itself is T-038.
+    - **Acceptance**: Every change is saved when the cook makes it. Opening again restores the step and the active timers. A session idle for less than 4 hours opens at its step with no question. From 4 hours, the question of T-038 comes first (FR-039). After 24 hours the session ends by itself (FR-040).
 
 ---
 
@@ -242,7 +245,7 @@ they cover; the arrows above show coverage order, not "wait until implemented".
 > happy path), **plus** Playwright for web user stories **and** a Maestro flow for mobile. T-018…T-021 close that gap; they are
 > written **before** the code they cover (TDD red → green), and T-017…T-021 are all `Test-first: true`.
 
-- [ ] **T-017** [P1] [US-001, US-002, US-003, US-004] `Test-first: true` — unit tests for session, timer engine, wake lock, persistence — `packages/shared/cooking/src/__tests__/`
+- [ ] **T-017** [P1] [US-001, US-002, US-003, US-004] `Test-first: true` — unit tests for session, timer engine, wake lock, persistence — `packages/shared/cooking/src/__tests__/`, and for persistence `packages/apps/commise/features/recipes/src/session/kept/__tests__/`
     - **Depends on**: T-000
     - **Implements**: NFR-001, plan.md testability
     - **Acceptance**: Covers session state transitions and first/last boundary clamps; concurrent timer lifecycle with pause/resume; wake-lock acquire/dispose incl. the SSR import-safety case; the JSON round-trip test from T-001; scale factor leaves timer durations untouched (FR-034a); checked-ingredient state survives restore (FR-032a). Written to **fail if the logic is broken** (mutation lens), not merely to execute it.
@@ -264,10 +267,11 @@ they cover; the arrows above show coverage order, not "wait until implemented".
     - **"Confirms the screen stays awake" was NOT achievable as originally written (corrected 2026-08-09).** Maestro reads the app's view hierarchy and has no window onto the OS keep-awake flag; an emulator's display timeout also far exceeds any flow, so a **broken** wake lock would still pass a waiting assertion — the test would have been theatre. The flow asserts the closest honest proxy (uninterrupted dwell during which the countdown advances) and the acquire/release contract is pinned by unit tests instead. Genuine confirmation belongs to the manual device sweep tracked as a residual risk.
     - **The seed has no steps.** `recipe-service`'s SQL seed creates recipes with zero ingredients and zero steps, so a seeded recipe cannot be cooked. The flow builds its own two-step recipe through the create wizard (step 1 carrying a timer). Inherent to the seed, not a workaround.
 
-- [ ] **T-021** [P3] [US-007] `Test-first: true` — integration test for session persistence and 24h resume — `packages/shared/cooking/tests/sessionResume.integration.test.ts`
-    - **Depends on**: T-013
+- [ ] **T-021** [P3] [US-007] `Test-first: true` — integration tests for the kept session and the 24-hour end — `packages/apps/commise/features/recipes/tests/__integration__`, `packages/apps/commise/features/cooking/tests/__integration__`
+    - **Depends on**: T-013, KEPT-SCREEN, KEPT-MARKS
     - **Implements**: testing policy (non-UI: unit **and** integration), FR-033
-    - **Acceptance**: Persists a live session, restores it across a simulated process restart, asserts step index, checked ingredients, scale factor, and active timers all survive; asserts a >24h-old session is discarded and offers start-fresh.
+    - **Acceptance**: Persists a live session, restores it across a simulated process restart, asserts step index, checked ingredients, scale factor, and active timers all survive; asserts that a session idle for more than 24h has ended (FR-040), so the recipe opens a new session at its first step.
+    - **Built**: `keptSessionStore.integration.test.ts` in the recipes package covers two tabs, an edited recipe and sign-out on the real store. KEPT-SCREEN brings the cases for the step and the 24-hour end, KEPT-MARKS those for the ingredient ticks and the servings.
 
 ---
 
@@ -301,7 +305,97 @@ they cover; the arrows above show coverage order, not "wait until implemented".
     - **Implements**: GR-015 §15-b.4, GR-017 §17-b.1, CODING_STANDARDS §14.1 (lockstep parity), §14.3
     - **Acceptance**: Neither app nor `@commise/ui` declares a recipe wire shape; both entry points consume the T-001 derived types and the T-022 parsed result, so the step/timer contract is described **once** for both platforms. Platform-specific files use the `.native.ts(x)` suffix (never `.mobile.*`). T-011 and T-012 ship in the **same release**. All user-facing copy — including the T-023 "timer too long" and T-022 "recipe could not be read" states — goes through the localization path, never a hard-coded literal.
     - **⚠️ Two stale paths corrected in this file**: T-011 named `packages/apps/commise/web/src/routes/cooking.tsx`, but `@commise/web` is a **Next.js App Router** app with **no `src/routes/`** directory — the route is `packages/apps/commise/web/src/app/[locale]/cooking/[recipeId]/page.tsx`. T-012's `packages/apps/commise/mobile/src/screens/CookingModeScreen.tsx` is correct (that directory exists).
-    - **Tests**: **vitest component tests for EVERY path/state on BOTH platforms** — entering, first/last step, populated, parse-failure refusal (T-022), timer idle/running/paused/completed/too-long (T-023), wake-lock unsupported, resume-prompt, start-fresh, voice-unsupported, ingredient panel open/closed — not a representative sample **AND** **Playwright** (`packages/apps/commise/web/tests/e2e/cookingMode.spec.ts`, `getByRole`/`getByLabel` only, no `data-testid`, no `waitForTimeout`) per happy-path story **AND** a **Maestro** flow (`packages/apps/commise/mobile/.maestro/cooking/*.yaml`) per story, matching the Playwright specs one-for-one.
+    - **Tests**: **vitest component tests for EVERY path/state on BOTH platforms** — entering, first/last step, populated, parse-failure refusal (T-022), timer idle/running/paused/completed/too-long (T-023), wake-lock unsupported, the question after 4 hours with both answers (T-038), voice-unsupported, ingredient panel open/closed — not a representative sample **AND** **Playwright** (`packages/apps/commise/web/tests/e2e/cookingMode.spec.ts`, `getByRole`/`getByLabel` only, no `data-testid`, no `waitForTimeout`) per happy-path story **AND** a **Maestro** flow (`packages/apps/commise/mobile/.maestro/cooking/*.yaml`) per story, matching the Playwright specs one-for-one.
+
+---
+
+## Cooking page redesign (added 2026-12-31)
+
+The approach is in [plan.md](plan.md) §11. New parts merge first, with their tests and without a caller. A later task then puts them on the
+screen and deletes what they replace. The column "Wired by" names that task and the file that will import the part. If a task is dropped, its
+unused parts are removed with it.
+
+**Deferral, 2026-12-31.** The exports in this table have no caller on purpose until the task in the column "Wired by" merges, at the latest on
+2027-01-10. A part that still has no caller after that date is removed.
+
+Each task brings its unit, component and integration tests in its own pull request, on web and native. Only browser specs and phone flows that
+prove a whole journey may wait for T-041, which is their named wrap-up task.
+
+Some tasks also wait for the work that puts the kept session (T-013, ADR-0094) to use. Each part has its own pull request, and "Depends on"
+names it like this:
+
+- **KEPT-SCREEN** (pull request #810): the cooking screen, with its ticked lines, reads and writes the kept session.
+- **KEPT-MARKS** (pull request #825): the ingredient ticks, the step mark and the servings of the recipe page do the same.
+- **KEPT-TABS** (pull request #828): two open tabs share one kept session, and only one of them plays the sound.
+
+Short names: `cooking` = `packages/apps/commise/features/cooking/src`, `ui` = `packages/apps/commise/ui/src`, `core` =
+`packages/shared/cooking/src`. A component name means the web file and the `.native.tsx` file.
+
+| Part (module)                                                                         | Exports                                                                                                                                                                                                                                                                                                                            | Built by | Wired by                                                                                                                     |
+| ------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------- | ---------------------------------------------------------------------------------------------------------------------------- |
+| `ui/tokens/typography.ts`, `ui/tokens/colors.ts`, `ui/tokens/gapFor.ts`               | type roles `stepText`, `stepLabel`, `timerFigure`, `timerName`; colours `paperCalm`, `inkSoft`, `actionSoft`, `onActionSoft`, `chipFill`, `lineRule`, `ringing`, `readingGround`, `backFill`, `onRinging`, `onRingingFill`, `ringingButton`, `progressFill`, `progressTrack`; `gapFor`, `gapCss`                                   | T-026    | T-032 (`cooking/page/*`), T-034 (`cooking/timerSection/*`), T-036 (`ringing`, `onRinging`, `onRingingFill`, `ringingButton`) |
+| `ui/lineFit/labelFit.ts`                                                              | `labelWidth`, `firstThatFits`                                                                                                                                                                                                                                                                                                      | T-026    | T-032 (`cooking/page/CookingHeading`, `cooking/page/CookingDockActions`), T-034 (`cooking/timerSection/barFit.ts`)           |
+| `ui/lineFit/fitLine.ts`                                                               | the line roles `stepText`, `body` and `meta`                                                                                                                                                                                                                                                                                       | T-026    | T-032 (`cooking/page/NowStepLine`, `cooking/page/ComingSteps`, `cooking/page/PreviousStep`)                                  |
+| `cooking/room/*`                                                                      | `CookingRoom`, `useCookingRoom`, `usePressWord`                                                                                                                                                                                                                                                                                    | T-026    | T-032 (`cooking/CookingSessionScreen`), T-034 (`cooking/timerSection/useTimerSection.ts`)                                    |
+| `ui/fadingScroller/*`                                                                 | `FadingScroller`, `ScrollerArea`, `ScrollerText` (native only)                                                                                                                                                                                                                                                                     | T-027    | T-032 (`cooking/CookingSessionScreen`, `cooking/page/NowStepLine`), T-034 (`cooking/timerSection/TimerTray`)                 |
+| `core/timer.ts`                                                                       | the `silence` command, the `HeldTimer` list in `undo`                                                                                                                                                                                                                                                                              | T-028    | `silence`: T-036 (`cooking/timerSection/useTimerSection.ts`). The list: T-034                                                |
+| `core/timer.ts`                                                                       | `timeLeftFraction`                                                                                                                                                                                                                                                                                                                 | T-029    | T-034 (`cooking/timerSection/sectionView.ts`), or by the Home cards of the cooking session, if they merge first              |
+| `cooking/timerSection/*.ts`                                                           | `sectionView`, `trayRows`, `doneRow`, `finishQuestionOf`, `startOffer`, `barFit`, `openLayout`, `footHeightOf`, `timeText`, `timerSectionMessages`                                                                                                                                                                                 | T-029    | T-034 (`cooking/timerSection/useTimerSection.ts`, `cooking/CookingSessionScreen`)                                            |
+| `cooking/page/*`                                                                      | `pageView`, `CookingPage`, `CookingHeading`, `CookingReading`, `CookingAside`, `NowStep`, `ComingSteps`, `PreviousStep`, `StepRule`, `ServingsNote`, `CookingDock`, `CookingDockActions`, `CookingEnd`, `pageMessages`, `NowStepLine`, `headingFit`, `pageLayout`                                                                  | T-030    | T-032 (`cooking/CookingSessionScreen`)                                                                                       |
+| `cooking/timerSection/*.tsx`, `useTimerSection.ts`, `useTrayPull.ts`, `hintRecord.ts` | `timerSectionElement`, `startOfferElement`, `useTimerSection`, `useTrayPull`, `TimerBar`, `TimerLine`, `DoneBar`, `TimerTray`, `TrayRowFrame`, `RunningTrayRow`, `PausedTrayRow`, `CancelledTrayRow`, `DoneTrayRow`, `StartButton`, `StartedLine`, `FinishChoice`, `FirstTimerHint`, `COOKING_HINT_KEY`, `createCookingHintRecord` | T-033    | T-034 (`cooking/CookingSessionScreen`). `TimerLine`: or by the Home cards of the cooking session, if they merge first        |
+| `cooking/timerSection/ringing/*`                                                      | `DoneStepWords`, `useRinging`                                                                                                                                                                                                                                                                                                      | T-035    | T-036 (`cooking/timerSection/timerSectionElement.tsx`, `cooking/timerSection/useTimerSection.ts`)                            |
+
+- [ ] **T-025** [P1] [US-004] The message on leaving says that the timer rings only in cooking mode — `cooking/messages.ts`, `cooking/timer/exitMessage.ts`
+    - **Depends on**: none
+    - **Implements**: FR-034
+- [ ] **T-026** [P1] [US-001] Type roles, colours, `gapFor`, label widths and `CookingRoom` — `ui/tokens`, `ui/lineFit`, `cooking/room`
+    - **Depends on**: none
+    - **Implements**: FR-032
+- [ ] **T-027** [P1] [US-001] `FadingScroller`: a fade while more content is there, and no line that shows less than half — `ui/fadingScroller`
+    - **Depends on**: none
+    - **Implements**: FR-032
+- [ ] **T-028** [P1] [US-003] Timer engine: a list of Undos, one for each cancelled timer, and `silence`. The limit of one timer stays, so the live screen does not change — `core/timer.ts`, `cooking/timer/timerStore.ts`, `packages/apps/commise/features/recipes/src/session/kept`
+    - **Depends on**: none
+    - **Implements**: FR-034
+- [ ] **T-029** [P1] [US-003] Timer words and rules as pure functions — `cooking/timerSection`, `core/timer.ts`, `cooking/alarm`
+    - **Depends on**: T-026, T-028
+    - **Implements**: FR-034
+- [ ] **T-030** [P1] [US-001] The parts of the page — `cooking/page`
+    - **Depends on**: T-026, T-027
+    - **Implements**: FR-032, FR-033
+- [ ] **T-031** [P1] [US-001] Layout test helpers with real fonts, the large browser font helper, and a timed first step in the cooking seed recipe — `ui/testing`, `packages/tools/e2e-seed`
+    - **Depends on**: none
+    - **Implements**: all of the above, as tests
+- [ ] **T-032** [P1] [US-001] The page goes live and replaces the old step screen — `cooking/CookingSessionScreen`
+    - **Depends on**: T-025, T-030, T-031, KEPT-SCREEN
+    - **Implements**: FR-032, FR-033
+- [ ] **T-033** [P1] [US-003] The parts of the timer section, the open section and Start — `cooking/timerSection`
+    - **Depends on**: T-026, T-027, T-029
+    - **Implements**: FR-034
+- [ ] **T-034** [P1] [US-003] The timer section goes live and replaces the timer rows and the timer offer. `TIMER_LIMIT` rises from 1 to 10 — `cooking/CookingSessionScreen`, `core/timer.ts`
+    - **Depends on**: T-032, T-033
+    - **Implements**: FR-034
+- [ ] **T-035** [P1] [US-004] The parts of a ringing timer — `cooking/timerSection/ringing`
+    - **Depends on**: T-029
+    - **Implements**: FR-034
+- [ ] **T-036** [P1] [US-004] A timer rings in the section, and the full-screen alarm goes away. The link to the step in a done row uses a jump to a step (`goToStep`), which this task or T-037 adds, whichever merges first — `cooking/alarm`, `cooking/CookingSessionScreen`, `cooking/useCookingSession.ts`
+    - **Depends on**: T-034, T-035, KEPT-SCREEN
+    - **Implements**: FR-034
+- [ ] **T-037** [P1] [US-002] All steps and Ingredients open in place — `cooking/lists`, `cooking/ingredients`
+    - **Depends on**: T-029, T-032, KEPT-SCREEN, KEPT-MARKS
+    - **Implements**: FR-033, FR-032a, FR-034a
+- [ ] **T-038** [P1] [US-007] The question after 4 hours and the note about an edited recipe — `cooking/comingBack`
+    - **Depends on**: T-036, KEPT-TABS
+    - **Implements**: FR-039
+- [ ] **T-039** [P1] [US-003] The name, the words and the link of a timer from another recipe — `cooking/timerSection`
+    - **Depends on**: T-036, KEPT-SCREEN
+    - **Implements**: FR-042
+- [ ] **T-040** [P2] [US-001] Movement, only where the device allows it — `ui/motion`, `cooking/page`, `cooking/timerSection`
+    - **Depends on**: T-036
+    - **Implements**: FR-032
+- [ ] **T-041** [P1] [US-001] The closing browser specs and phone flows of the redesign — `packages/apps/commise/web/tests/e2e`, `packages/apps/commise/mobile/.maestro/cooking`
+    - **Depends on**: T-037, T-038, T-039, T-040
+    - **Implements**: all of the above, as tests
 
 ---
 

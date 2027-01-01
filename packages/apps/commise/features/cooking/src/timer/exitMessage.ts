@@ -1,7 +1,6 @@
 /**
  * @module exitMessage — what cooking mode says when the cook leaves with a timer of this recipe still counting or
- * paused. A pure rule, so the web and the phone say the same thing for the same state and only the sentence about
- * where the timer rings differs.
+ * paused. A pure rule, so the web and the phone say the same thing for the same state.
  *
  * @pattern Specification — one pure predicate over the timer state decides whether, and what, to say
  */
@@ -28,8 +27,6 @@ export interface ExitMessageInput {
     /** The recipe once it is read, to name an offered timer by its line; `undefined` while it loads. */
     readonly recipe: Pick<CookingRecipe, 'id' | 'steps'> | undefined;
     readonly copy: Pick<CookingMessages, 'exit' | 'timer'>;
-    /** The sentence for a running timer: the platform says where it rings. */
-    readonly running: string;
     readonly nowMs: number;
 }
 
@@ -48,7 +45,7 @@ function timerToMention(input: ExitMessageInput): ActiveTimer | undefined {
 /**
  * The exit message, or nothing to say.
  *
- * @param input - The timer state, the route's recipe id, the recipe if read, the copy, the running sentence and now.
+ * @param input - The timer state, the route's recipe id, the recipe if read, the copy and now.
  * @returns A sentence naming the timer by its typed label, else by its line, else by its step; `undefined` when no
  *   timer of this recipe is running with time left or paused. A ringing or ended-away timer already has the cook's
  *   attention. Pure.
@@ -62,5 +59,7 @@ export function exitMessageOf(input: ExitMessageInput): string | undefined {
 
     const label = timerLabel(timer, timerStepOf(timer, input.recipe), input.copy.timer);
 
-    return fillTemplate(timer.kind === 'running' ? input.running : input.copy.exit.timerPaused, { label });
+    return fillTemplate(timer.kind === 'running' ? input.copy.exit.timerRunning : input.copy.exit.timerPaused, {
+        label,
+    });
 }

@@ -22,6 +22,7 @@ const { mockCaptureException, mockWithScope } = vi.hoisted(() => ({
 }));
 
 vi.mock('@sentry/aws-serverless', () => ({
+    httpIntegration: vi.fn(),
     init: vi.fn(),
     wrapHandler: vi.fn((handler: unknown) => handler),
     logger: { error: vi.fn() },

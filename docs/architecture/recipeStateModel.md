@@ -136,7 +136,7 @@ Contents:
 
 - **"Written by Commise" never shows alone.** It always shows with the AI line: `credit.written`, or
   `credit.writtenNoCook` if the credit names no cook. The AI line keeps its words "Steps written by Commise with AI,
-  checked by {cook}." It shows with `credit.basedOn` "Based on a recipe at {site}" where 003B FR-018 allows it. A paid
+  read and shared by {cook}." It shows with `credit.basedOn` "Based on a recipe at {site}" where 003B FR-018 allows it. A paid
   source names no site, so `credit.basedOn` shows for free sites only (ADR-0093 §4 and §5).
 - The answer "I wrote this" (A `sourceStatement.answerAuthored`) is not the label "Written by you". An answer is not
   a label. The sheet's answers keep their own keys (`ANSWER_OWN` and so on).

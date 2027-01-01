@@ -18,7 +18,7 @@ import { act, cleanup, fireEvent, screen } from '@testing-library/react';
 import { ARIA_HIDDEN_CONTENT, render } from '../../testing/tamaguiTesting.native.js';
 import { useState, type FC } from 'react';
 import { AccessibilityInfo, Dimensions, Keyboard, Text, View } from 'react-native';
-import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
+import { afterAll, afterEach, beforeAll, describe, expect, it, vi, type Mock } from 'vitest';
 
 import { FieldRevealContext, type FieldRevealer } from '../../fieldReveal/fieldRevealContext.js';
 import { ScrollerDragContext } from '../../fieldReveal/scrollerDrag.js';
@@ -814,6 +814,10 @@ describe('Combobox (native) — the field reveal (E1)', () => {
         return { revealer, release, rerender: (props: typeof overrides) => rendered.rerender(tree(props)), rendered };
     }
 
+    /** The requests other than `typed`, which every change of the text sends beside them. */
+    const untyped = (revealer: Mock<FieldRevealer>) =>
+        revealer.mock.calls.filter(([request]) => request.kind !== 'typed');
+
     beforeAll(() => {
         Object.defineProperty(HTMLInputElement.prototype, 'setSelection', {
             configurable: true,
@@ -826,12 +830,25 @@ describe('Combobox (native) — the field reveal (E1)', () => {
         Reflect.deleteProperty(HTMLInputElement.prototype, 'setSelection');
     });
 
+    it('tells the host that the cook typed', () => {
+        const { revealer } = hosted();
+
+        act(() => {
+            fireEvent.focus(field());
+        });
+        type('fl');
+
+        expect(revealer.mock.calls.filter(([request]) => request.kind === 'typed')).toEqual([
+            [{ kind: 'typed', field: field() }],
+        ]);
+    });
+
     it('asks the host once, with its field and the room three rows need, when the list first shows', () => {
         const { revealer } = hosted();
 
         type('Fl');
 
-        expect(revealer).toHaveBeenCalledExactlyOnceWith({ field: field(), below: BELOW, kind: 'list' });
+        expect(untyped(revealer)).toEqual([[{ field: field(), below: BELOW, kind: 'list' }]]);
     });
 
     it('asks nothing more on a new frame of the list or a re-render', () => {
@@ -841,7 +858,7 @@ describe('Combobox (native) — the field reveal (E1)', () => {
         type('Fla');
         rerender({ trailingStatus: [{ kind: 'note', text: 'Only your foods were searched.' }] });
 
-        expect(revealer).toHaveBeenCalledTimes(1);
+        expect(untyped(revealer)).toHaveLength(1);
     });
 
     it('releases when the list closes, and asks again when it opens again', () => {
@@ -852,7 +869,7 @@ describe('Combobox (native) — the field reveal (E1)', () => {
         expect(release).toHaveBeenCalledTimes(1);
 
         type('Flo');
-        expect(revealer).toHaveBeenCalledTimes(2);
+        expect(untyped(revealer)).toHaveLength(2);
     });
 
     it('releases when the field unmounts with its list open', () => {

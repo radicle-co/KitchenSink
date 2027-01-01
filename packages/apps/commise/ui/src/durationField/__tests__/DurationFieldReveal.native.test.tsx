@@ -13,6 +13,7 @@ afterEach(cleanup);
 
 function hosted() {
     const release = vi.fn();
+    const onChange = vi.fn();
     const revealer = vi.fn<FieldRevealer>(() => release);
 
     render(
@@ -24,12 +25,12 @@ function hosted() {
                 hoursUnit="h"
                 minutesUnit="min"
                 value={600}
-                onChange={vi.fn()}
+                onChange={onChange}
             />
         </FieldRevealContext.Provider>,
     );
 
-    return { release, revealer };
+    return { release, revealer, onChange };
 }
 
 describe.each([['Prep hours'], ['Prep minutes']])(
@@ -53,6 +54,22 @@ describe.each([['Prep hours'], ['Prep minutes']])(
             expect(revealer).toHaveBeenCalledTimes(1);
             expect(revealer.mock.calls[0]?.[0]).toMatchObject({ kind: 'focus' });
             expect(revealer.mock.calls[0]?.[0].field).toBe(box());
+        });
+
+        it('tells the host that the cook typed in it, and still reports the duration', () => {
+            const { revealer, onChange } = hosted();
+
+            act(() => {
+                fireEvent.focus(box());
+            });
+            act(() => {
+                fireEvent.change(box(), { target: { value: '5' } });
+            });
+
+            expect(revealer.mock.calls.filter(([asked]) => asked.kind === 'typed')).toEqual([
+                [{ kind: 'typed', field: box() }],
+            ]);
+            expect(onChange).toHaveBeenCalledTimes(1);
         });
 
         it('lets the request go when it loses focus', () => {

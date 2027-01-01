@@ -824,6 +824,12 @@ describe('the cooking recipe (cooking mode)', () => {
         expect(sentences(cooking.steps[1]?.instruction ?? '')).toBeGreaterThanOrEqual(2);
     });
 
+    // A device run waits out this timer, so it is the shortest the words can say.
+    it('stores a one-minute time on step 1, which its words say too', () => {
+        expect(cooking.steps[0]?.timerSeconds).toBe(60);
+        expect(cooking.steps[0]?.instruction).toMatch(/\b1 minute\b/u);
+    });
+
     // qse condition 4: one trap-table line, an abbreviation a naive splitter would cut at.
     it('carries a trap-table abbreviation inside a sentence', () => {
         expect(cooking.steps.some((step) => /\btbsp\. [a-z]/u.test(step.instruction))).toBe(true);

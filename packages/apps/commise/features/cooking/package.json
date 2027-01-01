@@ -16,7 +16,7 @@
         "test": "vitest run && vitest run --config vitest.native.config.ts",
         "test:integration": "vitest run --config vitest.integration.config.ts && vitest run --config vitest.native.integration.config.ts",
         "lint": "eslint .",
-        "typecheck": "tsc --noEmit && tsc --noEmit -p scripts/tsconfig.json",
+        "typecheck": "tsc --noEmit && tsc --noEmit -p tsconfig.fit.json && tsc --noEmit -p scripts/tsconfig.json",
         "format": "prettier --write .",
         "format:check": "prettier --check .",
         "test:mutation": "stryker run stryker.conf.json",
@@ -41,9 +41,13 @@
         "expo-crypto": ">=57.0.0 <58.0.0",
         "react": "^19.2.0",
         "react-native": ">=0.81.0",
+        "react-native-safe-area-context": ">=5.0.0",
         "tamagui": "^3.1.9"
     },
     "peerDependenciesMeta": {
+        "react-native-safe-area-context": {
+            "optional": true
+        },
         "tamagui": {
             "optional": true
         }
@@ -67,6 +71,7 @@
         "react": "^19.2.0",
         "react-dom": "^19.0.0",
         "react-native": "0.86.0",
+        "react-native-safe-area-context": "~5.7.0",
         "react-native-web": "^0.21.2",
         "tamagui": "^3.1.9",
         "tsx": "^4.23.15",

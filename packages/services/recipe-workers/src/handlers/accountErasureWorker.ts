@@ -33,6 +33,7 @@ import {
     type RemovedPrefix,
     type RemovedRecipe,
 } from '../common/removedRecipeObjects.js';
+import { withoutS3Text } from '../common/s3Refusal.js';
 
 /**
  * SQS-triggered account-erasure worker (GDPR right-to-erasure, C-007 / D7 / CR-002). VPC-attached DB
@@ -1460,26 +1461,22 @@ const deleteObjectsUnderPrefix = async (
 ): Promise<number> => {
     const failure = (detail: string): Error =>
         new Error(`account-erasure-worker: S3 failed to delete ${what} from ${bucket}: ${detail}`);
-    const safely = <T>(call: Promise<T>): Promise<T> =>
-        call.catch((error: unknown) => {
-            const code = error instanceof Error ? error.name : 'unknown error';
-
-            throw Object.assign(failure(code), { name: code });
-        });
     let deleted = 0;
     let continuationToken: string | undefined;
 
     do {
-        const listed = await safely(
+        const listed = await withoutS3Text(
             client.send(
                 new ListObjectsV2Command({ Bucket: bucket, Prefix: prefix, ContinuationToken: continuationToken }),
             ),
+            failure,
         );
         const objects = (listed.Contents ?? []).flatMap((entry) => (entry.Key ? [{ Key: entry.Key }] : []));
 
         if (objects.length > 0) {
-            const result = await safely(
+            const result = await withoutS3Text(
                 client.send(new DeleteObjectsCommand({ Bucket: bucket, Delete: { Objects: objects } })),
+                failure,
             );
 
             // `DeleteObjects` is a BATCH api: S3 answers 200 and reports per-key failures in `Errors`

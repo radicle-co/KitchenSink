@@ -1844,6 +1844,13 @@
             "$schema": "https://json-schema.org/draft/2020-12/schema",
             "additionalProperties": false,
             "properties": {
+                "channel": {
+                    "enum": [
+                        "bulk",
+                        "paste"
+                    ],
+                    "type": "string"
+                },
                 "expectedTotal": {
                     "maximum": 2147483647,
                     "minimum": 1,
@@ -3872,6 +3879,14 @@
                 "nextAfter"
             ],
             "type": "object"
+        },
+        "importItemChannelSchema": {
+            "$schema": "https://json-schema.org/draft/2020-12/schema",
+            "enum": [
+                "bulk",
+                "paste"
+            ],
+            "type": "string"
         },
         "importItemInputSchema": {
             "$schema": "https://json-schema.org/draft/2020-12/schema",

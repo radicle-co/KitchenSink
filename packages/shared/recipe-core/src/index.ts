@@ -173,6 +173,7 @@ export {
     recipePhotoOriginalKey,
     recipePhotoThumbnailKey,
     versionArchiveKeyUnder,
+    type RecipeMediaKeys,
 } from './recipeObjectKeys.js';
 // NOTE: `recipeDatabaseName.ts` is deliberately NOT re-exported here. It is reachable ONLY as
 // `@kitchensink/recipe-core/database-name` — see that module's doc comment for the reason (CDK infra apps
@@ -229,6 +230,8 @@ export { canClone, canRate, isOwner } from './recipeAccessPolicy.js';
 export { sourceConflictOf } from './sourceConflict.js';
 export type { SourceConflictInput, SourceEvidenceFacts } from './sourceConflict.js';
 export { fromPersonOf } from './fromPerson.js';
+export { PASTE_IMPORT_MODES, PASTE_IMPORT_SCOPE, pasteImportAllowed } from './pasteImport.js';
+export type { PasteImportMode } from './pasteImport.js';
 export { statementRequiredOf } from './statementRequired.js';
 export type { StatementRequiredInput } from './statementRequired.js';
 export {

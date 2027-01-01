@@ -23,7 +23,7 @@ import { useCallback, useEffect, type JSX } from 'react';
 
 import { CookingModeScreen } from '../screens/CookingModeScreen.js';
 import { RecipeEditorScreen } from '../screens/RecipeEditorScreen.js';
-import { routesToEditorOf } from './cookingStack.js';
+import { routesToEditorOf, routesToTopEditor } from './cookingStack.js';
 import { navigationRef, resetRootStack } from './navigationRef.js';
 import { PreventLeave } from './PreventLeave.js';
 import type { RootStackParamList } from './routes.js';
@@ -183,14 +183,24 @@ function FoodDetailRoute({ navigation, route }: TaskProps<'FoodDetail'>): JSX.El
 function CookingModeRoute({ navigation, route }: TaskProps<'CookingMode'>): JSX.Element {
     const { recipeId } = route.params;
 
+    /** Closes what covers the top editor, this screen too: iOS shows no question from a covered screen. */
+    const uncoverEditor = (): boolean => {
+        const toTop = routesToTopEditor(navigation.getState().routes);
+
+        if (toTop !== undefined) {
+            resetRootStack(toTop);
+        }
+
+        return toTop !== undefined;
+    };
+
     const edit = (): void => {
         const routes = routesToEditorOf(navigation.getState().routes, recipeId);
 
         if (routes === undefined) {
             navigation.replace('RecipeEdit', { recipeId });
         } else {
-            // Cooking mode goes first: an editor that has to ask about its photos cannot, while it is covered.
-            navigation.goBack();
+            uncoverEditor();
             resetRootStack(routes);
         }
     };
@@ -198,9 +208,8 @@ function CookingModeRoute({ navigation, route }: TaskProps<'CookingMode'>): JSX.
     const goHome = (): void => {
         const home = { screen: 'home', params: { screen: 'HomeRoot', pop: true } } as const;
 
-        if (navigation.getState().routes.some(({ name }) => name === 'RecipeEdit')) {
-            // The same, and the leave is sent from the root: this screen is gone by then.
-            navigation.goBack();
+        if (uncoverEditor()) {
+            // The leave is sent from the root: this screen is gone by then.
             navigationRef.dispatch(StackActions.popTo('Tabs', home));
         } else {
             navigation.popTo('Tabs', home);

@@ -22,7 +22,12 @@ appId: ${APP_ID}
 - launchApp:
       stopApp: false
 # The row says what the phone allows: a refused question shows here, not as a timeout later.
-- assertVisible: 'On(\. An alert.*)?'
+# An iPhone shows no hint to a test, and "On" is the row's hint.
+- runFlow:
+      when:
+          platform: Android
+      commands:
+          - assertVisible: 'On(\. An alert.*)?'
 - tapOn: 'Home'
 
 - runFlow: common/openCookingRecipe.yaml

@@ -22,7 +22,7 @@ export function resetToHome(): void {
 }
 
 /**
- * Set the root stack, last route on top. Each route that stays is the same object, so its screen stays mounted. It goes
+ * Set the root stack, last route on top. Each route that stays keeps its key, so its screen stays mounted. It goes
  * to the root by name: `dispatch` gives a change to the navigator with the focus, and a tab's own stack has the focus
  * when one of its pages is in front.
  *

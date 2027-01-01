@@ -5,7 +5,7 @@
  * each fail a row.
  */
 import { TimerAlertsContext } from '@commise/features-cooking/mobile';
-import { NavigationContainer, StackActions } from '@react-navigation/native';
+import { CommonActions, NavigationContainer, StackActions } from '@react-navigation/native';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import { SnackbarHost } from '@commise/ui/snackbar';
 import { render } from '@commise/ui/testing/tamagui';
@@ -15,9 +15,10 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import type { RootStackParamList } from '../../src/navigation/routes.js';
 
-const { storage, taps, asked, reads } = vi.hoisted(() => ({
+const { storage, taps, asked, reads, draft } = vi.hoisted(() => ({
+    draft: { newHasPhoto: false },
     reads: { held: Promise.resolve() },
-    asked: vi.fn(),
+    asked: vi.fn<(proceed: () => void) => void>(),
     storage: new Map<string, string>(),
     taps: new Set<(alert: { id: string; run: number }) => void>(),
 }));
@@ -49,14 +50,18 @@ vi.mock('../../src/screens/RecipeEditorScreen.js', () => ({
         renderLeaveGuard,
     }: {
         readonly recipeId?: string;
-        readonly renderLeaveGuard: (guard: { when: boolean; onBlocked: () => void }) => ReactNode;
+        readonly renderLeaveGuard: (guard: { when: boolean; onBlocked: (proceed: () => void) => void }) => ReactNode;
     }) => (
         <>
             <input aria-label={`editor ${recipeId ?? ''}`} defaultValue="" />
-            {renderLeaveGuard({ when: recipeId === 'rec_photo', onBlocked: asked })}
+            {renderLeaveGuard({
+                when: recipeId === 'rec_photo' || (recipeId === undefined && draft.newHasPhoto),
+                onBlocked: asked,
+            })}
         </>
     ),
 }));
+vi.mock('@commise/features-recipes/food-page/mobile', () => ({ FoodDetailScreen: () => null }));
 vi.mock('../../src/screens/CookingModeScreen.js', () => ({
     CookingModeScreen: (props: {
         readonly recipeId: string;
@@ -171,6 +176,7 @@ beforeEach(async () => {
     await nativeKeptSessionStore.scope(null);
     tapped.mockClear();
     asked.mockReset();
+    draft.newHasPhoto = false;
 });
 
 afterEach(cleanup);
@@ -311,7 +317,7 @@ describe('useTimerAlertTap', () => {
             expect(seenWhenAsked).toEqual(['Tabs', 'RecipeEdit']);
 
             if (choice === 'leaves') {
-                const [proceed] = asked.mock.calls[0] as [() => void];
+                const [proceed] = asked.mock.calls[0];
                 act(() => {
                     proceed();
                 });
@@ -328,7 +334,7 @@ describe('useTimerAlertTap', () => {
             expect(taps.size).toBe(1);
         });
         act(() => {
-            navigationRef.navigate('RecipeDetail' as never);
+            navigationRef.dispatch(CommonActions.navigate('RecipeDetail'));
         });
 
         await tap();
@@ -336,6 +342,69 @@ describe('useTimerAlertTap', () => {
         await waitFor(() => {
             expect(names()).toEqual(['Tabs', 'CookingMode']);
         });
+        // The cook's page is still the front one inside the tabs, for Exit.
+        expect(navigationRef.getRootState()?.routes[0]?.state?.routes.at(-1)?.name).toBe('RecipeDetail');
+    });
+
+    const openFoodPage = (): void => {
+        act(() => {
+            navigationRef.navigate('FoodDetail', { foodId: 'food_1', from: 'editor' });
+        });
+    };
+
+    it.each([
+        {
+            under: 'an editor of a new recipe',
+            open: () => {
+                draft.newHasPhoto = true;
+                act(() => {
+                    navigationRef.navigate('RecipeCreate');
+                });
+            },
+            button: 'Home rec_1',
+            seen: ['Tabs', 'RecipeCreate'],
+        },
+        {
+            under: 'a food page over the editor',
+            open: () => {
+                act(() => {
+                    navigationRef.navigate('RecipeEdit', { recipeId: 'rec_photo' });
+                });
+                openFoodPage();
+            },
+            button: 'Home rec_1',
+            seen: ['Tabs', 'RecipeEdit'],
+        },
+        {
+            under: 'a food page over two editors, and Edit goes to the lower one',
+            open: () => {
+                act(() => {
+                    navigationRef.navigate('RecipeEdit', { recipeId: 'rec_1' });
+                });
+                act(() => {
+                    navigationRef.dispatch(StackActions.push('RecipeEdit', { recipeId: 'rec_photo' }));
+                });
+                openFoodPage();
+            },
+            button: 'Edit rec_1',
+            seen: ['Tabs', 'RecipeEdit', 'RecipeEdit'],
+        },
+    ])('asks on a screen that shows, with $under', async ({ open, button, seen }) => {
+        await startTimer();
+        mount();
+        await waitFor(() => expect(taps.size).toBe(1));
+        open();
+        await tap();
+        await waitFor(() => expect(names().at(-1)).toBe('CookingMode'));
+        let seenWhenAsked: string[] = [];
+        asked.mockImplementation(() => {
+            seenWhenAsked = names();
+        });
+
+        fireEvent.click(screen.getByRole('button', { name: button }));
+
+        await waitFor(() => expect(asked).toHaveBeenCalledTimes(1));
+        expect(seenWhenAsked).toEqual(seen);
     });
 
     it('asks the upper editor on a screen that shows when Edit goes back to the one under it', async () => {

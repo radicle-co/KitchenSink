@@ -1,6 +1,6 @@
 import { render } from '@commise/ui/testing/tamagui';
 import type { ResumeSectionProps } from '@commise/features-cooking/home';
-import { focusManager } from '@tanstack/react-query';
+import { focusManager, onlineManager } from '@tanstack/react-query';
 import { act, cleanup } from '@testing-library/react';
 import { useContext, type JSX } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
@@ -68,6 +68,7 @@ describe('ResumeCookingHost (mobile)', () => {
         cleanup();
         vi.restoreAllMocks();
         focusManager.setFocused(undefined);
+        onlineManager.setOnline(true);
         navigation.focused = true;
         Object.assign(session, { claimed: 'usr_1', loading: false });
     });
@@ -104,6 +105,20 @@ describe('ResumeCookingHost (mobile)', () => {
         render(tree());
 
         expect(section.shown).toBe(false);
+    });
+
+    it('hands the section the network, off and on again', () => {
+        render(tree());
+
+        act(() => {
+            onlineManager.setOnline(false);
+        });
+        expect(drawn().online).toBe(false);
+
+        act(() => {
+            onlineManager.setOnline(true);
+        });
+        expect(drawn().online).toBe(true);
     });
 
     it('counts a new visit on a return to the tab and on a return to the app', () => {

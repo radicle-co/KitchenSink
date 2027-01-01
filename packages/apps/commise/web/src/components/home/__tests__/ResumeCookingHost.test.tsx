@@ -1,5 +1,5 @@
 import type { ResumeSectionProps } from '@commise/features-cooking/home';
-import { focusManager } from '@tanstack/react-query';
+import { focusManager, onlineManager } from '@tanstack/react-query';
 import { act, cleanup, render, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
@@ -47,6 +47,7 @@ describe('ResumeCookingHost (web)', () => {
         cleanup();
         vi.restoreAllMocks();
         focusManager.setFocused(undefined);
+        onlineManager.setOnline(true);
         push.mockClear();
         Object.assign(session, { claimed: 'usr_1', loading: false });
     });
@@ -81,6 +82,20 @@ describe('ResumeCookingHost (web)', () => {
 
         appFocus(true);
         expect(drawn().visit).toBe(first + 1);
+    });
+
+    it('hands the section the network, off and on again', () => {
+        render(<ResumeCookingHost />);
+
+        act(() => {
+            onlineManager.setOnline(false);
+        });
+        expect(drawn().online).toBe(false);
+
+        act(() => {
+            onlineManager.setOnline(true);
+        });
+        expect(drawn().online).toBe(true);
     });
 
     it('moves the focus to the next widget’s heading after the last card, never to its own', () => {

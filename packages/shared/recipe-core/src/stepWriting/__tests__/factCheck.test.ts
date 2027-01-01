@@ -1,19 +1,17 @@
 /** `factCheck`: what written steps lose from their source, and what they add. */
-import { describe, expect, it } from 'vitest';
+import { describe, expect, expectTypeOf, it } from 'vitest';
 
+import { makeFactsSheet } from '../__fixtures__/makeFactsSheet.js';
 import { makeOutputLanguage } from '../__fixtures__/makeOutputLanguage.js';
 import { digitTimesOf } from '../digitTimes.js';
 import { factCheck, type FactKind } from '../factCheck.js';
-import { buildFactsSheet, type FactsSheet } from '../factsSheet.js';
+import type { AmountFact, FactsSheet, TemperatureFact, TimeFact } from '../factsSheet.js';
 
 const NAMES = ['flour', 'sugar', 'salt'];
 const SOURCE = ['Mix 250 g flour and 100 g sugar.', 'Bake at 180 °C for 25 min.'];
 
-const sheetFor = (steps: readonly string[], names: readonly string[] = NAMES, tag = 'en'): FactsSheet =>
-    buildFactsSheet({ language: makeOutputLanguage(tag), ingredientNames: names, steps }, digitTimesOf);
-
 const check = (source: readonly string[], result: readonly string[], names: readonly string[] = NAMES) =>
-    factCheck(sheetFor(source, names), result, digitTimesOf);
+    factCheck(makeFactsSheet(source, names), result, digitTimesOf);
 
 const amount = (stepIndex: number, value: number, unit: string | null, ingredient: string | null, written: string) => ({
     kind: 'amount',
@@ -42,6 +40,20 @@ const differs = (missing: readonly unknown[], added: readonly unknown[]) => ({
 
 const BAKE = 'Bake at 180 °C for 25 min.';
 const MIX = 'Mix 250 g flour and 100 g sugar.';
+
+/** The step with one digit outside a link changed, once for each such digit. */
+function digitChangesOf(step: string): string[] {
+    // A link is matched first, so its digits are left as they are.
+    return Array.from(step.matchAll(/https:[^ ,]+|\d/gu)).flatMap((found) => {
+        if (found[0].length > 1) {
+            return [];
+        }
+
+        const digit = found[0] === '9' ? '8' : String(Number(found[0]) + 1);
+
+        return [step.slice(0, found.index) + digit + step.slice(found.index + 1)];
+    });
+}
 
 describe('factCheck', () => {
     it.each([
@@ -93,7 +105,7 @@ describe('factCheck', () => {
         ['time', 'Rest 5 min.', 'Rest.'],
         ['ingredient', 'Add flour.', 'Add.'],
     ])('reports a lone %s in each direction', (kind, withFact, without) => {
-        const placed = expect.objectContaining({ kind, stepIndex: 0 });
+        const placed: unknown = expect.objectContaining({ kind, stepIndex: 0 });
 
         expect(check([withFact], [without])).toEqual(differs([placed], []));
         expect(check([without], [withFact])).toEqual(differs([], [placed]));
@@ -158,6 +170,13 @@ describe('factCheck', () => {
         // Known limits: an honest rewrite in these words is refused.
         ['2–3 eggs', '2 or 3 eggs'],
         ['180–200 °C', '180 °C–200 °C'],
+        ['2–3 eggs', '1–3 eggs'],
+        ['2–3 eggs', '2–4 eggs'],
+        ['180–200 °C', '170–200 °C'],
+        ['180–200 °C', '180–210 °C'],
+        ['1.000 g', '1.500 g'],
+        ['1.2 s', '1.4 s'],
+        ['25 min', '25 minutes'],
     ])('holds %s apart from %s', (source, result) => {
         expect(check([source], [result]).kind).toBe('differs');
     });
@@ -171,6 +190,8 @@ describe('factCheck', () => {
             ['Fry at 230 °C.', 'Bake at 180 °C.'],
             ['Fry at 180 °C.', 'Bake at 230 °C.'],
         ],
+        ['a bare C for a bare F', ['Bake at 180c.'], ['Bake at 180f.']],
+        ['a small C for a small F', ['Heat to 40 C.'], ['Heat to 40 F.']],
     ])('does not see %s (a known limit)', (_, source, result) => {
         expect(check(source, result)).toEqual(faithful);
     });
@@ -201,6 +222,35 @@ describe('factCheck', () => {
             missing: [time(0, 300, '5 min')],
             added: [],
         });
+    });
+
+    it('refuses a name that a merge says once less', () => {
+        const result = check(['Beat the eggs.', 'Add the eggs.'], ['Beat the eggs and add them.'], ['eggs']);
+
+        expect(result).toEqual(differs([named(1, 'eggs')], []));
+    });
+
+    it('reads the result with the time reader it is given', () => {
+        const source = makeFactsSheet(['Rest 5 min.']);
+
+        expect(factCheck(source, ['Rest 5 min.'], () => []).kind).toBe('differs');
+    });
+
+    it("reads the result in the sheet's own language", () => {
+        const source = makeFactsSheet(['Isırgan ekle.'], ['ısırgan'], 'tr');
+
+        expect(factCheck(source, ['Isırgan ekle.'], digitTimesOf)).toEqual(faithful);
+        expect(source.steps.at(0)?.ingredients).toEqual(['ısırgan']);
+    });
+
+    // When this fails, the sheet holds something new: compare it in `keyOf` and list it in `placedFacts`.
+    it('knows every key of the sheet', () => {
+        expectTypeOf<keyof FactsSheet['steps'][number]>().toEqualTypeOf<
+            'amounts' | 'temperatures' | 'times' | 'ingredients'
+        >();
+        expectTypeOf<keyof AmountFact>().toEqualTypeOf<'low' | 'high' | 'unit' | 'ingredient' | 'written'>();
+        expectTypeOf<keyof TemperatureFact>().toEqualTypeOf<'low' | 'high' | 'scale' | 'written'>();
+        expectTypeOf<keyof TimeFact>().toEqualTypeOf<'lowSeconds' | 'highSeconds' | 'written'>();
     });
 
     it('refuses a sheet with no step', () => {
@@ -311,7 +361,7 @@ describe('factCheck', () => {
     it.each(recipes)(
         'passes a recipe against itself (%s): as it is, joined and in another order',
         (tag, names, steps) => {
-            const source = sheetFor(steps, names, tag);
+            const source = makeFactsSheet(steps, names, tag);
 
             for (const result of [steps, joinedInPairs(steps), [...steps].reverse()]) {
                 expect(factCheck(source, result, digitTimesOf)).toEqual(faithful);
@@ -323,17 +373,10 @@ describe('factCheck', () => {
         let changes = 0;
 
         for (const [tag, names, steps] of recipes) {
-            const source = sheetFor(steps, names, tag);
+            const source = makeFactsSheet(steps, names, tag);
 
             steps.forEach((step, stepIndex) => {
-                // A link is matched first, so its digits are left as they are.
-                for (const found of step.matchAll(/https:[^ ,]+|\d/gu)) {
-                    if (found[0].length > 1) {
-                        continue;
-                    }
-
-                    const digit = found[0] === '9' ? '8' : String(Number(found[0]) + 1);
-                    const changed = step.slice(0, found.index) + digit + step.slice(found.index + 1);
+                for (const changed of digitChangesOf(step)) {
                     const result = steps.map((other, index) => (index === stepIndex ? changed : other));
 
                     expect(factCheck(source, result, digitTimesOf).kind, changed).toBe('differs');

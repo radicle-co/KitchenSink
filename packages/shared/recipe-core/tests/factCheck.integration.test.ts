@@ -23,7 +23,35 @@ const built = buildFactsSheet(
     },
     digitTimesOf,
 );
-const stored = z.custom<FactsSheet>().parse(JSON.parse(JSON.stringify(built)));
+// The symbols are the ones these steps hold.
+const storedSchema = z.strictObject({
+    language: z.literal('en'),
+    ingredientNames: z.array(z.string()),
+    steps: z.array(
+        z.strictObject({
+            amounts: z.array(
+                z.strictObject({
+                    low: z.number(),
+                    high: z.number(),
+                    unit: z.literal('g'),
+                    ingredient: z.string().nullable(),
+                    written: z.string(),
+                }),
+            ),
+            temperatures: z.array(
+                z.strictObject({
+                    low: z.number(),
+                    high: z.number(),
+                    scale: z.literal('C'),
+                    written: z.string(),
+                }),
+            ),
+            times: z.array(z.strictObject({ lowSeconds: z.number(), highSeconds: z.number(), written: z.string() })),
+            ingredients: z.array(z.string()),
+        }),
+    ),
+});
+const stored: FactsSheet = { ...storedSchema.parse(JSON.parse(JSON.stringify(built))), language };
 
 describe('the fact check of written steps', () => {
     it('passes the same facts in other words', () => {

@@ -3,12 +3,18 @@
  * amount, temperature, time and ingredient name stands on each side. Steps may merge, split and move. Both sides are
  * read by the same reader, and no model judges anything. No unit is converted.
  *
- * Known limits, which pass: unit words and number words ("25 minutes" for "25 seconds"); an ingredient that is not on
- * the recipe's list; amounts without a tie, times and temperatures that change places. Refused though honest: "2 or 3" for "2–3", "180 °C–200 °C" for "180–200 °C", and a sheet stored by an older reader.
+ * Known limits, by class. The list is not complete.
+ *
+ * - Passes though changed: what the reader takes for no fact, such as a unit that is no listed symbol ("2 EL" for
+ *   "2 TL"), a C or F that it reads as no unit ("180c" for "180f"), a number in words or a name that is not on the
+ *   list; and facts that change places where nothing ties them, such as amounts without a name, times, temperatures,
+ *   and amounts or names of one ingredient.
+ * - Refused though honest: a fact written another way, such as a unit word for a symbol, a number word for digits, a
+ *   word between an amount and its name, "2 or 3" for "2–3"; a name said more or less often, as after a merge; and a
+ *   sheet stored by an older reader.
  *
  * @pattern Specification
  */
-import type { FactNumber } from './digitMeasures.js';
 import {
     buildFactsSheet,
     type AmountFact,
@@ -45,11 +51,6 @@ function placedFacts(sheet: FactsSheet): PlacedFact[] {
     ]);
 }
 
-/** A number as its value, or as its own writing when it has none. Pure. */
-function numberKey(value: FactNumber): FactNumber {
-    return typeof value === 'number' ? value : { asWritten: value.asWritten };
-}
-
 /**
  * What makes two facts equal: never the written words or the step. Each value is picked one by one, because a stored
  * sheet can come back with its fields in another order. Pure.
@@ -59,19 +60,19 @@ function keyOf(placed: PlacedFact): string {
         case 'amount': {
             const { low, high, unit, ingredient } = placed.fact;
 
-            return JSON.stringify([placed.kind, numberKey(low), numberKey(high), unit, ingredient]);
+            return JSON.stringify([placed.kind, low, high, unit, ingredient]);
         }
 
         case 'temperature': {
             const { low, high, scale } = placed.fact;
 
-            return JSON.stringify([placed.kind, numberKey(low), numberKey(high), scale]);
+            return JSON.stringify([placed.kind, low, high, scale]);
         }
 
         case 'time': {
             const { lowSeconds, highSeconds } = placed.fact;
 
-            // To a thousandth: 1.1 h is not exactly 3960 s in binary.
+            // To a thousandth: a stored sheet, or another reader, can hold 1.1 h as 3960.0000000000005 s.
             return JSON.stringify([placed.kind, Math.round(lowSeconds * 1_000), Math.round(highSeconds * 1_000)]);
         }
 
@@ -102,16 +103,18 @@ function surplus(from: readonly PlacedFact[], against: readonly PlacedFact[]): P
  * Compare the facts of `resultSteps` with those of `source`.
  *
  * `stepIndex` is ONE place of a fact and not the place of the mistake: when a fact stands twice, the last place is
- * named, which can be the honest line. A caller that shows a place reads every place from the sheets. Steps are
- * counted in the list the caller gave, which for both sides is the steps with text.
+ * named, which can be the honest line. A caller that shows a place reads every place from the sheets: `source` for a
+ * lost fact, `buildFactsSheet` over `resultSteps` for an added one. Both lists count steps with text, as `hasStepText`
+ * has them, in the order the caller gave.
  *
  * The lists can hold recipe text: show them to the cook, and never log them.
  *
  * @param source - The sheet of the source's steps with text. It may have been stored as JSON and read back.
  * @param resultSteps - The written steps. Their sheet gets the source's language and ingredient names.
  * @param readTimes - The time reader that built `source`.
- * @returns The facts that are lost and added, and whether the result has from half to twice and one of the source's
- *     number of steps. A caller that lets a cook join or split steps ignores the second. Pure when `readTimes` is.
+ * @returns The facts that are lost and added, and whether the number of result steps is in `stepCountRange`. A caller
+ *     that lets a cook join or split steps ignores the second, and must then itself ask for at least one step: a source
+ *     without facts and no result step are `faithful`. Pure when `readTimes` is.
  * @throws {RangeError} When `source` has no step.
  */
 export function factCheck(source: FactsSheet, resultSteps: readonly string[], readTimes: TimeReader): FactCheck {

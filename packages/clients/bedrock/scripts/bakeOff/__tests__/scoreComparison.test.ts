@@ -32,7 +32,8 @@ function read(given: readonly Line[], sideOf: (index: number) => Side = (index) 
     const answers: Answer[] = given.map(({ word }, index) => {
         const ours = sideOf(index);
         const theirs = ours === 'A' ? 'B' : 'A';
-        const answer = word === 'same' ? 'same' : `${word === 'easier' ? ours : theirs} easier`;
+        const easierSide = word === 'easier' ? ours : theirs;
+        const answer = word === 'same' ? 'same' : `${easierSide} easier`;
 
         return { label: `r${String(index)}`, answer: [answer] };
     });

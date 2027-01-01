@@ -119,6 +119,7 @@ describe('the refusals of countModel that only a name explains', () => {
 
         return { ...made, judged: { ...made.judged, missing, added } };
     };
+
     const count = (...tries: Try[]) => countModel([run('a', tries)]);
 
     it.each([

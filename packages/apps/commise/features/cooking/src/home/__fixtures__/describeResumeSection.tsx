@@ -334,6 +334,7 @@ export function describeResumeSection({
             const { readAgain } = await mount({ entries: { r1: touched(MINUTE) }, failing: ['r1'] });
             const before = cards()[0]?.textContent;
 
+            expect(before).toContain('A recipe you were cooking');
             await readAgain();
 
             expect(cards()[0]?.textContent).toBe(before);

@@ -18,7 +18,7 @@ const Fill = styled(YStack, {
 });
 
 /**
- * The line that shrinks as a timer runs. It is decoration: the time is said by the control that holds it.
+ * The line that shrinks as a timer runs. It is decoration.
  *
  * @componentKind render
  */

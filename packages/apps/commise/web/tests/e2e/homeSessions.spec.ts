@@ -36,6 +36,12 @@ const continueButton = (page: Page, title: string): Locator =>
     page.getByRole('link', { name: `Continue cooking ${title}` });
 const newRecipe = (page: Page): Locator => page.getByRole('button', { name: 'New recipe' }).filter({ visible: true });
 
+async function moveToStepTwo(page: Page, id: string): Promise<void> {
+    await page.goto(route(`/recipes/${id}/cook`));
+    await page.getByRole('button', { name: 'Next step, step 2' }).click();
+    await expect(page.getByRole('region', { name: /^Step 2 of 4/u })).toBeVisible();
+}
+
 /** Sign in, mock the cook's three recipes, and move each of the first `count` to its second step. */
 async function cook(page: Page, count: number): Promise<void> {
     await page.route('**/_vercel/insights/**', (request) =>
@@ -52,9 +58,7 @@ async function cook(page: Page, count: number): Promise<void> {
     });
 
     for (const { id } of DISHES.slice(0, count)) {
-        await page.goto(route(`/recipes/${id}/cook`));
-        await page.getByRole('button', { name: 'Next step, step 2' }).click();
-        await expect(page.getByRole('region', { name: /^Step 2 of 4/u })).toBeVisible();
+        await moveToStepTwo(page, id);
     }
 
     await page.goto(route('/'));
@@ -173,6 +177,10 @@ test.describe('Home: pick up where you left off', () => {
         await cook(page, 1);
         expect((await boxOf(cards(page).nth(0))).width).toBeCloseTo(288, 0);
 
+        // A lone card has the same right edge in both directions, so the direction needs a second one.
+        await moveToStepTwo(page, DISHES[1].id);
+        await page.goto(route('/'));
+        await expect(cards(page)).toHaveCount(2);
         await page.evaluate(() => {
             document.documentElement.dir = 'rtl';
         });

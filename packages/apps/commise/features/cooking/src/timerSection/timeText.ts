@@ -38,8 +38,17 @@ export function timeText(remainingMs: number, copy: CookingDurationMessages): st
         return countdownFigure(ms);
     }
 
-    const minutes = ms / MINUTE;
+    return minutesText(ms / MINUTE, copy);
+}
 
+/**
+ * Whole minutes as a timer's figure writes them: "19 min", "1 h 05".
+ *
+ * @param minutes - Whole minutes.
+ * @param copy - The duration copy.
+ * @returns The figure. Pure.
+ */
+export function minutesText(minutes: number, copy: CookingDurationMessages): string {
     return minutes < 60
         ? fillTemplate(copy.minutesOnly, { m: minutes })
         : fillTemplate(copy.hoursMinutes, {

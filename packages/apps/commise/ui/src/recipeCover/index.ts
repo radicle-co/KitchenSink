@@ -4,4 +4,4 @@
  */
 export { RecipeCover } from './RecipeCover.js';
 export { coverTintOf, monogramOf } from './coverTint.js';
-export type { CoverAspect, RecipeCoverProps } from './props.js';
+export { CARD_COVER_HEIGHT, type CoverAspect, type RecipeCoverProps } from './props.js';

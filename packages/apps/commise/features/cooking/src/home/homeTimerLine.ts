@@ -27,7 +27,7 @@ export const shownMinutesOf = (msLeft: number): number => Math.ceil(msLeft / MIN
  */
 export const msUntilShownChange = (msLeft: number): number => msLeft - (shownMinutesOf(msLeft) - 1) * MINUTE_MS;
 
-/** What the line says. `label` is `undefined` until the recipe is read. */
+/** What the line says. */
 export type HomeTimerLine = { readonly more: number; readonly label: string | undefined } & (
     | {
           readonly form: 'left' | 'paused';

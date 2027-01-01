@@ -9,6 +9,7 @@ import { fillTemplate, pluralOf } from '@commise/i18n';
 import type { CookingDurationMessages } from '../messages.js';
 import { spokenDuration } from '../timer/timerCopy.js';
 import type { TimerLineFill } from '../timerSection/sectionProps.js';
+import { minutesText } from '../timerSection/timeText.js';
 import type { HomeTimerLine } from './homeTimerLine.js';
 import type { HomeResumeMessages } from './messages.js';
 
@@ -41,16 +42,6 @@ export interface ResumeTimerCopy {
     readonly home: HomeResumeMessages;
     readonly duration: CookingDurationMessages;
     readonly locale: string;
-}
-
-/** Whole minutes as shown. From an hour they read as in the timer section: "1 h 05". */
-function shownTime(minutes: number, duration: CookingDurationMessages): string {
-    return minutes < 60
-        ? fillTemplate(duration.minutesOnly, { m: minutes })
-        : fillTemplate(duration.hoursMinutes, {
-              h: Math.floor(minutes / 60),
-              m: String(minutes % 60).padStart(2, '0'),
-          });
 }
 
 /** Where the words stand: under the time for a named timer with more timers, next to it otherwise. */
@@ -116,7 +107,7 @@ export function resumeTimerViewOf(line: HomeTimerLine, copy: ResumeTimerCopy): R
     const words = { name: line.label ?? (paused ? undefined : home.left), note: paused ? home.paused : undefined };
 
     return {
-        time: shownTime(line.minutes, duration),
+        time: minutesText(line.minutes, duration),
         ...placedWords(words, line.label, count),
         count,
         spoken,

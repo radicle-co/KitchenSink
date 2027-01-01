@@ -1,6 +1,5 @@
 /**
- * @module sectionProps — what the parts of the timer section take, on both platforms. Every string is already the
- * cook's language, and every fit is already decided.
+ * @module sectionProps — what the parts of the timer section take, on both platforms.
  */
 import type { Role } from '@commise/ui/colors';
 

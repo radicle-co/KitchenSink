@@ -1,4 +1,5 @@
 import { Icon } from '@commise/ui/icon';
+import { CARD_COVER_HEIGHT } from '@commise/ui/recipe-cover';
 import type { FC } from 'react';
 import { YStack } from 'tamagui';
 
@@ -8,7 +9,7 @@ import { YStack } from 'tamagui';
  * @componentKind render
  */
 export const ResumeCardNoPhoto: FC = () => (
-    <YStack height={128} alignItems="center" justifyContent="center" backgroundColor="$surfaceMuted">
+    <YStack height={CARD_COVER_HEIGHT} alignItems="center" justifyContent="center" backgroundColor="$surfaceMuted">
         <Icon name="image" size={48} />
     </YStack>
 );

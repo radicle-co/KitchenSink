@@ -112,6 +112,7 @@ function inOrder({ state, order }: TrayRowsInput): readonly { timer: ActiveTimer
 
         return found === undefined ? [] : [found];
     });
+
     const placeOf = (id: string): number => {
         const at = order?.indexOf(id) ?? -1;
 

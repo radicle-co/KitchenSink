@@ -143,6 +143,7 @@ function rowElement(
                 />
             );
         }
+
         case 'cancelled':
             return (
                 <CancelledTrayRow
@@ -160,6 +161,7 @@ function rowElement(
                     }}
                 />
             );
+
         case 'done': {
             const Buttons = buttons === 'under' ? DoneButtonsUnder : DoneButtonsBeside;
 

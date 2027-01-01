@@ -211,6 +211,7 @@ describe('the order of the rows', () => {
         act(() => {
             drawn.hook.result.current.open();
         });
+
         const ids = () => {
             const { view } = drawn.hook.result.current;
 
@@ -234,6 +235,7 @@ describe('the actions that end or lengthen a timer', () => {
 
         return drawn;
     };
+
     const done = (id: string) => makeEndedAway({ id, endedAt: Date.now() - 60_000 });
     const running = (id: string) => makeRunning({ id, endsAt: Date.now() + 60_000 });
 
@@ -279,6 +281,7 @@ describe('the actions that end or lengthen a timer', () => {
 
     it('forgets a refused Undo once the timer is back', () => {
         const drawn = openWith({ timers: [running('b')], undo: [running('a')] });
+
         const rowOf = (id: string) => {
             const { view } = drawn.hook.result.current;
             const found = view.kind === 'open' ? view.rows.find((one) => one.id === id) : undefined;
@@ -318,6 +321,7 @@ describe('the actions that end or lengthen a timer', () => {
 
 describe('the clock, Close and leaving', () => {
     const running = (id: string) => makeRunning({ id, endsAt: Date.now() + 60_000 });
+
     const openWith = (state: TimerState) => {
         const drawn = draw({ state });
         act(() => {

@@ -30,6 +30,7 @@ function patternsFor(functionName: string): ReadonlyArray<readonly [RegExp, 'cre
         [new RegExp(String.raw`alter\s+function\s+${name}\s*\([^)]*\)\s+rename\b`, 'gi'), 'remove'],
     ];
 }
+
 const TAG = /\$[A-Za-z_]*\$/;
 // The words each term cannot be written without. Literals are blanked first, so none of them matches on a literal.
 const TERM_WORDS = {

@@ -406,28 +406,28 @@ TEST-CHANGE: `packages/apps/commise/features/cooking/src/__tests__/CookingLineTe
 - coverage: `packages/apps/commise/features/cooking/src/page/__tests__/stepParts.test.tsx` and `packages/apps/commise/features/cooking/src/page/__tests__/stepParts.native.test.tsx`: "breaks a word that the row beside the box cannot hold" and "measures its words in the face and size it draws them in".
 - reviewer: qse
 
-TEST-CHANGE: `packages/apps/commise/features/cooking/src/__tests__/cookingLayout.test.ts` blob=362f14d8ee72c6ed854ce9877b73cd81ed916d96
+TEST-CHANGE: `packages/apps/commise/features/cooking/src/__tests__/cookingLayout.test.ts` blob=absent
 
 - kind: delete
 - reason: its one row held the 480 notice column, which the notices no longer have (D203).
 - coverage: none: the constant is deleted; the notices stand in the end page's column, held by `packages/apps/commise/features/cooking/src/__tests__/CookingScreen.notice.test.tsx`.
 - reviewer: qse
 
-TEST-CHANGE: `packages/apps/commise/features/cooking/src/__tests__/CookingStateNotice.test.tsx` blob=6c11205dd4ff3ef31b8d9e291405298ec95482d9
+TEST-CHANGE: `packages/apps/commise/features/cooking/src/__tests__/CookingStateNotice.test.tsx` blob=5715ec82c72cd4af5eca4b97c3dff51b5a6039d0
 
 - kind: assertionEdit
 - reason: the notice is the end page's words said as an alert (R33, D203): its rows on buttons inside it and on 480 go.
 - coverage: this file, and the two `CookingScreen.notice` files for Exit, the look and the focus.
 - reviewer: qse
 
-TEST-CHANGE: `packages/apps/commise/features/cooking/src/__tests__/CookingStateNotice.native.test.tsx` blob=69d0b1c4703f7390bb12849e503b24e01e77643d
+TEST-CHANGE: `packages/apps/commise/features/cooking/src/__tests__/CookingStateNotice.native.test.tsx` blob=4eb374bbbb8b26535cde34086b268624bce794ac
 
 - kind: assertionEdit
 - reason: the notice is the end page's words said as an alert (R33, D203): its rows on buttons inside it and on 480 go.
 - coverage: this file, and the two `CookingScreen.notice` files for Exit, the look and the focus.
 - reviewer: qse
 
-TEST-CHANGE: `packages/apps/commise/features/cooking/src/__tests__/cookingEntryView.test.ts` blob=82b05ab86b863da59001b171df0e83d395efc930
+TEST-CHANGE: `packages/apps/commise/features/cooking/src/__tests__/cookingEntryView.test.ts` blob=127e21fb1871e851345a6568963ba24665d2ed50
 
 - kind: assertionEdit
 - reason: the notice actions carry no glyph (D203).
@@ -448,7 +448,7 @@ TEST-CHANGE: `packages/apps/commise/features/cooking/src/page/__tests__/pageView
 - coverage: `packages/apps/commise/features/cooking/src/__tests__/CookingScreen.page.test.tsx` and `packages/apps/commise/features/cooking/src/__tests__/CookingScreen.page.native.test.tsx`.
 - reviewer: qse
 
-TEST-CHANGE: `packages/apps/commise/features/cooking/src/page/__tests__/end.native.test.tsx` blob=ef4b7d296870790017280c4c946ce3e821d5c561
+TEST-CHANGE: `packages/apps/commise/features/cooking/src/page/__tests__/end.native.test.tsx` blob=51dc602d6fbe0761658965d979741178e276bd11
 
 - kind: assertionEdit
 - reason: the dock asks for the title's focus, so the part no longer takes it on mount.

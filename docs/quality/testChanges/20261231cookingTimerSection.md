@@ -98,10 +98,10 @@ TEST-CHANGE: `packages/apps/commise/features/cooking/tests/__integration__/useCo
 - coverage: every row lives on in `useCookingSectionScreen.integration.test`: no focus on opening. The step’s words after a move. The title on Done, and the step’s words after Cook it again. One alarm sound across leaving and coming back.
 - reviewer: qse
 
-TEST-CHANGE: `packages/apps/commise/features/cooking/src/__tests__/CookingScreen.dock.yoga.native.test.tsx` blob=8c075879a3fc0ce8ff2aa168533c1214526db942
+TEST-CHANGE: `packages/apps/commise/features/cooking/src/__tests__/CookingScreen.dock.yoga.native.test.tsx` blob=5d332f2f11b3825a51666c611ad7542e41320759
 
 - kind: fixtureEdit
-- reason: the dock is made by `cookingDockElement`. A box stands for the bar, which the Yoga helper cannot lay out. One row is added: the open section beside the buttons is no higher than the dock. Two more rows hold the width of the closed bar beside the buttons. One more holds the edge with no timer.
+- reason: the dock is made by `cookingDockElement`. A box stands for the bar, which the Yoga helper cannot lay out. One row is added: the open section beside the buttons is no higher than the dock. Two more rows hold the width of the closed bar beside the buttons. One more holds the edge with no timer. One holds the filled rows of the Finish question at 200% text (D219).
 - coverage: its three claims stay. The side space of the real bar is held by "gives the closed bar its own space at both sides" in `CookingScreen.section.native.test`. That row is red without `paddingHorizontal` in `TimerBar.native`.
 - reviewer: qse
 

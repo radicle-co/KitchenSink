@@ -12,8 +12,7 @@
  * with nothing to move them. Taps persist through the keyboard, so the first tap on Erase presses it. On a card too low
  * to hold the phrase field and the two buttons together, the buttons are the last item of the scroller, so the cook
  * reaches both by scrolling. The busy line and the error line sit at the end of the content, under the phrase field,
- * so a refused erase never changes the footer's height. The footer holds the buttons and, while they wait for the
- * recipes, the line that says why.
+ * so a refused erase never changes the footer's height. The footer holds the buttons and the line at the button.
  *
  * @pattern Adapter over `@commise/ui/dialog-frame`.
  * @pattern Compound Components — the dialog nests the design system's `DialogFrame` parts (`DialogBody`,
@@ -23,7 +22,14 @@
 import { useMessages } from '@commise/i18n/react';
 import { Button } from '@commise/ui/button';
 import { DialogActions } from '@commise/ui/dialog-actions';
-import { DialogBody, DialogContent, DialogFooter, DialogFrame, useDialogFooterScrolls } from '@commise/ui/dialog-frame';
+import {
+    DialogBody,
+    DialogContent,
+    DialogFooter,
+    DialogFooterInBody,
+    DialogFooterPinned,
+    DialogFrame,
+} from '@commise/ui/dialog-frame';
 import { Icon } from '@commise/ui/icon';
 import { LiveRegion } from '@commise/ui/live-region';
 import { nativeTokens } from '@commise/ui/native';
@@ -124,7 +130,6 @@ const Parts: FC<Omit<AccountEraseDialogProps, 'open'>> = ({
     cancel,
 }) => {
     const { erase } = useMessages(accountDangerMessages);
-    const footerScrolls = useDialogFooterScrolls();
     const [asked, setAsked] = useState(false);
     let answer = null;
 
@@ -200,9 +205,9 @@ const Parts: FC<Omit<AccountEraseDialogProps, 'open'>> = ({
                     {confirm.busy ? busy : null}
                     {answer}
                 </DialogContent>
-                {footerScrolls ? footer : null}
+                <DialogFooterInBody>{footer}</DialogFooterInBody>
             </DialogBody>
-            {footerScrolls ? null : footer}
+            <DialogFooterPinned>{footer}</DialogFooterPinned>
         </>
     );
 };

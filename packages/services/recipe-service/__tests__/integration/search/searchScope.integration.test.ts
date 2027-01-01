@@ -27,6 +27,7 @@ const search = vi.fn(async (_filters: RecipeSearchFilters): Promise<RecipeSearch
     results: [],
     facets: { dietaryFlags: [], tags: [], cuisine: [], totalTime: [] },
     total: 0,
+    rowCount: 0,
 }));
 
 /**

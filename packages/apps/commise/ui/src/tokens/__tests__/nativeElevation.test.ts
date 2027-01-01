@@ -25,6 +25,14 @@ describe('nativeTokens.elevation — Android elevation by level', () => {
         expect(levels).toEqual({ sm: 1, md: 2, lg: 3, xl: 6, glow: 0, up: 0, edge: 2 });
     });
 
+    it('casts the dock’s shadow upwards, from the design’s last layer', () => {
+        expect(nativeTokens.elevation.up).toMatchObject({
+            shadowOffset: { width: 0, height: -8 },
+            shadowRadius: 26,
+            shadowOpacity: 0.13,
+        });
+    });
+
     it('no longer reads the elevation off the shadow’s vertical offset', () => {
         expect(nativeTokens.elevation.lg.elevation).not.toBe(elevation.lg[elevation.lg.length - 1].offsetY);
         expect(nativeTokens.elevation.xl.elevation).not.toBe(elevation.xl[0].offsetY);

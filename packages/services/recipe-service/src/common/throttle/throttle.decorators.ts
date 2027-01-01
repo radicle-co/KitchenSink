@@ -15,9 +15,8 @@ import {
  *
  * Each override targets the single registered throttler ({@link DEFAULT_THROTTLER_NAME}), tightening its
  * limit for the decorated route from the generous read default down to the category's limit. Reads carry
- * NO decorator — they inherit the default read limit (see `throttle.config.ts`). Health probes use
- * `@SkipThrottle()` (imported directly from `@nestjs/throttler`) so a load balancer / ECS probe is never
- * rate-limited into a false "unhealthy".
+ * NO decorator — they inherit the default read limit (see `throttle.config.ts`). A route with no user to count by
+ * uses `@SkipThrottle()` (imported directly from `@nestjs/throttler`; see `userThrottler.guard.ts`).
  *
  * These are thin wrappers over `@Throttle` so the limit-to-category mapping lives in exactly one place;
  * `throttle.config.ts` owns the numeric limits.

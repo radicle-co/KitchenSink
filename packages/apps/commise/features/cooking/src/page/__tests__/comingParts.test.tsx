@@ -64,6 +64,23 @@ describe('ComingSteps', () => {
         expect(phone?.textContent).toBe('After that, step\u00a06Drain.');
     });
 
+    it('draws the next step’s lines at the body size and a later step’s at the small size', () => {
+        render(<ComingSteps stepCount={6} coming={view({ afterOnPhone: undefined })} lastWords={undefined} />);
+
+        expect(screen.getByText('Add the orzo.').className).toContain('text-body');
+        expect(screen.getByText('Drain.').className).toContain('text-meta');
+    });
+
+    it('pads the block from the step and the page’s edge, and adds no empty part that would add a gap', () => {
+        const { container } = render(
+            <ComingSteps stepCount={6} coming={view({ later: [], afterOnPhone: undefined })} lastWords={undefined} />,
+        );
+        const root = container.firstElementChild;
+
+        expect(root?.className.split(' ')).toEqual(expect.arrayContaining(['pt-[24px]', 'gap-[16px]', 'ps-[48px]']));
+        expect(root?.childElementCount).toBe(1);
+    });
+
     it('says the last words on the last step and names no step', () => {
         const { container } = render(
             <ComingSteps

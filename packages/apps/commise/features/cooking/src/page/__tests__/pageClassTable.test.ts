@@ -217,6 +217,8 @@ const BODY = [
     ['a short desktop window', 1280, 400, 1, true, '704px', false],
     ['a desktop', 1280, 800, 1, true, '704px', false],
     ['a desktop at 200%', 1280, 800, 2, false, undefined, false],
+    ['a sideways window at the height limit', 640, 416, 1, true, '62%', true],
+    ['a window one px over the height limit', 640, 417, 1, false, undefined, false],
 ] as const;
 
 describe('the web classes of the body', () => {

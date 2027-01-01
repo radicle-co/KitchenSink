@@ -7,7 +7,7 @@ import type { FC } from 'react';
 import type { ScrollerControlProps } from './props.js';
 
 /**
- * Presentational: props → JSX.
+ * Props → JSX.
  *
  * @pattern Template — a named box around the host's control
  *

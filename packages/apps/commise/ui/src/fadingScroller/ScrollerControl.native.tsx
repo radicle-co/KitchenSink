@@ -12,7 +12,7 @@ import { useContentPlace } from './useContentPlace.native.js';
 const NO_LINES = (): void => undefined;
 
 /**
- * Orchestration: reports its box, and takes its texts out of the lines.
+ * Reports its box, and takes its texts out of the lines.
  *
  * @pattern Observer — a subscriber that reports its box to the scroller
  *

@@ -63,7 +63,7 @@ TEST-CHANGE: `packages/apps/commise/features/cooking/tests/__integration__/useCo
 - coverage: this file. Planted defects shown red: the prune dispatch deleted, `loading` always false, and a tick that takes its step from the record at write time.
 - reviewer: qse
 
-TEST-CHANGE: `packages/apps/commise/features/recipes/src/session/kept/__tests__/keptTimerCommands.test.ts` blob=fecf06dd70a4c2538b251303646dfede7706296e
+TEST-CHANGE: `packages/apps/commise/features/recipes/src/session/kept/__tests__/keptTimerCommands.test.ts` blob=0931be3b9ea1826c3fbafa2da990ae2f8aff774e
 
 - kind: assertionEdit
 - reason: a timer action of the cook now counts as a touch of that recipe's session (S4a R5).

@@ -4,7 +4,7 @@
  */
 import { describe, expect, it } from 'vitest';
 
-import { mixedScriptWords } from '../scriptMix.js';
+import { mixedScriptSegments, mixedScriptWords, mixesHonestly } from '../scriptMix.js';
 
 describe('mixedScriptWords', () => {
     it('flags a Latin word with one Cyrillic letter, as written', () => {
@@ -47,5 +47,51 @@ describe('mixedScriptWords', () => {
 
     it('passes a word of letters that 17.0.0 does not assign: they are one unknown script', () => {
         expect(mixedScriptWords('\u0378\u0378 pan')).toEqual([]);
+    });
+});
+
+describe('mixedScriptSegments', () => {
+    it('gives each flagged word with its place in the text', () => {
+        expect(mixedScriptSegments('🍲 Th\u0435 and \u0412ake')).toEqual([
+            { word: 'Th\u0435', index: 3 },
+            { word: '\u0412ake', index: 11 },
+        ]);
+    });
+});
+
+describe('mixesHonestly', () => {
+    it.each([
+        ['an Arabic article before a Latin word', 'الـBBQ'],
+        ['a Hebrew article before a Latin word', 'סודהBBQ'],
+        ['a Thai word joined to Latin', 'น้ำตาลDHA'],
+        ['Latin between two Thai words', 'น้ำ200mlแล้ว'],
+        ['Latin between Thai words without blanks', 'ใส่BBQซอส'],
+        ['two Latin words between Thai ones', 'ใส่ครีม50gและนม100ml'],
+        ['Thai around a brand', 'ชีสCheddarขูด'],
+        ['Lao', 'ຕື່ມນ້ຳ200mlແລ້ວ'],
+        ['Burmese', 'ရေ200mlထည့်'],
+        ['Khmer', 'បន្ថែមទឹក200mlហើយ'],
+        ['a Persian number after a Latin letter', 'B۱۲'],
+        ['one foreign letter that every reader sees', 'chงick'],
+    ])('excuses %s', (_name, word) => {
+        expect(mixedScriptWords(word)).not.toEqual([]);
+        expect(mixesHonestly(word)).toBe(true);
+    });
+
+    it.each([
+        ['an Arabic alef that reads as l', 'اil'],
+        ['the same at the end', 'oiا'],
+        ['the same between letters', 'saاt'],
+        ['a Persian one between letters', 'sa۱t'],
+        ['an Arabic one before letters', '٥il'],
+        ['a Hebrew vav before a brand', 'וBBQ'],
+        ['a Latin o between Thai letters', 'ใส่oลง'],
+        ['a Cyrillic e', 'th\u0435'],
+        ['a Cyrillic letter that no Latin one looks like', '\u0436gh'],
+        ['a Greek capital that no Latin one looks like', '\u03a9fix'],
+        ['a Greek mu before g', 'a\u03bcg'],
+        ['a mark of another script on Latin letters', 'a\u0483b'],
+    ])('does not excuse %s', (_name, word) => {
+        expect(mixesHonestly(word)).toBe(false);
     });
 });

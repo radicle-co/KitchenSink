@@ -231,6 +231,7 @@ describe('layOutPage', () => {
         ['paddingLeft', '2rem'],
         ['width', '2rem'],
         ['position', 'fixed'],
+        ['position', 'sticky'],
         ['top', '5px'],
         ['aspectRatio', '2'],
     ] as const)('refuses a style it cannot model: %s %s', (property, value) => {
@@ -240,15 +241,17 @@ describe('layOutPage', () => {
         expect(() => layOut(200)).toThrow(new RegExp(`cannot model ${property}`, 'u'));
     });
 
-    it('gives the content of a scroller all the height it wants', () => {
+    // `auto` is what React Native Web's ScrollView declares.
+    it.each(['scroll', 'auto'])('gives the content of a scroller all the height it wants: %s', (overflow) => {
         render(
-            <View style={{ height: 50, overflow: 'scroll' }}>
+            <View testID="scroller" style={{ height: 50 }}>
                 <View testID="content" style={{ flexDirection: 'column', flexWrap: 'wrap' }}>
                     <View style={{ height: 40 }} />
                     <View style={{ height: 40 }} />
                 </View>
             </View>,
         );
+        screen.getByTestId('scroller').style.overflowY = overflow;
 
         expect(layOut(100)('content').height).toBe(80);
     });
@@ -471,5 +474,27 @@ describe('layOutPage', () => {
         );
 
         expect(layOut(100)('first').width).toBe(50);
+    });
+
+    it('draws no space where a word breaks at a zero-width space', () => {
+        render(
+            <Text testID="words" alignSelf="flex-start">
+                {'mm mm\u200bmm'}
+            </Text>,
+        );
+
+        expect(layOut(1000)('words').width).toBeLessThanOrEqual(widthOf('mm mmmm'));
+    });
+
+    it('holds a box at its minimum height', () => {
+        render(<View testID="floor" style={{ minHeight: 40 }} />);
+
+        expect(layOut(100)('floor').height).toBe(40);
+    });
+
+    it('keeps a character that is wider than its line on a line of its own', () => {
+        render(<Text testID="word">W</Text>);
+
+        expect(layOut(1)('word').height).toBe(BODY.lineHeight);
     });
 });

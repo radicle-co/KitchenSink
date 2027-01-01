@@ -10,7 +10,6 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { FOCUS_RING_CLASS } from '../../focusRing/focusRingClass.js';
 import { stubBoundingRects } from '../../testing/boundingRects.js';
 import { reportResize, reportResizeOf, resizeObserver } from '../../testing/resizeObserver.js';
-import { fadeLengthCss } from '../edges.js';
 import { FadingScroller } from '../FadingScroller.js';
 import { ScrollerArea } from '../ScrollerArea.js';
 import { ScrollerControl } from '../ScrollerControl.js';
@@ -195,16 +194,15 @@ describe('FadingScroller (web)', () => {
         const { container } = mount();
         const fade = () => edgeOf(container, 'bottom')?.firstElementChild as HTMLElement | null | undefined;
 
-        // jsdom lays nothing out: the variable the height reads is the length.
-        expect(fade()?.classList.contains('h-[var(--fade)]')).toBe(true);
-        expect(fade()?.style.getPropertyValue('--fade')).toBe(fadeLengthCss(0));
+        // jsdom lays nothing out: the inline height is the length.
+        expect(fade()?.style.height).toBe('max(28px, 1.25rem)');
 
         box.rects = { 'Simmer ': [[90, 120]] };
         act(() => {
             reportResize();
         });
 
-        expect(fade()?.style.getPropertyValue('--fade')).toBe(fadeLengthCss(10));
+        expect(fade()?.style.height).toBe('12px');
     });
 
     it('reads the two inline boxes of one line as one line', () => {
@@ -318,9 +316,8 @@ describe('FadingScroller (web)', () => {
     it('keeps a control the browser scrolls to clear of the fade', () => {
         const { container } = mount();
 
-        // jsdom scrolls nothing: the padding's class and variable are the fact; the browser case is the consumer's.
-        expect(scrollerOf(container).classList.contains('scroll-py-[var(--fade)]')).toBe(true);
-        expect(scrollerOf(container).style.getPropertyValue('--fade')).toBe(fadeLengthCss(0));
+        // jsdom scrolls nothing: the padding is the fact; the browser case is the consumer's Playwright.
+        expect(scrollerOf(container).style.getPropertyValue('scroll-padding-top')).toBe('max(28px, 1.25rem)');
     });
 
     it('is a region the snackbar makes room in, and keeps a control above the bar', () => {
@@ -328,7 +325,9 @@ describe('FadingScroller (web)', () => {
         const scroller = scrollerOf(container);
 
         expect(scroller.hasAttribute('data-snackbar-region')).toBe(true);
-        expect(scroller.classList.contains('scroll-pb-[max(var(--fade),var(--snackbar-block,0px))]')).toBe(true);
+        expect(scroller.style.getPropertyValue('scroll-padding-bottom')).toBe(
+            'max(max(28px, 1.25rem), var(--snackbar-block, 0px))',
+        );
     });
 
     it('takes the new colour when an area changes its ground', async () => {

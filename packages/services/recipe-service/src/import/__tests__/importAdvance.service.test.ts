@@ -254,6 +254,7 @@ function itemStore(initial: readonly ImportItem[]) {
 
             return true;
         }),
+        lockForSave: vi.fn<(tx: unknown, importId: string, ordinal: number) => Promise<void>>(() => Promise.resolve()),
         claimSave: vi.fn(
             async (_tx: unknown, _importId: string, ordinal: number, recipeId: string, decisionRev: number) => {
                 if (items.get(ordinal)?.stage !== 'matched') {
@@ -1069,6 +1070,16 @@ describe('ImportAdvanceService — saving what is ready', () => {
         expect(store.claimSave.mock.invocationCallOrder[0]).toBeLessThan(
             lines.setSavedKeys.mock.invocationCallOrder[0] ?? Number.NaN,
         );
+    });
+
+    it('⛔ hands the create path the locks of the item it saves, to take in the recipe’s own transaction', async () => {
+        const { answered, store, recipes } = run(world({}));
+
+        await answered;
+
+        await firstCreate(recipes).imported.beforeLocks?.(FAKE_TRANSACTION);
+
+        expect(store.lockForSave).toHaveBeenCalledExactlyOnceWith(FAKE_TRANSACTION, IMPORT_ID, 0);
     });
 
     it('⛔ treats the loser of a save race as done: its recipe rolled back with the failed claim, and nothing throws', async () => {

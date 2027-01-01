@@ -40,6 +40,9 @@ const VIEW: ComingView = {
 
 const FIRST = 'Then step\u00a05 · 8 minAdd the orzo.Stir it.';
 
+/** The coming steps’ own column: the parent of the next step’s block. */
+const columnOf = (): Element => screen.getByText('Add the orzo.').parentElement?.parentElement ?? document.body;
+
 describe('ComingSteps (native)', () => {
     it('shows one more step on a phone, by its first line', () => {
         const { container } = render(<ComingSteps stepCount={6} coming={VIEW} lastWords={undefined} />);
@@ -61,6 +64,27 @@ describe('ComingSteps (native)', () => {
             '48px',
         );
         expect(screen.getByText('Add the orzo.').getAttribute('aria-label')).toBe('Add the orzo.');
+    });
+
+    it('centres its column where it has one, and fills the width of a phone', () => {
+        const alignSelf = (width: number) => {
+            viewport.width = width;
+            render(<ComingSteps stepCount={6} coming={VIEW} lastWords={undefined} />);
+            const value = resolvedStyle(columnOf(), 'alignSelf');
+            cleanup();
+
+            return value;
+        };
+
+        expect(alignSelf(800)).toBe('center');
+        expect(alignSelf(390)).not.toBe('center');
+    });
+
+    it('adds no empty part where there are no last words', () => {
+        render(<ComingSteps stepCount={6} coming={VIEW} lastWords={undefined} />);
+
+        // The next step and the phone’s second step.
+        expect(columnOf().childElementCount).toBe(2);
     });
 
     it('says the last words on the last step', () => {

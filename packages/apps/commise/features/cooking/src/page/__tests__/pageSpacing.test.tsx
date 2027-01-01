@@ -19,7 +19,7 @@ import { PreviousStep } from '../PreviousStep.js';
 afterEach(cleanup);
 
 /** A spacing utility with a step of Tailwind's rem scale; `0` does not grow. */
-const REM_SPACING = /(?:^|:)-?(?:p[xytbse]?|m[xytbse]?|gap(?:-[xy])?|min-h)-[1-9]/;
+const REM_SPACING = /(?:^|:)-?(?:p[xytbse]?|m[xytbse]?|gap(?:-[xy])?|min-h)-(?:[1-9]|\[[\d.]+rem)/;
 
 const step = { number: 5, lines: ['Add the orzo.'], time: '8 min' };
 const noop = vi.fn();
@@ -32,6 +32,10 @@ const remClasses = (root: Element): string[] =>
         .filter((name) => REM_SPACING.test(name));
 
 describe('the web parts', () => {
+    it('counts a written rem as a rem spacing', () => {
+        expect(REM_SPACING.test('gap-[1rem]')).toBe(true);
+    });
+
     it.each<[string, ReactElement]>([
         [
             'the step',

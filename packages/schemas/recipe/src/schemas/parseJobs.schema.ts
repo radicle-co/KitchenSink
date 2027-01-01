@@ -74,6 +74,13 @@ export const createParseJobRequestSchema = z
 
 export type CreateParseJobRequest = z.infer<typeof createParseJobRequestSchema>;
 
+/** A line or food index within one recipe: a non-negative integer bounded by the parse job's own line cap. */
+export const recipeLineIndexSchema = z
+    .number()
+    .int()
+    .min(0)
+    .max(MAX_PARSE_JOB_LINES - 1);
+
 /** Body of `PATCH /api/v1/recipe-parse-jobs/{id}/lines/{lineIndex}`: the replacement line. */
 export const editParseJobLineRequestSchema = z.strictObject({
     /** The corrected line. Trimmed before storing; whitespace-only is refused (an edit is not a delete). */
@@ -95,16 +102,7 @@ export type EditParseJobLineRequest = z.infer<typeof editParseJobLineRequestSche
  */
 export const withdrawParseJobLinesRequestSchema = z.strictObject({
     /** Zero-based line positions. At most one job's worth; duplicates are collapsed by the service. */
-    lineIndexes: z
-        .array(
-            z
-                .number()
-                .int()
-                .min(0)
-                .max(MAX_PARSE_JOB_LINES - 1),
-        )
-        .min(1)
-        .max(MAX_PARSE_JOB_LINES),
+    lineIndexes: z.array(recipeLineIndexSchema).min(1).max(MAX_PARSE_JOB_LINES),
 });
 
 export type WithdrawParseJobLinesRequest = z.infer<typeof withdrawParseJobLinesRequestSchema>;

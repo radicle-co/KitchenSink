@@ -8,6 +8,7 @@ import { useTimerFocus } from './useTimerFocus.js';
 /**
  * The row of the open section's heading and Close.
  *
+ * @pattern Composite — nests the heading and the Close button
  * @componentKind orchestration
  */
 export const TrayHeading: FC<TrayHeadingProps> = ({ heading, close, closeBleed }) => (

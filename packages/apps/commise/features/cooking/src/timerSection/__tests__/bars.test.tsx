@@ -10,8 +10,11 @@ import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { htmlElementOf } from '../../__fixtures__/htmlElementOf.js';
-import { BarCountClock, BarCountWords } from '../BarCount.js';
-import { BarName, BarNameOwnRow, BarPaused } from '../BarName.js';
+import { BarCountClock } from '../BarCountClock.js';
+import { BarCountWords } from '../BarCountWords.js';
+import { BarName } from '../BarName.js';
+import { BarNameOwnRow } from '../BarNameOwnRow.js';
+import { BarPaused } from '../BarPaused.js';
 import { DoneBar } from '../DoneBar.js';
 import type { DoneBarProps, TimerBarProps } from '../sectionProps.js';
 import { TimerBar } from '../TimerBar.js';

@@ -10,8 +10,8 @@ import { cleanup, fireEvent, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { htmlElementOf } from '../../__fixtures__/htmlElementOf.js';
-import { PausedTrayRow } from '../PausedTrayRow.native.js';
-import { RunningTrayRow } from '../RunningTrayRow.native.js';
+import { PausedTrayRow } from '../PausedTrayRow.js';
+import { RunningTrayRow } from '../RunningTrayRow.js';
 import type { LiveTrayRowProps } from '../sectionProps.js';
 
 const viewport = vi.hoisted(() => ({ width: 390, height: 844 }));

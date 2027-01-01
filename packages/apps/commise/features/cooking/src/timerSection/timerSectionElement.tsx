@@ -10,15 +10,20 @@ import type { ReactElement } from 'react';
 
 import { timerCancelFocusId, timerPrimaryFocusId } from '../cookingFocusIds.js';
 import { frameEdges, pageLayout } from '../page/pageLayout.js';
-import { type CookingRoom } from '../room/cookingRoom.js';
+import type { CookingRoom } from '../room/cookingRoom.js';
 import { isNarrowestPage, isNarrowPage } from './narrowPage.js';
 import { barFit } from './barFit.js';
-import { BarCountClock, BarCountWords } from './BarCount.js';
+import { BarCountClock } from './BarCountClock.js';
+import { BarCountWords } from './BarCountWords.js';
 import { CancelledTrayRow } from './CancelledTrayRow.js';
 import { DoneBar } from './DoneBar.js';
-import { BarName, BarNameOwnRow, BarPaused } from './BarName.js';
-import { DoneButtonsBeside, DoneButtonsUnder } from './DoneRowButtons.js';
-import { DoneRowAgo, DoneRowWords } from './DoneRowWords.js';
+import { BarName } from './BarName.js';
+import { BarNameOwnRow } from './BarNameOwnRow.js';
+import { BarPaused } from './BarPaused.js';
+import { DoneButtonsBeside } from './DoneButtonsBeside.js';
+import { DoneButtonsUnder } from './DoneButtonsUnder.js';
+import { DoneRowAgo } from './DoneRowAgo.js';
+import { DoneRowWords } from './DoneRowWords.js';
 import { DoneRowLine } from './DoneRowLine.js';
 import { doneWordsInsetOf, trayRowPadOf } from './openLayout.js';
 import { DoneTrayRow } from './DoneTrayRow.js';
@@ -39,7 +44,7 @@ import { TimerBar } from './TimerBar.js';
 import { TimerTray } from './TimerTray.js';
 import { TrayHeading } from './TrayHeading.js';
 import { TrayRowFrame } from './TrayRowFrame.js';
-import { TrayRows } from './TrayRows.js';
+import { TrayScroller } from './TrayScroller.js';
 
 /** The room the section is drawn in. */
 export interface SectionRoom {
@@ -261,7 +266,7 @@ export function timerSectionElement(model: TimerSectionModel, space: SectionRoom
                     </SectionSides>
                 ) : null}
             </PullDownArea>
-            <TrayRows label={view.heading}>
+            <TrayScroller label={view.heading}>
                 {view.rows.map((row, index) => (
                     // Each row is an area of the scroller of its own, so an amber row is not inside a white one.
                     <ScrollerArea key={row.id} ground={row.kind === 'done' ? 'ringing' : 'paperRaised'}>
@@ -275,7 +280,7 @@ export function timerSectionElement(model: TimerSectionModel, space: SectionRoom
                         </TrayRowFrame>
                     </ScrollerArea>
                 ))}
-            </TrayRows>
+            </TrayScroller>
         </TimerTray>
     );
 }

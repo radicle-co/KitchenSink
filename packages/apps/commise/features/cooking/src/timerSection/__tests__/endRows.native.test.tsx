@@ -12,8 +12,10 @@ import { cleanup, fireEvent, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { CancelledTrayRow } from '../CancelledTrayRow.native.js';
-import { DoneButtonsBeside, DoneButtonsUnder } from '../DoneRowButtons.native.js';
-import { DoneRowAgo, DoneRowWords } from '../DoneRowWords.native.js';
+import { DoneButtonsBeside } from '../DoneButtonsBeside.native.js';
+import { DoneButtonsUnder } from '../DoneButtonsUnder.native.js';
+import { DoneRowAgo } from '../DoneRowAgo.native.js';
+import { DoneRowWords } from '../DoneRowWords.native.js';
 import { DoneTrayRow } from '../DoneTrayRow.native.js';
 
 afterEach(cleanup);

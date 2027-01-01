@@ -150,7 +150,7 @@ export interface TrayHeadingProps {
     readonly closeBleed: number;
 }
 
-export interface TrayRowsProps {
+export interface TrayScrollerProps {
     /** The name of the scroller. */
     readonly label: string;
     readonly children: ReactNode;
@@ -187,7 +187,7 @@ export interface TimerWordsProps {
     readonly words: string;
 }
 
-export interface FinishQuestionProps {
+export interface FinishChoiceProps {
     readonly words: string;
     readonly back: { readonly label: string; readonly onPress: () => void };
     readonly stop: { readonly label: string; readonly onPress: () => void };

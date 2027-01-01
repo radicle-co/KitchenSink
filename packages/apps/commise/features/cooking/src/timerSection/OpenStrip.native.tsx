@@ -10,6 +10,6 @@ import type { OpenStripProps } from './sectionProps.js';
  */
 export const OpenStrip: FC<OpenStripProps> = ({ strip, bar }) => (
     <YStack testID="open-strip" aria-hidden height={strip} paddingTop={bar} alignItems="center">
-        <YStack width={36} height={4} flexShrink={0} borderRadius={2} backgroundColor="$lineControl" />
+        <YStack width={36} height={4} flexShrink={0} borderRadius="$full" backgroundColor="$lineControl" />
     </YStack>
 );

@@ -8,8 +8,6 @@ import type { GrabBarProps } from './sectionProps.js';
 /** The grab bar of a one-row dock stands 16 above the bar and takes no height. */
 const OUT_OF_FLOW = { position: 'absolute', top: -16 } as const;
 
-const FILL = { lineControl: '$lineControl', onRinging: '$onRinging' } as const;
-
 /**
  * The 36 by 4 bar that says the section can be pulled.
  *
@@ -26,8 +24,8 @@ export const GrabBar: FC<GrabBarProps> = ({ fill }) => {
             alignSelf="center"
             width={36}
             height={4}
-            borderRadius={2}
-            backgroundColor={FILL[fill]}
+            borderRadius="$full"
+            backgroundColor={fill === 'lineControl' ? '$lineControl' : '$onRinging'}
             {...(isSideways(room) || hasAsideColumn(room) ? OUT_OF_FLOW : {})}
         />
     );

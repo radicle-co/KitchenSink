@@ -11,7 +11,7 @@ export const RingingBell: FC = () => (
     <YStack
         width={48}
         height={48}
-        borderRadius={24}
+        borderRadius="$full"
         alignItems="center"
         justifyContent="center"
         backgroundColor="$onRinging"

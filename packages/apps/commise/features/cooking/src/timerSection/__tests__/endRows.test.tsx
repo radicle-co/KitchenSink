@@ -9,8 +9,10 @@ import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { CancelledTrayRow } from '../CancelledTrayRow.js';
-import { DoneButtonsBeside, DoneButtonsUnder } from '../DoneRowButtons.js';
-import { DoneRowAgo, DoneRowWords } from '../DoneRowWords.js';
+import { DoneButtonsBeside } from '../DoneButtonsBeside.js';
+import { DoneButtonsUnder } from '../DoneButtonsUnder.js';
+import { DoneRowAgo } from '../DoneRowAgo.js';
+import { DoneRowWords } from '../DoneRowWords.js';
 import { DoneTrayRow } from '../DoneTrayRow.js';
 
 afterEach(cleanup);

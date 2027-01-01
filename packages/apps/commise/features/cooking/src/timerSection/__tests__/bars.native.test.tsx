@@ -14,8 +14,11 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { htmlElementOf } from '../../__fixtures__/htmlElementOf.js';
 import { typeRole } from '@commise/ui/typography';
-import { BarCountClock, BarCountWords } from '../BarCount.native.js';
-import { BarName, BarNameOwnRow, BarPaused } from '../BarName.native.js';
+import { BarCountClock } from '../BarCountClock.native.js';
+import { BarCountWords } from '../BarCountWords.native.js';
+import { BarName } from '../BarName.native.js';
+import { BarNameOwnRow } from '../BarNameOwnRow.native.js';
+import { BarPaused } from '../BarPaused.native.js';
 import { DoneBar } from '../DoneBar.native.js';
 import type { DoneBarProps, TimerBarProps } from '../sectionProps.js';
 import { TimerBar } from '../TimerBar.native.js';

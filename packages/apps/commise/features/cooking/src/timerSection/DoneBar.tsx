@@ -14,10 +14,11 @@ import { useTimerFocus } from './useTimerFocus.js';
 /**
  * The closed section of a timer that is done or ringing: one button on the amber, with the bell at the far left.
  *
- * @componentKind render
+ * @pattern Composite — nests the grab bar and the bell in one control on the amber
+ * @componentKind orchestration
  */
 export const DoneBar: FC<DoneBarProps> = ({ name, nameRole, doneWord, lines, children, spoken, onPress }) => (
-    <Surface tone="ringing" className="rounded-t-[24px]">
+    <Surface tone="ringing" className="rounded-t-xl">
         <button
             type="button"
             aria-expanded={false}

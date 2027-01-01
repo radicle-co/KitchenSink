@@ -7,6 +7,7 @@ import { useTrayPull } from './useTrayPull.native.js';
 /**
  * An area that a pull down closes.
  *
+ * @pattern Adapter — a pull becomes onPull
  * @componentKind orchestration
  */
 export const PullDownArea: FC<PullAreaProps> = ({ onPull, children }) => (

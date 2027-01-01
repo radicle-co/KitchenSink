@@ -233,11 +233,11 @@ function wordsTop(
     }
 
     if (isNarrowestPage(room.width, room.scale)) {
-        return top + Math.max(48, nameHeight) + 4 + button(room.scale) + 4;
+        return top + Math.max(BELL_PX, nameHeight) + 4 + button(room.scale) + 4;
     }
 
     return buttons === 'under'
-        ? top + Math.max(48, nameHeight) + 4 + button(room.scale) + 4 + 8
+        ? top + Math.max(BELL_PX, nameHeight) + 4 + button(room.scale) + 4 + 8
         : top + Math.max(nameHeight, button(room.scale)) + 8;
 }
 

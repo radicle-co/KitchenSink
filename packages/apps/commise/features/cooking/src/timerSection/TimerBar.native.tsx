@@ -15,7 +15,8 @@ import { useTimerFocus } from './useTimerFocus.native.js';
 /**
  * The closed section of a running or paused timer: one button that opens the tray.
  *
- * @componentKind render
+ * @pattern Composite — nests the grab bar and the shrinking line in one control
+ * @componentKind orchestration
  */
 export const TimerBar: FC<TimerBarProps> = ({ time, timeInk, fill, fraction, children, spoken, onPress, edges }) => {
     const scale = useTextScale();
@@ -38,7 +39,7 @@ export const TimerBar: FC<TimerBarProps> = ({ time, timeInk, fill, fraction, chi
                     minHeight={snugButtonHeight(scale, 'mdSnug')}
                     columnGap={gapFor('between', typeRole.timerFigure.lineHeight * scale)}
                 >
-                    <Text typeRole="timerFigure" color={`$${timeInk}` as const}>
+                    <Text typeRole="timerFigure" color={timeInk === 'ink' ? '$ink' : '$inkSoft'}>
                         {time}
                     </Text>
                     {children}

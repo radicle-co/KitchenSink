@@ -13,7 +13,7 @@ import { TIMER_TRAY_HEADING_FOCUS_ID } from '../timerFocusIds.js';
 import { TimerTray } from '../TimerTray.js';
 import { PullDownArea } from '../PullDownArea.js';
 import { TrayHeading } from '../TrayHeading.js';
-import { TrayRows } from '../TrayRows.js';
+import { TrayScroller } from '../TrayScroller.js';
 import { TrayRowFrame } from '../TrayRowFrame.js';
 
 afterEach(cleanup);
@@ -48,11 +48,11 @@ const draw = () => {
                 <PullDownArea onPull={onPress}>
                     <TrayHeading heading="2 timers" close={{ label: 'Close', onPress }} closeBleed={0} />
                 </PullDownArea>
-                <TrayRows label="2 timers">
+                <TrayScroller label="2 timers">
                     <TrayRowFrame above={8} start={16} end={16}>
                         <p>A row</p>
                     </TrayRowFrame>
-                </TrayRows>
+                </TrayScroller>
             </TimerTray>
         </FocusRequestProvider>,
     );

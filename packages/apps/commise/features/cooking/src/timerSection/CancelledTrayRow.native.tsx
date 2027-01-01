@@ -32,7 +32,7 @@ export const CancelledTrayRow: FC<CancelledTrayRowProps> = ({ name, line, spoken
             </Button>
         </XStack>
         {refusal === undefined ? null : (
-            <YStack role="alert" accessibilityLiveRegion="assertive">
+            <YStack role="alert" accessibilityLiveRegion="assertive" collapsable={false}>
                 <Text typeRole="meta" color="$ink">
                     {refusal}
                 </Text>

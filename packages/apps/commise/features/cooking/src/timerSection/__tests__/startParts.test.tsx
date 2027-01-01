@@ -7,7 +7,7 @@ import { createFocusRequestStore, FocusRequestProvider } from '@commise/ui/focus
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
-import { FinishQuestion } from '../FinishQuestion.js';
+import { FinishChoice } from '../FinishChoice.js';
 import { FirstTimerHint } from '../FirstTimerHint.js';
 import { StartButton } from '../StartButton.js';
 import { StartedLine } from '../StartedLine.js';
@@ -84,7 +84,7 @@ describe('the clock of Start and of its line', () => {
     });
 });
 
-describe('FinishQuestion', () => {
+describe('FinishChoice', () => {
     const props = () => ({
         words: '2 timers still running',
         back: { label: 'Back', onPress: vi.fn() },
@@ -93,7 +93,7 @@ describe('FinishQuestion', () => {
     });
 
     it('keeps Stop and Keep together, so that Back takes a row of its own', () => {
-        render(<FinishQuestion {...props()} />);
+        render(<FinishChoice {...props()} />);
         const pair = screen.getByRole('button', { name: 'Keep them' }).closest('[data-testid="finish-answers"]');
 
         expect(pair?.contains(screen.getByRole('button', { name: 'Stop all' }))).toBe(true);
@@ -101,7 +101,7 @@ describe('FinishQuestion', () => {
     });
 
     it('lets Back fill a row of its own, and keeps the pair at the end of its row (D190)', () => {
-        render(<FinishQuestion {...props()} />);
+        render(<FinishChoice {...props()} />);
 
         expect(screen.getByTestId('finish-back').className.split(' ')).toContain('grow');
         expect(screen.getByTestId('finish-answers').className.split(' ')).toEqual(
@@ -111,7 +111,7 @@ describe('FinishQuestion', () => {
 
     it('presses each button into its own handler', () => {
         const question = props();
-        render(<FinishQuestion {...question} />);
+        render(<FinishChoice {...question} />);
 
         for (const control of [question.back, question.stop, question.keep]) {
             fireEvent.click(screen.getByRole('button', { name: control.label }));
@@ -123,7 +123,7 @@ describe('FinishQuestion', () => {
         const store = createFocusRequestStore();
         render(
             <FocusRequestProvider store={store}>
-                <FinishQuestion {...props()} />
+                <FinishChoice {...props()} />
             </FocusRequestProvider>,
         );
 

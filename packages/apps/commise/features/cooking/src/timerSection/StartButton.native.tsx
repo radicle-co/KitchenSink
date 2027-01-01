@@ -9,7 +9,8 @@ import type { StartButtonProps } from './sectionProps.js';
 /**
  * Start the step's timer: the width of the step's text column, at most 360.
  *
- * @componentKind render
+ * @pattern Composite — nests the Start button and its refusal
+ * @componentKind orchestration
  */
 export const StartButton: FC<StartButtonProps> = ({ label, icon, refusal, onPress }) => (
     <YStack width="100%" maxWidth={360} gap="$2">
@@ -19,7 +20,7 @@ export const StartButton: FC<StartButtonProps> = ({ label, icon, refusal, onPres
             </Button>
         </ScrollerControl>
         {refusal === undefined ? null : (
-            <YStack role="alert" accessibilityLiveRegion="assertive">
+            <YStack role="alert" accessibilityLiveRegion="assertive" collapsable={false}>
                 <Text typeRole="meta" color="$ink">
                     {refusal}
                 </Text>

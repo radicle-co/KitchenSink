@@ -7,6 +7,7 @@ import type { TimerTrayProps } from './sectionProps.js';
 /**
  * The open section: its heading and its rows, one under the other. It takes Back while it is open.
  *
+ * @pattern Adapter — the Back of the phone closes the section
  * @componentKind orchestration
  */
 export const TimerTray: FC<TimerTrayProps> = ({ onClose, children }) => {

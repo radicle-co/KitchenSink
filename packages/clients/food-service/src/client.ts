@@ -188,12 +188,17 @@ export interface RequestOptions {
     readonly signal?: AbortSignal;
 }
 
+/** Where `resolveRefs` and `getNutrition` are served: for a signed-in caller, or for a reader with no account. */
+export type FoodReadPrefix = '/api/v1/foods' | '/api/v1/internal/foods';
+
 /** Construction options, the back-off of a refused bearer's replay among them. */
 export interface FoodServiceClientOptions extends IdentitySyncBackoffOptions {
     /** The food service base origin, e.g. `https://food.commise.app` (no trailing `/v1`). */
     readonly baseUrl: string;
     /** A user session or M2M bearer token (literal or per-request callback). */
     readonly token?: TokenSource;
+    /** The prefix of `resolveRefs` and `getNutrition`; defaults to `/api/v1/foods`. No other method reads it. */
+    readonly apiPrefix?: FoodReadPrefix;
     /** Injectable `fetch` (defaults to the global `fetch`) — enables test doubles. */
     readonly fetch?: typeof fetch;
     /** Per-request timeout in milliseconds; defaults to {@link DEFAULT_TIMEOUT_MS} (8000). */
@@ -252,6 +257,7 @@ function bearerVerdictOf(res: RawResponse): BearerVerdict {
 export class FoodServiceClient {
     private readonly baseUrl: string;
     private readonly token: TokenSource | undefined;
+    private readonly apiPrefix: FoodReadPrefix;
     private readonly backoff: IdentitySyncBackoffOptions;
     private readonly fetchImpl: typeof fetch;
     private readonly timeoutMs: number;
@@ -266,6 +272,7 @@ export class FoodServiceClient {
     public constructor(options: FoodServiceClientOptions) {
         this.baseUrl = withoutTrailingSlashes(options.baseUrl);
         this.token = options.token;
+        this.apiPrefix = options.apiPrefix ?? '/api/v1/foods';
         this.backoff = {
             maxIdentitySyncRetries: options.maxIdentitySyncRetries,
             identitySyncBackoffMs: options.identitySyncBackoffMs,
@@ -712,7 +719,7 @@ export class FoodServiceClient {
         ids: readonly string[],
         options: RequestOptions = {},
     ): Promise<FoodNutritionBatchResult> {
-        return this.readNutritionBatch('authored-nutrition', ids, options);
+        return this.readNutritionBatch('/api/v1/foods/authored-nutrition', ids, options);
     }
 
     /**
@@ -731,28 +738,23 @@ export class FoodServiceClient {
      * @sideEffect Performs an authenticated HTTP request.
      */
     public async getNutrition(ids: readonly string[], options: RequestOptions = {}): Promise<FoodNutritionBatchResult> {
-        return this.readNutritionBatch('nutrition', ids, options);
+        return this.readNutritionBatch(`${this.apiPrefix}/nutrition`, ids, options);
     }
 
     /**
      * The one read behind both nutrition doors, which answer the same shape and differ only in the route.
      *
-     * @param route - The path segment under `/api/v1/foods/`.
+     * @param path - The route's path.
      * @param ids - The food ids, canonicalized into the query.
      * @param options - `signal`: the caller's deadline.
      * @sideEffect Performs an authenticated HTTP request.
      */
     private async readNutritionBatch(
-        route: 'nutrition' | 'authored-nutrition',
+        path: `${FoodReadPrefix}/nutrition` | '/api/v1/foods/authored-nutrition',
         ids: readonly string[],
         options: RequestOptions,
     ): Promise<FoodNutritionBatchResult> {
-        const res = await this.send(
-            'GET',
-            `/api/v1/foods/${route}?${canonicalNutritionQuery(ids)}`,
-            undefined,
-            options.signal,
-        );
+        const res = await this.send('GET', `${path}?${canonicalNutritionQuery(ids)}`, undefined, options.signal);
 
         return this.expect(res, 200, foodNutritionBatchResponseSchema);
     }
@@ -778,15 +780,16 @@ export class FoodServiceClient {
      * @sideEffect Performs an authenticated HTTP request.
      */
     public async resolveRefs(refs: readonly FoodRef[], options: RequestOptions = {}): Promise<ResolveFoodRefsResponse> {
+        const path = `${this.apiPrefix}/refs/resolve`;
         const res = await this.send(
             'POST',
-            '/api/v1/foods/refs/resolve',
+            path,
             this.request('resolveRefs', resolveFoodRefsRequestSchema, { refs }),
             options.signal,
         );
 
         if (res.status === 404) {
-            throw new UnexpectedResponseError(404, 'The food service does not serve POST /api/v1/foods/refs/resolve');
+            throw new UnexpectedResponseError(404, `The food service does not serve POST ${path}`);
         }
 
         return this.expect(res, 200, resolveFoodRefsResponseSchema);

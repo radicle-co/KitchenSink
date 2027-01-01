@@ -1678,6 +1678,30 @@ describe('FoodServiceClient.resolveRefs', () => {
         expect(JSON.parse(init.body)).toStrictEqual({ refs: REFS });
     });
 
+    it('asks the public-read routes under that prefix, with no deprecated alias', async () => {
+        const fetchMock = vi.fn<typeof fetch>((url) =>
+            Promise.resolve(
+                new Response(
+                    JSON.stringify(String(url).includes('nutrition') ? { foods: [], unknownIds: [] } : ANSWER),
+                ),
+            ),
+        );
+        const client = new FoodServiceClient({
+            baseUrl: BASE,
+            apiPrefix: '/api/v1/internal/foods',
+            token: 'tok',
+            fetch: fetchMock,
+        });
+
+        await client.resolveRefs(REFS);
+        await client.getNutrition(['f_1']);
+
+        expect(apiCalls(fetchMock).map((call) => call.at(0))).toStrictEqual([
+            `${BASE}/api/v1/internal/foods/refs/resolve`,
+            `${BASE}/api/v1/internal/foods/nutrition?ids=f_1`,
+        ]);
+    });
+
     it('⛔ a 404 (the route is not served) THROWS — and not as NotFoundError, which means "no such food"', async () => {
         const client = new FoodServiceClient({
             baseUrl: BASE,

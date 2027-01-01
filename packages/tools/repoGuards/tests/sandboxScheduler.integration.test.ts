@@ -59,7 +59,7 @@ interface CliAnswer {
 /** Write one answer directory per call, named `<kind>.<n>`, which the stub reads back. */
 function writeAnswers(workspace: string, kind: string, answers: readonly CliAnswer[]): void {
     answers.forEach((answer, index) => {
-        const dir = path.join(workspace, `${kind}.${index + 1}`);
+        const dir = path.join(workspace, `${kind}.${String(index + 1)}`);
         mkdirSync(dir);
         writeFileSync(path.join(dir, 'exit'), String(answer.exit ?? 0));
         writeFileSync(path.join(dir, 'stdout'), `${answer.stdout ?? 'None'}\n`);
@@ -306,7 +306,9 @@ describe('sandboxScheduler.sh: Amazon answers "too many requests"', () => {
         expect(result.status).toBe(0);
         expect(result[call]).toBe(2);
         expect(result.waits).toEqual(['5']);
-        expect(result.stdout).toMatch(new RegExp(`try 1 of 5.*5 seconds.*${RegExp.escape(words)}`, 'u'));
+        const retryLine = result.stdout.split('\n').find((line) => line.startsWith('Amazon is busy'));
+        expect(retryLine).toContain('try 1 of 5 failed, trying again in 5 seconds');
+        expect(retryLine).toContain(words);
         // A run that ends green carries no error annotation, in either stream.
         expect(result.stdout + result.stderr).not.toContain('::error::');
     });

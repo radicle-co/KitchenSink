@@ -1,5 +1,5 @@
 /**
- * The wire of the two lookups of a public recipe's address. Neither takes a credential.
+ * The wire of the lookups of a public recipe's address. No route of it takes a credential.
  *
  * SOURCE OF TRUTH, copied into `@kitchensink/schema-recipe`, so it imports `zod` only.
  */

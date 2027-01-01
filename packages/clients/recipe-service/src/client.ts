@@ -49,6 +49,7 @@ import ky, { HTTPError, TimeoutError } from 'ky';
 import type { KyInstance, Options } from 'ky';
 
 import { reportContractSkewOnce } from './contractSkew.js';
+import { withoutTrailingSlashes } from './withoutTrailingSlashes.js';
 import {
     BadRequestError,
     FetchUnavailableError,
@@ -172,21 +173,6 @@ import type {
     TestResetJobResponse,
     UpdateRecipeRequest,
 } from '@kitchensink/schema-recipe';
-
-/**
- * The base URL with any trailing slashes removed. Deliberately NOT `/\/+$/`: that regex backtracks
- * quadratically over a long run of slashes (measured at 1.6s for 100k), which is `js/polynomial-redos`. A base
- * URL comes from configuration rather than a request, so this is defence in depth, not a live exposure. Pure.
- */
-function withoutTrailingSlashes(url: string): string {
-    let end = url.length;
-
-    while (end > 0 && url.charAt(end - 1) === '/') {
-        end -= 1;
-    }
-
-    return url.slice(0, end);
-}
 
 /**
  * Per-request timeout (ms) — the ceiling on how long ONE HTTP attempt may wait for the service to answer.

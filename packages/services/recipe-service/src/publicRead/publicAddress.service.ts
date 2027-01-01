@@ -1,5 +1,5 @@
 /**
- * The two lookups of a public recipe's address. A locale that is no route locale and an id that is no UUID get the
+ * The lookups of a public recipe's address. A locale that is no route locale and an id that is no UUID get the
  * answer of an unknown id.
  *
  * What is open is the public read's rule, {@link openToWeb}. A recipe with the erasure marker is found by its public id

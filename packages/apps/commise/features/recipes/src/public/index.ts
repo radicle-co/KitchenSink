@@ -1,7 +1,7 @@
 /**
  * @module @commise/features-recipes/public — the address of a public recipe.
  *
- * A package-export entry (the one kind of barrel this repo keeps). It stays light: the web's middleware imports it.
+ * A package-export entry.
  */
 export {
     buildPublicRecipePath,

@@ -8,7 +8,8 @@ import {
     publicRecipeRetiredResponseSchema,
 } from '@kitchensink/schema-recipe';
 
-import { RecipeServiceClientError } from './errors.js';
+import { UnexpectedResponseError } from './errors.js';
+import { withoutTrailingSlashes } from './withoutTrailingSlashes.js';
 
 /** Where to ask, and how. */
 export interface PublicReadOptions {
@@ -28,11 +29,7 @@ async function ask(
 ): Promise<Response> {
     const path = `/api/v1/public/${encodeURIComponent(locale)}/recipes/${encodeURIComponent(id)}/${lookup}`;
 
-    return send(`${baseUrl.replace(/\/+$/u, '')}${path}`, { signal });
-}
-
-function refused(status: number): RecipeServiceClientError {
-    return new RecipeServiceClientError(`Unexpected recipe-service response (${status})`, status);
+    return send(`${withoutTrailingSlashes(baseUrl)}${path}`, { signal });
 }
 
 /**
@@ -45,7 +42,7 @@ export async function isPublicRecipeRetired(options: PublicReadOptions, locale: 
     const response = await ask(options, locale, id, 'retired');
 
     if (response.status !== 200) {
-        throw refused(response.status);
+        throw new UnexpectedResponseError(response.status);
     }
 
     return publicRecipeRetiredResponseSchema.parse(await response.json()).retired;
@@ -76,5 +73,5 @@ export async function getPublicRecipeAddress(
         return undefined;
     }
 
-    throw refused(response.status);
+    throw new UnexpectedResponseError(response.status);
 }

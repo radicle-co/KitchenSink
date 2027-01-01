@@ -1,5 +1,5 @@
 /**
- * The two reads behind a public recipe's address, each one statement.
+ * The reads behind a public recipe's address, each one statement.
  *
  * @pattern Data Access Object
  * @sideEffect Reads Postgres.
@@ -46,7 +46,7 @@ export class PublicAddressDal {
             .select({ ...readableRecipeColumns(), publicId: recipePublicIds.publicId })
             .from(recipes)
             .innerJoin(recipePublicIds, eq(recipePublicIds.recipeId, recipes.id))
-            .where(or(eq(recipePublicIds.publicId, id), eq(recipes.id, id)))
+            .where(or(eq(recipePublicIds.publicId, id), eq(recipePublicIds.recipeId, id)))
             .limit(1);
 
         return rows.at(0);

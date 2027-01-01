@@ -1,6 +1,5 @@
 /**
- * The readings that the open-to-web rule gets. ⛔ One binding, no environment variable: only a test's module replaces
- * it.
+ * The readings that the open-to-web rule gets. ⛔ No environment variable changes them.
  *
  * @pattern Dependency Injection — the token the public read asks for its readings
  */

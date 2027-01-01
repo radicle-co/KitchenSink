@@ -1,8 +1,6 @@
 /**
  * The address of a public recipe, `/{locale}/recipe/{id}/{slug}`, for web and native. `id` is the recipe's public id.
  *
- * It is read in the web's middleware, so it imports the UUID pattern alone and not the recipe contract.
- *
  * @pattern Value Object — one builder and one parser for the path
  */
 import { isRouteLocale, type RouteLocale } from '@kitchensink/recipe-core/locales/route-locales';

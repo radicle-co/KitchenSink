@@ -1,6 +1,5 @@
 /**
- * The two lookups of a public recipe's address, for our web server. Neither takes a credential, and `AppModule`
- * leaves both out of the login check.
+ * The lookups of a public recipe's address, for our web server. No route here takes a credential.
  *
  * Both path parts are plain text and the `404` is returned, not thrown: a parsing pipe or the exception filter would
  * answer with other bytes.

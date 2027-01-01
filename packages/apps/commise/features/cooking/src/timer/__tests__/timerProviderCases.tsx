@@ -7,6 +7,8 @@ import { expect, it, vi } from 'vitest';
 
 import { makeKeptStore } from '../../__fixtures__/makeKeptStore.js';
 import { NULL_ALARM_SOUND, useAlarmSound, type AlarmSound } from '../alarmSound.js';
+import { NULL_COOKING_HINT, useCookingHint } from '../../timerSection/hintContext.js';
+import type { CookingHintRecord } from '../../timerSection/hintRecord.js';
 import { TimerProvider } from '../TimerProvider.js';
 import { useCookingTimers } from '../useCookingTimers.js';
 
@@ -24,6 +26,8 @@ interface Mounted {
     readonly timers: () => ReturnType<typeof useCookingTimers>;
     /** The sound a descendant reads through `useAlarmSound`. */
     readonly sound: () => AlarmSound;
+    /** The hint record a descendant reads through `useCookingHint`. */
+    readonly hint: () => CookingHintRecord;
     readonly rerender: (subject: string | null | undefined) => void;
     readonly unmount: () => void;
 }
@@ -34,20 +38,24 @@ function mount(
     strict = false,
     kept: KeptSessionStore = makeKeptStore().kept,
     given: AlarmSound = NULL_ALARM_SOUND,
+    record: CookingHintRecord = NULL_COOKING_HINT,
 ): Mounted {
     let read: ReturnType<typeof useCookingTimers> | undefined;
     let heard: AlarmSound | undefined;
 
+    let flag: CookingHintRecord | undefined;
+
     const Probe = (): null => {
         read = useCookingTimers();
         heard = useAlarmSound();
+        flag = useCookingHint();
 
         return null;
     };
 
     const tree = (cook: string | null | undefined): ReactElement => {
         const inner = (
-            <TimerProvider subject={cook} kept={kept} sound={given}>
+            <TimerProvider subject={cook} kept={kept} sound={given} hint={record}>
                 <Probe />
             </TimerProvider>
         );
@@ -71,6 +79,13 @@ function mount(
             }
 
             return heard;
+        },
+        hint: () => {
+            if (flag === undefined) {
+                throw new Error('The probe has not rendered.');
+            }
+
+            return flag;
         },
         rerender: (cook) => {
             view.rerender(tree(cook));
@@ -184,6 +199,12 @@ export function timerProviderCases(holds: () => number): void {
         const given: AlarmSound = { prime: vi.fn(), play: vi.fn(), stop: vi.fn() };
 
         expect(mount('A', false, makeKeptStore().kept, given).sound()).toBe(given);
+    });
+
+    it('gives descendants the hint record it was given', () => {
+        const given: CookingHintRecord = { wasShown: vi.fn(), markShown: vi.fn() };
+
+        expect(mount('A', false, makeKeptStore().kept, NULL_ALARM_SOUND, given).hint()).toBe(given);
     });
 
     it('never plays or stops the sound by itself when a timer ends; ringing is the alarm surface’s job', () => {

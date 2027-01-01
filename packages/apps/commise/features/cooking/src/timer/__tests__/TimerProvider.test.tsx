@@ -5,6 +5,7 @@ import { hydrateRoot, type Root } from 'react-dom/client';
 import { renderToString } from 'react-dom/server';
 
 import { makeKeptStore } from '../../__fixtures__/makeKeptStore.js';
+import { NULL_COOKING_HINT } from '../../timerSection/hintContext.js';
 import { NULL_ALARM_SOUND } from '../alarmSound.js';
 import { TimerProvider } from '../TimerProvider.js';
 import { useCookingTimers } from '../useCookingTimers.js';
@@ -57,7 +58,7 @@ describe('TimerProvider (web)', () => {
         };
 
         render(
-            <TimerProvider subject="A" kept={makeKeptStore().kept} sound={NULL_ALARM_SOUND}>
+            <TimerProvider subject="A" kept={makeKeptStore().kept} sound={NULL_ALARM_SOUND} hint={NULL_COOKING_HINT}>
                 <Probe />
             </TimerProvider>,
         );
@@ -88,7 +89,7 @@ describe('TimerProvider (web)', () => {
     it('asks for no wake lock when a server-rendered page hydrates with no timer', async () => {
         const request = vi.spyOn(navigator.wakeLock, 'request');
         const tree = (
-            <TimerProvider subject="A" kept={makeKeptStore().kept} sound={NULL_ALARM_SOUND}>
+            <TimerProvider subject="A" kept={makeKeptStore().kept} sound={NULL_ALARM_SOUND} hint={NULL_COOKING_HINT}>
                 <p>page</p>
             </TimerProvider>
         );

@@ -6,11 +6,11 @@
     "coverage": {
         "components": 63,
         "implementations": 122,
-        "props": 341,
+        "props": 342,
         "documentedComponents": 63,
         "implementationsWithModuleDoc": 76,
         "implementationsWithComponentDoc": 122,
-        "documentedProps": 209,
+        "documentedProps": 210,
         "implementationsWithKind": 122,
         "componentsWithPatternTag": 22,
         "crossPlatformComponents": 60
@@ -3774,7 +3774,7 @@
                     "tags": [
                         {
                             "name": "param",
-                            "text": "props - The cook, the kept store, the alarm sound and the subtree."
+                            "text": "props - The cook, the kept store, the alarm sound, the hint record and the subtree."
                         },
                         {
                             "name": "returns",
@@ -3792,6 +3792,15 @@
                     "detectedBy": "react-docgen-typescript",
                     "exportKind": "named",
                     "props": [
+                        {
+                            "name": "hint",
+                            "type": "CookingHintRecord",
+                            "typeDetail": null,
+                            "required": true,
+                            "defaultValue": null,
+                            "description": "The device's record of the first timer's hint, built by the app root. Required, as the sound is.",
+                            "declaredIn": "packages/apps/commise/features/cooking/src/timer/TimerProvider.tsx"
+                        },
                         {
                             "name": "kept",
                             "type": "KeptSessionStore",

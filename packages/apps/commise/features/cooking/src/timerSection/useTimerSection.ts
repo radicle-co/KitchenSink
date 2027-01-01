@@ -17,7 +17,7 @@ import { cookingMessages, type CookingMessages } from '../messages.js';
 import { useAlarmSound } from '../timer/alarmSound.js';
 import { useSecondTick } from '../timer/useSecondTick.js';
 import { useTimerStore } from '../timer/useTimerStore.js';
-import type { CookingHintRecord } from './hintRecord.js';
+import { useCookingHint } from './hintContext.js';
 import { finishQuestionOf, type FinishQuestionView } from './finishQuestion.js';
 import { sectionView, type TimerSectionView } from './sectionView.js';
 import { startOffer, type StartOffer } from './startOffer.js';
@@ -42,8 +42,6 @@ export interface TimerSectionInput {
     /** The page, which decides the column of a done row's words. */
     readonly room: CookingRoom;
     readonly focus: Pick<FocusRequestStore, 'request'>;
-    /** Whether this device has shown the first timer's hint. The same object on every draw, or it is read again. */
-    readonly hint: CookingHintRecord;
     /** The step on screen, for Start. */
     readonly step: {
         readonly stepIndex: number;
@@ -118,7 +116,7 @@ export function useTimerSection(input: TimerSectionInput): TimerSectionModel {
     const [hintStep, setHintStep] = useState<number | undefined>(undefined);
     // Read as the page opens, so a Start knows the answer at once. While it is not known, it counts as shown.
     const [hintShown, setHintShown] = useState(true);
-    const { hint: hintRecord } = input;
+    const hintRecord = useCookingHint();
     useEffect(() => {
         void hintRecord.wasShown().then(setHintShown);
     }, [hintRecord]);

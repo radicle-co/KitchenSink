@@ -46,6 +46,7 @@ import type { ReactElement, ReactNode } from 'react';
 
 import { webMessages } from '@/i18n/messages';
 import { webDeviceStore } from '@/components/recipes/deviceSession';
+import { webCookingHintRecord } from '@/components/recipes/cookingHintRecord';
 import { webKeptSessionStore } from '@/components/recipes/keptSessionStore';
 import { useAlarmSoundOfCook } from '@/components/recipes/useAlarmSoundOfCook';
 import { webRecentSearchStore } from '@/lib/recentSearchStore';
@@ -152,7 +153,12 @@ export function RecipeProviders({ children }: { readonly children: ReactNode }):
                     >
                         {/* S3a.U3: the cook's timers outlive every route and end with the cook, so they are mounted
                             here, above every screen, and fed the same raw `userId` as the device session scope. */}
-                        <TimerProvider subject={userId} kept={webKeptSessionStore} sound={alarmSound}>
+                        <TimerProvider
+                            subject={userId}
+                            kept={webKeptSessionStore}
+                            sound={alarmSound}
+                            hint={webCookingHintRecord}
+                        >
                             {/* U7a: the app's ONE snackbar host, above every page, so a snackbar and its Undo outlive
                                 a page change. Fed the same raw `userId`, so a sign-out or a change of cook closes the
                                 snackbar showing (a recipe's name must never reach the next person at the screen). It

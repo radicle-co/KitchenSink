@@ -10,6 +10,7 @@ import { makeKeptStore } from '../../src/__fixtures__/makeKeptStore.js';
 import { makeCookingRecipe } from '../../src/__fixtures__/makeCookingRecipe.js';
 import type { CookingRecipe } from '../../src/cookingViewProps.js';
 import { DONE_SETTLE_MS } from '../../src/doneSettle.js';
+import { NULL_COOKING_HINT } from '../../src/timerSection/hintContext.js';
 import { NULL_ALARM_SOUND } from '../../src/timer/alarmSound.js';
 import { TimerProvider } from '../../src/timer/TimerProvider.js';
 import { useCookingTimers } from '../../src/timer/useCookingTimers.js';
@@ -47,7 +48,7 @@ const makeWrapper = (kept = makeKeptStore().kept) => {
         return (
             <LocaleProvider locale="en">
                 <KeptSessionContext value={kept}>
-                    <TimerProvider subject="user_1" kept={kept} sound={NULL_ALARM_SOUND}>
+                    <TimerProvider subject="user_1" kept={kept} sound={NULL_ALARM_SOUND} hint={NULL_COOKING_HINT}>
                         {children}
                     </TimerProvider>
                 </KeptSessionContext>

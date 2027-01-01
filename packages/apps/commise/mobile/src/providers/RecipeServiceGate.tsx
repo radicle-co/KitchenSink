@@ -39,6 +39,7 @@ import { NATIVE_JWT_TEMPLATE } from '../auth/nativeToken.js';
 import { env } from '../config/env.js';
 import { reportErrorToSentry } from '../observability/sentryErrorReporter.js';
 import { nativeDeviceStore } from '../storage/deviceSession.js';
+import { nativeCookingHintRecord } from '../storage/cookingHintRecord.js';
 import { nativeKeptSessionStore } from '../storage/keptSessionStore.js';
 
 /** The session's one alarm sound. Built here, once, so the instance a tap primes is the one that rings. */
@@ -113,7 +114,12 @@ export function RecipeServiceGate({ children }: { readonly children: ReactNode }
             >
                 {/* S3a.U3: the cook's timers outlive every screen and end with the cook, so they are mounted here,
                     fed the same raw `userId` as the device session scope. */}
-                <TimerProvider subject={userId} kept={nativeKeptSessionStore} sound={alarmSound}>
+                <TimerProvider
+                    subject={userId}
+                    kept={nativeKeptSessionStore}
+                    sound={alarmSound}
+                    hint={nativeCookingHintRecord}
+                >
                     {children}
                 </TimerProvider>
             </RecipeServicesTree>

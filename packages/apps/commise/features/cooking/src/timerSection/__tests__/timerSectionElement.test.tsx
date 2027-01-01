@@ -40,7 +40,6 @@ const Section: FC<{ readonly size?: typeof room }> = ({ size = room }) => {
         press: 'tap',
         room: size,
         focus,
-        hint: { wasShown: async () => Promise.resolve(true), markShown: async () => Promise.resolve() },
         step: { stepIndex: 0, lines: ['Boil for 5 min.'], timerSeconds: 300, stepDigest: 'd' },
     });
     const section: ReactElement | null = timerSectionElement(model, { room: size });
@@ -158,7 +157,6 @@ describe('the open section', () => {
             press: 'tap',
             room: { width, height, scale: 1 },
             focus,
-            hint: { wasShown: async () => Promise.resolve(true), markShown: async () => Promise.resolve() },
             step: { stepIndex: 0, lines: [], timerSeconds: undefined, stepDigest: 'd' },
         });
         const section = timerSectionElement(model, { room: { width, height, scale: 1 } });

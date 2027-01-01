@@ -7,6 +7,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { COOKING_DONE_TITLE_FOCUS_ID, COOKING_STEP_FOCUS_ID, TIMER_OFFER_FOCUS_ID } from '../../src/cookingFocusIds.js';
 import { makeCookingRecipe } from '../../src/__fixtures__/makeCookingRecipe.js';
 import { makeKeptStore } from '../../src/__fixtures__/makeKeptStore.js';
+import { NULL_COOKING_HINT } from '../../src/timerSection/hintContext.js';
 import { NULL_ALARM_SOUND, useAlarmSound, type AlarmSound } from '../../src/timer/alarmSound.js';
 import { TimerProvider } from '../../src/timer/TimerProvider.js';
 import { timerDockRows } from '../../src/timer/timerDockRows.js';
@@ -34,7 +35,7 @@ const RECIPE = makeCookingRecipe({
 const { kept } = makeKeptStore();
 const wrapper = ({ children }: { readonly children: ReactNode }) => (
     <LocaleProvider locale="en">
-        <TimerProvider subject="user_1" kept={kept} sound={NULL_ALARM_SOUND}>
+        <TimerProvider subject="user_1" kept={kept} sound={NULL_ALARM_SOUND} hint={NULL_COOKING_HINT}>
             <SnackbarHost>{children}</SnackbarHost>
         </TimerProvider>
     </LocaleProvider>
@@ -200,7 +201,7 @@ describe('the alarm sound across leaving and re-entering cooking mode', () => {
 
         const Root = ({ inCooking }: { readonly inCooking: boolean }) => (
             <LocaleProvider locale="en">
-                <TimerProvider subject="user_1" kept={kept} sound={sound}>
+                <TimerProvider subject="user_1" kept={kept} sound={sound} hint={NULL_COOKING_HINT}>
                     <SnackbarHost>{inCooking ? <Visit /> : null}</SnackbarHost>
                 </TimerProvider>
             </LocaleProvider>

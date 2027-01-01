@@ -23,6 +23,7 @@ import {
     timerPrimaryFocusId,
 } from '../../src/cookingFocusIds.js';
 import { AlarmSoundContext, type AlarmSound } from '../../src/timer/alarmSound.js';
+import { NULL_COOKING_HINT } from '../../src/timerSection/hintContext.js';
 import { TimerProvider } from '../../src/timer/TimerProvider.js';
 import { TimerStoreContext } from '../../src/timer/timerContext.js';
 import { createTimerStore } from '../../src/timer/timerStore.js';
@@ -60,7 +61,7 @@ let subject: string | null = 'user_1';
 const { kept } = makeKeptStore();
 const wrapper = ({ children }: { readonly children: ReactNode }) => (
     <LocaleProvider locale="en">
-        <TimerProvider subject={subject} kept={kept} sound={sound}>
+        <TimerProvider subject={subject} kept={kept} sound={sound} hint={NULL_COOKING_HINT}>
             <SnackbarHost>{children}</SnackbarHost>
         </TimerProvider>
     </LocaleProvider>

@@ -31,7 +31,6 @@ const Section: FC<{ readonly room: { width: number; height: number; scale: numbe
         press: 'tap',
         room,
         focus,
-        hint: { wasShown: async () => Promise.resolve(true), markShown: async () => Promise.resolve() },
         step: { stepIndex: 0, lines: ['Boil for 5 min.'], timerSeconds: 300, stepDigest: 'd' },
     });
 

@@ -16,6 +16,7 @@ import { createTimerStore, type TimerStore } from '../../timer/timerStore.js';
 import { TIMER_SECTION_FOCUS_ID, TIMER_STARTED_FOCUS_ID, TIMER_TRAY_HEADING_FOCUS_ID } from '../timerFocusIds.js';
 import { trayRows } from '../trayRows.js';
 import { useTimerSection } from '../useTimerSection.js';
+import { CookingHintContext } from '../hintContext.js';
 
 const prime = vi.hoisted(() => vi.fn());
 
@@ -67,10 +68,15 @@ const draw = ({
                 press,
                 room: room ?? { width: 390, height: 844, scale },
                 focus,
-                hint,
                 step: page.step,
             }),
-        { wrapper: Wrapper },
+        {
+            wrapper: ({ children }) => (
+                <CookingHintContext value={hint}>
+                    <Wrapper>{children}</Wrapper>
+                </CookingHintContext>
+            ),
+        },
     );
 
     return { store, focus, hook, hint, page };

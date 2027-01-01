@@ -22,6 +22,8 @@ import { useKeepAwake } from '@commise/ui/keep-awake';
 import { useEffect, useState, useSyncExternalStore } from 'react';
 import type { ReactElement, ReactNode } from 'react';
 
+import { CookingHintContext } from '../timerSection/hintContext.js';
+import type { CookingHintRecord } from '../timerSection/hintRecord.js';
 import { AlarmSoundContext, type AlarmSound } from './alarmSound.js';
 import { TimerStoreContext } from './timerContext.js';
 import { createTimerStore } from './timerStore.js';
@@ -37,6 +39,8 @@ export interface TimerProviderProps {
      * it fails to compile instead of shipping an alarm that makes no sound.
      */
     readonly sound: AlarmSound;
+    /** The device's record of the first timer's hint, built by the app root. Required, as the sound is. */
+    readonly hint: CookingHintRecord;
     readonly children: ReactNode;
 }
 
@@ -44,13 +48,13 @@ export interface TimerProviderProps {
  * Provide the timer store to the subtree. It constructs the store and decides when it ends, and draws
  * only its children.
  *
- * @param props - The cook, the kept store, the alarm sound and the subtree.
+ * @param props - The cook, the kept store, the alarm sound, the hint record and the subtree.
  * @returns The subtree under the store.
  * @sideEffect Connects the store to the clock and the app focus while mounted, tells it who is signed in, and holds
  * and releases a screen-on lock.
  * @componentKind orchestration
  */
-export function TimerProvider({ subject, kept, sound, children }: TimerProviderProps): ReactElement {
+export function TimerProvider({ subject, kept, sound, hint, children }: TimerProviderProps): ReactElement {
     const [store] = useState(() => createTimerStore(undefined, kept));
 
     useEffect(() => store.connect(), [store]);
@@ -68,7 +72,9 @@ export function TimerProvider({ subject, kept, sound, children }: TimerProviderP
 
     return (
         <TimerStoreContext value={store}>
-            <AlarmSoundContext value={sound}>{children}</AlarmSoundContext>
+            <AlarmSoundContext value={sound}>
+                <CookingHintContext value={hint}>{children}</CookingHintContext>
+            </AlarmSoundContext>
         </TimerStoreContext>
     );
 }

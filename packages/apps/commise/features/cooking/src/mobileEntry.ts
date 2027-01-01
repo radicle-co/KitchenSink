@@ -6,5 +6,7 @@ export { cookingReadSourceOf, useCookingRead, type CookingReadSource } from './c
 export { DockHeightContext } from './dockHeightContext.js';
 export type { CookingScreenProps } from './cookingViewProps.js';
 export { createAlarmSound } from './timer/createAlarmSound.native.js';
+export { createCookingHintRecord } from './timerSection/hintRecord.js';
+export type { CookingHintRecord } from './timerSection/hintRecord.js';
 export { TimerProvider, type TimerProviderProps } from './timer/TimerProvider.js';
 export { useCookingTimers, type CookingTimers } from './timer/useCookingTimers.js';

@@ -3,6 +3,7 @@
  * failing AWS answer becomes, and that nothing of the answer or the secret's address gets out. The wiring is in
  * `__tests__/integration/import/fingerprintKey.integration.test.ts`.
  */
+import { once } from 'node:events';
 import { createServer } from 'node:http';
 import type { AddressInfo } from 'node:net';
 import { Readable } from 'node:stream';
@@ -108,11 +109,11 @@ describe('the fingerprint key reader over the Secrets Manager client', () => {
             response.writeHead(200, { 'content-type': 'application/x-amz-json-1.1', 'content-length': '1000' });
             response.write('{');
         });
-        await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', resolve));
+        await once(server.listen(0, '127.0.0.1'), 'listening');
         const { port } = server.address() as AddressInfo;
         const client = new SecretsManagerClient({
             ...fingerprintSecretsClientConfig('us-east-1', 200),
-            endpoint: `http://127.0.0.1:${port}`,
+            endpoint: `http://127.0.0.1:${String(port)}`,
             credentials: { accessKeyId: 'test', secretAccessKey: 'test' },
         });
 

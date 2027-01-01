@@ -21,7 +21,7 @@ const KEY = 'k'.repeat(43);
 
 /** The keys as the module builds them from `config`, and what its client was asked. */
 async function keysFrom(config: Record<string, string>) {
-    const send = vi.fn((_command: { input: { SecretId?: string } }) =>
+    const send = vi.fn<(command: { input: { SecretId?: string } }) => Promise<{ SecretString: string }>>(() =>
         Promise.resolve({ SecretString: JSON.stringify({ 1: KEY }) }),
     );
     const moduleRef = await Test.createTestingModule({

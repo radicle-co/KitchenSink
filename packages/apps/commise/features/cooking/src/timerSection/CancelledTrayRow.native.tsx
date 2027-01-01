@@ -21,7 +21,13 @@ export const CancelledTrayRow: FC<CancelledTrayRowProps> = ({ name, line, spoken
                     {line}
                 </Text>
             </YStack>
-            <Button variant="soft" size="mdSnug" accessibilityLabel={undo.accessibilityLabel} onPress={undo.onPress}>
+            <Button
+                variant="soft"
+                size="mdSnug"
+                focusId={undo.focusId}
+                accessibilityLabel={undo.accessibilityLabel}
+                onPress={undo.onPress}
+            >
                 {undo.label}
             </Button>
         </XStack>

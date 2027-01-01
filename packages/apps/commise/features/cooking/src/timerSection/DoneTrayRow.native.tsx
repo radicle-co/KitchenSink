@@ -42,6 +42,7 @@ export const DoneTrayRow: FC<DoneTrayRowProps> = ({ name, line, spoken, buttons,
                     <Button
                         variant="onRinging"
                         size="mdSnug"
+                        focusId={stop.focusId}
                         accessibilityLabel={stop.accessibilityLabel}
                         onPress={stop.onPress}
                     >

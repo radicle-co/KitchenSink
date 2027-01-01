@@ -9,7 +9,7 @@ import { fillTemplate } from '@commise/i18n';
 import { useMessages } from '@commise/i18n/react';
 import type { FocusRequestStore } from '@commise/ui/focus-request';
 import { isWaitingForCook, NO_TIMER, type CatalogLanguage, type TimerState } from '@kitchensink/cooking-core';
-import { useState, useSyncExternalStore } from 'react';
+import { useEffect, useState, useSyncExternalStore } from 'react';
 
 import { COOKING_FORWARD_FOCUS_ID, timerPrimaryFocusId } from '../cookingFocusIds.js';
 import { cookingMessages, type CookingDurationMessages, type CookingMessages } from '../messages.js';
@@ -110,7 +110,16 @@ export function useTimerSection(input: TimerSectionInput): TimerSectionModel {
     const store = useTimerStore();
     const sound = useAlarmSound();
     const state = useSyncExternalStore(store.subscribe, store.getSnapshot, serverSnapshot);
-    const nowMs = useSecondTick(state.timers.some((timer) => timer.kind === 'running'));
+    const nowMs = useSecondTick(state.timers.some((timer) => timer.kind !== 'paused'));
+    // A held Undo is offered by a row of this page, so leaving the page drops it (KTD8).
+    useEffect(
+        () => () => {
+            for (const held of store.getSnapshot().undo) {
+                store.command({ kind: 'discardUndo', id: held.id });
+            }
+        },
+        [store],
+    );
     // The order the rows had when the section opened; `undefined` while it is closed.
     const [order, setOrder] = useState<readonly string[] | undefined>(undefined);
     const [refusedUndo, setRefusedUndo] = useState<ReadonlySet<string>>(new Set<string>());
@@ -173,6 +182,10 @@ export function useTimerSection(input: TimerSectionInput): TimerSectionModel {
             focus.request(TIMER_TRAY_HEADING_FOCUS_ID);
         },
         close: () => {
+            if (!open) {
+                return;
+            }
+
             setOrder(undefined);
 
             // An Undo lives as long as the row that offers it.
@@ -180,7 +193,8 @@ export function useTimerSection(input: TimerSectionInput): TimerSectionModel {
                 store.command({ kind: 'discardUndo', id: held.id });
             }
 
-            focus.request(TIMER_SECTION_FOCUS_ID);
+            // With no timer left there is no bar to take the focus, and an open request would take the next one's.
+            focus.request(store.getSnapshot().timers.length > 0 ? TIMER_SECTION_FOCUS_ID : COOKING_FORWARD_FOCUS_ID);
         },
         start: () => {
             if (offer.kind !== 'start') {

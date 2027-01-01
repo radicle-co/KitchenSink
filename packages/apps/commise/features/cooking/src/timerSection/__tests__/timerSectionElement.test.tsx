@@ -78,7 +78,9 @@ describe('timerSectionElement', () => {
         press(/^Pause .* timer$/u);
         press(/^Resume .* timer$/u);
         press(/^Cancel .* timer$/u);
+        expect(document.activeElement).toBe(screen.getByRole('button', { name: /^Undo, .* timer$/u }));
         press(/^Undo, .* timer$/u);
+        expect(document.activeElement).toBe(screen.getByRole('button', { name: /^Pause .* timer$/u }));
         expect(screen.getByRole('button', { name: /^Pause .* timer$/u })).toBeTruthy();
         press('Close');
         expect(screen.queryByRole('heading', { name: '1 timer' })).toBeNull();

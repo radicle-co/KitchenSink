@@ -15,18 +15,24 @@ import { createTimerStore } from '../../timer/timerStore.js';
 import { timerSectionElement } from '../timerSectionElement.js';
 import { useTimerSection } from '../useTimerSection.js';
 
+const focused = vi.hoisted(() => vi.fn<(node: Element, type: string) => void>());
 const backs = vi.hoisted((): { press: (() => boolean) | undefined } => ({ press: undefined }));
 
-vi.mock('react-native', async (importOriginal) => ({
-    ...(await importOriginal<typeof import('react-native')>()),
-    BackHandler: {
-        addEventListener: (_name: string, listener: () => boolean) => {
-            backs.press = listener;
+vi.mock('react-native', async (importOriginal) => {
+    const actual = await importOriginal<typeof import('react-native')>();
 
-            return { remove: () => (backs.press = undefined) };
+    return {
+        ...actual,
+        AccessibilityInfo: { ...actual.AccessibilityInfo, sendAccessibilityEvent: focused },
+        BackHandler: {
+            addEventListener: (_name: string, listener: () => boolean) => {
+                backs.press = listener;
+
+                return { remove: () => (backs.press = undefined) };
+            },
         },
-    },
-}));
+    };
+});
 
 afterEach(cleanup);
 
@@ -81,6 +87,10 @@ describe('timerSectionElement on native', () => {
         press(/Open\.$/u);
         press(/^Pause .* timer$/u);
         expect(screen.getByRole('button', { name: /^Resume .* timer$/u })).toBeTruthy();
+        press(/^Cancel .* timer$/u);
+        expect(focused).toHaveBeenLastCalledWith(screen.getByRole('button', { name: /^Undo, .* timer$/u }), 'focus');
+        press(/^Undo, .* timer$/u);
+        expect(focused).toHaveBeenLastCalledWith(screen.getByRole('button', { name: /^Resume .* timer$/u }), 'focus');
         act(() => {
             expect(backs.press?.()).toBe(true);
         });

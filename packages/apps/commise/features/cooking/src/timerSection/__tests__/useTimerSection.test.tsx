@@ -314,3 +314,53 @@ describe('the actions that end or lengthen a timer', () => {
         expect(drawn.store.getSnapshot().timers).toHaveLength(1);
     });
 });
+
+describe('the clock, Close and leaving', () => {
+    const running = (id: string) => makeRunning({ id, endsAt: Date.now() + 60_000 });
+    const openWith = (state: TimerState) => {
+        const drawn = draw({ state });
+        act(() => {
+            drawn.hook.result.current.open();
+        });
+
+        return drawn;
+    };
+
+    it('lets "Done just now" move on when no timer runs', () => {
+        const drawn = openWith({ timers: [makeEndedAway({ id: 'a', endedAt: Date.now() })], undo: [] });
+
+        expect(row(drawn)).toMatchObject({ ago: 'Done just now' });
+        act(() => {
+            vi.advanceTimersByTime(120_000);
+        });
+        expect(row(drawn)).toMatchObject({ ago: 'Done 2 min ago' });
+    });
+
+    it('does nothing when a closed section is closed', () => {
+        const drawn = draw({ state: { timers: [running('a')], undo: [] } });
+
+        act(() => {
+            drawn.hook.result.current.close();
+        });
+
+        expect(drawn.focus.request).not.toHaveBeenCalled();
+    });
+
+    it('asks for the forward control when only cancelled rows were left', () => {
+        const drawn = openWith({ timers: [], undo: [running('a')] });
+
+        act(() => {
+            drawn.hook.result.current.close();
+        });
+
+        expect(drawn.focus.request).toHaveBeenLastCalledWith(COOKING_FORWARD_FOCUS_ID);
+    });
+
+    it('drops the held Undos when the page is left', () => {
+        const drawn = openWith({ timers: [], undo: [running('a')] });
+
+        drawn.hook.unmount();
+
+        expect(drawn.store.getSnapshot().undo).toHaveLength(0);
+    });
+});

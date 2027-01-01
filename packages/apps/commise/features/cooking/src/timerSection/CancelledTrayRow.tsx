@@ -15,7 +15,13 @@ export const CancelledTrayRow: FC<CancelledTrayRowProps> = ({ name, line, spoken
                 <span className="break-words text-card-title text-ink">{name}</span>
                 <span className="break-words text-meta text-ink-muted">{line}</span>
             </div>
-            <Button variant="soft" size="mdSnug" accessibilityLabel={undo.accessibilityLabel} onPress={undo.onPress}>
+            <Button
+                variant="soft"
+                size="mdSnug"
+                focusId={undo.focusId}
+                accessibilityLabel={undo.accessibilityLabel}
+                onPress={undo.onPress}
+            >
                 {undo.label}
             </Button>
         </div>

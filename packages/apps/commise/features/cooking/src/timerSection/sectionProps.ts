@@ -87,13 +87,16 @@ export interface RowAction extends RowControl {
     readonly label: string;
 }
 
+/** A row button that takes the focus by request. */
+export type FocusedRowAction = RowAction & { readonly focusId: string };
+
 export interface CancelledTrayRowProps {
     readonly name: string;
     readonly line: string;
     readonly spoken: string;
     /** Why Undo did not bring the timer back. */
     readonly refusal: string | undefined;
-    readonly undo: RowAction;
+    readonly undo: FocusedRowAction;
 }
 
 export interface DoneTrayRowProps {
@@ -103,7 +106,7 @@ export interface DoneTrayRowProps {
     /** Where the two buttons stand, as `doneRowForm` decided for all done rows. */
     readonly buttons: 'beside' | 'under';
     readonly add: RowAction;
-    readonly stop: RowAction;
+    readonly stop: FocusedRowAction;
     /** The step's words, under the name. */
     readonly children?: ReactNode;
 }

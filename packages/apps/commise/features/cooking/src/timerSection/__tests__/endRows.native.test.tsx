@@ -16,7 +16,7 @@ import { DoneTrayRow } from '../DoneTrayRow.native.js';
 
 afterEach(cleanup);
 
-const control = (label: string) => ({ label, accessibilityLabel: `${label} Water`, onPress: vi.fn() });
+const control = (label: string) => ({ focusId: label, label, accessibilityLabel: `${label} Water`, onPress: vi.fn() });
 
 describe('CancelledTrayRow', () => {
     const row = (refusal?: string) => ({

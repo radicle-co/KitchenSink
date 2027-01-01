@@ -42,6 +42,8 @@ export async function checkPlants(given: string, reading: string, print: (line: 
         const answer = JSON.stringify({ steps: plant.steps.map((text) => ({ text, covers })) });
         const { verdict } = await judgeAnswer(recipe, { kind: 'text', text: answer }, limits, hasher);
 
-        print(`${plant.recipeId} ${plant.model}: ${verdict === 'shown' ? 'passes' : `refused, ${verdict}`}`);
+        const told = verdict === 'shown' ? 'passes' : 'refused, ' + verdict;
+
+        print(`${plant.recipeId} ${plant.model}: ${told}`);
     }
 }

@@ -119,7 +119,9 @@ const probedLine = (outcome: ProbeOutcome): string => {
 
     const tier = outcome.serviceTier ? '' : ', without the service tier';
 
-    return `${outcome.usable ? 'usable' : `left out, ${outcome.why}`}${tier}`;
+    const told = outcome.usable ? 'usable' : 'left out, ' + outcome.why;
+
+    return `${told}${tier}`;
 };
 
 /**

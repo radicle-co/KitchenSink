@@ -246,7 +246,9 @@ describe('the writing half, from the names to the limits', () => {
         writeFileSync(join(folder, 'hand.jsonl'), `${byHand(honestStep('e001'))}\n`);
         await run(['pairs', folder]);
         pairsResult(folder);
-        writeFileSync(join(folder, 'hand.jsonl'), `${byHand(`Then ${honestStep('e001')}`)}\n`);
+        const another = byHand('Then ' + honestStep('e001'));
+
+        writeFileSync(join(folder, 'hand.jsonl'), `${another}\n`);
         await expect(run(['limits', folder, '--reading', 'pairs'])).rejects.toThrow(/does not fit the pairs/);
 
         writeFileSync(join(folder, 'hand.jsonl'), `{"recipeId":"e001",${MARKER}\n`);

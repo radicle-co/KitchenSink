@@ -161,8 +161,10 @@ describe('writing the answers', () => {
 
     it('marks the opening of the judging part, and asks for the flag when the limits change', async () => {
         const folder = makeFolder({ choosing: IDS.slice(0, 9), judging: IDS.slice(9) });
-        const limits = (whole: number) =>
+
+        const limits = (whole: number) => {
             writeFileSync(join(folder, 'limits.json'), JSON.stringify({ measured: true, size: 5, whole, step: 1 }));
+        };
 
         await probe(folder, fakeSend().send);
         limits(0);

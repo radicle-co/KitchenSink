@@ -1053,6 +1053,7 @@ describe('useImportChoice — after a command', () => {
 
         await start();
         setup.state.job = makeJob('ready');
+        setup.state.item = makeItemRead({ jobState: 'ready' });
         await pass(5000);
         await press(setup, (choice) => {
             choice.actions.press('back');

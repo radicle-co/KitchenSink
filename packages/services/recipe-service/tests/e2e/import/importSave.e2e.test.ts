@@ -31,6 +31,7 @@ import { authorHandles, recipes as recipesTable, recipeImports } from '../../../
 import type { Writer } from '../../../src/database/unitOfWork.js';
 import { makePrincipal } from '../../../src/import/__fixtures__/importFixtures.js';
 import { RecipeImportItemsDal } from '../../../src/import/dal/recipeImportItems.dal.js';
+import { ImportItemChangedError } from '../../../src/import/dal/recipeImportItems.errors.js';
 import { RecipeImportLinesDal, type NewImportLine } from '../../../src/import/dal/recipeImportLines.dal.js';
 import { lockImportHeader } from '../../../src/import/dal/importLocks.js';
 import { RecipeImportsDal } from '../../../src/import/dal/recipeImports.dal.js';
@@ -568,7 +569,9 @@ describe('the import save and the writers it shares locks with (LOCAL e2e, real 
      * Run ONE advance of `cook`'s import while another transaction takes `first` as the save reaches the create path, and
      * `second` once the save is blocked by it.
      *
-     * @returns The other transaction, settled or not; it rejects with whatever its statements did.
+     * @returns What the save's create threw, or undefined. The advance swallows that error, so a save that PostgreSQL ended
+     *   shows only here.
+     * @throws Whatever the other transaction's statements threw.
      */
     async function saveAgainst(
         db: RecipeDrizzle,
@@ -580,6 +583,7 @@ describe('the import save and the writers it shares locks with (LOCAL e2e, real 
         const otherDb = createRecipeDrizzle(other);
         const recipes = booted.app.get(RecipesService);
         let writer: Promise<unknown> = Promise.reject(new Error('the save never reached the create path'));
+        let thrown: unknown;
 
         writer.catch(() => undefined);
 
@@ -607,7 +611,10 @@ describe('the import save and the writers it shares locks with (LOCAL e2e, real 
             writer.catch(() => release());
             await held;
 
-            return recipes.create(...args);
+            return recipes.create(...args).catch((error: unknown) => {
+                thrown = error;
+                throw error;
+            });
         });
 
         await advance.advance(
@@ -616,7 +623,9 @@ describe('the import save and the writers it shares locks with (LOCAL e2e, real 
             importId,
         );
 
-        return writer;
+        await writer;
+
+        return thrown;
     }
 
     const recipeCount = async (cook: string) =>
@@ -669,7 +678,7 @@ describe('the import save and the writers it shares locks with (LOCAL e2e, real 
                         .for('update'),
                 (tx) => tx.delete(recipeImports).where(eq(recipeImports.id, importId)),
             ),
-        ).resolves.toBeUndefined();
+        ).resolves.toBeInstanceOf(ImportItemChangedError);
 
         expect(await recipeCount(ERASED_COOK)).toBe(0);
     });

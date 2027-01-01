@@ -4,16 +4,16 @@
     "packageName": "@commise/features-cooking",
     "layer": "feature",
     "coverage": {
-        "components": 63,
-        "implementations": 122,
-        "props": 342,
-        "documentedComponents": 63,
+        "components": 66,
+        "implementations": 128,
+        "props": 362,
+        "documentedComponents": 66,
         "implementationsWithModuleDoc": 76,
-        "implementationsWithComponentDoc": 122,
-        "documentedProps": 210,
-        "implementationsWithKind": 122,
+        "implementationsWithComponentDoc": 128,
+        "documentedProps": 222,
+        "implementationsWithKind": 128,
         "componentsWithPatternTag": 22,
-        "crossPlatformComponents": 60
+        "crossPlatformComponents": 63
     },
     "components": [
         {
@@ -2267,12 +2267,48 @@
                     "exportKind": "named",
                     "props": [
                         {
+                            "name": "edges",
+                            "type": "enum",
+                            "typeDetail": [
+                                "\"padded\"",
+                                "\"bare\""
+                            ],
+                            "required": false,
+                            "defaultValue": "padded",
+                            "description": "`bare` where the timer section pads itself and reaches the edges.",
+                            "declaredIn": "packages/apps/commise/features/cooking/src/page/dockProps.ts"
+                        },
+                        {
+                            "name": "flow",
+                            "type": "enum",
+                            "typeDetail": [
+                                "\"column\"",
+                                "\"row\""
+                            ],
+                            "required": false,
+                            "defaultValue": "column",
+                            "description": "A bare dock's direction. A padded dock takes its own from the page.",
+                            "declaredIn": "packages/apps/commise/features/cooking/src/page/dockProps.ts"
+                        },
+                        {
                             "name": "ground",
-                            "type": "\"paperRaised\"",
-                            "typeDetail": null,
+                            "type": "enum",
+                            "typeDetail": [
+                                "\"paperRaised\"",
+                                "\"ringing\""
+                            ],
                             "required": true,
                             "defaultValue": null,
-                            "description": "The surface the dock is. A ringing timer adds its own tone with the timers section.",
+                            "description": "The surface the dock is: amber where a one-row dock holds a ringing bar.",
+                            "declaredIn": "packages/apps/commise/features/cooking/src/page/dockProps.ts"
+                        },
+                        {
+                            "name": "maxHeight",
+                            "type": "number",
+                            "typeDetail": null,
+                            "required": false,
+                            "defaultValue": null,
+                            "description": "The most the dock takes while the section is open.",
                             "declaredIn": "packages/apps/commise/features/cooking/src/page/dockProps.ts"
                         }
                     ],
@@ -2307,12 +2343,48 @@
                     "exportKind": "named",
                     "props": [
                         {
+                            "name": "edges",
+                            "type": "enum",
+                            "typeDetail": [
+                                "\"padded\"",
+                                "\"bare\""
+                            ],
+                            "required": false,
+                            "defaultValue": "padded",
+                            "description": "`bare` where the timer section pads itself and reaches the edges.",
+                            "declaredIn": "packages/apps/commise/features/cooking/src/page/dockProps.ts"
+                        },
+                        {
+                            "name": "flow",
+                            "type": "enum",
+                            "typeDetail": [
+                                "\"column\"",
+                                "\"row\""
+                            ],
+                            "required": false,
+                            "defaultValue": "column",
+                            "description": "A bare dock's direction. A padded dock takes its own from the page.",
+                            "declaredIn": "packages/apps/commise/features/cooking/src/page/dockProps.ts"
+                        },
+                        {
                             "name": "ground",
-                            "type": "\"paperRaised\"",
-                            "typeDetail": null,
+                            "type": "enum",
+                            "typeDetail": [
+                                "\"paperRaised\"",
+                                "\"ringing\""
+                            ],
                             "required": true,
                             "defaultValue": null,
-                            "description": "The surface the dock is. A ringing timer adds its own tone with the timers section.",
+                            "description": "The surface the dock is: amber where a one-row dock holds a ringing bar.",
+                            "declaredIn": "packages/apps/commise/features/cooking/src/page/dockProps.ts"
+                        },
+                        {
+                            "name": "maxHeight",
+                            "type": "number",
+                            "typeDetail": null,
+                            "required": false,
+                            "defaultValue": null,
+                            "description": "The most the dock takes while the section is open.",
                             "declaredIn": "packages/apps/commise/features/cooking/src/page/dockProps.ts"
                         }
                     ],
@@ -2455,6 +2527,226 @@
                     "usesRefApi": [],
                     "booleanPropsSelectingSubtree": [],
                     "kind": "orchestration"
+                }
+            ]
+        },
+        {
+            "id": "featuresCooking/page/CookingDockFoot",
+            "name": "CookingDockFoot",
+            "group": "featuresCooking",
+            "packageName": "@commise/features-cooking",
+            "layer": "feature",
+            "dir": "packages/apps/commise/features/cooking/src/page",
+            "patterns": [],
+            "platforms": [
+                "web",
+                "native"
+            ],
+            "crossPlatform": true,
+            "propsDiverge": false,
+            "documented": true,
+            "implementations": [
+                {
+                    "name": "CookingDockFoot",
+                    "platform": "web",
+                    "sourcePath": "packages/apps/commise/features/cooking/src/page/CookingDockFoot.tsx",
+                    "dir": "packages/apps/commise/features/cooking/src/page",
+                    "moduleDoc": "",
+                    "moduleTags": [],
+                    "description": "What stands beside or under the timer section in a bare dock, with the pads the dock gave up.",
+                    "tags": [
+                        {
+                            "name": "componentKind",
+                            "text": "render"
+                        }
+                    ],
+                    "detectedBy": "react-docgen-typescript",
+                    "exportKind": "named",
+                    "props": [
+                        {
+                            "name": "end",
+                            "type": "number",
+                            "typeDetail": null,
+                            "required": true,
+                            "defaultValue": null,
+                            "description": "",
+                            "declaredIn": "packages/apps/commise/features/cooking/src/page/dockProps.ts"
+                        },
+                        {
+                            "name": "flow",
+                            "type": "enum",
+                            "typeDetail": [
+                                "\"column\"",
+                                "\"row\""
+                            ],
+                            "required": false,
+                            "defaultValue": "column",
+                            "description": "",
+                            "declaredIn": "packages/apps/commise/features/cooking/src/page/dockProps.ts"
+                        },
+                        {
+                            "name": "start",
+                            "type": "number",
+                            "typeDetail": null,
+                            "required": true,
+                            "defaultValue": null,
+                            "description": "",
+                            "declaredIn": "packages/apps/commise/features/cooking/src/page/dockProps.ts"
+                        },
+                        {
+                            "name": "top",
+                            "type": "number",
+                            "typeDetail": null,
+                            "required": true,
+                            "defaultValue": null,
+                            "description": "The space between the section's rows and what stands here (px).",
+                            "declaredIn": "packages/apps/commise/features/cooking/src/page/dockProps.ts"
+                        }
+                    ],
+                    "usesRefApi": [],
+                    "booleanPropsSelectingSubtree": [],
+                    "kind": "render"
+                },
+                {
+                    "name": "CookingDockFoot",
+                    "platform": "native",
+                    "sourcePath": "packages/apps/commise/features/cooking/src/page/CookingDockFoot.native.tsx",
+                    "dir": "packages/apps/commise/features/cooking/src/page",
+                    "moduleDoc": "",
+                    "moduleTags": [],
+                    "description": "What stands beside or under the timer section in a bare dock, with the pads the dock gave up.",
+                    "tags": [
+                        {
+                            "name": "componentKind",
+                            "text": "render"
+                        }
+                    ],
+                    "detectedBy": "react-docgen-typescript",
+                    "exportKind": "named",
+                    "props": [
+                        {
+                            "name": "end",
+                            "type": "number",
+                            "typeDetail": null,
+                            "required": true,
+                            "defaultValue": null,
+                            "description": "",
+                            "declaredIn": "packages/apps/commise/features/cooking/src/page/dockProps.ts"
+                        },
+                        {
+                            "name": "flow",
+                            "type": "enum",
+                            "typeDetail": [
+                                "\"column\"",
+                                "\"row\""
+                            ],
+                            "required": false,
+                            "defaultValue": "column",
+                            "description": "",
+                            "declaredIn": "packages/apps/commise/features/cooking/src/page/dockProps.ts"
+                        },
+                        {
+                            "name": "start",
+                            "type": "number",
+                            "typeDetail": null,
+                            "required": true,
+                            "defaultValue": null,
+                            "description": "",
+                            "declaredIn": "packages/apps/commise/features/cooking/src/page/dockProps.ts"
+                        },
+                        {
+                            "name": "top",
+                            "type": "number",
+                            "typeDetail": null,
+                            "required": true,
+                            "defaultValue": null,
+                            "description": "The space between the section's rows and what stands here (px).",
+                            "declaredIn": "packages/apps/commise/features/cooking/src/page/dockProps.ts"
+                        }
+                    ],
+                    "usesRefApi": [],
+                    "booleanPropsSelectingSubtree": [],
+                    "kind": "render"
+                }
+            ]
+        },
+        {
+            "id": "featuresCooking/page/CookingDockSection",
+            "name": "CookingDockSection",
+            "group": "featuresCooking",
+            "packageName": "@commise/features-cooking",
+            "layer": "feature",
+            "dir": "packages/apps/commise/features/cooking/src/page",
+            "patterns": [],
+            "platforms": [
+                "web",
+                "native"
+            ],
+            "crossPlatform": true,
+            "propsDiverge": false,
+            "documented": true,
+            "implementations": [
+                {
+                    "name": "CookingDockSection",
+                    "platform": "web",
+                    "sourcePath": "packages/apps/commise/features/cooking/src/page/CookingDockSection.tsx",
+                    "dir": "packages/apps/commise/features/cooking/src/page",
+                    "moduleDoc": "",
+                    "moduleTags": [],
+                    "description": "The place of the timer section in the dock: its own column where it stands beside the buttons.",
+                    "tags": [
+                        {
+                            "name": "componentKind",
+                            "text": "render"
+                        }
+                    ],
+                    "detectedBy": "react-docgen-typescript",
+                    "exportKind": "named",
+                    "props": [
+                        {
+                            "name": "fill",
+                            "type": "boolean",
+                            "typeDetail": null,
+                            "required": true,
+                            "defaultValue": null,
+                            "description": "It takes the room beside the buttons.",
+                            "declaredIn": "packages/apps/commise/features/cooking/src/page/dockProps.ts"
+                        }
+                    ],
+                    "usesRefApi": [],
+                    "booleanPropsSelectingSubtree": [],
+                    "kind": "render"
+                },
+                {
+                    "name": "CookingDockSection",
+                    "platform": "native",
+                    "sourcePath": "packages/apps/commise/features/cooking/src/page/CookingDockSection.native.tsx",
+                    "dir": "packages/apps/commise/features/cooking/src/page",
+                    "moduleDoc": "",
+                    "moduleTags": [],
+                    "description": "The place of the timer section in the dock: its own column where it stands beside the buttons.",
+                    "tags": [
+                        {
+                            "name": "componentKind",
+                            "text": "render"
+                        }
+                    ],
+                    "detectedBy": "react-docgen-typescript",
+                    "exportKind": "named",
+                    "props": [
+                        {
+                            "name": "fill",
+                            "type": "boolean",
+                            "typeDetail": null,
+                            "required": true,
+                            "defaultValue": null,
+                            "description": "It takes the room beside the buttons.",
+                            "declaredIn": "packages/apps/commise/features/cooking/src/page/dockProps.ts"
+                        }
+                    ],
+                    "usesRefApi": [],
+                    "booleanPropsSelectingSubtree": [],
+                    "kind": "render"
                 }
             ]
         },
@@ -5354,6 +5646,86 @@
             ]
         },
         {
+            "id": "featuresCooking/timerSection/FinishBack",
+            "name": "FinishBack",
+            "group": "featuresCooking",
+            "packageName": "@commise/features-cooking",
+            "layer": "feature",
+            "dir": "packages/apps/commise/features/cooking/src/timerSection",
+            "patterns": [],
+            "platforms": [
+                "web",
+                "native"
+            ],
+            "crossPlatform": true,
+            "propsDiverge": false,
+            "documented": true,
+            "implementations": [
+                {
+                    "name": "FinishBack",
+                    "platform": "web",
+                    "sourcePath": "packages/apps/commise/features/cooking/src/timerSection/FinishBack.tsx",
+                    "dir": "packages/apps/commise/features/cooking/src/timerSection",
+                    "moduleDoc": "",
+                    "moduleTags": [],
+                    "description": "A browser has no hardware Back: the question's own button closes it.",
+                    "tags": [
+                        {
+                            "name": "componentKind",
+                            "text": "render"
+                        }
+                    ],
+                    "detectedBy": "react-docgen-typescript",
+                    "exportKind": "named",
+                    "props": [
+                        {
+                            "name": "onBack",
+                            "type": "() => void",
+                            "typeDetail": null,
+                            "required": true,
+                            "defaultValue": null,
+                            "description": "",
+                            "declaredIn": null
+                        }
+                    ],
+                    "usesRefApi": [],
+                    "booleanPropsSelectingSubtree": [],
+                    "kind": "render"
+                },
+                {
+                    "name": "FinishBack",
+                    "platform": "native",
+                    "sourcePath": "packages/apps/commise/features/cooking/src/timerSection/FinishBack.native.tsx",
+                    "dir": "packages/apps/commise/features/cooking/src/timerSection",
+                    "moduleDoc": "",
+                    "moduleTags": [],
+                    "description": "Takes the phone's Back while the Finish question shows: Back closes the question (R31).",
+                    "tags": [
+                        {
+                            "name": "componentKind",
+                            "text": "orchestration"
+                        }
+                    ],
+                    "detectedBy": "react-docgen-typescript",
+                    "exportKind": "named",
+                    "props": [
+                        {
+                            "name": "onBack",
+                            "type": "() => void",
+                            "typeDetail": null,
+                            "required": true,
+                            "defaultValue": null,
+                            "description": "",
+                            "declaredIn": null
+                        }
+                    ],
+                    "usesRefApi": [],
+                    "booleanPropsSelectingSubtree": [],
+                    "kind": "orchestration"
+                }
+            ]
+        },
+        {
             "id": "featuresCooking/timerSection/FinishQuestion",
             "name": "FinishQuestion",
             "group": "featuresCooking",
@@ -7820,6 +8192,15 @@
                             "defaultValue": null,
                             "description": "The name of the scroller.",
                             "declaredIn": "packages/apps/commise/features/cooking/src/timerSection/sectionProps.ts"
+                        },
+                        {
+                            "name": "maxHeight",
+                            "type": "number",
+                            "typeDetail": null,
+                            "required": false,
+                            "defaultValue": null,
+                            "description": "The height that shows four whole rows, where there are more.",
+                            "declaredIn": "packages/apps/commise/features/cooking/src/timerSection/sectionProps.ts"
                         }
                     ],
                     "usesRefApi": [],
@@ -7850,6 +8231,15 @@
                             "required": true,
                             "defaultValue": null,
                             "description": "The name of the scroller.",
+                            "declaredIn": "packages/apps/commise/features/cooking/src/timerSection/sectionProps.ts"
+                        },
+                        {
+                            "name": "maxHeight",
+                            "type": "number",
+                            "typeDetail": null,
+                            "required": false,
+                            "defaultValue": null,
+                            "description": "The height that shows four whole rows, where there are more.",
                             "declaredIn": "packages/apps/commise/features/cooking/src/timerSection/sectionProps.ts"
                         }
                     ],

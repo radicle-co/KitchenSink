@@ -2,16 +2,16 @@
     "schemaVersion": 2,
     "generatedBy": "@kitchensink/docgen-components",
     "totals": {
-        "components": 570,
-        "implementations": 859,
-        "props": 4972,
-        "documentedComponents": 567,
+        "components": 573,
+        "implementations": 865,
+        "props": 4992,
+        "documentedComponents": 570,
         "implementationsWithModuleDoc": 789,
-        "implementationsWithComponentDoc": 698,
-        "documentedProps": 3792,
-        "implementationsWithKind": 683,
+        "implementationsWithComponentDoc": 704,
+        "documentedProps": 3804,
+        "implementationsWithKind": 689,
         "componentsWithPatternTag": 327,
-        "crossPlatformComponents": 290
+        "crossPlatformComponents": 293
     },
     "groups": [
         {
@@ -78,16 +78,16 @@
             "layer": "feature",
             "catalogue": "docs/generated/components/groups/featuresCooking.json",
             "coverage": {
-                "components": 63,
-                "implementations": 122,
-                "props": 342,
-                "documentedComponents": 63,
+                "components": 66,
+                "implementations": 128,
+                "props": 362,
+                "documentedComponents": 66,
                 "implementationsWithModuleDoc": 76,
-                "implementationsWithComponentDoc": 122,
-                "documentedProps": 210,
-                "implementationsWithKind": 122,
+                "implementationsWithComponentDoc": 128,
+                "documentedProps": 222,
+                "implementationsWithKind": 128,
                 "componentsWithPatternTag": 22,
-                "crossPlatformComponents": 60
+                "crossPlatformComponents": 63
             }
         },
         {

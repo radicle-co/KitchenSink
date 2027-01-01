@@ -4,11 +4,11 @@
         "boolean-prop-selects-subtree": 8,
         "cross-platform-props-diverge": 29,
         "missing-component-doc": 161,
-        "missing-module-doc": 70,
+        "missing-module-doc": 76,
         "platform-singleton": 126,
         "ref-api": 26,
         "undeclared-kind": 176,
-        "undocumented-prop": 309
+        "undocumented-prop": 313
     },
     "findings": [
         {
@@ -6979,6 +6979,62 @@
             ]
         },
         {
+            "rule": "missing-module-doc",
+            "severity": "gap",
+            "component": "featuresCooking/page/CookingDockFoot",
+            "sourcePath": "packages/apps/commise/features/cooking/src/page/CookingDockFoot.native.tsx",
+            "message": "the file has no module docblock",
+            "evidence": []
+        },
+        {
+            "rule": "missing-module-doc",
+            "severity": "gap",
+            "component": "featuresCooking/page/CookingDockFoot",
+            "sourcePath": "packages/apps/commise/features/cooking/src/page/CookingDockFoot.tsx",
+            "message": "the file has no module docblock",
+            "evidence": []
+        },
+        {
+            "rule": "undocumented-prop",
+            "severity": "gap",
+            "component": "featuresCooking/page/CookingDockFoot",
+            "sourcePath": "packages/apps/commise/features/cooking/src/page/CookingDockFoot.native.tsx",
+            "message": "props carry no JSDoc description",
+            "evidence": [
+                "end",
+                "flow",
+                "start"
+            ]
+        },
+        {
+            "rule": "undocumented-prop",
+            "severity": "gap",
+            "component": "featuresCooking/page/CookingDockFoot",
+            "sourcePath": "packages/apps/commise/features/cooking/src/page/CookingDockFoot.tsx",
+            "message": "props carry no JSDoc description",
+            "evidence": [
+                "end",
+                "flow",
+                "start"
+            ]
+        },
+        {
+            "rule": "missing-module-doc",
+            "severity": "gap",
+            "component": "featuresCooking/page/CookingDockSection",
+            "sourcePath": "packages/apps/commise/features/cooking/src/page/CookingDockSection.native.tsx",
+            "message": "the file has no module docblock",
+            "evidence": []
+        },
+        {
+            "rule": "missing-module-doc",
+            "severity": "gap",
+            "component": "featuresCooking/page/CookingDockSection",
+            "sourcePath": "packages/apps/commise/features/cooking/src/page/CookingDockSection.tsx",
+            "message": "the file has no module docblock",
+            "evidence": []
+        },
+        {
             "rule": "ref-api",
             "severity": "violation",
             "component": "featuresCooking/page/CookingEnd",
@@ -7315,6 +7371,42 @@
             "evidence": [
                 "name",
                 "spoken"
+            ]
+        },
+        {
+            "rule": "missing-module-doc",
+            "severity": "gap",
+            "component": "featuresCooking/timerSection/FinishBack",
+            "sourcePath": "packages/apps/commise/features/cooking/src/timerSection/FinishBack.native.tsx",
+            "message": "the file has no module docblock",
+            "evidence": []
+        },
+        {
+            "rule": "missing-module-doc",
+            "severity": "gap",
+            "component": "featuresCooking/timerSection/FinishBack",
+            "sourcePath": "packages/apps/commise/features/cooking/src/timerSection/FinishBack.tsx",
+            "message": "the file has no module docblock",
+            "evidence": []
+        },
+        {
+            "rule": "undocumented-prop",
+            "severity": "gap",
+            "component": "featuresCooking/timerSection/FinishBack",
+            "sourcePath": "packages/apps/commise/features/cooking/src/timerSection/FinishBack.native.tsx",
+            "message": "props carry no JSDoc description",
+            "evidence": [
+                "onBack"
+            ]
+        },
+        {
+            "rule": "undocumented-prop",
+            "severity": "gap",
+            "component": "featuresCooking/timerSection/FinishBack",
+            "sourcePath": "packages/apps/commise/features/cooking/src/timerSection/FinishBack.tsx",
+            "message": "props carry no JSDoc description",
+            "evidence": [
+                "onBack"
             ]
         },
         {

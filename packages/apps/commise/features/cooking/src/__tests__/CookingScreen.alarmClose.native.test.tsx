@@ -86,12 +86,12 @@ describe('CookingScreen (native): the cursor after the alarm closes, no sheet op
         expect(lastTarget()).toBe(button(/^Next/));
     });
 
-    it("moves the cursor to the timer's own Pause after + time", async () => {
+    it('moves the cursor to the closed section after + time', async () => {
         await mountRinging(ringing('a', 1));
 
         await settle(() => fireEvent.click(button(/^\+ 5 min/)));
 
-        expect(lastTarget()).toBe(button(/^Pause /));
+        expect(lastTarget()).toBe(button(/Open\.$/u));
     });
 
     it('while a second timer still rings, the dialog stays up and the cursor goes to its words, never behind it', async () => {

@@ -342,7 +342,7 @@ describe('what a screen reader can reach on the page', () => {
         const words = screen.getByLabelText('Roast for 20 min.');
         expect(words.getAttribute('data-accessible')).toBe('true');
         expect(hiding(words)).toEqual([]);
-        expect(hiding(screen.getByRole('button', { name: 'Time 20 min' }))).toEqual([]);
+        expect(hiding(screen.getByRole('button', { name: 'Start 20 min' }))).toEqual([]);
 
         await press(/^Next step/u);
 
@@ -372,7 +372,7 @@ describe('the rule under the step', () => {
         await press(/^Next step/u);
         expect(rules()).toBe(0);
 
-        await press(/^Time /u);
+        await press(/^Start \d/u);
         expect(rules()).toBe(0);
     });
 });

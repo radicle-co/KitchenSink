@@ -100,10 +100,10 @@ describe('CookingScreen (native): the alarm closes over an open sheet', () => {
 
         await settle(() => fireEvent.click(screen.getByRole('button', { name: /^\+ 5 min/u })));
 
-        // The timer runs again, so a rule that ignored the open sheet would send the cursor to its Pause control.
-        const pause = screen.getByRole('button', { name: /^Pause/u, hidden: true });
+        // The timer runs again, so a rule that ignored the open sheet would send the cursor to its closed section.
+        const bar = screen.getByRole('button', { name: /Open\.$/u, hidden: true });
 
-        expect(AccessibilityInfo.sendAccessibilityEvent).not.toHaveBeenCalledWith(pause, 'focus');
+        expect(AccessibilityInfo.sendAccessibilityEvent).not.toHaveBeenCalledWith(bar, 'focus');
         disconnect();
     });
 

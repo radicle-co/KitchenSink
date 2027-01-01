@@ -39,7 +39,13 @@ const Ground = styled(YStack, {
  *
  * @componentKind orchestration
  */
-export const CookingDock: FC<CookingDockProps> = ({ ground, children }) => {
+export const CookingDock: FC<CookingDockProps> = ({
+    ground,
+    edges = 'padded',
+    flow = 'column',
+    maxHeight,
+    children,
+}) => {
     const onLayout = useReportDockHeight();
     const room = useCookingRoom();
     const { dockIsOneRow } = pageLayout(room);
@@ -51,11 +57,11 @@ export const CookingDock: FC<CookingDockProps> = ({ ground, children }) => {
                 <Ground
                     testID="cooking-foot"
                     ground={ground}
-                    oneRow={dockIsOneRow}
-                    paddingTop={top}
-                    paddingHorizontal={side}
-                    paddingBottom={bottom}
-                    gap={gap}
+                    oneRow={edges === 'padded' ? dockIsOneRow : flow === 'row'}
+                    {...(edges === 'padded'
+                        ? { paddingTop: top, paddingHorizontal: side, paddingBottom: bottom, gap }
+                        : {})}
+                    maxHeight={maxHeight}
                 >
                     {children}
                 </Ground>

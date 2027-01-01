@@ -48,4 +48,10 @@ export interface CookingDockFootProps {
     readonly children: ReactNode;
 }
 
+export interface CookingDockSectionProps {
+    /** It takes the room beside the buttons. */
+    readonly fill: boolean;
+    readonly children: ReactNode;
+}
+
 export type CookingEndProps = CookingDoneProps;

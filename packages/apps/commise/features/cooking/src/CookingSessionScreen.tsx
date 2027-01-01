@@ -32,10 +32,6 @@ import { ComingBeside } from './page/ComingBeside.js';
 import { ComingSteps } from './page/ComingSteps.js';
 import { CookingAside } from './page/CookingAside.js';
 import { CookingBody } from './page/CookingBody.js';
-import { CookingDock } from './page/CookingDock.js';
-import { CookingDockActions } from './page/CookingDockActions.js';
-import { CookingDockFoot } from './page/CookingDockFoot.js';
-import { dockArrangement } from './page/dockArrangement.js';
 import { CookingEnd } from './page/CookingEnd.js';
 import { CookingHeading } from './page/CookingHeading.js';
 import { CookingPage } from './page/CookingPage.js';
@@ -51,12 +47,11 @@ import { ServingsNote } from './page/ServingsNote.js';
 import { StepRule } from './page/StepRule.js';
 import { useCookingRoom } from './room/useCookingRoom.js';
 import { hasAsideColumn } from './room/cookingRoom.js';
-import { FinishQuestion } from './timerSection/FinishQuestion.js';
 import { startOfferElement } from './timerSection/startOfferElement.js';
-import { timerSectionElement, trayHeadingElement } from './timerSection/timerSectionElement.js';
 import { useHoldingTimers } from './timer/useHoldingTimers.js';
 import type { CookingRecipe } from './cookingViewProps.js';
 import { useArrowKeys } from './useArrowKeys.js';
+import { cookingDockElement } from './cookingDockElement.js';
 import { useCookingSectionScreen } from './useCookingSectionScreen.js';
 import { useCookingSessionScreen } from './useCookingSessionScreen.js';
 import { useStepSwipe } from './useStepSwipe.js';
@@ -81,8 +76,8 @@ export const CookingSessionScreen: FC<CookingSessionScreenProps> = ({ recipe, on
     const room = useCookingRoom();
     const panel = useCookingIngredientsPanel({ recipe, copy, locale: useLocale(), wide: hasAsideColumn(room) });
     const { session, done, hasPrevious, hasNext, exit } = model;
-    const { focusStore, section, space, layout, started, actions, question, goForward, goBack, focusAfterGone } =
-        useCookingSectionScreen(recipe, model);
+    const screen = useCookingSectionScreen(recipe, model);
+    const { focusStore, section, layout, started, goForward, goBack, focusAfterGone } = screen;
     const open = section.view.kind === 'open';
     const alarm = useCookingAlarm({
         recipe,
@@ -122,35 +117,7 @@ export const CookingSessionScreen: FC<CookingSessionScreenProps> = ({ recipe, on
         return loadingFrame({ copy, phase, onLeave });
     }
 
-    // The dock is built once for a step and for Done, so Finish does not mount the section anew.
-    const headingBeside = layout?.heading === 'withActions';
-    const arrangement = dockArrangement(room, section.view, headingBeside);
-    const buttons =
-        question === undefined ? (
-            <CookingDockActions {...(done === null ? actions : done.actions)} />
-        ) : (
-            <FinishQuestion {...question} />
-        );
-    const dock = (
-        <CookingDock
-            ground={arrangement.ground}
-            edges={arrangement.edges}
-            flow={arrangement.flow}
-            maxHeight={layout?.maxHeight}
-        >
-            <div className={arrangement.flow === 'row' ? 'flex min-h-0 flex-1 flex-col' : 'contents'}>
-                {timerSectionElement(section, space)}
-            </div>
-            {arrangement.edges === 'padded' ? (
-                buttons
-            ) : (
-                <CookingDockFoot {...arrangement.foot} flow={headingBeside ? 'row' : 'column'}>
-                    {headingBeside ? trayHeadingElement(section, space) : null}
-                    {buttons}
-                </CookingDockFoot>
-            )}
-        </CookingDock>
-    );
+    const dock = cookingDockElement(screen, done?.actions);
     // Escape closes the open section (KTD14). The sheet and the alarm stand outside this handler.
     const closeOnEscape = (event: KeyboardEvent): void => {
         if (open && event.key === 'Escape') {

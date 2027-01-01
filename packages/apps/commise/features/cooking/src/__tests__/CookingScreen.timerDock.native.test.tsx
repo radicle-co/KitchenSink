@@ -6,7 +6,7 @@
  * Done that leaves the cursor off the title each fail a row here.
  */
 import { stepDigestsOf } from '@kitchensink/cooking-core';
-import { render, resolvedStyle } from '@commise/ui/testing/tamagui';
+import { render } from '@commise/ui/testing/tamagui';
 import { RecipeStatus } from '@kitchensink/recipe-core';
 import { act, cleanup, fireEvent, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
@@ -56,8 +56,8 @@ async function setup(reportFoot: (height: number) => void = vi.fn()) {
     return { store };
 }
 
+const openSection = () => press(/Open\.$/u);
 const button = (name: string | RegExp) => screen.getByRole('button', { name });
-const undo = () => screen.findByRole('button', { name: 'Undo' });
 const press = (name: string | RegExp) => user.click(button(name));
 
 /** A layout handler, as react-native-web keeps it on a View's node. */
@@ -94,46 +94,45 @@ afterEach(() => {
 });
 
 describe('CookingScreen (native): the timer dock', () => {
-    it('draws a timer’s rows inside the page’s dock, which gives them their side gutter of 16', async () => {
+    it('draws the section inside the page’s dock', async () => {
         await setup();
         await press(/^Next step, step 2/u);
-        await press('Time 20 min');
-        const dock = screen.getByTestId('cooking-foot');
+        await press('Start 20 min');
 
-        expect(dock.contains(button(/^Pause/u))).toBe(true);
-        expect(resolvedStyle(dock, 'paddingLeft')).toBe('16px');
+        expect(screen.getByTestId('cooking-foot').contains(button(/Open\.$/u))).toBe(true);
     });
 
-    it('draws no dock frame while no timer is live', async () => {
+    it('draws no section while no timer is live', async () => {
         await setup();
 
-        expect(screen.queryByTestId('cooking-timer-dock')).toBeNull();
+        expect(screen.queryByRole('button', { name: /Open\.$/u })).toBeNull();
 
         await press(/^Next step, step 2/u);
-        await press('Time 20 min');
+        await press('Start 20 min');
 
-        expect(screen.getByTestId('cooking-timer-dock')).toBeTruthy();
+        expect(button(/Open\.$/u)).toBeTruthy();
     });
 
     it('offers no timer on a step with no length', async () => {
         await setup();
 
-        expect(screen.queryByRole('button', { name: /^Time / })).toBeNull();
+        expect(screen.queryByRole('button', { name: /^Start \d/ })).toBeNull();
     });
 
-    it('starts the offered timer and moves the cursor to its Pause control', async () => {
+    it('starts the offered timer and moves the cursor to the started line', async () => {
         await setup();
         await press(/^Next step, step 2/u);
-        await press('Time 20 min');
+        await press('Start 20 min');
 
-        expect(cursor()).toBe(button(/^Pause /));
-        expect(screen.queryByRole('button', { name: /^Time / })).toBeNull();
+        expect(cursor()).toBe(screen.getByLabelText('20 minute timer started'));
+        expect(screen.queryByRole('button', { name: /^Start \d/ })).toBeNull();
     });
 
     it('Pause moves the cursor to Resume, and Resume back to Pause', async () => {
         await setup();
         await press(/^Next step, step 2/u);
-        await press('Time 20 min');
+        await press('Start 20 min');
+        await openSection();
         await press(/^Pause /);
 
         expect(cursor()).toBe(button(/^Resume /));
@@ -143,22 +142,27 @@ describe('CookingScreen (native): the timer dock', () => {
         expect(cursor()).toBe(button(/^Pause /));
     });
 
-    it('Cancel returns the offer and moves the cursor to it, never to Undo', async () => {
+    it('Cancel returns the offer and moves the cursor to the row’s Undo', async () => {
         await setup();
         await press(/^Next step, step 2/u);
-        await press('Time 20 min');
+        await press('Start 20 min');
+        await openSection();
         await press(/^Cancel /);
 
-        expect(cursor()).toBe(button('Time 20 min'));
-        expect(cursor()).not.toBe(await undo());
+        expect(cursor()).toBe(button(/^Undo, /u));
+
+        await press('Close');
+
+        expect(button('Start 20 min')).toBeTruthy();
     });
 
     it('Undo brings the timer back and moves the cursor to its Pause control', async () => {
         await setup();
         await press(/^Next step, step 2/u);
-        await press('Time 20 min');
+        await press('Start 20 min');
+        await openSection();
         await press(/^Cancel /);
-        await user.click(await undo());
+        await press(/^Undo, /u);
 
         expect(cursor()).toBe(button(/^Pause /));
     });
@@ -169,10 +173,10 @@ describe('CookingScreen (native): the timer dock', () => {
         // The loading page's dock has gone by now, and took its height back with it.
         report.mockClear();
         await press(/^Next step, step 2/u);
-        await press('Time 20 min');
+        await press('Start 20 min');
         layOutFoot(150);
+        await openSection();
         await press(/^Cancel /);
-        await undo();
         layOutFoot(96);
 
         expect(report.mock.calls).toEqual([[150], [96]]);
@@ -198,8 +202,7 @@ describe('CookingScreen (native): the timer dock', () => {
         });
 
         expect(button(/^Stop alarm/)).toBeTruthy();
-        // The dock keeps the ended timer's Done row behind the alarm.
-        expect(screen.getByText('Done')).toBeTruthy();
+        expect(alarmWords()).toBeTruthy();
 
         await settle(() => fireEvent.click(button(/^Stop alarm/)));
 
@@ -227,6 +230,7 @@ describe('CookingScreen (native): a timer that ends on its own (decisions/0138 s
         });
 
         if (focusOn !== undefined) {
+            await settle(() => fireEvent.click(button(/Open\.$/u)));
             // React Native reports keyboard and D-pad focus on a Pressable; it does not report the screen-reader
             // cursor.
             await settle(() => fireEvent.focus(button(focusOn)));
@@ -265,9 +269,10 @@ describe('CookingScreen (native): a timer that ends on its own (decisions/0138 s
 describe('CookingScreen (native): the cursor on Done', () => {
     const toDone = async () => {
         await press(/^Next step, step 2/u);
-        await press('Time 20 min');
+        await press('Start 20 min');
         await press(/^Next step, step 3/u);
         await press(/^Finish/u);
+        await press('Keep it');
     };
 
     // The title remounts, so each move goes to a new node: count the moves, then read where the last one went.
@@ -280,15 +285,14 @@ describe('CookingScreen (native): the cursor on Done', () => {
         );
     };
 
-    it('moves the cursor to the title again when Cancel takes the last row away on Done', async () => {
+    it('keeps the cursor on the row’s Undo when Cancel takes the last timer on Done', async () => {
         await setup();
         await toDone();
-        const opened = moves();
+        await openSection();
 
         await press(/^Cancel /);
 
-        expect(moves()).toBe(opened + 1);
-        titleIsLast();
+        expect(cursor()).toBe(button(/^Undo, /u));
     });
 
     it('moves the cursor to the title when Stop takes the ringing row away on Done', async () => {
@@ -301,9 +305,10 @@ describe('CookingScreen (native): the cursor on Done', () => {
         };
 
         await click(/^Next step, step 2/u);
-        await click(/^Time 20 min/u);
+        await click(/^Start 20 min/u);
         await click(/^Next step, step 3/u);
         await click(/^Finish/u);
+        await click(/^Keep it/u);
         act(() => {
             vi.advanceTimersByTime(21 * MINUTE);
         });

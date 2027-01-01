@@ -11,11 +11,10 @@ import { COOKING_FOOT_ID } from '../CookingFootInsets.js';
 import { DONE_SETTLE_MS } from '../doneSettle.js';
 
 /**
- * The timer dock on the web cooking screen: the offer under a step that has a length, the row it starts, the controls
- * that keep and move the cook's place, and what is left after Cancel and Stop. Real store, real snackbar, real copy.
- * Mutation lens: an offer that shows under a step with no length, a Start that does not move focus to Pause, a Cancel
- * that moves focus to Undo or leaves it on a gone control, and a ring that does not put Stop under the cook's focus
- * each fail a row here.
+ * The timer section on the web cooking screen: Start under a step that has a length, the section it starts, where the
+ * focus goes after each press, and what is left after Cancel and Stop. Real store, real copy.
+ * Mutation lens: a Start under a step with no length, a Start that leaves the focus behind, a Cancel that does not put
+ * it on the row's Undo, and a ring that does not put Stop under the cook's focus each fail a row here.
  */
 const MINUTE = 60_000;
 const STEPS = [
@@ -144,6 +143,7 @@ describe('CookingScreen: the timer dock', () => {
         // The ring opens the alarm dialog, which holds the Stop that takes the timer away (the dock row sits behind it).
         expect(screen.getByRole('alertdialog')).toBeTruthy();
         expect(screen.getByRole('alertdialog').textContent).toContain('20 min timer done');
+        expect(screen.getByRole('alertdialog').textContent).toContain('Roast timer');
 
         await press(/^Stop alarm/);
 

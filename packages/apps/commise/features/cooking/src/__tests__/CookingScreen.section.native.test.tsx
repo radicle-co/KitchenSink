@@ -1,0 +1,137 @@
+/**
+ * The timer section on the native cooking page: a tap closes it and a scroll does not (KTD14), Back closes the Finish
+ * question on the last step, and its two answers open the end screen (R31).
+ *
+ * Mutation lens: close on a scroll, keep the section open over a tap, let Back leave the page, or finish past a running
+ * timer, and a row fails.
+ */
+import { render } from '@commise/ui/testing/tamagui';
+import { RecipeStatus } from '@kitchensink/recipe-core';
+import { act, cleanup, createEvent, fireEvent, screen } from '@testing-library/react';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+
+import { makeCookingRecipe } from '../__fixtures__/makeCookingRecipe.js';
+import { makeCookingWrapper } from '../__fixtures__/makeCookingWrapper.native.js';
+import { settle } from '../__fixtures__/settleKept.js';
+import { CookingScreen } from '../CookingScreen.native.js';
+
+const backs = vi.hoisted((): (() => boolean)[] => []);
+
+vi.mock('react-native', async (importOriginal) => {
+    const actual = await importOriginal<typeof import('react-native')>();
+
+    return {
+        ...actual,
+        AccessibilityInfo: { ...actual.AccessibilityInfo, sendAccessibilityEvent: vi.fn() },
+        // React Native asks the listener added last first.
+        BackHandler: {
+            addEventListener: (_name: string, listener: () => boolean) => {
+                backs.push(listener);
+
+                return { remove: () => void backs.splice(backs.indexOf(listener), 1) };
+            },
+        },
+    };
+});
+
+const STEPS = [
+    { stepNumber: 1, instruction: 'Roast for 20 min.', timerSeconds: 1200 },
+    { stepNumber: 2, instruction: 'Serve.' },
+];
+
+async function setup(onLeave = vi.fn()) {
+    const { Wrapper, store } = makeCookingWrapper();
+    const read = {
+        kind: 'ready' as const,
+        recipe: makeCookingRecipe({ id: 'r1', status: RecipeStatus.PUBLISHED, steps: STEPS }),
+        viewerIsOwner: true,
+    };
+
+    render(<CookingScreen read={read} recipeId="r1" onLeave={onLeave} onEdit={vi.fn()} onHome={vi.fn()} />, {
+        wrapper: Wrapper,
+    });
+    await settle();
+    await settle();
+
+    return { store };
+}
+
+const press = async (name: string | RegExp): Promise<void> => {
+    await settle(() => fireEvent.click(screen.getByRole('button', { name })));
+};
+
+const button = (name: string | RegExp) => screen.queryByRole('button', { name });
+
+/** A finger that goes down on the page above the dock and comes up `travel` px lower. */
+function touch(travel: number): void {
+    const target = screen.getByRole('main').firstElementChild!;
+    const finger = (type: 'touchStart' | 'touchEnd', pageY: number) => {
+        // react-native-web's responder system reads the touch list.
+        const touches = [{ identifier: 1, force: 0, clientX: 0, clientY: pageY, pageX: 0, pageY, target }];
+        const event = createEvent[type](target, {
+            changedTouches: touches,
+            touches: type === 'touchEnd' ? [] : touches,
+        });
+        // The host's native event holds the place of the finger; a browser's touch event does not.
+        Object.defineProperties(event, { pageX: { value: 0 }, pageY: { value: pageY } });
+        act(() => {
+            fireEvent(target, event);
+        });
+    };
+
+    finger('touchStart', 100);
+    finger('touchEnd', 100 + travel);
+}
+
+afterEach(() => {
+    cleanup();
+    backs.length = 0;
+});
+
+describe('the open section and the page', () => {
+    it('stays open after a scroll and closes after a tap', async () => {
+        await setup();
+        await press('Start 20 min');
+        await press(/Open\.$/u);
+
+        touch(80);
+        expect(button('Close')).not.toBeNull();
+
+        touch(2);
+        expect(button('Close')).toBeNull();
+        expect(button(/Open\.$/u)).not.toBeNull();
+    });
+});
+
+describe('the Finish question on a phone', () => {
+    const ask = async () => {
+        const onLeave = vi.fn();
+        const made = await setup(onLeave);
+        await press('Start 20 min');
+        await press(/^Next step, step 2/u);
+        await press(/^Finish/u);
+
+        return { ...made, onLeave };
+    };
+
+    it('closes on the phone’s Back, and the cook is still on the last step', async () => {
+        const { onLeave } = await ask();
+
+        await settle(() => {
+            expect(backs.at(-1)?.()).toBe(true);
+        });
+
+        expect(button('Stop it')).toBeNull();
+        expect(button(/^Finish/u)).not.toBeNull();
+        expect(onLeave).not.toHaveBeenCalled();
+    });
+
+    it('Stop it opens the end screen with no timer', async () => {
+        const { store } = await ask();
+
+        await press('Stop it');
+
+        expect(store.getSnapshot().timers).toHaveLength(0);
+        expect(button('Cook it again')).not.toBeNull();
+    });
+});

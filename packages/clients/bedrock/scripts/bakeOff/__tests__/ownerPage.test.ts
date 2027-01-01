@@ -47,7 +47,14 @@ describe('ownerPage', () => {
         expect(text(dom)).toContain('We marked what we found. Please look for what we did not mark.');
         expect(text(dom)).toContain('Recipe 1 of 2');
 
-        for (const part of ['Soup e001', '2 eggs', '4', '20 min', 'Boil 2 eggs.', 'Boil 2 eggs for 9 min.']) {
+        for (const part of [
+            'Soup e001',
+            '2 eggs',
+            '4',
+            '20 min',
+            'Boil 2 eggs.',
+            'Boil 2 eggs for 9 min (only on this side).',
+        ]) {
             expect(text(dom)).toContain(part);
         }
 
@@ -72,6 +79,48 @@ describe('ownerPage', () => {
         expect(again.window.document.querySelector<HTMLInputElement>('input:checked')?.value).toBe(
             'I would not publish this',
         );
+    });
+
+    it('shows a fact that stands on one side only in another form, and says so', () => {
+        const dom = open(ownerPage([recipe('e001')]));
+        const only = [...dom.window.document.querySelectorAll('mark.one')];
+
+        expect(only.map((mark) => mark.textContent)).toStrictEqual(['9 min (only on this side)']);
+        expect(text(dom)).toContain('Marked: found on both sides. Dashed: only on this side.');
+    });
+
+    it('puts the focus on the name of the recipe it moves to', () => {
+        const dom = open(ownerPage([recipe('e001'), recipe('e002')]));
+
+        press(dom, 'Next');
+
+        expect(dom.window.document.activeElement?.textContent).toBe('Soup e002');
+    });
+
+    it('leaves a note out of the saved file once the answer is Fine again', () => {
+        const dom = open(ownerPage([recipe('e001')]));
+        const saved: string[] = [];
+
+        dom.window.HTMLAnchorElement.prototype.click = function (this: HTMLAnchorElement) {
+            saved.push(decodeURIComponent(this.href));
+        };
+
+        press(dom, 'Something is missing or wrong');
+        const note = dom.window.document.querySelector('textarea');
+
+        if (note === null) {
+            throw new Error('no note');
+        }
+
+        note.value = 'water';
+        note.dispatchEvent(new dom.window.Event('input'));
+        press(dom, 'Fine');
+        press(dom, 'Next');
+        press(dom, 'Save my answers');
+
+        expect(saved[0]).toContain('"answer":"Fine"');
+        expect(saved[0]).not.toContain('water"');
+        expect(text(dom)).toContain('Tell us that the file is there.');
     });
 
     it('opens a note for the last two answers only', () => {

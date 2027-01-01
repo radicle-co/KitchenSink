@@ -40,10 +40,17 @@ function button(text, onclick, disabled = false) {
     return make('button', text, { type: 'button', onclick, disabled });
 }
 
+function main(element) {
+    element.className = 'main';
+
+    return element;
+}
+
 function goTo(at) {
     state.at = at;
     keep();
     show();
+    app.querySelector('h2').focus();
     window.scrollTo?.(0, 0);
 }
 
@@ -55,7 +62,18 @@ function stepList(heading, steps) {
         const item = make('li', '');
 
         for (const { text, mark } of segments) {
-            item.append(mark ? make('mark', text) : text);
+            if (!mark) {
+                item.append(text);
+                continue;
+            }
+
+            const shown = make('mark', text, { className: mark });
+
+            if (mark === 'one') {
+                shown.append(make('span', ' (only on this side)', { className: 'unseen' }));
+            }
+
+            item.append(shown);
         }
 
         list.append(item);
@@ -70,7 +88,7 @@ function header(recipe) {
     const head = make('header', '');
     const ingredients = make('ul', '');
     ingredients.append(...recipe.ingredients.map((line) => make('li', line)));
-    head.append(make('h2', recipe.title));
+    head.append(make('h2', recipe.title, { tabIndex: -1 }));
 
     for (const [label, value] of [
         ['Servings', recipe.servings],
@@ -136,21 +154,27 @@ function recipePage(recipe) {
     pair.append(stepList('Source', recipe.source), stepList('Our version', recipe.version));
 
     return [
-        make('p', `Recipe ${state.at + 1} of ${data.recipes.length}`),
+        make('p', `Recipe ${state.at + 1} of ${data.recipes.length}`, { className: 'count' }),
         header(recipe),
         make('p', 'We marked what we found. Please look for what we did not mark.', { className: 'notice' }),
+        make('p', 'Marked: found on both sides. Dashed: only on this side.', { className: 'notice' }),
         pair,
         choices(recipe),
     ];
 }
 
 function save() {
-    const answers = data.recipes.map(({ id }) => ({ id, ...state.answers[id] }));
+    const answers = data.recipes.map(({ id }) => {
+        const { answer, note } = state.answers[id] ?? {};
+
+        // A note stays on the screen's side only: "Fine" has none.
+        return { id, answer, note: answer === ANSWERS[0] ? undefined : note };
+    });
     const link = make('a', '', { download: FILE_NAME });
     link.href = `data:application/json,${encodeURIComponent(JSON.stringify({ page: data.page, answers }))}`;
     link.click();
     document.getElementById('saved').textContent =
-        `Saved as ${FILE_NAME}. It is in the download folder of your browser.`;
+        `Saved as ${FILE_NAME}. It is in the download folder of your browser. Tell us that the file is there.`;
 }
 
 function lastPage() {
@@ -171,9 +195,11 @@ function lastPage() {
     }
 
     return [
-        make('h2', open.length === 0 ? 'Every recipe has an answer' : 'These recipes have no answer yet'),
+        make('h2', open.length === 0 ? 'Every recipe has an answer' : 'These recipes have no answer yet', {
+            tabIndex: -1,
+        }),
         list,
-        button('Save my answers', save),
+        main(button('Save my answers', save)),
         make('p', '', { id: 'saved', role: 'status' }),
     ];
 }
@@ -184,7 +210,7 @@ function show() {
     nav.append(button('Back', () => goTo(state.at - 1), state.at === 0));
 
     if (recipe) {
-        nav.append(button('Next', () => goTo(state.at + 1)));
+        nav.append(main(button('Next', () => goTo(state.at + 1))));
     }
 
     app.textContent = '';

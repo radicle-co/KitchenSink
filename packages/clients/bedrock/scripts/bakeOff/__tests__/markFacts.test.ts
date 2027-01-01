@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { markFacts, type Segment } from '../markFacts.js';
+import { markFacts, markPair, type Segment } from '../markFacts.js';
 
 const marked = (steps: readonly (readonly Segment[])[]) =>
     steps.flat().flatMap(({ text, mark }) => (mark === undefined ? [] : [text]));
@@ -21,5 +21,55 @@ describe('markFacts', () => {
 
     it('keeps every character of the text, and leaves what our readers miss without a mark', () => {
         expect(markFacts(['Wait three hours.'], [])).toStrictEqual([[{ text: 'Wait three hours.' }]]);
+    });
+});
+
+const withMark = (steps: readonly (readonly Segment[])[]) =>
+    steps.flat().flatMap(({ text, mark }) => (mark === undefined ? [] : [[text, mark]]));
+
+describe('markPair', () => {
+    it('gives another mark to a fact that the check finds on one side only', () => {
+        const { source, version } = markPair(
+            ['Boil 2 eggs for 9 min at 180°C.'],
+            ['Boil 2 eggs for 7 min at 180 °C.'],
+            ['eggs'],
+        );
+
+        expect(withMark(source)).toStrictEqual([
+            ['2', 'found'],
+            ['eggs', 'found'],
+            ['9 min', 'one'],
+            ['180°C', 'found'],
+        ]);
+        expect(withMark(version).filter(([, mark]) => mark === 'one')).toStrictEqual([['7 min', 'one']]);
+    });
+
+    it('marks every place of a value that stands more often on one side', () => {
+        const { source, version } = markPair(['Add 2 cups, then 2 cups.'], ['Add 2 cups.'], []);
+
+        expect(withMark(source)).toStrictEqual([
+            ['2', 'one'],
+            ['2', 'one'],
+        ]);
+        expect(withMark(version)).toStrictEqual([['2', 'found']]);
+    });
+
+    it('tells the amount of the water from the same number of tomatoes', () => {
+        const { source, version } = markPair(
+            ['Add 4 tomatoes and 4 cups water.'],
+            ['Put in 4 tomatoes with 3 cups water.'],
+            ['tomatoes'],
+        );
+
+        expect(withMark(source)).toStrictEqual([
+            ['4', 'found'],
+            ['tomatoes', 'found'],
+            ['4', 'one'],
+        ]);
+        expect(withMark(version)).toStrictEqual([
+            ['4', 'found'],
+            ['tomatoes', 'found'],
+            ['3', 'one'],
+        ]);
     });
 });

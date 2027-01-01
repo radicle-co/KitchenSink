@@ -5,7 +5,7 @@ import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 
 import { sha256Hex } from './digest.js';
-import { markFacts } from './markFacts.js';
+import { markPair } from './markFacts.js';
 
 export interface PageRecipe {
     readonly id: string;
@@ -31,8 +31,7 @@ function dataOf(recipes: readonly PageRecipe[]): { readonly page: string; readon
         ingredients,
         servings,
         times,
-        source: markFacts(sourceSteps, names),
-        version: markFacts(versionSteps, names),
+        ...markPair(sourceSteps, versionSteps, names),
     }));
     const page = sha256Hex(JSON.stringify(shown));
 
@@ -61,7 +60,6 @@ export function ownerPage(recipes: readonly PageRecipe[]): string {
 <style>${style}</style>
 </head>
 <body>
-<h1>Recipe reading</h1>
 <main id="app"></main>
 <script type="application/json" id="data">${dataOf(recipes).json}</script>
 <script>${script}</script>

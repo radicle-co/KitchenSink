@@ -4,7 +4,7 @@
  */
 import { describe, expect, it } from 'vitest';
 
-import { creditCookSchema, recipeDetailSchema } from '../index.js';
+import { creditCookSchema, publicVersionJobViewSchema, recipeDetailSchema } from '../index.js';
 
 const BASE = {
     id: 'r1',
@@ -85,6 +85,15 @@ describe('recipeDetailSchema, public-version fields', () => {
     it('still refuses a broken known author and a broken job', () => {
         expect(() => read({ author: 'former' })).toThrow();
         expect(() => read({ publicVersionJob: { state: 'ready' } })).toThrow();
+    });
+
+    it.each([
+        ['a job state that is a number', publicVersionJobViewSchema, { jobId: JOB_ID, state: 7 }],
+        ['an author of null', recipeDetailSchema.shape.author, null],
+        ['an author that is a word', recipeDetailSchema.shape.author, 'former'],
+        ['an author kind that is a number', recipeDetailSchema.shape.author, { kind: 5 }],
+    ])('refuses %s', (_name, schema, value) => {
+        expect(schema.safeParse(value).success).toBe(false);
     });
 
     it('refuses a credit link that is not a web address', () => {

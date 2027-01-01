@@ -20,7 +20,11 @@
  * ⛔ AND IT MUST NEVER CALL NEST'S `Logger`. After `overrideLogger`, that static points back here, so a
  * fallback through it is unbounded recursion. The last case pins that.
  */
+import { inspect } from 'node:util';
+
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+
+import { renderLogAttributes } from '../logAttributes.js';
 
 const { emitLogRecord } = vi.hoisted(() => ({ emitLogRecord: vi.fn() }));
 
@@ -60,6 +64,24 @@ describe('NestRoutedLogger', () => {
             stack: 'Error: Failed query\n  [cause]: 57P01',
             context: 'Filter',
         });
+    });
+
+    it.each([
+        ['as the message', (logger: InstanceType<typeof NestRoutedLogger>, error: Error) => logger.error(error)],
+        ['after the message', (logger: InstanceType<typeof NestRoutedLogger>, error: Error) => logger.warn('x', error)],
+    ])('writes a failed statement without its values, passed %s', (_case, say) => {
+        const thrown = Object.assign(new Error('Failed query: select $1\nparams: zanzibar-quince'), {
+            query: 'select $1',
+            params: ['zanzibar-quince'],
+        });
+
+        say(new NestRoutedLogger(), thrown);
+
+        const [, message, attributes] = emitLogRecord.mock.calls[0] ?? [];
+        const written = inspect([message, renderLogAttributes(attributes)]);
+
+        expect(written).toContain('select $1');
+        expect(written).not.toContain('zanzibar-quince');
     });
 
     it('falls back to a named context rather than attributing a line to nothing', () => {

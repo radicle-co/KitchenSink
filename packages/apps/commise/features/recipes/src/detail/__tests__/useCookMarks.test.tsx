@@ -53,7 +53,7 @@ const wrapperFor =
     );
 
 describe('useCookMarks', () => {
-    it('toggles lines and the current step, and clears both', () => {
+    it('toggles lines and the current step, and clears both', async () => {
         const { result } = renderHook(() => useCookMarks('rec_1', LINES, STEPS), {
             wrapper: wrapperFor(makeMemoryKeptStore()),
         });
@@ -63,6 +63,9 @@ describe('useCookMarks', () => {
         expect([...result.current.checkedLines]).toEqual([0]);
         expect(result.current.currentStep).toBe(2);
         expect(result.current.hasMarks).toBe(true);
+
+        // The presses are answered before the clear, as between two taps.
+        await act(() => Promise.resolve());
 
         act(() => result.current.clear());
         expect(result.current.checkedLines.size).toBe(0);
@@ -142,7 +145,7 @@ describe('useCookMarks', () => {
         expect(() => renderHook(() => useCookMarks('rec_1', LINES, STEPS))).toThrow(/RecipeServicesTree/u);
     });
 
-    it('clearIngredientTicks drops the ticks and keeps the step; restoreIngredientTicks puts them back beside new ticks', () => {
+    it('clearIngredientTicks drops the ticks and keeps the step; restoreIngredientTicks puts them back beside new ticks', async () => {
         const { result } = renderHook(() => useCookMarks('rec_1', LINES, STEPS), {
             wrapper: wrapperFor(makeMemoryKeptStore()),
         });
@@ -151,6 +154,9 @@ describe('useCookMarks', () => {
         act(() => result.current.toggleLine(2));
         act(() => result.current.toggleStep(3));
         const cleared = [...result.current.checkedLines];
+
+        // The presses are answered before the clear, as between two taps.
+        await act(() => Promise.resolve());
 
         act(() => result.current.clearIngredientTicks());
         expect(result.current.checkedLines.size).toBe(0);
@@ -226,7 +232,7 @@ describe('useCookMarks', () => {
         expect([...result.current.checkedLines]).toEqual([0]);
     });
 
-    it('during a session the step mark is the session step: a tap moves it and Clear checks keeps it', () => {
+    it('during a session the step mark is the session step: a tap moves it and Clear checks keeps it', async () => {
         const digest = stepDigestsOf(STEPS)[1] ?? '';
         const kept = makeMemoryKeptStore(makeDoc({ entries: { rec_1: makeCooking({ step: { index: 1, digest } }) } }));
         const { result } = renderHook(() => useCookMarks('rec_1', LINES, STEPS), { wrapper: wrapperFor(kept) });
@@ -245,6 +251,9 @@ describe('useCookMarks', () => {
         act(() => {
             result.current.toggleLine(0);
         });
+        // The presses are answered before the clear, as between two taps.
+        await act(() => Promise.resolve());
+
         act(() => {
             result.current.clear();
         });
@@ -290,7 +299,7 @@ describe('useCookMarks', () => {
         expect(snapshot.status === 'ready' && snapshot.doc.entries['rec_1']).toMatchObject({ pageStep: { index: 1 } });
     });
 
-    it('Clear checks is one write (mutant: one command for the ticks and one for the step)', () => {
+    it('Clear checks is one write (mutant: one command for the ticks and one for the step)', async () => {
         const kept = makeMemoryKeptStore();
         const { result } = renderHook(() => useCookMarks('rec_1', LINES, STEPS), { wrapper: wrapperFor(kept) });
         act(() => {
@@ -300,6 +309,9 @@ describe('useCookMarks', () => {
             result.current.toggleStep(2);
         });
         const dispatch = vi.spyOn(kept, 'dispatch');
+
+        // The presses are answered before the clear, as between two taps.
+        await act(() => Promise.resolve());
 
         act(() => {
             result.current.clear();
@@ -350,5 +362,84 @@ describe('useCookMarks', () => {
         });
         expect(result.current.checkedLines.size).toBe(0);
         expect(dispatch).toHaveBeenLastCalledWith(expect.objectContaining({ ticked: false }));
+    });
+
+    /** A store holding line 0 ticked, whose later answers are held back: each press gets its own `answer`. */
+    const heldAfterTick = async () => {
+        const kept = makeMemoryKeptStore();
+        const view = renderHook(({ id }) => useCookMarks(id, LINES, STEPS), {
+            initialProps: { id: 'rec_1' },
+            wrapper: wrapperFor(kept),
+        });
+
+        await act(async () => {
+            view.result.current.toggleLine(0);
+            await Promise.resolve();
+        });
+        const answers: (() => void)[] = [];
+        vi.spyOn(kept, 'dispatch').mockImplementation(
+            () =>
+                new Promise((resolve) => {
+                    answers.push(() => {
+                        resolve({ kind: 'unchanged' });
+                    });
+                }),
+        );
+
+        return { view, answers };
+    };
+
+    it('keeps a line unticked through a clear that has not answered (mutant: the clear drops the asked ticks)', async () => {
+        const { view } = await heldAfterTick();
+
+        act(() => {
+            view.result.current.toggleLine(0);
+        });
+        act(() => {
+            view.result.current.clearIngredientTicks();
+        });
+
+        expect(view.result.current.checkedLines.size).toBe(0);
+    });
+
+    it('hides a stored tick at once, and an earlier answer drops no later press (mutant: dropped by line)', async () => {
+        const { view, answers } = await heldAfterTick();
+        const shown = () => [...view.result.current.checkedLines];
+
+        const press = () => {
+            act(() => {
+                view.result.current.toggleLine(0);
+            });
+        };
+
+        press();
+        expect(shown()).toEqual([]);
+        press();
+        expect(shown()).toEqual([0]);
+        press();
+        expect(shown()).toEqual([]);
+
+        await act(async () => {
+            answers[0]?.();
+            await Promise.resolve();
+        });
+
+        expect(shown()).toEqual([]);
+    });
+
+    it('shows a pending tick only on its own recipe (mutant: the recipe is ignored)', () => {
+        const kept = makeMemoryKeptStore();
+        vi.spyOn(kept, 'dispatch').mockReturnValue(new Promise(() => undefined));
+        const view = renderHook(({ id }) => useCookMarks(id, LINES, STEPS), {
+            initialProps: { id: 'rec_1' },
+            wrapper: wrapperFor(kept),
+        });
+
+        act(() => {
+            view.result.current.toggleLine(0);
+        });
+        view.rerender({ id: 'rec_2' });
+
+        expect([...view.result.current.checkedLines]).toEqual([]);
     });
 });

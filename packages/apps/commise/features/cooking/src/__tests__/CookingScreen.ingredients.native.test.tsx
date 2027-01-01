@@ -36,7 +36,6 @@ vi.mock('react-native', async (importOriginal) => {
     };
 });
 
-
 let counter = 0;
 
 /** A recipe with two ingredient lines and two steps, under a fresh id (the serving scale is keyed by recipe id). */

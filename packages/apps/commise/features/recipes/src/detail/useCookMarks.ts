@@ -73,7 +73,8 @@ export function useCookMarks(
     const cookingSteps = useMemo(() => cookingStepsOf(steps), [steps]);
     const ticks = entry?.ticks;
     // The store answers after its write, and a checkbox must change with the press: the tick asked for is shown until
-    // then. Each press is its own object, so an earlier answer cannot drop a later one.
+    // then. Each press is its own object, so an earlier answer cannot drop a later one. Not React's `useOptimistic`: its
+    // transition would hold back a page change until the write answers.
     const [asked, setAsked] = useState<ReadonlyMap<IngredientTickKey, AskedTick>>(NOTHING_ASKED);
     const checkedLines = useMemo(() => {
         const shown = new Set(ticks);
@@ -122,10 +123,8 @@ export function useCookMarks(
 
                 // DD19: an index-bound guard is not dead code, because `noUncheckedIndexedAccess` is off.
                 if (line !== undefined) {
-                    const before = asked.get(line);
-                    const ticked = !(before?.recipeId === recipeId
-                        ? before.ticked
-                        : (entryNow()?.ticks.includes(line) ?? false));
+                    // The opposite of what the cook sees.
+                    const ticked = !checkedLines.has(position);
                     const press = { recipeId, ticked };
 
                     setAsked((current) => new Map(current).set(line, press));
@@ -143,7 +142,7 @@ export function useCookMarks(
                     });
                 }
             },
-            [keys, asked, entryNow, send, recipeId],
+            [keys, checkedLines, send, recipeId],
         ),
         toggleStep: useCallback(
             (stepNumber: number) => {
@@ -163,11 +162,9 @@ export function useCookMarks(
             [cookingSteps, digests, entryNow, send, recipeId],
         ),
         clear: useCallback(() => {
-            setAsked(NOTHING_ASKED);
             void send({ type: 'clearPageMarks', recipeId });
         }, [send, recipeId]),
         clearIngredientTicks: useCallback(() => {
-            setAsked(NOTHING_ASKED);
             void send({ type: 'clearPageTicks', recipeId });
         }, [send, recipeId]),
         restoreIngredientTicks: useCallback(

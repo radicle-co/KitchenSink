@@ -1,3 +1,9 @@
+/**
+ * The web cooking screen's ingredients wiring (T-015a): the top bar's Ingredients button, the scale note and the sheet
+ * at one column, the column and no button at two. The cook marks and the serving scale are the real ones the recipe
+ * page
+ * reads, the copy is the real catalogue, and the band comes from a `matchMedia` that answers the real 50 em query.
+ */
 import { useServingScale } from '@commise/features-recipes/cook';
 import { act, cleanup, fireEvent, render, renderHook, screen, within } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
@@ -11,13 +17,6 @@ import { makeRecipeIngredientView } from '../__fixtures__/makeRecipeIngredientVi
 import { CookingScreen } from '../CookingScreen.js';
 import { TWO_COLUMN } from '../cookingLayout.js';
 import type { CookingScreenRead } from '../cookingViewProps.js';
-
-/**
- * The web cooking screen's ingredients wiring (T-015a): the top bar's Ingredients button, the scale note and the sheet
- * at one column, the column and no button at two. The cook marks and the serving scale are the real ones the recipe
- * page
- * reads, the copy is the real catalogue, and the band comes from a `matchMedia` that answers the real 50 em query.
- */
 
 /** Answer the two-column query, and let a test cross the band as a resize does. */
 function stubWindow(wide: boolean) {

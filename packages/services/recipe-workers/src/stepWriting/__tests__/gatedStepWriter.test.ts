@@ -13,8 +13,10 @@ import {
     worstCaseMicros,
 } from '@kitchensink/recipe-core/spend/spend-arithmetic';
 
+import { isResidencyRefusedError } from '../../common/residencyRefused.js';
 import { SPEND_METRIC_NAME } from '../../common/spendMetrics.js';
 import type { SpendLedger } from '../../common/verificationSpend.js';
+import { UNWARRANTED_MODEL_ID, UNWARRANTED_REGISTRY } from '../../parsing/__tests__/unwarrantedModel.js';
 import type { GatedLlmDeps } from '../../parsing/gatedLlm.js';
 import { createGatedStepWriter, isStepWriterModelError } from '../gatedStepWriter.js';
 
@@ -75,7 +77,10 @@ describe('createGatedStepWriter: one call', () => {
     it('hands the prompt, its own model and the given settings to the request and the reservation unchanged', async () => {
         const { deps, reserve, converse, emit } = makeWorld();
 
-        await expect(createGatedStepWriter(deps, NOVA_LITE_MODEL_ID, SETTINGS)(PROMPT)).resolves.toStrictEqual({
+        // A caller's wider object: its other fields are live request fields and must not reach the call.
+        const settings = { ...SETTINGS, serviceTier: 'priority', cachePrompt: true };
+
+        await expect(createGatedStepWriter(deps, NOVA_LITE_MODEL_ID, settings)(PROMPT)).resolves.toStrictEqual({
             kind: 'written',
             text: 'steps',
         });
@@ -129,6 +134,18 @@ describe('createGatedStepWriter: one call', () => {
             kind: 'unusable',
             why: 'no-answer',
         });
+    });
+
+    it('lets a residency refusal through, without a call', async () => {
+        const { deps, converse } = makeWorld();
+        const writer = createGatedStepWriter(
+            { ...deps, registry: UNWARRANTED_REGISTRY },
+            UNWARRANTED_MODEL_ID,
+            SETTINGS,
+        );
+
+        await expect(writer(PROMPT)).rejects.toSatisfy(isResidencyRefusedError);
+        expect(converse).not.toHaveBeenCalled();
     });
 
     it('lets every other error through as it is', async () => {

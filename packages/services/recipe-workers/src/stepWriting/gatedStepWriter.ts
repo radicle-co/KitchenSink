@@ -60,7 +60,13 @@ export function createGatedStepWriter(
             outcome = await gatedConverse(deps, {
                 callSite: IMPORT_PUBLIC_REWRITE_CALL_SITE,
                 modelId,
-                request: { ...prompt, ...settings },
+                // Field by field: whatever else a caller's object carries must not change the call.
+                request: {
+                    systemPrompt: prompt.systemPrompt,
+                    userMessage: prompt.userMessage,
+                    temperature: settings.temperature,
+                    maxOutputTokens: settings.maxOutputTokens,
+                },
             });
         } catch (error) {
             if (isSpendCeilingDeniedError(error)) {

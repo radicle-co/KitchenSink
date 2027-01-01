@@ -503,11 +503,13 @@ describe('the first timer’s hint by how the cook presses', () => {
 
 describe('a refusal comes back only with a press', () => {
     const other = { recipeId: 'other', stepDigest: 'e', label: undefined, durationMs: 60_000 };
+
     const startOther = (drawn: Drawn) => {
         act(() => {
             drawn.store.start({ ...other, stepIndex: 0, origin: { kind: 'added' } });
         });
     };
+
     const clear = (drawn: Drawn, id: string) => {
         act(() => {
             drawn.store.command({ kind: 'cancel', id, run: 1 });
@@ -528,12 +530,14 @@ describe('a refusal comes back only with a press', () => {
         const drawn = draw({
             state: { timers: [makeRunning({ id: 'b' })], undo: [makeRunning({ id: 'a' })] },
         });
+
         const refusalOf = () => {
             const { view } = drawn.hook.result.current;
             const found = view.kind === 'open' ? view.rows.find(({ id }) => id === 'a') : undefined;
 
             return found?.kind === 'cancelled' ? found.refusal : 'no row';
         };
+
         act(() => {
             drawn.hook.result.current.open();
         });

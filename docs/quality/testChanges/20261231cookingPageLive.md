@@ -203,7 +203,7 @@ TEST-CHANGE: `packages/apps/commise/features/cooking/src/ingredients/__tests__/c
 - coverage: `packages/apps/commise/features/cooking/src/__tests__/CookingScreen.ingredients.test.tsx` and `packages/apps/commise/features/cooking/src/ingredients/__tests__/useCookingIngredientsPanel.test.tsx`.
 - reviewer: qse
 
-TEST-CHANGE: `packages/apps/commise/features/cooking/src/__tests__/CookingScreen.test.tsx` blob=fbeb481e7c3fd6aa5670716c6b39efe1831958f2
+TEST-CHANGE: `packages/apps/commise/features/cooking/src/__tests__/CookingScreen.test.tsx` blob=e33c1611f03016ec012867c02fd4cfdfdfcd021b
 
 - kind: assertionEdit
 - reason: focus follows a move (KTD17); a ticked line stays (R4); the preview, the line count and Show end.
@@ -287,7 +287,7 @@ TEST-CHANGE: `packages/apps/commise/features/cooking/src/__tests__/messages.test
 - coverage: `packages/apps/commise/features/cooking/src/page/__tests__/pageMessages.test.ts` holds the no-break spaces of the new words.
 - reviewer: qse
 
-TEST-CHANGE: `packages/apps/commise/features/cooking/src/__tests__/useCookingSessionScreen.test.tsx` blob=eb0d2d3654a51c81e8219266370d416d101089cc
+TEST-CHANGE: `packages/apps/commise/features/cooking/src/__tests__/useCookingSessionScreen.test.tsx` blob=525ee5c7caf8767428d69fe50ca1b56a3769137b
 
 - kind: assertionEdit
 - reason: the live region words end (KTD17); a move is counted in `moves`; `tick` is `toggleLine`; a new row: Cook it again has no glyph (D202).
@@ -315,7 +315,7 @@ TEST-CHANGE: `packages/apps/commise/features/cooking/src/page/__tests__/CookingH
 - coverage: this file.
 - reviewer: qse
 
-TEST-CHANGE: `packages/apps/commise/features/cooking/tests/__integration__/useCookingSessionScreen.integration.test.tsx` blob=d5806aacd519f7a44b9acb028ab79f545df99cf7
+TEST-CHANGE: `packages/apps/commise/features/cooking/tests/__integration__/useCookingSessionScreen.integration.test.tsx` blob=371dcb5a96e7fa66440a5d474c3dee856f5e5a89
 
 - kind: assertionEdit
 - reason: the live region words end (KTD17); `tick` is `toggleLine`.
@@ -364,7 +364,7 @@ TEST-CHANGE: `packages/apps/commise/ui/src/lineFit/__tests__/webLineFit.test.ts`
 - coverage: the other rows of this file.
 - reviewer: qse
 
-TEST-CHANGE: `packages/apps/commise/web/tests/e2e/cookingMode.spec.ts` blob=d31141ae77f260967513fa3c828ef7a2f98aaaa8
+TEST-CHANGE: `packages/apps/commise/web/tests/e2e/cookingMode.spec.ts` blob=3b472b73b587d7a13b60b983c19f03c3a422e822
 
 - kind: assertionEdit
 - reason: the preview rows end (R2), focus follows a move (KTD17), Next is wider than Back (R48); the row that lined Done up with its button is deleted, because Done is centred and the button fills the dock.

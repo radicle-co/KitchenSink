@@ -90,6 +90,22 @@ export interface VersionEdits {
 /** The buttons that leave a page or drop its edits. */
 export type ExitButton = 'back' | 'keepPrivate' | 'discard' | 'stop' | 'retry' | 'saveCopy' | 'close' | 'done';
 
+/** What a discard says once the import is gone. */
+type DiscardAnnouncement = 'discardDone' | 'deadEndClosed';
+
+/** How the visit ended; a later end takes the place of an earlier one. */
+type Outcome =
+    | { readonly kind: 'published'; readonly recipeId: string; readonly replayed: boolean }
+    /** An answer sent her to a saved recipe. */
+    | { readonly kind: 'leftFor'; readonly recipeId: string }
+    /** The server said that the import is deleted. */
+    | { readonly kind: 'discarded'; readonly announce: DiscardAnnouncement | null };
+
+/** The age question: a Publish waits in it, and it is asked once. */
+type AgeState =
+    | { readonly kind: 'notAsked' | 'asked' }
+    | { readonly kind: 'asking'; readonly request: PublishPublicVersionRequest };
+
 /** What the cook did in this visit. */
 export interface ImportChoiceLocal {
     readonly selected: 'public' | 'both' | null;
@@ -99,26 +115,20 @@ export interface ImportChoiceLocal {
     readonly notice: Notice | null;
     /** A refusal that is a page, or stands for the version: a passing message never takes its place. */
     readonly standing: Notice | null;
-    /** The publish that waits for the age question; `ageAsked` stays after it, so the question is asked once. */
-    readonly ageRequest: PublishPublicVersionRequest | null;
-    readonly ageAsked: boolean;
+    readonly age: AgeState;
     /** The job that this visit started or published. */
     readonly started: { readonly jobId: string; readonly path: ImportChoicePath } | null;
     /** The version she left when she went back to the choice; another version shows. */
     readonly atChoice: VersionKey | null;
     /** She pressed "Share a public version". */
     readonly shared: boolean;
-    readonly published: { readonly recipeId: string; readonly replayed: boolean } | null;
-    /** An answer sent her to a saved recipe. */
-    readonly leftFor: string | null;
-    /** What to announce once a discard she pressed has removed the import. */
-    readonly discarding: 'discardDone' | 'deadEndClosed' | null;
+    readonly outcome: Outcome | null;
+    /** A discard she pressed that has no answer yet. */
+    readonly discard: { readonly kind: 'pending'; readonly announce: DiscardAnnouncement } | null;
     /** The job of a Publish that got no answer, until a read shows it published. */
     readonly unansweredPublish: string | null;
     /** When the offer on the page was read, if the server has since called it changed without saying to what. */
     readonly offerStaleAt: number | null;
-    /** The server said that the import is deleted. */
-    readonly discarded: boolean;
     /** The button that waits for her to confirm that her edits go. */
     readonly asking: ExitButton | null;
     /** When the private places were read as full, so that the next read of them can say otherwise. */
@@ -131,17 +141,14 @@ export const INITIAL_IMPORT_CHOICE: ImportChoiceLocal = {
     edits: null,
     notice: null,
     standing: null,
-    ageRequest: null,
-    ageAsked: false,
+    age: { kind: 'notAsked' },
     started: null,
     atChoice: null,
     shared: false,
-    published: null,
-    leftFor: null,
-    discarding: null,
+    outcome: null,
+    discard: null,
     unansweredPublish: null,
     offerStaleAt: null,
-    discarded: false,
     asking: null,
     slotsFullAt: null,
 };
@@ -248,24 +255,33 @@ export function importChoiceReducer(state: ImportChoiceLocal, event: ImportChoic
                 atChoice: null,
                 notice: null,
                 standing: null,
-                ageAsked: false,
+                age: { kind: 'notAsked' },
             };
         case 'publishing':
             return { ...state, started: { jobId: event.jobId, path: event.path }, notice: null };
         case 'published':
-            return { ...state, published: { recipeId: event.recipeId, replayed: event.replayed }, edits: null };
+            return {
+                ...state,
+                outcome: { kind: 'published', recipeId: event.recipeId, replayed: event.replayed },
+                edits: null,
+            };
         case 'leftFor':
-            return { ...state, leftFor: event.recipeId, edits: null };
+            return { ...state, outcome: { kind: 'leftFor', recipeId: event.recipeId }, edits: null };
         case 'discardNotDone':
-            return { ...state, discarding: null };
+            return { ...state, discard: null };
         case 'publishUnanswered':
             return { ...state, unansweredPublish: event.jobId };
         case 'publishSettled':
             return { ...state, unansweredPublish: null };
         case 'discarding':
-            return { ...state, discarding: event.announce };
+            return { ...state, discard: { kind: 'pending', announce: event.announce } };
         case 'discarded':
-            return { ...state, discarded: true, edits: null };
+            return {
+                ...state,
+                outcome: { kind: 'discarded', announce: state.discard?.announce ?? null },
+                discard: null,
+                edits: null,
+            };
         case 'offerChanged':
             return {
                 ...state,
@@ -279,11 +295,11 @@ export function importChoiceReducer(state: ImportChoiceLocal, event: ImportChoic
             // A new visit of the flow: where the last one ended is forgotten.
             return { ...INITIAL_IMPORT_CHOICE, shared: true, leaveOut: state.leaveOut };
         case 'ageNeeded':
-            return { ...state, ageRequest: event.request, ageAsked: true, notice: null };
+            return { ...state, age: { kind: 'asking', request: event.request }, notice: null };
         case 'ageAnswered':
-            return { ...state, ageRequest: null };
+            return { ...state, age: { kind: 'asked' } };
         case 'ageDismissed':
-            return { ...state, ageRequest: null, ageAsked: false };
+            return { ...state, age: { kind: 'notAsked' } };
         case 'asked':
             return { ...state, asking: event.button };
         case 'unasked':
@@ -362,7 +378,7 @@ function offerScreen(offer: PublicVersionOffer | undefined, jobId: string | null
 }
 
 /** What a read that has no data yet shows. Pure. */
-function unread<TData>(read: Read<TData>, announce: ImportChoiceLocal['discarding'] = null): ImportChoiceScreen {
+function unread<TData>(read: Read<TData>, announce: DiscardAnnouncement | null = null): ImportChoiceScreen {
     if (read.gone) {
         return { kind: 'gone', announce };
     }
@@ -537,7 +553,7 @@ function itemScreen(facts: ImportChoiceFacts, local: ImportChoiceLocal): ImportC
     const read = facts.item.data;
 
     if (facts.item.gone || read === undefined) {
-        return unread(facts.item, local.discarding);
+        return unread(facts.item, local.discard?.announce);
     }
 
     const restingJob = read.item.publicVersionJob?.jobId ?? null;
@@ -648,19 +664,18 @@ function recipeScreen(facts: ImportChoiceFacts, local: ImportChoiceLocal): Impor
 
 /** The page that stands for these facts and what the cook did. Pure. */
 export function screenOf(facts: ImportChoiceFacts, local: ImportChoiceLocal): ImportChoiceScreen {
-    if (local.discarded) {
-        return { kind: 'gone', announce: local.discarding };
-    }
+    const { outcome } = local;
 
-    if (local.leftFor !== null) {
-        return { kind: 'saved', recipeId: local.leftFor };
+    switch (outcome?.kind) {
+        case 'discarded':
+            return { kind: 'gone', announce: outcome.announce };
+        case 'leftFor':
+            return { kind: 'saved', recipeId: outcome.recipeId };
+        case 'published':
+            return { kind: 'done', recipeId: outcome.recipeId, replayed: outcome.replayed };
+        case undefined:
+            return facts.entry.kind === 'item' ? itemScreen(facts, local) : recipeScreen(facts, local);
     }
-
-    if (local.published !== null) {
-        return { kind: 'done', ...local.published };
-    }
-
-    return facts.entry.kind === 'item' ? itemScreen(facts, local) : recipeScreen(facts, local);
 }
 
 /** The version a page stands on, if it stands on one. Pure. */

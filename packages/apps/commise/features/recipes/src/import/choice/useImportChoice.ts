@@ -90,7 +90,7 @@ export function useImportChoice({ entry, host }: UseImportChoiceOptions) {
             host.openRecipe(privateRecipeId);
         } else {
             // A discard on its way takes the import, so nothing says that her version was kept.
-            if (exit.announce !== null && !(exit.announce === 'leaveSaved' && local.discarding !== null)) {
+            if (exit.announce !== null && !(exit.announce === 'leaveSaved' && local.discard !== null)) {
                 host.announce(exit.announce);
             }
 
@@ -183,9 +183,9 @@ export function useImportChoice({ entry, host }: UseImportChoiceOptions) {
         },
         publish: publishShown,
         ageConfirmed: () => {
-            if (local.ageRequest !== null) {
+            if (local.age.kind === 'asking') {
                 dispatch({ type: 'ageAnswered' });
-                publishVersion(local.ageRequest);
+                publishVersion(local.age.request);
             }
         },
         ageDismissed: () => {
@@ -235,7 +235,7 @@ export function useImportChoice({ entry, host }: UseImportChoiceOptions) {
         leaveOut: local.leaveOut,
         notice: noticeFor(screen, local.notice),
         standing: noticeFor(screen, local.standing),
-        ageQuestion: local.ageRequest !== null,
+        ageQuestion: local.age.kind === 'asking',
         allowance: item.data?.allowance,
         busy: sending,
     };

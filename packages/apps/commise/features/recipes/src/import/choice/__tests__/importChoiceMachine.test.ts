@@ -308,8 +308,10 @@ describe('importChoiceReducer — her edits', () => {
         const request = { title: 'T', steps: [], shownOffer: OFFERS.choice, shownVersion: 'v1' };
         const asked = importChoiceReducer(INITIAL_IMPORT_CHOICE, { type: 'ageNeeded', request });
 
-        expect(importChoiceReducer(asked, { type: 'ageAnswered' }).ageAsked).toBe(true);
-        expect(importChoiceReducer(asked, { type: 'started', jobId: JOB_ID, path: 'public' }).ageAsked).toBe(false);
+        expect(importChoiceReducer(asked, { type: 'ageAnswered' }).age).toEqual({ kind: 'asked' });
+        expect(importChoiceReducer(asked, { type: 'started', jobId: JOB_ID, path: 'public' }).age).toEqual({
+            kind: 'notAsked',
+        });
     });
 
     it('toggles a line left out', () => {
@@ -322,12 +324,12 @@ describe('importChoiceReducer — her edits', () => {
 
 describe('a discard and the notices of a version', () => {
     it('announces it only once the import is gone', () => {
-        const local = makeLocal({ discarding: 'discardDone' });
+        const local = makeLocal({ discard: { kind: 'pending', announce: 'discardDone' } });
         const announced = { kind: 'gone', announce: 'discardDone' };
 
         expect(kind(screenOf(makeItemFacts(), local))).toBe('choice');
         expect(screenOf(makeItemFacts(undefined, { item: makeUnread({ gone: true }) }), local)).toEqual(announced);
-        expect(screenOf(makeItemFacts(), { ...local, discarded: true })).toEqual(announced);
+        expect(screenOf(makeItemFacts(), importChoiceReducer(local, { type: 'discarded' }))).toEqual(announced);
     });
 
     it('drops a notice about another version', () => {
@@ -446,7 +448,7 @@ describe('a Start that got no answer', () => {
 
 describe('share again', () => {
     it('forgets where the visit ended', () => {
-        const local = apply([{ type: 'shared' }], makeLocal({ leftFor: RECIPE_ID }));
+        const local = apply([{ type: 'shared' }], makeLocal({ outcome: { kind: 'leftFor', recipeId: RECIPE_ID } }));
 
         expect(local).toEqual({ ...makeLocal(), shared: true });
     });

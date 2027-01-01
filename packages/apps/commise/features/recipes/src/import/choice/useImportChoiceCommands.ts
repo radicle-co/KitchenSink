@@ -107,7 +107,7 @@ export function useImportChoiceCommands(context: ImportChoiceCommandContext) {
         const reaction = reactionTo(error, {
             command: name,
             version: name === 'start' ? undefined : (versionOf(screen) ?? undefined),
-            ageAsked: local.ageAsked,
+            ageAsked: local.age.kind !== 'notAsked',
         });
 
         if (name === 'cancel' || name === 'delete') {

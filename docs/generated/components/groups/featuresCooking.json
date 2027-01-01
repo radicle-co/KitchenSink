@@ -6,11 +6,11 @@
     "coverage": {
         "components": 46,
         "implementations": 79,
-        "props": 258,
+        "props": 257,
         "documentedComponents": 46,
         "implementationsWithModuleDoc": 77,
         "implementationsWithComponentDoc": 72,
-        "documentedProps": 169,
+        "documentedProps": 168,
         "implementationsWithKind": 51,
         "componentsWithPatternTag": 32,
         "crossPlatformComponents": 34
@@ -4708,15 +4708,6 @@
                             "defaultValue": null,
                             "description": "",
                             "declaredIn": "packages/apps/commise/features/cooking/src/home/ResumeSection.tsx"
-                        },
-                        {
-                            "name": "shown",
-                            "type": "boolean",
-                            "typeDetail": null,
-                            "required": true,
-                            "defaultValue": null,
-                            "description": "Whether Home is on the screen. While it is not, nothing is said and no card takes the focus.",
-                            "declaredIn": "packages/apps/commise/features/cooking/src/home/useResumeSection.ts"
                         },
                         {
                             "name": "viewer",

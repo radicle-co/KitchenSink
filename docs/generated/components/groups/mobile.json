@@ -4,15 +4,15 @@
     "packageName": "@commise/mobile",
     "layer": "app",
     "coverage": {
-        "components": 55,
-        "implementations": 55,
-        "props": 160,
-        "documentedComponents": 54,
-        "implementationsWithModuleDoc": 53,
-        "implementationsWithComponentDoc": 41,
-        "documentedProps": 151,
-        "implementationsWithKind": 41,
-        "componentsWithPatternTag": 31,
+        "components": 57,
+        "implementations": 57,
+        "props": 166,
+        "documentedComponents": 56,
+        "implementationsWithModuleDoc": 55,
+        "implementationsWithComponentDoc": 43,
+        "documentedProps": 155,
+        "implementationsWithKind": 43,
+        "componentsWithPatternTag": 33,
         "crossPlatformComponents": 0
     },
     "components": [
@@ -1418,6 +1418,82 @@
             ]
         },
         {
+            "id": "mobile/components/home/HomeCreateButton",
+            "name": "HomeCreateButton",
+            "group": "mobile",
+            "packageName": "@commise/mobile",
+            "layer": "app",
+            "dir": "packages/apps/commise/mobile/src/components/home",
+            "patterns": [
+                "Mediator — the library, the open dishes, the window and the scroller decide one button"
+            ],
+            "platforms": [
+                "web"
+            ],
+            "crossPlatform": false,
+            "propsDiverge": false,
+            "documented": true,
+            "implementations": [
+                {
+                    "name": "HomeCreateButton",
+                    "platform": "web",
+                    "sourcePath": "packages/apps/commise/mobile/src/components/home/HomeCreateButton.tsx",
+                    "dir": "packages/apps/commise/mobile/src/components/home",
+                    "moduleDoc": "home/HomeCreateButton — Home's floating \"New recipe\" (mobile): away while the library is read or on the first\nrun, and on a low window with an open dish until the first scroll (D4).",
+                    "moduleTags": [
+                        {
+                            "name": "module",
+                            "text": "home/HomeCreateButton — Home's floating \"New recipe\" (mobile): away while the library is read or on the first"
+                        },
+                        {
+                            "name": "pattern",
+                            "text": "Mediator — the library, the open dishes, the window and the scroller decide one button"
+                        }
+                    ],
+                    "description": "Home's create button.",
+                    "tags": [
+                        {
+                            "name": "param",
+                            "text": "props - What the button opens, and whether the page scrolls."
+                        },
+                        {
+                            "name": "returns",
+                            "text": "The button, or nothing while it is away."
+                        },
+                        {
+                            "name": "componentKind",
+                            "text": "orchestration"
+                        }
+                    ],
+                    "detectedBy": "react-docgen-typescript",
+                    "exportKind": "named",
+                    "props": [
+                        {
+                            "name": "onCreateRecipe",
+                            "type": "() => void",
+                            "typeDetail": null,
+                            "required": true,
+                            "defaultValue": null,
+                            "description": "",
+                            "declaredIn": "packages/apps/commise/mobile/src/components/home/HomeCreateButton.tsx"
+                        },
+                        {
+                            "name": "pageScrolls",
+                            "type": "boolean",
+                            "typeDetail": null,
+                            "required": true,
+                            "defaultValue": null,
+                            "description": "",
+                            "declaredIn": "packages/apps/commise/mobile/src/components/home/HomeCreateButton.tsx"
+                        }
+                    ],
+                    "usesRefApi": [],
+                    "booleanPropsSelectingSubtree": [],
+                    "kind": "orchestration"
+                }
+            ]
+        },
+        {
             "id": "mobile/components/home/HomeGreeting",
             "name": "HomeGreeting",
             "group": "mobile",
@@ -1448,7 +1524,7 @@
                     "tags": [
                         {
                             "name": "param",
-                            "text": "props - The cook's name."
+                            "text": "props - The cook's name and the focus signal."
                         },
                         {
                             "name": "returns",
@@ -1462,6 +1538,15 @@
                     "detectedBy": "react-docgen-typescript",
                     "exportKind": "named",
                     "props": [
+                        {
+                            "name": "focusSignal",
+                            "type": "number",
+                            "typeDetail": null,
+                            "required": false,
+                            "defaultValue": "0",
+                            "description": "Takes the screen reader to the greeting each time it advances.",
+                            "declaredIn": "packages/apps/commise/mobile/src/components/home/HomeGreeting.tsx"
+                        },
                         {
                             "name": "name",
                             "type": "string",
@@ -1567,8 +1652,17 @@
                             "type": "Container",
                             "typeDetail": null,
                             "required": false,
-                            "defaultValue": "createHomeContainer({\n    features: [addRecipeFeature, addRoadmapPlaceholders],\n    errorReporter: reportErrorToSentry,\n})",
+                            "defaultValue": "createHomeContainer({\n    features: [addCookingFeature, addRecipeFeature, addRoadmapPlaceholders],\n    errorReporter: reportErrorToSentry,\n})",
                             "description": "The appShell container to resolve widget descriptors from. Defaults to the app singleton.",
+                            "declaredIn": "packages/apps/commise/mobile/src/components/home/HomeWidgetSurface.tsx"
+                        },
+                        {
+                            "name": "onContinueCooking",
+                            "type": "(recipeId: string) => void",
+                            "typeDetail": null,
+                            "required": true,
+                            "defaultValue": null,
+                            "description": "\"Continue cooking\" on an open dish's card.",
                             "declaredIn": "packages/apps/commise/mobile/src/components/home/HomeWidgetSurface.tsx"
                         },
                         {
@@ -1614,6 +1708,15 @@
                             "required": true,
                             "defaultValue": null,
                             "description": "Invoked with the activated recipe's id when a \"Recent recipes\" card is tapped.",
+                            "declaredIn": "packages/apps/commise/mobile/src/components/home/HomeWidgetSurface.tsx"
+                        },
+                        {
+                            "name": "pageMeasure",
+                            "type": "PageMeasure",
+                            "typeDetail": null,
+                            "required": false,
+                            "defaultValue": null,
+                            "description": "What the scroller reports of its own size and its content's.",
                             "declaredIn": "packages/apps/commise/mobile/src/components/home/HomeWidgetSurface.tsx"
                         },
                         {
@@ -1846,6 +1949,63 @@
                             "declaredIn": "packages/apps/commise/mobile/src/components/home/RecipeWidgetSlot.tsx"
                         }
                     ],
+                    "usesRefApi": [],
+                    "booleanPropsSelectingSubtree": [],
+                    "kind": "orchestration"
+                }
+            ]
+        },
+        {
+            "id": "mobile/components/home/ResumeCookingHost",
+            "name": "ResumeCookingHost",
+            "group": "mobile",
+            "packageName": "@commise/mobile",
+            "layer": "app",
+            "dir": "packages/apps/commise/mobile/src/components/home",
+            "patterns": [
+                "Adapter — the session, the navigator and the app's state, to `ResumeSection`'s props"
+            ],
+            "platforms": [
+                "web"
+            ],
+            "crossPlatform": false,
+            "propsDiverge": false,
+            "documented": true,
+            "implementations": [
+                {
+                    "name": "ResumeCookingHost",
+                    "platform": "web",
+                    "sourcePath": "packages/apps/commise/mobile/src/components/home/ResumeCookingHost.tsx",
+                    "dir": "packages/apps/commise/mobile/src/components/home",
+                    "moduleDoc": "home/ResumeCookingHost — the Home surface's render-map entry for the open dishes (mobile): the viewer, the\nvisit, whether Home is on the screen and the ways out.",
+                    "moduleTags": [
+                        {
+                            "name": "module",
+                            "text": "home/ResumeCookingHost — the Home surface's render-map entry for the open dishes (mobile): the viewer, the"
+                        },
+                        {
+                            "name": "pattern",
+                            "text": "Adapter — the session, the navigator and the app's state, to `ResumeSection`'s props"
+                        }
+                    ],
+                    "description": "The open dishes' render-map entry.",
+                    "tags": [
+                        {
+                            "name": "returns",
+                            "text": "The section, wired to Home's ways out."
+                        },
+                        {
+                            "name": "throws",
+                            "text": "{Error} Outside a Home surface, which provides them."
+                        },
+                        {
+                            "name": "componentKind",
+                            "text": "orchestration"
+                        }
+                    ],
+                    "detectedBy": "react-docgen-typescript",
+                    "exportKind": "named",
+                    "props": [],
                     "usesRefApi": [],
                     "booleanPropsSelectingSubtree": [],
                     "kind": "orchestration"
@@ -3482,6 +3642,15 @@
                     "detectedBy": "react-docgen-typescript",
                     "exportKind": "named",
                     "props": [
+                        {
+                            "name": "onContinueCooking",
+                            "type": "(recipeId: string) => void",
+                            "typeDetail": null,
+                            "required": true,
+                            "defaultValue": null,
+                            "description": "Open cooking mode at a dish's kept step.",
+                            "declaredIn": "packages/apps/commise/mobile/src/screens/HomeScreen.tsx"
+                        },
                         {
                             "name": "onCreateRecipe",
                             "type": "() => void",

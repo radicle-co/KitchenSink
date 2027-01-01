@@ -8,7 +8,7 @@
         "platform-singleton": 133,
         "ref-api": 26,
         "undeclared-kind": 202,
-        "undocumented-prop": 281
+        "undocumented-prop": 283
     },
     "findings": [
         {
@@ -8755,6 +8755,16 @@
             ]
         },
         {
+            "rule": "undocumented-prop",
+            "severity": "gap",
+            "component": "web/components/home/HomeCreateButton",
+            "sourcePath": "packages/apps/commise/web/src/components/home/HomeCreateButton.tsx",
+            "message": "props carry no JSDoc description",
+            "evidence": [
+                "onCreateRecipe"
+            ]
+        },
+        {
             "rule": "undeclared-kind",
             "severity": "gap",
             "component": "web/components/home/HomeGreeting",
@@ -9005,6 +9015,17 @@
             "message": "Add `@componentKind render` or `@componentKind orchestration` as the last tag of the JSDoc directly above `AuthGate` in packages/apps/commise/mobile/src/components/AuthGate.tsx (docs/CODING_STANDARDS.md §11.2)",
             "evidence": [
                 "packages/apps/commise/mobile/src/components/AuthGate.tsx#AuthGate"
+            ]
+        },
+        {
+            "rule": "undocumented-prop",
+            "severity": "gap",
+            "component": "mobile/components/home/HomeCreateButton",
+            "sourcePath": "packages/apps/commise/mobile/src/components/home/HomeCreateButton.tsx",
+            "message": "props carry no JSDoc description",
+            "evidence": [
+                "onCreateRecipe",
+                "pageScrolls"
             ]
         },
         {

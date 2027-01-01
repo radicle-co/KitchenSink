@@ -17,7 +17,7 @@ import { ScrollerHostContext, type ScrollerHost } from '../scrollerHostContext.n
 import { ScrollerText } from '../ScrollerText.native.js';
 
 /** The other colour where a row needs two. */
-const FIRST = 'paper';
+const FIRST = 'readingGround';
 
 type TextLayoutHandler = (event: { nativeEvent: { lines: readonly { y: number; height: number }[] } }) => void;
 
@@ -107,7 +107,7 @@ const settle = (change: () => void = () => undefined): Promise<void> =>
         return Promise.resolve();
     });
 
-const Page: FC<{ ground?: 'paper' | 'paperRaised'; textScale?: number }> = ({
+const Page: FC<{ ground?: 'readingGround' | 'paperRaised'; textScale?: number }> = ({
     ground = 'paperRaised',
     textScale = 1,
 }) => (

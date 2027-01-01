@@ -67,6 +67,7 @@ describe('FingerprintReadiness', () => {
         expect(state).toBe('differs');
         expect(lines).toHaveLength(1);
         expect(`${lines.join()}${errors.join()}`).not.toContain('pepper');
+        expect(errors).toEqual(['Fingerprint check did not run', 'Fingerprint check failed: differs']);
     });
 
     it.each(['16.0', '17.1', undefined])('answers unicodeDiffers for the Unicode version %s', (unicodeVersion) => {

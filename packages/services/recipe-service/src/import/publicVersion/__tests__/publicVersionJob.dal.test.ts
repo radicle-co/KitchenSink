@@ -5,7 +5,8 @@ import { statements } from '../../../__testing__/statements.js';
 import type { RecipeDrizzle } from '../../../database/client.js';
 import type { RecipeTx } from '../../../database/unitOfWork.js';
 import { publicVersionJobs } from '../../../database/schema/publicVersionJobs.js';
-import { isUnknownJobStateError, PublicVersionJobDal, type NewPublicVersionJob } from '../publicVersionJob.dal.js';
+import { PublicVersionJobDal, type NewPublicVersionJob } from '../publicVersionJob.dal.js';
+import { isUnknownJobStateError } from '../unknownJobState.error.js';
 
 const JOB_ID = '00000000-0000-4000-8000-000000000002';
 const OWNER = '01JPUBLICVERSIONOWNER00001';

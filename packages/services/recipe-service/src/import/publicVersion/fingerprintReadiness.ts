@@ -82,6 +82,9 @@ export class FingerprintReadiness {
                 return 'differs';
             }
         } catch {
+            // A check that did not run is not a mismatch, and the operator must see which it was.
+            this.logger.error('Fingerprint check did not run');
+
             return 'differs';
         }
 

@@ -13,6 +13,7 @@ import {
 import type { RecipeDrizzle } from '../../database/client.js';
 import { publicVersionJobs } from '../../database/schema/publicVersionJobs.js';
 import type { RecipeTx } from '../../database/unitOfWork.js';
+import { UnknownJobStateError } from './unknownJobState.error.js';
 
 export type PublicVersionJobRow = InferSelectModel<typeof publicVersionJobs>;
 
@@ -30,20 +31,6 @@ export type InsertPublicVersionJobOutcome =
  * repeats its predicate in literal text, not as bound values.
  */
 const LIVE_PAGE_INDEX_PREDICATE = inArray(publicVersionJobs.state, [...PUBLIC_VERSION_LIVE_JOB_STATES]).inlineParams();
-
-/** A stored state that this release does not know. */
-export class UnknownJobStateError extends Error {
-    public constructor(public readonly jobId: string) {
-        super(`Public version job ${jobId} has a state that is not known.`);
-        this.name = 'UnknownJobStateError';
-        Object.setPrototypeOf(this, UnknownJobStateError.prototype);
-    }
-}
-
-/** Type guard for {@link UnknownJobStateError}. */
-export function isUnknownJobStateError(error: unknown): error is UnknownJobStateError {
-    return error instanceof UnknownJobStateError;
-}
 
 export class PublicVersionJobDal {
     public constructor(private readonly db: RecipeDrizzle) {}

@@ -240,7 +240,7 @@ Every row here is written red first. The acceptance rows AE2 to AE5 live here, i
 
 ### Implementation
 
-- [ ] T068 {P5} Implement `RW/stepWriting/gatedStepWriter.ts` (Template Method over `gatedConverse`, final `budgetSpent` override as 004-FR-059). `@pattern Adapter`.
+- [ ] T068 {P5} Implement `RW/stepWriting/gatedStepWriter.ts` (an adapter over `gatedConverse`: the ceiling's refusal is the final answer `budgetSpent`, as 004-FR-059, and the caller hands in the temperature and the token limit). `@pattern Adapter`.
 - [ ] T069 {P5} Reaches no user before T353 and T075 are done: the switch of public versions stays closed until then. Implement `RW/handlers/publicVersionWorker.ts` with the state edges of the data model and the single claim. It reads the fingerprint key and compares its version before it calls `rewriteSteps`. The engine's outcome joins the stored words so: something missing gives `factMissing`, else something added gives `factAdded`; `wording` gives `tooSimilar`; `stepCount` and `unreadable` give `unreadable`.
 - [ ] T180 {P5} Derive the language profile in the worker from the source record's language and pass the language to the prompt template.
 - [ ] T070 {P5} Add the call site `import-public-rewrite` to `SPEND_CALL_SITES` in the shared spend module (`RC/spend/`), operating cost, never charged to a cook's uses.

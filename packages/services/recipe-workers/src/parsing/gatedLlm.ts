@@ -5,9 +5,9 @@
  * ⛔ HOSTED WHERE THE SINGLE BEDROCK GRANTEE LIVES: these run in the recipe-workers Lambda under the SAME
  * execution role as the verification gate — no second grantee, `llmSpendGuards` stays green (D6).
  *
- * ## One helper, four call shapes
+ * ## One helper for every gated call shape
  *
- * `gatedConverse` is the reserve → converse → settle spine shared by all four legs. It deliberately does
+ * `gatedConverse` is the reserve → converse → settle spine that its callers share. It deliberately does
  * NOT refactor `verifyLine.ts` onto itself: that handler's ordering is measured, pinned and guarded, and
  * a refactor there buys nothing but risk. The spine's rules are the gate's, restated once for the new
  * consumers:
@@ -19,10 +19,8 @@
  *    KTD-F's amplification bound is the parse CACHE: a redelivered message re-reads `ingredient_parse_cache` before any Bedrock call, so a
  *    redelivery re-pays only uncached attempts;
  *  - settle is NEVER retried, and any outcome with no billed response refunds in full;
- *  - the dollar metric carries the call site — `ingredient-parse` for BOTH the first attempt and the retry,
- *    `foodness-validator`, `measurement-validator` (three of `SPEND_CALL_SITES`' five; the other two,
- *    `verification-gate` and `paste-match-review`, are `verifyLine.ts`'s) — attribution on the METRIC only, one
- *    pool, no sub-budgets.
+ *  - the dollar metric carries the caller's call site, one of `SPEND_CALL_SITES` (`ingredient-parse` for BOTH the
+ *    first attempt and the retry) — attribution on the METRIC only, one pool, no sub-budgets.
  *
  * ## ⛔ THIS IS THE SECOND OPINION, AND IT IS ONLY WORTH ANYTHING IF IT IS INDEPENDENT (ADR-0026 §1)
  *

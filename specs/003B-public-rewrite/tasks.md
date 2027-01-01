@@ -257,6 +257,7 @@ Every row here is written red first. The acceptance rows AE2 to AE5 live here, i
 - [ ] T076 {A7} If the code-built titles read badly, record the decision and add a second pinned title prompt behind the same adapter under its own call site. Otherwise record that none was needed.
 - [ ] T440 {A6} Test first, then the code: the system prompt of the step writer (`RC/stepWriting/stepPrompt.ts`) asks it to read all source steps before it writes, to order them so that the cook has one job at a time, and to name `"covers"` before `"text"`. Before the first paid call of T074.
 - [ ] T441 {A6} Test first, then the code: the bake-off reading knows "wrong order" as a fault and asks a reader whether each result is easier than its source (`packages/clients/bedrock/scripts/bakeOff/`). Before the first reading of T074.
+- [ ] T443 {A3} Test first, then the code: the step writer's answer is read with one code fence around the whole answer taken off (`RC/stepWriting/stepAnswer.ts`, `RC/unfence.ts`), the bake-off store keeps the client's message of an error it cannot place, and the Llama models leave the candidates. Before T074's small run.
 
 ## Phase 6: Whole-page paste import server work ("C1")
 

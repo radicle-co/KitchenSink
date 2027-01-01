@@ -44,8 +44,6 @@ function listed(invocationId: string, inputMicros: number, outputMicros: number)
 export const CANDIDATES: readonly Candidate[] = [
     registered(NOVA_2_LITE_MODEL_ID),
     registered(NOVA_PRO_MODEL_ID),
-    listed('us.meta.llama3-3-70b-instruct-v1:0', 720_000, 720_000),
-    listed('us.meta.llama4-maverick-17b-instruct-v1:0', 240_000, 970_000),
     listed('mistral.mistral-large-3-675b-instruct', 500_000, 1_500_000),
     listed('openai.gpt-oss-120b-1:0', 150_000, 600_000),
 ];

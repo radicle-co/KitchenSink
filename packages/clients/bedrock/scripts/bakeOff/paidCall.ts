@@ -17,6 +17,7 @@ import type { ConverseOutcome, ConverseRequest } from '../../src/BedrockConverse
 import {
     BedrockClientError,
     isBedrockAccessDeniedError,
+    isBedrockClientError,
     isBedrockInvalidRequestError,
     isBedrockThrottledError,
     isBedrockUnavailableError,
@@ -157,11 +158,19 @@ function costOfReply(request: PaidRequest, usage: ReturnType<typeof usageOf>, an
     return actualCostMicros(request.candidate.rate, usage);
 }
 
+/** What is kept of a call that ended in an error. Of one the client could not place, its own message too. Pure. */
+function failureOf(error: unknown): Attempt['answer'] {
+    const why = nameOf(error);
+
+    return isBedrockClientError(error) && why === BARE_ERROR
+        ? { kind: 'none', why, unplaced: error.message }
+        : { kind: 'none', why };
+}
+
 /** What an attempt that reached the model cost, and how it is kept. */
 function record(run: PaidRun, request: PaidRequest, key: AttemptKey, reply: Reply, waited: number): Attempt {
     const usage = usageOf(reply);
-    const answer: Attempt['answer'] =
-        reply.kind === 'arrived' ? answerOf(reply.outcome) : { kind: 'none', why: nameOf(reply.error) };
+    const answer = reply.kind === 'arrived' ? answerOf(reply.outcome) : failureOf(reply.error);
 
     return {
         ...key,

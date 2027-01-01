@@ -14,6 +14,7 @@ import { CancelledTrayRow } from './CancelledTrayRow.js';
 import { DoneBar } from './DoneBar.js';
 import { DoneTrayRow } from './DoneTrayRow.js';
 import { PausedTrayRow } from './PausedTrayRow.js';
+import { PullArea } from './PullArea.js';
 import { RunningTrayRow } from './RunningTrayRow.js';
 import { countingPropsOf, doneBarTextOf } from './sectionElementProps.js';
 import { trayHeightOf } from './trayHeight.js';
@@ -46,15 +47,18 @@ function barElement(model: TimerSectionModel, { room, width }: SectionRoom): Rea
             <BarCountClock n={bar.count.n} ink={ink} />
         );
 
-    return bar.kind === 'counting' ? (
-        <TimerBar {...countingPropsOf(bar, form)} onPress={open}>
-            {count}
-        </TimerBar>
-    ) : (
-        <DoneBar {...doneBarTextOf(bar, form)} spoken={bar.spoken} onPress={open}>
-            {count}
-        </DoneBar>
-    );
+    const drawn =
+        bar.kind === 'counting' ? (
+            <TimerBar {...countingPropsOf(bar, form)} onPress={open}>
+                {count}
+            </TimerBar>
+        ) : (
+            <DoneBar {...doneBarTextOf(bar, form)} spoken={bar.spoken} onPress={open}>
+                {count}
+            </DoneBar>
+        );
+
+    return <PullArea onPull={open}>{drawn}</PullArea>;
 }
 
 function rowElement(model: TimerSectionModel, row: TrayRow, buttons: 'beside' | 'under'): ReactElement {

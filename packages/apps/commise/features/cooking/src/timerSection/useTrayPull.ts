@@ -6,9 +6,13 @@
 import { isDismissingSwipe, isDownwardDrag } from '@commise/ui/sheet';
 import { useState, type PointerEvent as ReactPointerEvent } from 'react';
 
+/** A press that moves less than this is a tap. */
+const TAP_SLOP_PX = 4;
+
 /** The handlers a pulled area takes. */
 export interface TrayPullHandlers {
     readonly onPointerDown: (event: ReactPointerEvent) => void;
+    readonly onPointerMove: (event: ReactPointerEvent) => void;
     readonly onPointerUp: (event: ReactPointerEvent) => void;
 }
 
@@ -27,8 +31,18 @@ export function useTrayPull(direction: 'up' | 'down', onPull: () => void): TrayP
     return {
         onPointerDown: (event) => {
             Object.assign(start, { x: event.clientX, y: event.clientY, at: event.timeStamp });
-            // Without capture the release of a long pull lands outside the heading. A test DOM has no capture.
-            if ('setPointerCapture' in event.currentTarget) {
+        },
+        onPointerMove: (event) => {
+            const travel = (event.clientY - start.y) * way;
+
+            // Captured only once it is a drag: a captured press sends its click here and not to the button under it.
+            // A test DOM has no capture.
+            if (
+                event.buttons !== 0 &&
+                travel > TAP_SLOP_PX &&
+                isDownwardDrag(event.clientX - start.x, travel) &&
+                'setPointerCapture' in event.currentTarget
+            ) {
                 event.currentTarget.setPointerCapture(event.pointerId);
             }
         },

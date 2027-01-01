@@ -136,3 +136,8 @@ export interface FinishQuestionProps {
     readonly stop: { readonly label: string; readonly onPress: () => void };
     readonly keep: { readonly label: string; readonly onPress: () => void };
 }
+
+export interface PullAreaProps {
+    readonly onPull: () => void;
+    readonly children: ReactNode;
+}

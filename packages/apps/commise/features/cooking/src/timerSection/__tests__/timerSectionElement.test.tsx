@@ -84,6 +84,26 @@ describe('timerSectionElement', () => {
         expect(screen.getByRole('button', { name: /Open\.$/u })).toBeTruthy();
     });
 
+    it('opens on a pull up on the closed bar', () => {
+        const { Wrapper } = makeCookingWrapper(createTimerStore(NO_TIMER));
+        render(
+            <Wrapper>
+                <FocusRequestProvider store={focus}>
+                    <Section />
+                </FocusRequestProvider>
+            </Wrapper>,
+        );
+        press('begin');
+        const bar = screen.getByRole('button', { name: /Open\.$/u });
+
+        act(() => {
+            fireEvent.pointerDown(bar, { clientX: 0, clientY: 200, buttons: 1 });
+            fireEvent.pointerUp(bar, { clientX: 0, clientY: 80, buttons: 0 });
+        });
+
+        expect(screen.getByRole('heading', { name: '1 timer' })).toBeTruthy();
+    });
+
     it.each([1, 1.5, 2])('counts a row button as high as mdSnug draws it, at %s', (scale) => {
         const { nameWidth } = doneRowForm(
             ['x'],

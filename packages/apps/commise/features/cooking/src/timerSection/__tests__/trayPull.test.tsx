@@ -74,6 +74,20 @@ describe('TimerTray', () => {
         expect(onPress).toHaveBeenCalledTimes(calls);
     });
 
+    it('captures the pointer only once it drags, so a click still reaches Close', () => {
+        draw();
+        const area = htmlElementOf(screen.getByRole('button', { name: 'Close' }).closest('.touch-none'));
+        const capture = vi.fn();
+        Object.assign(area, { setPointerCapture: capture });
+        const close = screen.getByRole('button', { name: 'Close' });
+
+        fireEvent.pointerDown(close, { clientX: 0, clientY: 0, buttons: 1 });
+        fireEvent.pointerMove(close, { clientX: 0, clientY: 2, buttons: 1 });
+        expect(capture).not.toHaveBeenCalled();
+        fireEvent.pointerMove(close, { clientX: 0, clientY: 20, buttons: 1 });
+        expect(capture).toHaveBeenCalledTimes(1);
+    });
+
     it('does not close on a pull on the rows', () => {
         const { onPress } = draw();
 

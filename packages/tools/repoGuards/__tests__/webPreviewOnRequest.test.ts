@@ -69,7 +69,7 @@ const job = (file: string, id: string): Job => {
 };
 
 /** Whether the condition holds, each atom being true exactly when it is listed. An unlisted atom throws. */
-function holds(condition: string | undefined, facts: Readonly<Record<string, boolean>>): boolean {
+function holds(condition: string | undefined, facts: Readonly<Partial<Record<string, boolean>>>): boolean {
     return (
         evaluateCondition(scalarText(condition ?? ''), (atom) => {
             const fact = facts[atom];

@@ -842,12 +842,13 @@ describe('createRecipeRequestSchema — the optional `statement` (ADR-0089)', ()
     });
 
     // Rewritten for the Source row: the editor's link states a source and shows no wording, so a recipe's own web statement
-    // may omit it (no attestation is recorded). The sheet's answers still carry one, and the import wire is unchanged.
-    it('ACCEPTS a web statement with no wording, and the import statement still takes none (its wire is unchanged)', () => {
+    // may omit it (no attestation is recorded). The sheet's answers still carry one. The import's statement takes the same
+    // wording, optional, because its paste shows one.
+    it('ACCEPTS a web statement with no wording, and the import statement takes the wording or none', () => {
         expect(createAccepts({ statement: WEB_BARE })).toBe(true);
         expect(updateRecipeRequestSchema.safeParse({ expectedVersion: 1, statement: WEB_BARE }).success).toBe(true);
         expect(importStatementSchema.safeParse({ kind: 'authored' }).success).toBe(true);
-        expect(importStatementSchema.safeParse({ ...WEB_BARE, wording: WEB.wording }).success).toBe(false);
+        expect(importStatementSchema.safeParse({ ...WEB_BARE, wording: WEB.wording }).success).toBe(true);
     });
 
     it('REFUSES a missing citation and a stray key (the member is strict)', () => {

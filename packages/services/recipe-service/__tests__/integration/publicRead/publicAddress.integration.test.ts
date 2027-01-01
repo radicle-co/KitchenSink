@@ -6,14 +6,12 @@ import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 
 import type { BootedServiceApp } from '@kitchensink/service-test-harness';
 
-import { makeRecipeRow } from '../../../src/__fixtures__/index.js';
+import { makeRecipeRow, OPEN_CONTENT_READINGS } from '../../../src/__fixtures__/index.js';
 import { CONTENT_READINGS } from '../../../src/publicRead/contentReadings.provider.js';
 import { PublicAddressDal, type PublicAddressRow } from '../../../src/publicRead/dal/publicAddress.dal.js';
-import type { ContentReadings } from '../../../src/publicRead/domain/openToWebInputs.js';
 import { asPrincipal } from '../../../tests/support/asPrincipal.js';
 import { bootMockedRecipeApp } from '../../../tests/support/mockedRecipeApp.js';
 
-const OPEN_READINGS: ContentReadings = { hold: 'open', rightsLabel: 'open', licence: 'open', restriction: 'none' };
 const OWNER = '01JPUBLICADDRESS0000000001';
 
 const ENDED = '11111111-0000-4000-8000-000000000001';
@@ -85,7 +83,7 @@ describe('the public address lookups', () => {
         app = await bootMockedRecipeApp({
             doubles: [
                 { provide: PublicAddressDal, useValue: dal },
-                { provide: CONTENT_READINGS, useValue: OPEN_READINGS },
+                { provide: CONTENT_READINGS, useValue: OPEN_CONTENT_READINGS },
             ],
         });
     });

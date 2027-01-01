@@ -22,3 +22,10 @@ TEST-CHANGE: `packages/services/recipe-service/tests/e2e/contract/photosContract
 - reason: The key holds the recipe's media key, not the recipe's id.
 - coverage: this file and `packages/services/recipe-service/tests/e2e/photos/upload.e2e.test.ts`.
 - reviewer: qse
+
+TEST-CHANGE: `packages/services/recipe-service/contract/__tests__/contract.test.ts` blob=3d00fc5ce2d47f201f8791810ece3a86077000e8
+
+- kind: specialCase
+- reason: The exact map from published component to schema has three more entries, the lookups' bodies.
+- coverage: The same case. The map is exact, so a component that is not in it still fails.
+- reviewer: qse

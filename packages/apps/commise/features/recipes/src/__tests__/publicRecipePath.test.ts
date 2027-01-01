@@ -25,7 +25,7 @@ describe('the public recipe path', () => {
     });
 
     it.each([
-        ['a first segment that is no route locale', `/en/recipe/${ID}`],
+        ['a first segment that is no route locale', `/fr/recipe/${ID}`],
         ['a malformed id', '/en-US/recipe/soup'],
         ['the in-app address', `/en-US/recipes/${ID}`],
         ['a longer path', `/en-US/recipe/${ID}/soup/more`],

@@ -7,13 +7,12 @@ import pg from 'pg';
 
 import { createRecipeDrizzle } from '../../src/database/client.js';
 import { PublicAddressDal } from '../../src/publicRead/dal/publicAddress.dal.js';
-import type { ContentReadings } from '../../src/publicRead/domain/openToWebInputs.js';
 import { openToWeb } from '../../src/publicRead/domain/openToWebSpecification.js';
+import { OPEN_CONTENT_READINGS } from '../../src/__fixtures__/index.js';
 import { insertRow } from '../support/insertRow.js';
 import { recipeDb } from '../support/roleDb.js';
 import { bootRecipeApp, type BootedRecipeApp } from './harness.js';
 
-const OPEN_READINGS: ContentReadings = { hold: 'open', rightsLabel: 'open', licence: 'open', restriction: 'none' };
 const OWNER = '01JPUBLICLOOKUPS0000000001';
 
 const RECIPE = {
@@ -105,12 +104,12 @@ describe('the public address lookups against PostgreSQL', () => {
             const found = await dal.findRecipe(id);
 
             expect(found).toMatchObject({ id: open.rowId, publicId: open.publicId, heldFromReaders: false });
-            expect(found && openToWeb({ recipe: found, readings: OPEN_READINGS })).toBe('full');
+            expect(found && openToWeb({ recipe: found, readings: OPEN_CONTENT_READINGS })).toBe('full');
         }
 
         const found = await dal.findRecipe(closed.publicId);
 
-        expect(found && openToWeb({ recipe: found, readings: OPEN_READINGS })).toBe('notAvailable');
+        expect(found && openToWeb({ recipe: found, readings: OPEN_CONTENT_READINGS })).toBe('notAvailable');
     });
 
     it('reads a marked recipe by either id, with its marker, and nothing by an ended id', async () => {

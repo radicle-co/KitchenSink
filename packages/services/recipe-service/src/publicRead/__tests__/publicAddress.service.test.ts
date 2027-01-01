@@ -3,7 +3,7 @@
  */
 import { describe, expect, it } from 'vitest';
 
-import { makeRecipeRow } from '../../__fixtures__/index.js';
+import { makeRecipeRow, OPEN_CONTENT_READINGS } from '../../__fixtures__/index.js';
 import { PENDING_READINGS } from '../domain/pendingReadings.js';
 import type { ContentReadings } from '../domain/openToWebInputs.js';
 import type { PublicAddressDal, PublicAddressRow } from '../dal/publicAddress.dal.js';
@@ -11,7 +11,6 @@ import { PublicAddressService } from '../publicAddress.service.js';
 
 const ROW_ID = '0f0f0f0f-0000-4000-8000-00000000000a';
 const PUBLIC_ID = '0f0f0f0f-0000-4000-8000-00000000000b';
-const OPEN: ContentReadings = { hold: 'open', rightsLabel: 'open', licence: 'open', restriction: 'none' };
 
 function makeRow(overrides: Partial<PublicAddressRow> = {}): PublicAddressRow {
     return {
@@ -22,7 +21,10 @@ function makeRow(overrides: Partial<PublicAddressRow> = {}): PublicAddressRow {
     };
 }
 
-function serviceOver(row: PublicAddressRow | undefined, readings: ContentReadings = OPEN): PublicAddressService {
+function serviceOver(
+    row: PublicAddressRow | undefined,
+    readings: ContentReadings = OPEN_CONTENT_READINGS,
+): PublicAddressService {
     const dal: Pick<PublicAddressDal, 'isRetired' | 'findRecipe'> = {
         isRetired: () => Promise.resolve(true),
         findRecipe: () => Promise.resolve(row),

@@ -5,8 +5,8 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 const { execFileSync, appendFileSync } = vi.hoisted(() => ({
-    execFileSync: vi.fn((_file: string, _args: readonly string[]): string => ''),
-    appendFileSync: vi.fn((_file: string, _line: string): void => undefined),
+    execFileSync: vi.fn<(file: string, args: readonly string[]) => string>(),
+    appendFileSync: vi.fn<(file: string, line: string) => void>(),
 }));
 
 vi.mock('node:child_process', async (importOriginal) => ({

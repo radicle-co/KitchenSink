@@ -285,6 +285,24 @@ describe('the doors to Public of a copy', () => {
     });
 });
 
+describe('"I wrote this" sent with Make public', () => {
+    it.each([
+        ['a copy', COPY],
+        ['a public version its cook made private', { ...PUBLIC_VERSION, visibility: 'private' }],
+    ] as const)('%s: the source lock answers, nothing written', async (_name, row) => {
+        storeRow(row);
+
+        const response = await call('PATCH', `/api/v1/recipes/${RECIPE_ID}/visibility`, {
+            visibility: 'public',
+            publicConfirmation: PUBLIC_CONFIRMATION_AS_SHOWN,
+            statement: { kind: 'authored', wording: { version: 'statementAuthored.v1', locale: 'en' } },
+        });
+
+        expect(await refusalOf(response)).toMatchObject({ status: 403, reason: { reason: 'SOURCE_LOCKED' } });
+        expect(setVisibility).not.toHaveBeenCalled();
+    });
+});
+
 describe('a public version owes no statement', () => {
     it('saving pasted text into it is not refused', async () => {
         storeRow({ ...PUBLIC_VERSION, contentPastedAt: AT });

@@ -123,7 +123,7 @@ for (const { width, height, scale } of [
     test.describe(`cooking lines at ${String(width)} and ${String(scale * 100)}% text`, () => {
         test.use({ viewport: { width, height } });
 
-        test('cut no word and break none unmarked, on the lines and on Up next', async ({ page }) => {
+        test('cut no word and break none unmarked, on the lines and on the coming steps', async ({ page }) => {
             await openCooking(page);
             await applyTextScale(page, scale);
 
@@ -137,52 +137,36 @@ for (const { width, height, scale } of [
                 expect(await onOneLine(page.getByRole('checkbox', { name: LINES[1] }), 'Worcestershire')).toBe(true);
             }
 
-            // At 100% the box hangs beside every line; at 200% the column is narrow and later lines run under it.
+            // The box has its own column, so every later line starts under the first.
             const later = await laterLineStarts(page.getByRole('checkbox', { name: LINES[0] }));
 
             expect(later.length).toBeGreaterThan(0);
 
             for (const offset of later) {
-                if (scale === 1) {
-                    expect(Math.abs(offset)).toBeLessThan(2);
-                } else {
-                    expect(offset).toBeLessThan(-8);
-                }
+                expect(Math.abs(offset)).toBeLessThan(2);
             }
 
-            for (const name of LINES) {
-                await page.getByRole('checkbox', { name }).click();
-            }
+            const paragraphs = page.getByRole('region', { name: 'Long words' }).getByRole('paragraph');
 
-            const upNext = page.getByRole('region', { name: /^Step 1 of 2/u }).getByRole('paragraph');
+            await expect(paragraphs.filter({ hasText: /^Then step/u })).toBeVisible();
 
-            await expect(upNext.filter({ hasText: /^Up next/u })).toBeVisible();
-
-            for (const paragraph of await upNext.all()) {
+            for (const paragraph of await paragraphs.all()) {
                 expect(await problemsOf(paragraph)).toEqual([]);
             }
         });
     });
 }
 
-// Designer R2.8: the web reads the hanging threshold at the unstepped size, so this focus line has no indent.
-test.describe('a focus line with a very long word at 360 and 100% text', () => {
+test.describe('a line with a very long word at 360 and 100% text', () => {
     test.use({ viewport: { width: 360, height: 640 } });
 
-    test('drops the indent and adds no hyphen', async ({ page }) => {
+    test('adds no hyphen', async ({ page }) => {
         await openCooking(page);
         await page.getByRole('checkbox', { name: LINES[0] }).click();
         await page.getByRole('checkbox', { name: LINES[1] }).click();
 
         const row = page.getByRole('checkbox', { name: LINES[2] });
-        const later = await laterLineStarts(row);
-
         expect(await problemsOf(row)).toEqual([]);
         expect(await onOneLine(row, 'Schwarzwälderkirschtorte')).toBe(true);
-        expect(later.length).toBeGreaterThan(0);
-
-        for (const offset of later) {
-            expect(offset).toBeLessThan(-8);
-        }
     });
 });

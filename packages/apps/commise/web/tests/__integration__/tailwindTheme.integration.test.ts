@@ -105,6 +105,10 @@ const PROBES = [
     'text-card-title',
     'text-list',
     'text-large-title',
+    'text-step-text',
+    'text-timer-figure',
+    'text-timer-name',
+    'text-step-label',
     'text-label',
     'bg-paper',
     'text-ink-muted',
@@ -343,6 +347,17 @@ describe('@commise/ui theme.css → Tailwind v4 namespaces (compiled)', () => {
     // REWRITTEN for the px type scale (owner ruling 2026-10-25): the `--leading-heading/body/caption` ratios (1.2, 1.5,
     // 1.4) gave 21, 21.6 and 33.6 px, off the 4 px grid, and nothing used them. A line height now comes from a type
     // role, as `calc(px / size)`; no ratio ramp is emitted.
+    it.each(['step-text', 'timer-figure', 'timer-name', 'step-label'])(
+        'ships the cooking type role text-%s with its size, line height and weight',
+        async (name) => {
+            const css = await cssPromise;
+
+            expect(ruleFor(css, `text-${name}`)).toBe(
+                `font-size:var(--text-${name});line-height:var(--tw-leading,var(--text-${name}--line-height));font-weight:var(--tw-font-weight,var(--text-${name}--font-weight))`,
+            );
+        },
+    );
+
     it('ships no ratio-based leading ramp: a line height comes from a type role', async () => {
         const css = await cssPromise;
 

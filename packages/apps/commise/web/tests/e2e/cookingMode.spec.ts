@@ -11,21 +11,20 @@ import { applyTextScale } from './utils/textScale';
 /**
  * Cooking mode on the web (plan 0002 S1, task T3; the largest-text rule from plans 0002 and 0003a).
  *
- * po's acceptance flow, step by step, at 1280 and at 390: Start cooking on the recipe page, tick a line and watch the
- * focus move, Next and Back keep the tick, walk to the last step, Finish to Done, Back to the recipe, and a draft shows
+ * po's acceptance flow, step by step, at 1280 and at 390: Start cooking on the recipe page, tick a line, which stays
+ * where it is, Next and Back keep the tick, walk to the last step, Finish to Done, Back to the recipe, and a draft shows
  * no Start cooking. Around it: an owner's draft cook link lands on the editor (decisions/0029); no sideways scroll at 320
- * and 390; Back, Next step and Exit are at least 44 x 44 and Back and Next are equal; the keyboard pass (D13); the focus
- * line is set in the readingLarge face; the Next preview is one line on a short screen and wraps on a tall one; and at 390
- * with 200% text the step body scrolls while the place and Back / Next stay on screen.
+ * and 390; Back, Next step and Exit are at least 44 x 44 and Next is the wider one; the keyboard pass (D13); the current
+ * line is set in the step text face; and at 390 with 200% text the step scrolls while the place and Back / Next stay on
+ * screen.
  *
  * The recipe API is mocked per spec (`mockRecipeApi`, decisions/0019), so this proves the client path against the
  * fixture shape, not a deployed recipe service. The page's server prefetch reaches no service locally, so the browser
  * read is what runs; nothing must listen on the web app's recipe API port during a run.
  *
  * Step 1 carries a trap-table line ("2 tbsp."), so the split the abbreviation rule decides is asserted in a real
- * browser, not only a full stop (decisions/0019). Selectors are role and label only; no `waitForTimeout`. The place line
- * is read as the name of the step's region, which the screen sets to the place, so the screen-reader live region (which
- * says the place too) never makes a locator ambiguous.
+ * browser, not only a full stop (decisions/0019). Selectors are role and label only; no `waitForTimeout`. The place is
+ * read as the name of the step's region, which the screen sets to the place.
  */
 
 const ROAST_ID = 'c0000000-0000-4000-8000-0000000000a1';
@@ -100,17 +99,13 @@ async function seed(page: Page, extra: readonly ReturnType<typeof makeRecipeDeta
 const checkbox = (page: Page, name: string): Locator => page.getByRole('checkbox', { name });
 const backButton = (page: Page): Locator => page.getByRole('navigation').getByRole('button', { name: /^Back/u });
 const forwardButton = (page: Page): Locator =>
-    page.getByRole('navigation').getByRole('button', { name: /^(Next step|Start step|Finish)/u });
+    page.getByRole('navigation').getByRole('button', { name: /^(Next step|Finish)/u });
 const nextButton = (page: Page, step: number): Locator =>
     page.getByRole('button', { name: `Next step, step ${String(step)}` });
 
 /** The step's region, named by the place ("Step 2 of 6"). */
 const stepRegion = (page: Page, step: number, total: number): Locator =>
     page.getByRole('region', { name: `Step ${String(step)} of ${String(total)}`, exact: true });
-
-/** The next step's pinned preview: the paragraph holding that step's first words, in the foot. */
-const previewOf = (page: Page, words: string): Locator =>
-    page.getByRole('main').getByRole('paragraph').filter({ hasText: words });
 
 /** Open the roast's cook route directly, at step 1. */
 async function openCooking(page: Page): Promise<void> {
@@ -135,14 +130,6 @@ async function expectTarget(control: Locator): Promise<void> {
     expect(box?.height ?? 0).toBeGreaterThanOrEqual(44);
 }
 
-/** An element's computed line height in px, and its box height. */
-async function lineMetrics(node: Locator): Promise<{ readonly lineHeight: number; readonly height: number }> {
-    return node.evaluate((element) => ({
-        lineHeight: Number.parseFloat(getComputedStyle(element).lineHeight),
-        height: element.getBoundingClientRect().height,
-    }));
-}
-
 for (const width of [1280, 390] as const) {
     test.describe(`cooking mode, step by step, at ${String(width)}`, () => {
         test.use({ viewport: { width, height: width === 1280 ? 800 : 844 } });
@@ -153,26 +140,24 @@ for (const width of [1280, 390] as const) {
             // Fake time, so Done's settle hold is stepped past rather than waited for. Installed after sign-in.
             await page.clock.install();
 
-            // 1. Open the roast and press Start cooking. Step 1 shows its focus line.
+            // 1. Open the roast and press Start cooking. Step 1 shows both of its lines.
             await page.goto(route(`/recipes/${ROAST_ID}`));
             await expect(page.getByRole('heading', { level: 1, name: ROAST_TITLE })).toBeVisible();
             await page.getByRole('button', { name: 'Start cooking' }).click();
             await expect(page).toHaveURL(new RegExp(`/recipes/${ROAST_ID}/cook$`, 'u'));
-            await expect(stepRegion(page, 1, 6)).toContainText('Line 1 of 2');
             await expect(checkbox(page, FIRST_LINE)).toBeVisible();
-
-            // 2. Tick line 1. The focus moves to line 2.
-            await checkbox(page, FIRST_LINE).click();
-            await expect(stepRegion(page, 1, 6)).toContainText('Line 2 of 2');
-            await expect(stepRegion(page, 1, 6)).toContainText('You ticked 1 line');
             await expect(checkbox(page, SECOND_LINE)).toBeVisible();
+
+            // 2. Tick line 1. It stays in its place.
+            await checkbox(page, FIRST_LINE).click();
+            await expect(checkbox(page, FIRST_LINE)).toBeChecked();
+            await expect(checkbox(page, SECOND_LINE)).not.toBeChecked();
 
             // 3. Next step to step 2, then Back to step 1. Line 1 is still ticked.
             await nextButton(page, 2).click();
             await expect(stepRegion(page, 2, 6)).toBeVisible();
             await page.getByRole('button', { name: 'Back to step 1' }).click();
-            await expect(stepRegion(page, 1, 6)).toContainText('You ticked 1 line');
-            await expect(stepRegion(page, 1, 6)).toContainText('Line 2 of 2');
+            await expect(checkbox(page, FIRST_LINE)).toBeChecked();
 
             // 4. Next step through to step 6, then Finish. Done shows "All 6 steps done".
             for (let step = 2; step <= 6; step++) {
@@ -215,7 +200,7 @@ for (const width of [1280, 390] as const) {
             expect(Math.abs((headingBox?.x ?? 0) - (actionBox?.x ?? -1))).toBeLessThanOrEqual(1);
         });
 
-        test('sizes Exit, Back and Next for touch, with Back and Next equal and Next last', async ({ page }) => {
+        test('sizes Exit, Back and Next for touch, with Next the wider and last', async ({ page }) => {
             await seed(page);
             await openCooking(page);
 
@@ -225,7 +210,7 @@ for (const width of [1280, 390] as const) {
             await expectTarget(forwardButton(page));
             const back = await backButton(page).boundingBox();
             const next = await forwardButton(page).boundingBox();
-            expect(Math.abs((back?.width ?? 0) - (next?.width ?? -1))).toBeLessThanOrEqual(1);
+            expect(next?.width ?? 0).toBeGreaterThan(back?.width ?? 0);
             expect(next?.x ?? 0).toBeGreaterThan(back?.x ?? 0);
             await expect(forwardButton(page)).toHaveAccessibleName('Next step, step 2');
         });
@@ -276,19 +261,18 @@ test.describe('cooking mode from the keyboard (D13)', () => {
         await page.clock.install();
         await openCooking(page);
 
-        // Space on the first line ticks it and the focus line becomes line 2.
+        // Space ticks a line, which stays in its place, and the focus stays on it.
         await checkbox(page, FIRST_LINE).focus();
         await page.keyboard.press('Space');
-        await expect(checkbox(page, SECOND_LINE)).toBeFocused();
+        await expect(checkbox(page, FIRST_LINE)).toBeChecked();
+        await expect(checkbox(page, FIRST_LINE)).toBeFocused();
 
-        // Space on the last line leaves nothing to tick: the focus goes to the forward control, now "Start step 2".
-        await page.keyboard.press('Space');
-        await expect(page.getByRole('button', { name: 'Start step 2' })).toBeFocused();
+        // After a move the focus is on the text of the new step (KTD17).
+        await nextButton(page, 2).focus();
+        await page.keyboard.press('Enter');
+        await expect(checkbox(page, 'Put the chicken in the tin.')).toBeFocused();
 
         // Through to Done from the keyboard, then Cook it again once the settle hold is past.
-        await page.keyboard.press('Enter');
-        await expect(stepRegion(page, 2, 6)).toBeVisible();
-
         for (let step = 3; step <= 6; step++) {
             await nextButton(page, step).focus();
             await page.keyboard.press('Enter');
@@ -302,25 +286,22 @@ test.describe('cooking mode from the keyboard (D13)', () => {
         await page.getByRole('button', { name: 'Cook it again' }).focus();
         await page.keyboard.press('Enter');
 
-        // Step 1 again with nothing ticked: focus is on its forward control, and the polite region speaks the step.
-        await expect(nextButton(page, 2)).toBeFocused();
-        // The region mounts empty and is filled a moment later, on a timer, so the fake clock lets it fill.
-        await page.clock.runFor(PAST_DONE_SETTLE_MS);
-        await expect(page.getByRole('status').filter({ hasText: 'Heat 2 tbsp. oil in a roasting tin.' })).toHaveCount(
-            1,
-        );
+        // Step 1 again with nothing ticked: the focus is on its text.
+        await expect(checkbox(page, FIRST_LINE)).toBeFocused();
+        await expect(checkbox(page, FIRST_LINE)).not.toBeChecked();
     });
 });
 
-test.describe('the focus line type', () => {
-    test('is set in the readingLarge face, not the page face', async ({ page }) => {
+test.describe('the current line type', () => {
+    test('is set in the step text face, not the page face', async ({ page }) => {
         await seed(page);
         await openCooking(page);
 
-        const family = await checkbox(page, FIRST_LINE).evaluate((node) => getComputedStyle(node).fontFamily);
+        const words = checkbox(page, FIRST_LINE).getByText(FIRST_LINE);
+        const family = await words.evaluate((node) => getComputedStyle(node).fontFamily);
         const firstFamily = (stack: string): string => (stack.split(',')[0] ?? '').trim().replaceAll('"', '');
 
-        expect(firstFamily(family)).toBe(firstFamily(fonts[typeRole.readingLarge.face]));
+        expect(firstFamily(family)).toBe(firstFamily(fonts[typeRole.stepText.face]));
     });
 });
 
@@ -328,15 +309,12 @@ for (const width of [320, 390] as const) {
     test.describe(`cooking mode at ${String(width)}`, () => {
         test.use({ viewport: { width, height: 640 } });
 
-        test('does not scroll sideways on a step, on the next-coming step, or on Done', async ({ page }) => {
+        test('does not scroll sideways on a step with its coming steps, or on Done', async ({ page }) => {
             await seed(page);
             await openCooking(page);
             await expectNoSidewaysScroll(page);
 
-            await checkbox(page, FIRST_LINE).click();
-            await checkbox(page, SECOND_LINE).click();
-            await expect(stepRegion(page, 1, 6)).toContainText('Up next · step 2');
-            await expectNoSidewaysScroll(page);
+            await expect(page.getByRole('main').getByText(/^Then step/u)).toHaveCount(1);
 
             for (let step = 2; step <= 6; step++) {
                 await forwardButton(page).click();
@@ -368,9 +346,8 @@ const LONG_STEPS = [
             'Serve the onions on warm toast with a spoonful of the pan juices poured over the top and a pinch of flaky salt.',
     },
 ];
-const NEXT_STEP_WORDS = 'Serve the onions on warm toast';
 
-/** Open the long recipe's cook route at step 1, whose lines are unticked, so the next step shows pinned in the foot. */
+/** Open the long recipe's cook route at step 1. */
 async function openLong(page: Page): Promise<void> {
     await signInWithTicket(page);
     const viewerId = await readViewerAppId(page);
@@ -382,58 +359,13 @@ async function openLong(page: Page): Promise<void> {
     await expect(stepRegion(page, 1, 2)).toBeVisible();
 }
 
-// qse item 8: the Next preview is one line on a short frame and wraps on a tall one.
-test.describe('the Next preview by screen height (qse item 8)', () => {
-    test.describe('at 390 by 690', () => {
-        test.use({ viewport: { width: 390, height: 690 } });
-
-        test('shows the next step on one line', async ({ page }) => {
-            await openLong(page);
-            await expect(previewOf(page, NEXT_STEP_WORDS)).toHaveCount(1);
-            const { lineHeight, height } = await lineMetrics(previewOf(page, NEXT_STEP_WORDS));
-
-            expect(height).toBeLessThanOrEqual(lineHeight + 1);
-        });
-    });
-
-    test.describe('at 390 by 900', () => {
-        test.use({ viewport: { width: 390, height: 900 } });
-
-        test('lets a long next step wrap', async ({ page }) => {
-            await openLong(page);
-            await expect(previewOf(page, NEXT_STEP_WORDS)).toHaveCount(1);
-            const { lineHeight, height } = await lineMetrics(previewOf(page, NEXT_STEP_WORDS));
-
-            expect(height).toBeGreaterThan(lineHeight + 1);
-        });
-    });
-});
-
 /** 200% text. */
 const TEXT_SCALE = 2;
-
-/** Whether the element is inside the scrolling step body, as the frame marks it. */
-const isInScrollRegion = (locator: Locator): Promise<boolean> =>
-    locator.evaluate((node) => node.closest('[data-cooking-scroll]') !== null);
-
-// D47: the cook's text size, not the pixels, decides where the preview lives.
-test.describe('the Next preview by window height in text (D47)', () => {
-    test.use({ viewport: { width: 390, height: 844 } });
-
-    test('keeps the preview in the pinned foot at 100% text, 844 being 52.75 rem tall', async ({ page }) => {
-        await openLong(page);
-
-        await expect(previewOf(page, NEXT_STEP_WORDS)).toHaveCount(1);
-        expect(await isInScrollRegion(previewOf(page, NEXT_STEP_WORDS))).toBe(false);
-    });
-});
 
 test.describe('cooking mode at 390 with 200% text (plans 0002 and 0003a)', () => {
     test.use({ viewport: { width: 390, height: 844 } });
 
-    test('scrolls the step body while the place and Back / Next stay on screen, and truncates nothing', async ({
-        page,
-    }) => {
+    test('scrolls the step while the place and Back / Next stay on screen', async ({ page }) => {
         await openLong(page);
         await applyTextScale(page, TEXT_SCALE);
         const region = stepRegion(page, 1, 2);
@@ -456,15 +388,6 @@ test.describe('cooking mode at 390 with 200% text (plans 0002 and 0003a)', () =>
         expect(box, 'the step body is a vertical scroll box').not.toBeNull();
         expect(box?.scroll ?? 0, 'the step body overflows at this text size').toBeGreaterThan(box?.client ?? 0);
 
-        // D47: the frame is under 40 rem tall at this text size, so the preview is the step body's last item, whole,
-        // while Back and Next stay in the foot.
-        await expect(previewOf(page, NEXT_STEP_WORDS)).toHaveCount(1);
-        expect(await isInScrollRegion(previewOf(page, NEXT_STEP_WORDS))).toBe(true);
-        expect(await isInScrollRegion(forwardButton(page))).toBe(false);
-        expect(await isInScrollRegion(backButton(page))).toBe(false);
-        const { lineHeight, height } = await lineMetrics(previewOf(page, NEXT_STEP_WORDS));
-        expect(height, 'the preview in the step is not cut to one line').toBeGreaterThan(lineHeight + 1);
-
         // Scrolled to its end, the body shows the step's last line whole, while Back and Next have not moved.
         const nextBefore = await forwardButton(page).boundingBox();
         const lastLine = checkbox(page, LONG_LAST_LINE);
@@ -477,17 +400,16 @@ test.describe('cooking mode at 390 with 200% text (plans 0002 and 0003a)', () =>
 });
 
 /**
- * The ingredients in cooking mode (T-015a): at one column the top bar's Ingredients button opens a sheet over the
- * step and
- * closing it leaves the cook on the same step; from 800 wide the ingredients are a column beside the step with no
- * button.
+ * The ingredients in cooking mode (T-015a): at one column the header's Ingredients button opens a sheet over the
+ * step, and closing it leaves the cook on the same step; from 1024 wide the ingredients are a column beside the step
+ * with no button.
  * The roast carries one ingredient line ("Salt"), the mocked recipe's default.
  */
 test.describe('the ingredients in cooking mode', () => {
     test.describe('at 390', () => {
         test.use({ viewport: { width: 390, height: 844 } });
 
-        test('opens the sheet from the top bar and closes it on the same step', async ({ page }) => {
+        test('opens the sheet from the header and closes it on the same step', async ({ page }) => {
             await seed(page);
             const errors = watchErrors(page);
 
@@ -505,7 +427,7 @@ test.describe('the ingredients in cooking mode', () => {
             await page.getByRole('button', { name: 'Close ingredients' }).click();
 
             await expect(page.getByRole('dialog')).toHaveCount(0);
-            await expect(stepRegion(page, 1, 6)).toContainText('You ticked 1 line');
+            await expect(checkbox(page, FIRST_LINE)).toBeChecked();
             await expectNoSidewaysScroll(page);
             expect(errors, 'console errors or hydration warnings').toEqual([]);
         });
@@ -533,14 +455,13 @@ test.describe('the ingredients in cooking mode', () => {
     test.describe('at 1024', () => {
         test.use({ viewport: { width: 1024, height: 800 } });
 
-        test('shows the scale note with no open button, because the column is in view', async ({ page }) => {
+        test('shows the scale note once the servings change, with no Ingredients button', async ({ page }) => {
             await seed(page);
 
             await openCooking(page);
             await page.getByRole('button', { name: 'More servings' }).click();
 
             await expect(page.getByRole('note')).toContainText('You’re making');
-            await expect(page.getByRole('button', { name: 'Open ingredients' })).toHaveCount(0);
             await expect(page.getByRole('button', { name: 'Ingredients' })).toHaveCount(0);
         });
     });

@@ -13,7 +13,7 @@
  *
  */
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { HeadObjectCommand, S3Client } from '@aws-sdk/client-s3';
+import { HeadObjectCommand, ListObjectsV2Command, S3Client } from '@aws-sdk/client-s3';
 import pg from 'pg';
 import { recipePhotoLargeKey, recipePhotoThumbnailKey } from '@kitchensink/recipe-core';
 
@@ -134,7 +134,8 @@ describe('recipe photo upload lifecycle (integration)', () => {
         expect(presignRes.status).toBe(200);
         const presigned = (await presignRes.json()) as UploadUrlBody;
         expect(presigned.uploadUrl).toContain('http');
-        expect(presigned.key).toContain(recipeId);
+        expect(presigned.key).not.toContain(recipeId);
+        expect(presigned.key).not.toContain(OWNER);
         expect(presigned.expiresIn).toBeGreaterThan(0);
         expect(presigned.maxBytes).toBe(5 * 1024 * 1024);
 
@@ -160,6 +161,23 @@ describe('recipe photo upload lifecycle (integration)', () => {
         expect(photo.url.endsWith(recipePhotoLargeKey(presigned.key))).toBe(true); // server-resolved CDN url
         expect(photo.order).toBe(1); // 1-based display position
 
+        // The upload and its copies are the only objects under the recipe's two media keys. The address is spelled
+        // here from the TABLES, so a writer that builds it any other way is seen.
+        const keys = await appDb.query<{ owner_key: string; recipe_key: string }>(
+            `SELECT cook.media_key AS owner_key, recipe.media_key AS recipe_key
+             FROM recipes recipe JOIN owner_media_keys cook ON cook.owner_id = recipe.owner_id
+             WHERE recipe.id = $1`,
+            [recipeId],
+        );
+        const prefix = `recipes/${keys.rows[0]?.owner_key ?? ''}/${keys.rows[0]?.recipe_key ?? ''}/`;
+        const name = presigned.key.slice(presigned.key.lastIndexOf('/') + 1);
+        const stored = await s3.send(new ListObjectsV2Command({ Bucket: photosBucket, Prefix: prefix }));
+        expect(stored.Contents?.map((object) => object.Key).sort()).toEqual([
+            `${prefix}photos/${name}`,
+            `${prefix}photos/${name}.large.jpg`,
+            `${prefix}photos/${name}.thumb.jpg`,
+        ]);
+
         // 4. It appears in the recipe's photo list.
         const listRes = await fetch(`${baseUrl}/api/v1/recipes/${recipeId}/photos`);
         expect(listRes.status).toBe(200);
@@ -167,7 +185,7 @@ describe('recipe photo upload lifecycle (integration)', () => {
         expect(list.some((entry) => entry.id === photo.id)).toBe(true);
     });
 
-    it('generates a thumbnail under the owner prefix and serves it as the recipe cover (FOLLOW-UP-CR-001-A)', async () => {
+    it('generates a thumbnail beside the upload and serves it as the recipe cover (FOLLOW-UP-CR-001-A)', async () => {
         // A SECOND recipe, so its cover is unambiguously this test's photo (the first test's recipe already
         // has a photo). Upload a REAL, decodable PNG so the confirm path actually produces a rendition.
         const createRes = await fetch(`${baseUrl}/api/v1/recipes`, {
@@ -199,12 +217,13 @@ describe('recipe photo upload lifecycle (integration)', () => {
         expect(confirmRes.status).toBe(201);
 
         // 1. The thumbnail rendition object actually exists in S3, at the deterministic variant key BESIDE
-        //    the original — under the owner erasure prefix (which is what makes GDPR erasure reach it).
+        //    the original, so whatever removes the original's prefix removes it too.
         const thumbnailKey = recipePhotoThumbnailKey(presigned.key);
         const head = await s3.send(new HeadObjectCommand({ Bucket: photosBucket, Key: thumbnailKey }));
         expect(head.ContentType).toBe('image/jpeg');
         expect(head.ContentLength ?? 0).toBeGreaterThan(0);
-        expect(thumbnailKey.startsWith(`recipes/${OWNER}/`)).toBe(true);
+        expect(thumbnailKey).not.toContain(OWNER);
+        expect(thumbnailKey).not.toContain(coverRecipeId);
 
         // 2. The recipe LIST serves the THUMBNAIL (not the original) as the cover — the SC-009 win.
         const listRes = await fetch(`${baseUrl}/api/v1/recipes`);

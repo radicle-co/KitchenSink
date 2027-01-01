@@ -10,6 +10,7 @@ import type { PublicVersionOffer, shownPublicVersionOfferSchema } from '../../re
 import {
     classifySource,
     paidPublicEligibility,
+    statedOptOut,
     type ListCovers,
     type PaidPublicEligibility,
     type SourceClassification,
@@ -102,8 +103,8 @@ export function offerOf(facts: OfferFacts): PublicVersionOffer {
 }
 
 /**
- * What a source is and whether a public version may be made of it. An open source is never asked about paid eligibility:
- * it is published in the cook's own words.
+ * What a source is and whether a public version may be made of it. An open source is never asked about paid eligibility,
+ * because it is published in the cook's own words. A stated opt-out refuses it as it refuses any other source.
  *
  * @param facts - What is known of the source.
  * @param lists - The three source lists.
@@ -119,7 +120,9 @@ export function standingOf(
 ): SourceClassification & { readonly eligibility: PaidPublicEligibility } {
     const classified = classifySource(facts, lists, covers);
     const eligibility: PaidPublicEligibility =
-        classified.classification === 'open' ? { kind: 'allowed' } : paidPublicEligibility(facts, clock);
+        classified.classification === 'open'
+            ? (statedOptOut(facts) ?? { kind: 'allowed' })
+            : paidPublicEligibility(facts, clock);
 
     return { ...classified, eligibility };
 }

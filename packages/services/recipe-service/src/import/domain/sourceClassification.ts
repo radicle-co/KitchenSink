@@ -134,7 +134,7 @@ function creditOf(
  * @param facts - What is known of the source.
  * @param lists - The paid sites, the federal publishers and the honoured licences.
  * @param covers - How a list of sites matches a site.
- * @returns The classification. A stated opt-out does not change it: see {@link paidPublicEligibility}.
+ * @returns The classification. A stated opt-out does not change it: see {@link statedOptOut}.
  */
 export function classifySource(facts: SourceFacts, lists: SourceLists, covers: ListCovers): SourceClassification {
     const onPaidList = typeof facts.site === 'string' && covers(lists.paidSite, facts.site);
@@ -182,9 +182,23 @@ function holdEndOf(start: string): string {
 }
 
 /**
+ * The opt-out that the page states. It is the one refusal that an open source is asked about.
+ *
+ * @param facts - What is known of the source.
+ * @returns The refusal, or `undefined` when no opt-out is stated: an unread one states nothing. Pure.
+ */
+export function statedOptOut(facts: SourceFacts): Extract<PaidPublicEligibility, { kind: 'refused' }> | undefined {
+    if (facts.publisherOptOut === true) {
+        return { kind: 'refused', reason: 'publisherOptOut' };
+    }
+
+    return facts.aiOptOut === true ? { kind: 'refused', reason: 'aiOptOut' } : undefined;
+}
+
+/**
  * Whether a public version that Commise writes may be made of this page. A clearly read refusal wins over a signal that was
  * not read, and only a clearly paid page has a signature rule or a hold. A source that is open and is published in the
- * cook's own words does not ask this.
+ * cook's own words asks only {@link statedOptOut}.
  *
  * @param facts - What is known of the source.
  * @param clock - Milliseconds since the epoch.
@@ -195,12 +209,10 @@ export function paidPublicEligibility(
     facts: SourceFacts,
     clock: { readonly now: () => number },
 ): PaidPublicEligibility {
-    if (facts.publisherOptOut === true) {
-        return { kind: 'refused', reason: 'publisherOptOut' };
-    }
+    const optOut = statedOptOut(facts);
 
-    if (facts.aiOptOut === true) {
-        return { kind: 'refused', reason: 'aiOptOut' };
+    if (optOut !== undefined) {
+        return optOut;
     }
 
     if (isClearlyPaid(facts)) {

@@ -1269,6 +1269,27 @@
       "w": 1280,
       "h": 800,
       "title": "Recipe, signed out, could not load, text at 200% (web, 1280)"
+    },
+    "RecipeDetailPersonLargeTextWeb390.dc.html": {
+      "x": 0,
+      "y": 83220,
+      "w": 390,
+      "h": 3888,
+      "title": "Recipe, from another person (web, 390, largest text)"
+    },
+    "RecipeDetailPersonWeb1280.dc.html": {
+      "x": 470,
+      "y": 83220,
+      "w": 1280,
+      "h": 2959,
+      "title": "Recipe, from another person (web, 1280)"
+    },
+    "RecipeDetailPersonWeb390.dc.html": {
+      "x": 1830,
+      "y": 83220,
+      "w": 390,
+      "h": 2839,
+      "title": "Recipe, from another person (web, 390)"
     }
   },
   "order": [
@@ -1451,7 +1472,10 @@
     "RecipeSignedOutLinkPreviewPhotoWeb1200.dc.html",
     "RecipeSignedOutLinkPreviewLongTitleWeb1200.dc.html",
     "RecipeSignedOutLinkPreviewNoPhotoWeb1200.dc.html",
-    "RecipeSignedOutLinkPreviewNotAvailableWeb1200.dc.html"
+    "RecipeSignedOutLinkPreviewNotAvailableWeb1200.dc.html",
+    "RecipeDetailPersonLargeTextWeb390.dc.html",
+    "RecipeDetailPersonWeb1280.dc.html",
+    "RecipeDetailPersonWeb390.dc.html"
   ],
   "notes": {
     "row0": {
@@ -1591,6 +1615,13 @@
       "x": 0,
       "y": 80226,
       "text": "Recipe, signed out: the picture that a shared link shows in a chat",
+      "kind": "title1",
+      "maxW": 2400
+    },
+    "rowPerson": {
+      "x": 0,
+      "y": 82960,
+      "text": "Recipe, from another person: web",
       "kind": "title1",
       "maxW": 2400
     }

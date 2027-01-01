@@ -1528,6 +1528,34 @@
       "w": 1194,
       "h": 4644,
       "title": "Recipe, signed out, words and keys (mobile)"
+    },
+    "RecipeDetailPersonAndroid384.dc.html": {
+      "x": 0,
+      "y": 85030,
+      "w": 384,
+      "h": 2935,
+      "title": "Recipe, from another person (mobile, Android 384)"
+    },
+    "RecipeDetailPersonIpad834.dc.html": {
+      "x": 464,
+      "y": 85030,
+      "w": 834,
+      "h": 3961,
+      "title": "Recipe, from another person (mobile, iPad 834)"
+    },
+    "RecipeDetailPersonIphone390.dc.html": {
+      "x": 1378,
+      "y": 85030,
+      "w": 390,
+      "h": 2971,
+      "title": "Recipe, from another person (mobile, iPhone 390)"
+    },
+    "RecipeDetailPersonLargeTextIphone390.dc.html": {
+      "x": 1848,
+      "y": 85030,
+      "w": 390,
+      "h": 3896,
+      "title": "Recipe, from another person (mobile, iPhone 390, largest text)"
     }
   },
   "order": [
@@ -1747,7 +1775,11 @@
     "RecipeSignedOutDarkIphone390.dc.html",
     "RecipeSignedOutSheetSaveDarkIphone390.dc.html",
     "RecipeSignedOutOfflineDarkIphone390.dc.html",
-    "RecipeSignedOutWordsIpad1194.dc.html"
+    "RecipeSignedOutWordsIpad1194.dc.html",
+    "RecipeDetailPersonAndroid384.dc.html",
+    "RecipeDetailPersonIpad834.dc.html",
+    "RecipeDetailPersonIphone390.dc.html",
+    "RecipeDetailPersonLargeTextIphone390.dc.html"
   ],
   "notes": {
     "row0": {
@@ -1880,6 +1912,13 @@
       "x": 0,
       "y": 79626,
       "text": "Recipe, signed out: words and keys",
+      "kind": "title1",
+      "maxW": 2400
+    },
+    "rowPerson": {
+      "x": 0,
+      "y": 84770,
+      "text": "Recipe, from another person: mobile",
       "kind": "title1",
       "maxW": 2400
     }

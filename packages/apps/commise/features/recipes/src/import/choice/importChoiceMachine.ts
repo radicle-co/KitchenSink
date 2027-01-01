@@ -5,7 +5,7 @@
  *
  * @pattern State - the pages are the states, and `screenOf` with the reducer name every transition
  */
-import { PUBLIC_VERSION_LIVE_JOB_STATES } from '@kitchensink/recipe-core';
+import { PUBLIC_VERSION_LIVE_JOB_STATES, type PrivateFoodLine } from '@kitchensink/recipe-core';
 import { MAX_PUBLIC_ATTEMPTS } from '@kitchensink/recipe-core/public-version/job-expiry';
 import type { ImportItemRead } from '@kitchensink/recipe-service-client';
 import type {
@@ -80,6 +80,8 @@ export type Notice = { readonly of?: VersionKey; readonly on?: ImportChoiceScree
     | { readonly kind: 'factFlags'; readonly flags: Refusal<'FACT_FLAGS'>['details']['flags'] }
     | { readonly kind: 'publicExists'; readonly recipeId: string | null }
     | { readonly kind: 'unreadLines'; readonly lines: Refusal<'LINES_UNREAD'>['details']['lines'] }
+    /** A public recipe cannot use a food only she can see. A window over the page, so it does not stand. */
+    | { readonly kind: 'privateFoods'; readonly lines: readonly PrivateFoodLine[] }
 );
 
 export interface VersionEdits {
@@ -123,6 +125,8 @@ export interface ImportChoiceLocal {
     readonly atChoice: VersionKey | null;
     /** She pressed "Share a public version". */
     readonly shared: boolean;
+    /** She closed a notice's window. A notice that is gone says nothing of a Start that is still under way. */
+    readonly noticeClosed: boolean;
     readonly outcome: Outcome | null;
     /** A discard she pressed that has no answer yet. */
     readonly discard: { readonly kind: 'pending'; readonly announce: DiscardAnnouncement } | null;
@@ -146,6 +150,7 @@ export const INITIAL_IMPORT_CHOICE: ImportChoiceLocal = {
     started: null,
     atChoice: null,
     shared: false,
+    noticeClosed: false,
     outcome: null,
     discard: null,
     unansweredPublish: null,
@@ -180,6 +185,7 @@ export type ImportChoiceEvent =
     | { readonly type: 'offerChanged'; readonly staleAt?: number }
     | { readonly type: 'wentToChoice'; readonly from: VersionKey | null }
     | { readonly type: 'shared' }
+    | { readonly type: 'noticeClosed' }
     | { readonly type: 'ageNeeded'; readonly request: PublishPublicVersionRequest }
     | { readonly type: 'ageAnswered' }
     /** "Not now": nothing was confirmed, so the next Publish asks again. */
@@ -292,6 +298,8 @@ export function importChoiceReducer(state: ImportChoiceLocal, event: ImportChoic
             };
         case 'wentToChoice':
             return { ...state, atChoice: event.from, notice: null, standing: null };
+        case 'noticeClosed':
+            return { ...state, notice: null, noticeClosed: true };
         case 'shared':
             // A new visit of the flow: where the last one ended is forgotten.
             return { ...INITIAL_IMPORT_CHOICE, shared: true, leaveOut: state.leaveOut };
@@ -649,9 +657,9 @@ function sharedScreen(facts: ImportChoiceFacts, local: ImportChoiceLocal, jobId:
         return { kind: failed ? 'idle' : 'loading' };
     }
 
-    // A `choice` answer sends Start; a refused Start leaves its notice and nothing under way.
+    // A `choice` answer sends Start; a refused Start leaves its notice, closed or not, and nothing under way.
     if (data.offer?.kind === 'choice') {
-        return { kind: local.notice === null ? 'loading' : 'idle' };
+        return { kind: local.notice === null && !local.noticeClosed ? 'loading' : 'idle' };
     }
 
     const resting = job === undefined || job.state === 'cancelled' || job.state === 'published';

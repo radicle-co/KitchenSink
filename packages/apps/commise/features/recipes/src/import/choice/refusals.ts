@@ -4,6 +4,7 @@
 import {
     isImportQuotaExceededError,
     isInvalidRequestError,
+    isPrivateFoodsOnPublicRecipeError,
     isPrivateSlotsFullError,
     isPublicVersionRefusedError,
 } from '@kitchensink/recipe-service-client';
@@ -31,9 +32,12 @@ type Reaction = { readonly reread: boolean } & (
 
 const say = (notice: Notice | null, reread = false): Reaction => ({ kind: 'say', notice, reread });
 
+/** Which version a notice is about; before there is one, none. */
+const aboutOf = ({ version }: RefusalContext): { readonly of?: VersionKey } =>
+    version === undefined ? {} : { of: version };
+
 function reactionToRefusal(refusal: PublicVersionRefusal, context: RefusalContext): Reaction {
-    const of = context.version;
-    const about = of === undefined ? {} : { of };
+    const about = aboutOf(context);
 
     switch (refusal.code) {
         case 'OFFER_CHANGED':
@@ -84,6 +88,11 @@ export function reactionTo(error: unknown, context: RefusalContext): Reaction {
         return say({ kind: 'allowance', resetsAt: error.resetsAt });
     }
 
+    // The server refused it, so it is not a publish with no answer.
+    if (isPrivateFoodsOnPublicRecipeError(error)) {
+        return say({ kind: 'privateFoods', lines: error.lines, ...aboutOf(context) });
+    }
+
     if (context.command === 'save') {
         return say({ kind: 'saveFailed' }, true);
     }
@@ -91,5 +100,5 @@ export function reactionTo(error: unknown, context: RefusalContext): Reaction {
     // A body this client refused to send never reached the service.
     const kind = context.command === 'publish' && !isInvalidRequestError(error) ? 'publishNoAnswer' : 'notSent';
 
-    return say({ kind, ...(context.version !== undefined && { of: context.version }) }, true);
+    return say({ kind, ...aboutOf(context) }, true);
 }

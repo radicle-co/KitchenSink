@@ -4,6 +4,7 @@ import { describe, expect, it } from 'vitest';
 import {
     ImportQuotaExceededError,
     InvalidRequestError,
+    PrivateFoodsOnPublicRecipeError,
     PrivateSlotsFullError,
     PublicVersionRefusedError,
     ServiceUnreachableError,
@@ -133,6 +134,34 @@ describe('reactionTo', () => {
     it('says that a save failed', () => {
         expect(reactionTo(new Error('no'), { ...context, command: 'save' })).toHaveProperty('notice', {
             kind: 'saveFailed',
+        });
+    });
+
+    // Two lines of one food stay two lines: the server names each place.
+    const privateLines = [
+        { foodId: 'food-1', sortOrder: 0 },
+        { foodId: 'food-1', sortOrder: 3 },
+    ];
+
+    it('names every private food of a refused publish, as a refusal and not as a lost answer', () => {
+        expect(reactionTo(new PrivateFoodsOnPublicRecipeError(privateLines), context)).toEqual({
+            kind: 'say',
+            notice: { kind: 'privateFoods', lines: privateLines, of: version },
+            reread: false,
+        });
+    });
+
+    it('names them at a start too, where there is no version yet', () => {
+        const reaction = reactionTo(new PrivateFoodsOnPublicRecipeError(privateLines), {
+            ...context,
+            command: 'start',
+            version: undefined,
+        });
+
+        expect(reaction).toEqual({
+            kind: 'say',
+            notice: { kind: 'privateFoods', lines: privateLines },
+            reread: false,
         });
     });
 

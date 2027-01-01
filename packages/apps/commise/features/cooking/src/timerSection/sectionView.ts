@@ -138,10 +138,9 @@ function doneBar(
 
 /** The running or paused bar. */
 function countingBar(lead: RunningTimer | PausedTimer, input: SectionViewInput): SectionBar {
-    const { nowMs, copy, cooking, locale, state } = input;
+    const { nowMs, copy, cooking, locale } = input;
     const who = timerIdentityOf(lead, input);
     const left = timeLeftMs(lead, nowMs);
-    const running = state.timers.filter((timer) => timer.kind === 'running').length;
     const template = lead.kind === 'paused' ? copy.bar.countingPaused : copy.bar.counting;
 
     return {
@@ -162,7 +161,7 @@ function countingBar(lead: RunningTimer | PausedTimer, input: SectionViewInput):
                     remaining: spokenTimeLeft(left, cooking.duration, locale),
                 }),
                 who.recipe,
-                running < 2 ? undefined : fillTemplate(copy.bar.running, { count: running }),
+                countOf(input)?.words,
                 copy.bar.open,
             ],
             copy,

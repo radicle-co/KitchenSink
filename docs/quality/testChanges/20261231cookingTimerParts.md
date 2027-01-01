@@ -125,3 +125,10 @@ TEST-CHANGE: `packages/tools/repoGuards/__tests__/patternRegister.test.ts` blob=
 - reason: the timer section adds four components of mixed kind (GrabBar, LiveRowLayout, TimerBar, TimerTray) and one ref module, useTimerFocus.native.ts.
 - coverage: this file. Red when a listed id is not mixed, a mixed one is not listed, or a ref module is not in the register.
 - reviewer: qse
+
+TEST-CHANGE: `packages/apps/commise/features/cooking/src/timerSection/__tests__/sectionView.test.ts` blob=3840332e1a47250f8b886fcc3b6b6b5d78360636
+
+- kind: assertionEdit
+- reason: D207. The spoken name of a running or paused bar ends with the drawn count ("2 timers"), not "2 running". A paused timer counts.
+- coverage: this file. Red when the spoken name loses the count, or counts only running timers.
+- reviewer: qse

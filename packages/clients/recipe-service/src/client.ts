@@ -1759,7 +1759,7 @@ export class RecipeServiceClient {
     }
 
     /**
-     * On an expected success `status` (one, or a list), **parse** the body with `schema` and return the validated value;
+     * On the expected success `status`, **parse** the body with `schema` and return the validated value;
      * otherwise throw the typed error for the status. This is parse-don't-validate at the wire boundary
      * (DA1): the transport returns *validated domain values*, not `as`-casts, so a server response that
      * has drifted from `@kitchensink/recipe-core` fails loudly here at the edge (a typed parse error)

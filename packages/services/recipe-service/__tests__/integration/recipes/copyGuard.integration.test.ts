@@ -214,6 +214,23 @@ describe('clone of a recipe with a source record', () => {
     });
 });
 
+describe('a clone of a third-party private copy', () => {
+    it('keeps the source’s label and cannot be made public', async () => {
+        const webCopy = { sourceType: 'imported_public', sourceKind: 'public_web' } as const;
+        storeRow({ ...webCopy, visibility: 'private', status: 'published' });
+
+        expect((await call('POST', `/api/v1/recipes/${RECIPE_ID}/clone`, {})).status).toBe(201);
+        const input = create.mock.calls[0]?.[0];
+        expect(input).toMatchObject({ ...webCopy, visibility: 'private' });
+
+        storeRow({ ...webCopy, visibility: 'private', status: 'draft', clonedFromId: RECIPE_ID });
+        const response = await makePublic();
+
+        expect(response.status).toBe(400);
+        expect(setVisibility).not.toHaveBeenCalled();
+    });
+});
+
 describe('the doors to Public of a copy', () => {
     it.each([
         ['a draft copy', COPY],

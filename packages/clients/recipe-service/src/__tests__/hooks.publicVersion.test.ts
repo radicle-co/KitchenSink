@@ -71,8 +71,6 @@ const COMMANDS = [
     {
         name: 'Start from an item, public only',
         answers: (client: RecipeServiceClient) => vi.spyOn(client, 'startPublicVersion').mockResolvedValue(STARTED),
-        fails: (client: RecipeServiceClient) =>
-            vi.spyOn(client, 'startPublicVersion').mockRejectedValue(new ServiceUnreachableError()),
         use: () => {
             const start = useStartPublicVersion();
 
@@ -90,8 +88,6 @@ const COMMANDS = [
     {
         name: 'Start from an item, both',
         answers: (client: RecipeServiceClient) => vi.spyOn(client, 'startPublicVersion').mockResolvedValue(STARTED),
-        fails: (client: RecipeServiceClient) =>
-            vi.spyOn(client, 'startPublicVersion').mockRejectedValue(new ServiceUnreachableError()),
         use: () => {
             const start = useStartPublicVersion();
 
@@ -109,8 +105,6 @@ const COMMANDS = [
     {
         name: 'Start from a saved recipe',
         answers: (client: RecipeServiceClient) => vi.spyOn(client, 'startPublicVersion').mockResolvedValue(STARTED),
-        fails: (client: RecipeServiceClient) =>
-            vi.spyOn(client, 'startPublicVersion').mockRejectedValue(new ServiceUnreachableError()),
         use: () => {
             const start = useStartPublicVersion();
 
@@ -123,8 +117,6 @@ const COMMANDS = [
         name: 'Publish',
         answers: (client: RecipeServiceClient) =>
             vi.spyOn(client, 'publishPublicVersion').mockResolvedValue({ recipeId: 'rec_pub', replayed: false }),
-        fails: (client: RecipeServiceClient) =>
-            vi.spyOn(client, 'publishPublicVersion').mockRejectedValue(new ServiceUnreachableError()),
         use: () => {
             const publish = usePublishPublicVersion();
 
@@ -137,8 +129,6 @@ const COMMANDS = [
         name: 'Keep private',
         answers: (client: RecipeServiceClient) =>
             vi.spyOn(client, 'keepPrivatePublicVersion').mockResolvedValue({ recipeId: 'rec_new' }),
-        fails: (client: RecipeServiceClient) =>
-            vi.spyOn(client, 'keepPrivatePublicVersion').mockRejectedValue(new ServiceUnreachableError()),
         use: () => {
             const keep = useKeepPrivatePublicVersion();
 
@@ -151,8 +141,6 @@ const COMMANDS = [
         name: 'Retry',
         answers: (client: RecipeServiceClient) =>
             vi.spyOn(client, 'retryPublicVersion').mockResolvedValue({ state: 'pending' }),
-        fails: (client: RecipeServiceClient) =>
-            vi.spyOn(client, 'retryPublicVersion').mockRejectedValue(new ServiceUnreachableError()),
         use: () => {
             const retry = useRetryPublicVersion();
 
@@ -165,8 +153,6 @@ const COMMANDS = [
         name: 'Cancel with a private copy',
         answers: (client: RecipeServiceClient) =>
             vi.spyOn(client, 'cancelPublicVersionJob').mockResolvedValue({ state: 'cancelled' }),
-        fails: (client: RecipeServiceClient) =>
-            vi.spyOn(client, 'cancelPublicVersionJob').mockRejectedValue(new ServiceUnreachableError()),
         use: () => {
             const cancel = useCancelPublicVersionJob();
 
@@ -179,8 +165,6 @@ const COMMANDS = [
         name: 'Cancel without one',
         answers: (client: RecipeServiceClient) =>
             vi.spyOn(client, 'cancelPublicVersionJob').mockResolvedValue({ state: 'cancelled' }),
-        fails: (client: RecipeServiceClient) =>
-            vi.spyOn(client, 'cancelPublicVersionJob').mockRejectedValue(new ServiceUnreachableError()),
         use: () => {
             const cancel = useCancelPublicVersionJob();
 
@@ -191,7 +175,7 @@ const COMMANDS = [
     },
 ] as const;
 
-describe.each(COMMANDS)('$name', ({ answers, fails, use, sent, readAgain }) => {
+describe.each(COMMANDS)('$name', ({ answers, use, sent, readAgain }) => {
     it('drives the client and reads again exactly what it changed', async () => {
         const client = makeGuardedClient();
         const call = answers(client);
@@ -206,7 +190,7 @@ describe.each(COMMANDS)('$name', ({ answers, fails, use, sent, readAgain }) => {
 
     it('is attempted at the press without a connection, and never later', async () => {
         const client = makeGuardedClient();
-        const call = fails(client);
+        const call = answers(client).mockRejectedValue(new ServiceUnreachableError());
         const { result } = render(use, client);
         onlineManager.setOnline(false);
 

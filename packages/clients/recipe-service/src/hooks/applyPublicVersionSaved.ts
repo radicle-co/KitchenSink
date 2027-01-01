@@ -1,7 +1,6 @@
 import type { QueryClient } from '@tanstack/react-query';
 
-import { recipeServiceKeys } from '../queries.js';
-import { rereadPublicVersionJob } from './publicVersionCommand.js';
+import { rereadPublicVersionJobAndImports } from './publicVersionCommand.js';
 import { applyRecipeCreated } from './recipeWriteCache.js';
 
 /**
@@ -11,7 +10,6 @@ import { applyRecipeCreated } from './recipeWriteCache.js';
  * @sideEffect Cancels and invalidates queries.
  */
 export async function applyPublicVersionSaved(queryClient: QueryClient, jobId: string): Promise<void> {
-    await rereadPublicVersionJob(queryClient, jobId);
-    void queryClient.invalidateQueries({ queryKey: recipeServiceKeys.imports });
+    await rereadPublicVersionJobAndImports(queryClient, jobId);
     applyRecipeCreated(queryClient);
 }

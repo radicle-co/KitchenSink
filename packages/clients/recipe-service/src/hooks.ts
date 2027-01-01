@@ -154,9 +154,6 @@ export { useWithdrawParseJobLines } from './hooks/useWithdrawParseJobLines.js';
 export { useEditParseJobLine } from './hooks/useEditParseJobLine.js';
 
 // ─── Public versions (003B) ───────────────────────────────────────────────────────────────────────
-//
-// The commands are sent once, at the press (`hooks/publicVersionCommand.ts`), and answer a state or an id only, so
-// each one reads again what it changed.
 
 export { usePublicVersionJob } from './hooks/usePublicVersionJob.js';
 export { usePublicVersionOffer } from './hooks/usePublicVersionOffer.js';

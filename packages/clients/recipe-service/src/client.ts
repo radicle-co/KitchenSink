@@ -1847,7 +1847,7 @@ export class RecipeServiceClient {
      * 1. **`recipeApiErrorSchema` — the published discriminated union — decides the error, keyed on `code`.**
      *    The `switch` in {@link errorForCode} is EXHAUSTIVE over the published codes, so a code the service adds
      *    is a `typecheck` failure in this file rather than a silent fall-through at runtime.
-     * 2. **`publicVersionRefusalSchema`**, whose codes are not in the published list until their routes ship.
+     * 2. **`publicVersionRefusalSchema`**, the public-version routes' refusals.
      * 3. **`apiErrorSchema` then the STATUS, for anything neither recognises.** A body may
      *    legitimately be an envelope carrying a code this build has never been taught (a deployed service adds
      *    codes ahead of a released mobile binary), or not our envelope at all — the shared internet-facing ALB

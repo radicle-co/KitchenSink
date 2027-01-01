@@ -20,3 +20,14 @@ export async function rereadPublicVersionJob(queryClient: QueryClient, jobId: st
     await queryClient.cancelQueries({ queryKey });
     void queryClient.invalidateQueries({ queryKey });
 }
+
+/**
+ * Read a job and every import again. A command knows the job's id only, and the item that the job belongs to may have
+ * changed with it.
+ *
+ * @sideEffect Cancels and invalidates queries.
+ */
+export async function rereadPublicVersionJobAndImports(queryClient: QueryClient, jobId: string): Promise<void> {
+    await rereadPublicVersionJob(queryClient, jobId);
+    void queryClient.invalidateQueries({ queryKey: recipeServiceKeys.imports });
+}

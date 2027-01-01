@@ -1,7 +1,7 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 
 import { recipeServiceKeys } from '../queries.js';
-import { PUBLIC_VERSION_COMMAND, rereadPublicVersionJob } from './publicVersionCommand.js';
+import { PUBLIC_VERSION_COMMAND, rereadPublicVersionJobAndImports } from './publicVersionCommand.js';
 import { useRecipeServiceClient } from './recipeServiceProvider.js';
 
 /**
@@ -17,8 +17,7 @@ export function useCancelPublicVersionJob() {
         mutationFn: ({ jobId }: { readonly jobId: string; readonly recipeId?: string }) =>
             client.cancelPublicVersionJob(jobId),
         onSuccess: async (_state, { jobId, recipeId }) => {
-            await rereadPublicVersionJob(queryClient, jobId);
-            void queryClient.invalidateQueries({ queryKey: recipeServiceKeys.imports });
+            await rereadPublicVersionJobAndImports(queryClient, jobId);
 
             if (recipeId !== undefined) {
                 void queryClient.invalidateQueries({ queryKey: recipeServiceKeys.recipe(recipeId) });

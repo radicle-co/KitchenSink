@@ -3,7 +3,7 @@
 /**
  * @module @commise/features-recipes/session — what a device keeps for one cook, and its end with their session (ADR-0057,
  * ADR-0054, owner D7 and D18), for both apps: the cook's editor drafts and outbox journal, each with its quarantine,
- * the tab's cook marks and the cook's recent searches (owner ruling 2026-10-17). Each app hands over its ONE key/value store (AsyncStorage on mobile, the tab's `sessionStorage`
+ * the kept cooking session and the cook's recent searches (owner ruling 2026-10-17). Each app hands over its ONE key/value store (AsyncStorage on mobile, the tab's `sessionStorage`
  * on web); the drafts and the journal are reached through their stores' own writers (`draftStoreFor`,
  * `outboxMutatorFor`), so the clear is queued behind every change asked for before it and cannot be written back.
  *
@@ -20,22 +20,20 @@
 import { createSerialQueue, outboxMutatorFor, type OutboxStore, type SerialQueue } from '@kitchensink/sync';
 import { useEffect } from 'react';
 
-import { clearStoredCookMarks } from '../detail/cookMarksBackend.js';
 import { recentSearchesKeyFor, type RecentSearchStore } from '../discovery/recentSearches.js';
 import { draftStoreFor } from '../editor/draftStore.js';
 import { endsCookSession } from './endsCookSession.js';
 import type { KeptSessionStore } from './kept/keptSessionStore.js';
 
 /**
- * Remove what the device kept for a cook: every cook mark in the tab (D18, whoever made them; a no-op on native, which
- * keeps marks in memory), the cook's drafts and outbox with both quarantines, and the cook's recent searches (owner ruling
+ * Remove what the device kept for a cook: the kept cooking session (ADR-0094), the cook's drafts and outbox with both quarantines, and the cook's recent searches (owner ruling
  * 2026-10-17, `docs/design/uiOverhaul/ownerDecisions.md`).
  *
  * @param store - The app's one key/value store, the same object its draft store and `SyncProvider` use.
  * @param subject - The cook who was signed in (Clerk `userId`), or `undefined` when nobody was.
  * @param recentSearches - The app's recent-search store (REQUIRED: a caller that forgot it would leave the history behind).
  * @param kept - The app's kept cooking-session store (REQUIRED for the same reason: its record would stay on the device).
- * @sideEffect Removes keys from the stores and from `sessionStorage`.
+ * @sideEffect Removes keys from the stores.
  */
 export async function endDeviceSession(
     store: OutboxStore,
@@ -43,8 +41,6 @@ export async function endDeviceSession(
     recentSearches: RecentSearchStore,
     kept: KeptSessionStore,
 ): Promise<void> {
-    clearStoredCookMarks();
-
     // ⛔ BEFORE THE EARLY RETURN: the store's own writer queues the removal behind every write already waiting, and bumps
     // its generation so none of them lands afterwards (ADR-0094 section 4). A failed removal must not stop the rest.
     const clearKept = kept.clear(subject).catch(() => undefined);
@@ -135,7 +131,7 @@ async function observeCook(
  * @param subject - Clerk's `userId`: a cook, `null` when signed out, `undefined` while loading (ignored).
  * @param recentSearches - The app's recent-search store, whose entries for the previous cook end with their session.
  * @param kept - The app's kept cooking-session store, whose record for the previous cook ends with their session.
- * @sideEffect Removes the previous cook's stored drafts, outbox, recent searches and the tab's cook marks.
+ * @sideEffect Removes the previous cook's stored drafts, outbox, recent searches and kept cooking session.
  */
 export function useDeviceSessionScope(
     store: OutboxStore,

@@ -107,6 +107,15 @@ describe('startSession', () => {
         expect(next.entries['r1']).toMatchObject({ kind: 'cooking', step: step(0), ticks: [] });
     });
 
+    it('takes the given count only when the entry has none', () => {
+        const start: KeptCommand = { type: 'startSession', recipeId: 'r1', step: step(0), servings: 6 };
+
+        expect(applied(run(makeDoc(), start)).entries['r1']).toMatchObject({ servings: 6 });
+        expect(
+            applied(run(makeDoc({ entries: { r1: makePage({ servings: 8 }) } }), start)).entries['r1'],
+        ).toMatchObject({ servings: 8 });
+    });
+
     it('over a cooking entry joins it, writes nothing, and returns that entry step (mutant: overwrites)', () => {
         const doc = makeDoc({ entries: { r1: makeCooking({ step: step(3), ticks: [TICK.butter] }) } });
         const outcome = run(doc, { type: 'startSession', recipeId: 'r1', step: step(0) });
@@ -405,6 +414,120 @@ describe('prune', () => {
         expect(run(makeDoc({ entries: { live: makeCooking() } }), { type: 'prune' }, iso(T0))).toEqual({
             kind: 'unchanged',
         });
+    });
+});
+
+describe('the recipe page’s commands', () => {
+    const both = [
+        ['a page entry', makePage({ ticks: [TICK.butter], servings: 6 })],
+        ['a cooking entry', makeCooking({ ticks: [TICK.butter], servings: 6 })],
+    ] as const;
+
+    it.each(both)('clearPageTicks empties the ticks of %s and keeps the rest (mutant: entry removed)', (_, entry) => {
+        const doc = applied(run(makeDoc({ entries: { r1: entry } }), { type: 'clearPageTicks', recipeId: 'r1' }));
+
+        expect(doc.entries['r1']).toEqual({ ...entry, ticks: [], lastTouch: NOW });
+    });
+
+    it('clearPageTicks writes nothing with no tick to clear', () => {
+        const doc = makeDoc({ entries: { r1: makePage() } });
+
+        expect(run(doc, { type: 'clearPageTicks', recipeId: 'r1' }).kind).toBe('unchanged');
+        expect(run(doc, { type: 'clearPageTicks', recipeId: 'gone' }).kind).toBe('unchanged');
+    });
+
+    it('clearPageMarks removes the ticks and the page step of a page entry in one change', () => {
+        const entry = makePage({ ticks: [TICK.butter], pageStep: step(2), servings: 6 });
+        const doc = applied(run(makeDoc({ entries: { r1: entry } }), { type: 'clearPageMarks', recipeId: 'r1' }));
+
+        expect(doc.entries['r1']).toEqual({ kind: 'page', ticks: [], servings: 6, lastTouch: NOW });
+    });
+
+    it('clearPageMarks keeps a session its step, and writes nothing with no mark', () => {
+        const entry = makeCooking({ ticks: [TICK.butter] });
+        const doc = applied(run(makeDoc({ entries: { r1: entry } }), { type: 'clearPageMarks', recipeId: 'r1' }));
+
+        expect(doc.entries['r1']).toEqual({ ...entry, ticks: [], lastTouch: NOW });
+        expect(run(doc, { type: 'clearPageMarks', recipeId: 'r1' }).kind).toBe('unchanged');
+        expect(run(makeDoc(), { type: 'clearPageMarks', recipeId: 'r1' }).kind).toBe('unchanged');
+    });
+
+    it('clearPageMarks removes a step mark from a page with no ticks (mutant: writes only when there are ticks)', () => {
+        const entry = makePage({ ticks: [], pageStep: step(0) });
+        const doc = applied(run(makeDoc({ entries: { r1: entry } }), { type: 'clearPageMarks', recipeId: 'r1' }));
+
+        expect(doc.entries['r1']).toEqual({ kind: 'page', ticks: [], lastTouch: NOW });
+    });
+
+    it.each(both)('restoreTicks adds ticks back to %s and removes none', (_, entry) => {
+        const doc = applied(
+            run(makeDoc({ entries: { r1: entry } }), {
+                type: 'restoreTicks',
+                recipeId: 'r1',
+                lines: [TICK.butter, TICK.salt],
+            }),
+        );
+
+        expect(doc.entries).toMatchObject({ r1: { ticks: [TICK.butter, TICK.salt] } });
+    });
+
+    it('restoreTicks makes a page entry where the clear left none, and writes nothing when all are there', () => {
+        const command = { type: 'restoreTicks', recipeId: 'r1', lines: [TICK.butter] } as const;
+        const doc = applied(run(makeDoc(), command));
+
+        expect(doc.entries['r1']).toEqual({ kind: 'page', ticks: [TICK.butter], lastTouch: NOW });
+        expect(run(doc, command).kind).toBe('unchanged');
+    });
+
+    it('setServings keeps the count on a new page entry and on a cooking entry', () => {
+        const page = applied(run(makeDoc(), { type: 'setServings', recipeId: 'r1', servings: 6 }));
+
+        expect(page.entries['r1']).toEqual({ kind: 'page', ticks: [], servings: 6, lastTouch: NOW });
+
+        const entry = makeCooking({ servings: 2 });
+        const cooking = applied(
+            run(makeDoc({ entries: { r1: entry } }), { type: 'setServings', recipeId: 'r1', servings: 6 }),
+        );
+
+        expect(cooking.entries['r1']).toEqual({ ...entry, servings: 6, lastTouch: NOW });
+    });
+
+    it('setServings writes nothing for the count already kept', () => {
+        const doc = makeDoc({ entries: { r1: makePage({ servings: 6 }) } });
+
+        expect(run(doc, { type: 'setServings', recipeId: 'r1', servings: 6 }).kind).toBe('unchanged');
+    });
+
+    it('setPageStep sets and removes the mark of a page entry', () => {
+        const marked = applied(run(makeDoc(), { type: 'setPageStep', recipeId: 'r1', step: step(2) }));
+
+        expect(marked.entries['r1']).toEqual({ kind: 'page', ticks: [], pageStep: step(2), lastTouch: NOW });
+
+        const cleared = applied(run(marked, { type: 'setPageStep', recipeId: 'r1', step: undefined }));
+
+        expect(cleared.entries['r1']).toEqual({ kind: 'page', ticks: [], lastTouch: NOW });
+    });
+
+    it('setPageStep on a session moves its step and keeps its marks, ticks and line ticks', () => {
+        const entry = makeCooking({ step: step(1), marks: [step(0)], ticks: [TICK.butter] });
+        const moved = applied(
+            run(makeDoc({ entries: { r1: entry } }), { type: 'setPageStep', recipeId: 'r1', step: step(2) }),
+        );
+
+        expect(moved.entries['r1']).toEqual({ ...entry, step: step(2), lastTouch: NOW });
+    });
+
+    it('a step tap on the step the session is on writes nothing (mutant: a stale tab extends the 24 h)', () => {
+        const doc = makeDoc({ entries: { r1: makeCooking({ step: step(1) }) } });
+
+        expect(run(doc, { type: 'setPageStep', recipeId: 'r1', step: step(1) })).toEqual({ kind: 'unchanged' });
+    });
+
+    it('removing a mark from a session, or one that is not there, writes nothing', () => {
+        const session = makeDoc({ entries: { r1: makeCooking() } });
+
+        expect(run(session, { type: 'setPageStep', recipeId: 'r1', step: undefined }).kind).toBe('unchanged');
+        expect(run(makeDoc(), { type: 'setPageStep', recipeId: 'r1', step: undefined }).kind).toBe('unchanged');
     });
 });
 

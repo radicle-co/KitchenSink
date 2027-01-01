@@ -25,7 +25,6 @@ import { RecipeServiceProvider } from '@kitchensink/recipe-service-client/hooks'
 import type { OutboxStore } from '@kitchensink/sync';
 import type { FC, ReactNode } from 'react';
 
-import { CookMarksProvider } from '../detail/CookMarksProvider.js';
 import { editorDraftsFor } from '../editor/cookDrafts.js';
 import { KeptSessionContext } from './kept/KeptSessionContext.js';
 import { useKeptSessionScope } from './kept/useKeptSessionScope.js';
@@ -53,7 +52,7 @@ export interface RecipeServicesTreeProps {
 }
 
 /**
- * The recipe, food and cook-marks providers, with the outbox's recipe answers recorded in the cook's drafts.
+ * The recipe, food and kept-session providers, with the outbox's recipe answers recorded in the cook's drafts.
  *
  * @componentKind orchestration
  */
@@ -77,11 +76,7 @@ export const RecipeServicesTree: FC<RecipeServicesTreeProps> = ({
     return (
         <RecipeServiceProvider client={clients.recipe}>
             <FoodServiceProvider client={clients.food} subject={cook}>
-                <KeptSessionContext.Provider value={kept}>
-                    {/* Blueprint A13: the cook's checks and current step, kept for the cook who made them and removed
-                        at the end of their session — the ADR-0054 rule, applied to marks. */}
-                    <CookMarksProvider subject={cook}>{children}</CookMarksProvider>
-                </KeptSessionContext.Provider>
+                <KeptSessionContext.Provider value={kept}>{children}</KeptSessionContext.Provider>
             </FoodServiceProvider>
         </RecipeServiceProvider>
     );

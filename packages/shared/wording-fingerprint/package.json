@@ -6,6 +6,7 @@
     "sideEffects": false,
     "exports": {
         "./comparison-words": "./src/format1/comparisonWords.ts",
+        "./stand-ins": "./src/standIns.ts",
         "./script-mix": "./src/scriptMix.ts",
         "./golden-set": "./src/format1/goldenSet.ts",
         "./word-shingles": "./src/wordShingles.ts",

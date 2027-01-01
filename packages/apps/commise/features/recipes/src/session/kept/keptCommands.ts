@@ -33,7 +33,21 @@ export type KeptCommand =
           readonly line: IngredientTickKey;
           readonly ticked: boolean;
       }
-    | { readonly type: 'startSession'; readonly recipeId: string; readonly step: StepMark }
+    /** The recipe page's and cooking mode's Clear ticks: the ingredient ticks go, the step stays. */
+    | { readonly type: 'clearPageTicks'; readonly recipeId: string }
+    /** The recipe page's Clear checks: the ticks and, before a session, the step mark, in one write. */
+    | { readonly type: 'clearPageMarks'; readonly recipeId: string }
+    /** Clear ticks' Undo: adds these ticks back and removes none. */
+    | { readonly type: 'restoreTicks'; readonly recipeId: string; readonly lines: readonly IngredientTickKey[] }
+    | { readonly type: 'setServings'; readonly recipeId: string; readonly servings: number }
+    /**
+     * A tap on the recipe page's step. Before cooking it sets the page's mark, and `undefined` removes it. In a session
+     * it moves the session's step, and `undefined` does nothing. The reducer chooses, because only it sees the entry as
+     * it is under the lock.
+     */
+    | { readonly type: 'setPageStep'; readonly recipeId: string; readonly step: StepMark | undefined }
+    /** `servings` is the count to keep when the entry has none, which is "Cook it again" after Finish removed it. */
+    | { readonly type: 'startSession'; readonly recipeId: string; readonly step: StepMark; readonly servings?: number }
     /** Resume's "Start from step 1": ends the session and starts a new one. */
     | { readonly type: 'resetSession'; readonly recipeId: string; readonly step: StepMark }
     | { readonly type: 'setStep'; readonly recipeId: string; readonly step: StepMark }
@@ -142,8 +156,53 @@ function tickPage(doc: KeptDocument, c: Extract<KeptCommand, { type: 'tickPage' 
     return applied(doc, { entries: withEntry(doc, c.recipeId, updated) });
 }
 
-function startSession(doc: KeptDocument, recipeId: string, step: StepMark, now: string): KeptOutcome {
-    const entry = doc.entries[recipeId];
+/** Changes one entry of either kind, making a page entry where there is none, and stamps it. */
+function onEntry(
+    doc: KeptDocument,
+    recipeId: string,
+    now: string,
+    change: (entry: KeptEntry) => KeptEntry | undefined,
+): KeptOutcome {
+    const next = change(doc.entries[recipeId] ?? { kind: 'page', ticks: [], lastTouch: now });
+
+    return next === undefined
+        ? UNCHANGED
+        : applied(doc, { entries: withEntry(doc, recipeId, { ...next, lastTouch: now }) });
+}
+
+function setPageStep(entry: KeptEntry, step: StepMark | undefined): KeptEntry | undefined {
+    if (entry.kind === 'cooking') {
+        return step === undefined || sameMark(entry.step, step) ? undefined : { ...entry, step };
+    }
+
+    if (step !== undefined) {
+        return { ...entry, pageStep: step };
+    }
+
+    if (entry.pageStep === undefined) {
+        return undefined;
+    }
+
+    // An undefined field is not written: the record is JSON.
+    return { ...entry, pageStep: undefined };
+}
+
+function clearPageMarks(entry: KeptEntry): KeptEntry | undefined {
+    const unmarked = setPageStep(entry, undefined);
+
+    if (unmarked === undefined && entry.ticks.length === 0) {
+        return undefined;
+    }
+
+    return { ...(unmarked ?? entry), ticks: [] };
+}
+
+function startSession(
+    doc: KeptDocument,
+    { recipeId, step, servings }: Extract<KeptCommand, { readonly type: 'startSession' }>,
+    now: string,
+): KeptOutcome {
+    const entry = Object.hasOwn(doc.entries, recipeId) ? doc.entries[recipeId] : undefined;
 
     if (entry?.kind === 'cooking') {
         return { kind: 'joined', step: entry.step };
@@ -155,7 +214,7 @@ function startSession(doc: KeptDocument, recipeId: string, step: StepMark, now: 
         marks: [],
         lineTicks: [],
         ticks: entry?.ticks ?? [],
-        ...(entry?.servings === undefined ? {} : { servings: entry.servings }),
+        ...((entry?.servings ?? servings) === undefined ? {} : { servings: entry?.servings ?? servings }),
         lastTouch: now,
     };
 
@@ -382,8 +441,24 @@ export function applyKeptCommand(doc: KeptDocument, command: KeptCommand, now: s
     switch (command.type) {
         case 'tickPage':
             return tickPage(doc, command, now);
+        case 'clearPageTicks':
+            return onEntry(doc, command.recipeId, now, (e) => (e.ticks.length === 0 ? undefined : { ...e, ticks: [] }));
+        case 'clearPageMarks':
+            return onEntry(doc, command.recipeId, now, clearPageMarks);
+        case 'restoreTicks':
+            return onEntry(doc, command.recipeId, now, (e) => {
+                const missing = command.lines.filter((line) => !e.ticks.includes(line));
+
+                return missing.length === 0 ? undefined : { ...e, ticks: [...e.ticks, ...missing] };
+            });
+        case 'setServings':
+            return onEntry(doc, command.recipeId, now, (e) =>
+                e.servings === command.servings ? undefined : { ...e, servings: command.servings },
+            );
+        case 'setPageStep':
+            return onEntry(doc, command.recipeId, now, (e) => setPageStep(e, command.step));
         case 'startSession':
-            return startSession(doc, command.recipeId, command.step, now);
+            return startSession(doc, command, now);
         case 'resetSession':
             return resetSession(doc, command.recipeId, command.step, now);
         case 'setStep':

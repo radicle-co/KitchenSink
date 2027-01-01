@@ -9,6 +9,8 @@
  *   and inserts the row. A try that fails leaves no file, and the whole step ends at its deadline.
  * - `list` / `delete` / `reorder` delegate to the DAL and shape rows into the `RecipePhoto` contract.
  */
+import { inspect } from 'node:util';
+
 import { describe, it, expect, vi, beforeEach, afterEach, type Mock } from 'vitest';
 
 // The issue path is a different product from the log line, so it needs its own observation point.
@@ -20,8 +22,7 @@ vi.mock('@sentry/nestjs', () => ({
     logger: { info: vi.fn(), warn: vi.fn(), error: vi.fn(), debug: vi.fn() },
 }));
 import {
-    ownerIdPrefix,
-    recipePhotoKeyPrefix,
+    parseMediaKey,
     recipePhotoSchema,
     recipePhotoLargeKey,
     recipePhotoThumbnailKey,
@@ -48,9 +49,11 @@ import {
     type PhotosConfig,
 } from '../photos.service.js';
 import type { PhotosDal } from '../dal/photos.dal.js';
+import type { RecipeMediaKeysDal } from '../../media/recipeMediaKeys.dal.js';
 import type { RecipesService } from '../../recipes/recipes.service.js';
 import { isRecipeDomainError, notOwner, recipeNotFound } from '../../recipes/recipe.error.js';
 import { makeRecipePhotoRow } from '../../__fixtures__/index.js';
+import { reportableError } from '@kitchensink/service-logging';
 import type { RecipePhotoRow } from '../../database/schema/index.js';
 import { makeDeepPng, ONE_PIXEL_PNG as PNG } from '../__fixtures__/pictureBytes.js';
 import { makePhotoCopies, type PhotoCopies } from '../photoCopies.js';
@@ -70,6 +73,9 @@ const savedRow = (overrides: Parameters<typeof makeRecipePhotoRow>[0] = {}) =>
 const OWNER = '01J000000000000000000FREE0';
 const OTHER = '01J00000000000000000OTHER0';
 const RECIPE_ID = '00000000-0000-4000-8000-00000000a001';
+const OWNER_KEY = parseMediaKey('6f1c2b7a-3d4e-4f5a-9b6c-7d8e9f0a1b2c');
+const RECIPE_KEY = parseMediaKey('0a9b8c7d-6e5f-4a3b-8c2d-1e0f9a8b7c6d');
+const OTHER_KEY = parseMediaKey('11111111-2222-4333-8444-555555555555');
 const CONFIG: PhotosConfig = { mediaCdnUrl: 'https://cdn.example.com', thumbnailMaxPx: 400, thumbnailQuality: 80 };
 
 /**
@@ -96,6 +102,15 @@ function fakeRecipes(
         findReadableRecipe: ReturnType<typeof vi.fn>;
         findOwnedRecipe: ReturnType<typeof vi.fn>;
     };
+}
+
+/** The media keys the recipe's objects are named by; a test can hand in its own read. */
+function fakeMediaKeys(
+    findByRecipe = vi
+        .fn<RecipeMediaKeysDal['findByRecipe']>()
+        .mockResolvedValue({ ownerKey: OWNER_KEY, recipeKey: RECIPE_KEY }),
+): Pick<RecipeMediaKeysDal, 'findByRecipe'> {
+    return { findByRecipe };
 }
 
 // Magic-byte signatures (only the leading bytes matter to the detector).
@@ -200,9 +215,9 @@ async function catchError(promise: Promise<unknown>): Promise<unknown> {
     throw new Error('Expected the promise to reject, but it resolved.');
 }
 
-/** An s3 key with the owner+recipe-scoped prefix `confirm` requires. */
+/** An s3 key under the recipe's media prefix, which `confirm` requires. */
 function keyFor(suffix = 'photo-1'): string {
-    return `recipes/${OWNER}/${RECIPE_ID}/photos/${suffix}`;
+    return `recipes/${OWNER_KEY}/${RECIPE_KEY}/photos/${suffix}`;
 }
 
 describe('PhotosService.createUploadUrl', () => {
@@ -211,7 +226,7 @@ describe('PhotosService.createUploadUrl', () => {
 
     beforeEach(() => {
         storage = fakeStorage();
-        service = new PhotosService(fakeDal(), storage, CONFIG, fakeRecipes(), fakeCdn());
+        service = new PhotosService(fakeDal(), storage, CONFIG, fakeRecipes(), fakeCdn(), fakeMediaKeys());
     });
 
     it.each(['image/jpeg', 'image/png', 'image/webp'])('presigns a PUT for the allowlisted type %s', async (type) => {
@@ -220,20 +235,30 @@ describe('PhotosService.createUploadUrl', () => {
         expect(result.uploadUrl).toBe('https://s3.example.com/put?sig=abc');
         expect(result.maxBytes).toBe(MAX_UPLOAD_BYTES); // 5 MB ContentLengthRange bound
         expect(result.expiresIn).toBe(PRESIGN_TTL_SECONDS); // echoed from the presigner's TTL
-        expect(result.key).toContain(RECIPE_ID);
+        expect(result.key).not.toContain(RECIPE_ID);
+        expect(result.key).not.toContain(OWNER);
         expect(storage.presignUpload).toHaveBeenCalledWith(
             expect.objectContaining({ contentType: type, maxBytes: MAX_UPLOAD_BYTES, s3Key: result.key }),
         );
     });
 
-    it('scopes the generated object key to the owner and recipe (never the client fileName)', async () => {
+    it('reads the media keys of the recipe in the request', async () => {
+        const keys = fakeMediaKeys();
+        service = new PhotosService(fakeDal(), storage, CONFIG, fakeRecipes(), fakeCdn(), keys);
+
+        await service.createUploadUrl(OWNER, RECIPE_ID, uploadRequest('image/jpeg'));
+
+        expect(keys.findByRecipe).toHaveBeenCalledWith(RECIPE_ID);
+    });
+
+    it('names the object by the media keys of the recipe and its owner (never the client fileName)', async () => {
         const result = await service.createUploadUrl(OWNER, RECIPE_ID, {
             contentType: 'image/jpeg',
             fileName: '../../etc/passwd',
             fileSize: 1024,
         });
 
-        expect(result.key.startsWith(`recipes/${OWNER}/${RECIPE_ID}/photos/`)).toBe(true);
+        expect(result.key.startsWith(`recipes/${OWNER_KEY}/${RECIPE_KEY}/photos/`)).toBe(true);
         expect(result.key).not.toContain('passwd'); // the client-supplied name never shapes the key
     });
 
@@ -271,7 +296,7 @@ function namesOf(key: string): string[] {
 
 /** A service over these doubles, with a recipe the caller owns. */
 function serviceWith(dal: PhotosDal, storage: PhotoStoragePort): PhotosService {
-    return new PhotosService(dal, storage, CONFIG, fakeRecipes(), fakeCdn());
+    return new PhotosService(dal, storage, CONFIG, fakeRecipes(), fakeCdn(), fakeMediaKeys());
 }
 
 /** The names a storage double was told to delete. */
@@ -436,6 +461,20 @@ describe('PhotosService.confirm', () => {
         expect(removeUnlessSaved).not.toHaveBeenCalled();
     });
 
+    it('reports a failed removal without the values of its statement', async () => {
+        const failure = new DrizzleQueryError('delete from recipe_photos', [keyFor()], new Error('away'));
+        const dal = fakeDal({
+            create: vi.fn().mockRejectedValue(new Error('the database is away')),
+            removeUnlessSaved: vi.fn<PhotosDal['removeUnlessSaved']>().mockRejectedValue(failure),
+        });
+        mockCaptureException.mockClear();
+
+        await catchError(serviceWith(dal, fakeStorage()).confirm(OWNER, RECIPE_ID, keyFor()));
+
+        expect(mockCaptureException).toHaveBeenCalledTimes(1);
+        expect(inspect(mockCaptureException.mock.calls, { depth: 10 })).not.toContain(keyFor());
+    });
+
     it('answers a photo that is saved already, without touching its files', async () => {
         const row = makeRecipePhotoRow({ recipeId: RECIPE_ID, s3Key: keyFor(), thumbnailKey: `${keyFor()}.thumb.jpg` });
         const removeUnlessSaved = vi.fn<PhotosDal['removeUnlessSaved']>();
@@ -518,7 +557,7 @@ describe('PhotosService.confirm', () => {
         // The fault is not the cook's answer, so the log is where it stays.
         const lines = warn.mock.calls.map(([line]) => String(line));
         warn.mockRestore();
-        expect(lines).toEqual([expect.stringContaining('the answer was lost')]);
+        expect(lines).toEqual([expect.stringContaining('Database statement failed: insert')]);
         // The ORM's own message is the statement with its values, the upload's name among them.
         expect(lines.join()).not.toContain(keyFor());
     });
@@ -566,7 +605,9 @@ describe('PhotosService.confirm', () => {
         const error = await catchError(serviceWith(dal, storage).confirm(OWNER, RECIPE_ID, keyFor()));
 
         expect(error).toBeInstanceOf(UnprocessableEntityException);
-        expect(mockCaptureException.mock.calls).toEqual([[fault]]);
+        // The report form of the fault: its state, not the error itself, which holds the statement's values.
+        expect(mockCaptureException.mock.calls).toEqual([[reportableError(fault)]]);
+        expect(reportableError(fault)).not.toBe(fault);
     });
 
     it.each([
@@ -664,42 +705,38 @@ describe('PhotosService.confirm', () => {
         expect(vi.mocked(storage.exists).mock.calls.map(([name]) => name)).toEqual(namesOf(keyFor()));
     });
 
-    it('persists a key UNDER the token owner prefix even for a traversal-crafted recipeId (verticals-8)', async () => {
-        // Adversarial: a caller supplies a recipeId containing `../` in an attempt to escape its own media
-        // space (e.g. reach into another owner's prefix). S3 keys are LITERAL strings — `../` is not path
-        // normalization — and the confirm-time prefix is always TOKEN-OWNER-prefixed, so the persisted key
-        // is necessarily under ownerIdPrefix(tokenOwner) regardless of the recipeId's contents. That is
-        // the verticals-8 containment guarantee at the photos layer: a right-to-erasure sweep of the token
-        // owner's prefix still reaches this object, and it never lands under a DIFFERENT owner's prefix.
-        const craftedRecipeId = `../${OTHER}/hijack`;
-        // The client echoes back a key that matches the (token-owner-scoped) prefix so the startsWith
-        // re-check passes — this is the strongest case: the guard passed, yet containment must still hold.
-        const craftedKey = `${recipePhotoKeyPrefix(OWNER, craftedRecipeId)}object-1`;
-        const row = savedRow({ recipeId: craftedRecipeId, s3Key: craftedKey });
-        const create = vi.fn().mockResolvedValue(row);
-        // The owner check passes for the OWNER caller on this (crafted) recipeId.
-        const service = serviceWith(fakeDal({ create }), fakeStorage());
-
-        await service.confirm(OWNER, craftedRecipeId, craftedKey);
-
-        const persisted = create.mock.calls[0]?.[0] as { s3Key: string };
-        // Contained under the TOKEN owner's erasure prefix...
-        expect(persisted.s3Key.startsWith(ownerIdPrefix(OWNER))).toBe(true);
-        // ...and never under the impersonated owner's prefix, despite the `../{OTHER}` in the path.
-        expect(persisted.s3Key.startsWith(ownerIdPrefix(OTHER))).toBe(false);
-    });
-
-    it('rejects a key that is not scoped to the owner+recipe prefix (no reads, no insert)', async () => {
+    it.each([
+        ['another recipe of the same cook', `recipes/${OWNER_KEY}/${OTHER_KEY}/photos/x`],
+        ['another cook', `recipes/${OTHER_KEY}/${RECIPE_KEY}/photos/x`],
+        ['an address that holds the ids', `recipes/${OWNER}/${RECIPE_ID}/photos/x`],
+    ])('rejects the key of %s (no reads, no insert)', async (_what, key) => {
         const create = vi.fn();
         const storage = fakeStorage();
-        const service = new PhotosService(fakeDal({ create }), storage, CONFIG, fakeRecipes(), fakeCdn());
 
-        const error = await catchError(service.confirm(OWNER, RECIPE_ID, 'recipes/someone-else/r/photos/x'));
+        const error = await catchError(serviceWith(fakeDal({ create }), storage).confirm(OWNER, RECIPE_ID, key));
 
         expect(error).toBeInstanceOf(BadRequestException);
         expect((error as BadRequestException).message).toBe('The upload key is not scoped to this recipe.');
         expect(storage.readAtMost).not.toHaveBeenCalled();
         expect(create).not.toHaveBeenCalled();
+    });
+
+    it('reads the media keys of the recipe in the request', async () => {
+        const findByRecipe = vi
+            .fn<RecipeMediaKeysDal['findByRecipe']>()
+            .mockResolvedValue({ ownerKey: OWNER_KEY, recipeKey: RECIPE_KEY });
+        const service = new PhotosService(
+            fakeDal({ create: vi.fn().mockResolvedValue(savedRow()) }),
+            fakeStorage(),
+            CONFIG,
+            fakeRecipes(),
+            fakeCdn(),
+            fakeMediaKeys(findByRecipe),
+        );
+
+        await service.confirm(OWNER, RECIPE_ID, keyFor());
+
+        expect(findByRecipe).toHaveBeenCalledWith(RECIPE_ID);
     });
 });
 
@@ -710,7 +747,7 @@ describe('PhotosService.list', () => {
             makeRecipePhotoRow({ id: 'p-2', recipeId: RECIPE_ID, sortOrder: 1 }),
         ];
         const dal = fakeDal({ findByRecipe: vi.fn().mockResolvedValue(rows) });
-        const service = new PhotosService(dal, fakeStorage(), CONFIG, fakeRecipes(), fakeCdn());
+        const service = new PhotosService(dal, fakeStorage(), CONFIG, fakeRecipes(), fakeCdn(), fakeMediaKeys());
 
         const response = await service.list(OWNER, RECIPE_ID);
 
@@ -741,6 +778,7 @@ async function deleteRow(s3Key: string, thumbnailKey: string | null, failing = n
         CONFIG,
         fakeRecipes(),
         fakeCdn({ invalidate }),
+        fakeMediaKeys(),
     );
 
     mockCaptureException.mockClear();
@@ -757,7 +795,14 @@ describe('PhotosService.delete (HAZ-051/067/039 — S3 delete + CDN invalidation
     it('delegates to the DAL and resolves when a row was removed', async () => {
         const row = makeRecipePhotoRow({ id: 'p-1', recipeId: RECIPE_ID });
         const del = vi.fn().mockResolvedValue(row);
-        const service = new PhotosService(fakeDal({ delete: del }), fakeStorage(), CONFIG, fakeRecipes(), fakeCdn());
+        const service = new PhotosService(
+            fakeDal({ delete: del }),
+            fakeStorage(),
+            CONFIG,
+            fakeRecipes(),
+            fakeCdn(),
+            fakeMediaKeys(),
+        );
 
         await expect(service.delete(OWNER, RECIPE_ID, 'p-1')).resolves.toBeUndefined();
         expect(del).toHaveBeenCalledWith(RECIPE_ID, 'p-1');
@@ -767,7 +812,14 @@ describe('PhotosService.delete (HAZ-051/067/039 — S3 delete + CDN invalidation
         const del = vi.fn().mockResolvedValue(undefined);
         const storage = fakeStorage();
         const cdn = fakeCdn();
-        const service = new PhotosService(fakeDal({ delete: del }), storage, CONFIG, fakeRecipes(), cdn);
+        const service = new PhotosService(
+            fakeDal({ delete: del }),
+            storage,
+            CONFIG,
+            fakeRecipes(),
+            cdn,
+            fakeMediaKeys(),
+        );
 
         await expect(service.delete(OWNER, RECIPE_ID, 'missing')).rejects.toThrow(
             new NotFoundException(`Photo missing not found on recipe ${RECIPE_ID}.`),
@@ -860,6 +912,7 @@ describe('PhotosService.delete (HAZ-051/067/039 — S3 delete + CDN invalidation
             CONFIG,
             fakeRecipes(),
             fakeCdn(),
+            fakeMediaKeys(),
         );
 
         mockCaptureException.mockClear();
@@ -876,6 +929,7 @@ describe('PhotosService.delete (HAZ-051/067/039 — S3 delete + CDN invalidation
             CONFIG,
             fakeRecipes(),
             fakeCdn(),
+            fakeMediaKeys(),
         );
 
         mockCaptureException.mockClear();
@@ -897,6 +951,7 @@ describe('PhotosService.delete (HAZ-051/067/039 — S3 delete + CDN invalidation
             CONFIG,
             fakeRecipes(),
             fakeCdn({ invalidate }),
+            fakeMediaKeys(),
         );
 
         // The origin object is genuinely gone; only the CDN edge cache may still serve it until TTL expiry
@@ -915,7 +970,14 @@ describe('PhotosService.reorder', () => {
     it('delegates the ordered ids to the DAL and shapes the reordered rows', async () => {
         const rows = [makeRecipePhotoRow({ id: 'p-2', sortOrder: 0 }), makeRecipePhotoRow({ id: 'p-1', sortOrder: 1 })];
         const reorder = vi.fn().mockResolvedValue(rows);
-        const service = new PhotosService(fakeDal({ reorder }), fakeStorage(), CONFIG, fakeRecipes(), fakeCdn());
+        const service = new PhotosService(
+            fakeDal({ reorder }),
+            fakeStorage(),
+            CONFIG,
+            fakeRecipes(),
+            fakeCdn(),
+            fakeMediaKeys(),
+        );
 
         const response = await service.reorder(OWNER, RECIPE_ID, ['p-2', 'p-1']);
 
@@ -928,7 +990,14 @@ describe('PhotosService.reorder', () => {
     // atomically in-tx); the service must surface that as a 400, not pass null through to row shaping.
     it('rejects a non-permutation reorder (DAL null) with 400 BadRequest', async () => {
         const reorder = vi.fn().mockResolvedValue(null);
-        const service = new PhotosService(fakeDal({ reorder }), fakeStorage(), CONFIG, fakeRecipes(), fakeCdn());
+        const service = new PhotosService(
+            fakeDal({ reorder }),
+            fakeStorage(),
+            CONFIG,
+            fakeRecipes(),
+            fakeCdn(),
+            fakeMediaKeys(),
+        );
 
         await expect(service.reorder(OWNER, RECIPE_ID, ['p-1'])).rejects.toBeInstanceOf(BadRequestException);
     });
@@ -955,7 +1024,7 @@ describe('PhotosService recipe-ownership authorization', () => {
     it('reads authorize through findReadableRecipe and mutations through findOwnedRecipe — never getById', async () => {
         const recipes = fakeRecipes();
         const dal = fakeDal({ findByRecipe: vi.fn().mockResolvedValue([]) });
-        const service = new PhotosService(dal, fakeStorage(), CONFIG, recipes, fakeCdn());
+        const service = new PhotosService(dal, fakeStorage(), CONFIG, recipes, fakeCdn(), fakeMediaKeys());
 
         await service.list(OTHER, RECIPE_ID);
         expect(recipes.findReadableRecipe).toHaveBeenCalledWith(OTHER, RECIPE_ID);
@@ -966,7 +1035,7 @@ describe('PhotosService recipe-ownership authorization', () => {
 
     it('createUploadUrl rejects a non-owner before presigning', async () => {
         const storage = fakeStorage();
-        const service = new PhotosService(fakeDal(), storage, CONFIG, publicOwnedByOwner(), fakeCdn());
+        const service = new PhotosService(fakeDal(), storage, CONFIG, publicOwnedByOwner(), fakeCdn(), fakeMediaKeys());
 
         const error = await catchError(service.createUploadUrl(OTHER, RECIPE_ID, uploadRequest('image/jpeg')));
 
@@ -977,10 +1046,18 @@ describe('PhotosService recipe-ownership authorization', () => {
     it('confirm rejects a non-owner before reading the object or inserting', async () => {
         const create = vi.fn();
         const storage = fakeStorage();
-        const service = new PhotosService(fakeDal({ create }), storage, CONFIG, publicOwnedByOwner(), fakeCdn());
+        const service = new PhotosService(
+            fakeDal({ create }),
+            storage,
+            CONFIG,
+            publicOwnedByOwner(),
+            fakeCdn(),
+            fakeMediaKeys(),
+        );
 
-        await catchError(service.confirm(OTHER, RECIPE_ID, `recipes/${OTHER}/${RECIPE_ID}/photos/x`));
+        const error = await catchError(service.confirm(OTHER, RECIPE_ID, keyFor()));
 
+        expect(isRecipeDomainError(error)).toBe(true);
         expect(storage.readAtMost).not.toHaveBeenCalled();
         expect(create).not.toHaveBeenCalled();
     });
@@ -993,6 +1070,7 @@ describe('PhotosService recipe-ownership authorization', () => {
             CONFIG,
             publicOwnedByOwner(),
             fakeCdn(),
+            fakeMediaKeys(),
         );
 
         await catchError(service.delete(OTHER, RECIPE_ID, 'p-1'));
@@ -1002,7 +1080,14 @@ describe('PhotosService recipe-ownership authorization', () => {
 
     it('reorder rejects a non-owner without touching the DAL', async () => {
         const reorder = vi.fn();
-        const service = new PhotosService(fakeDal({ reorder }), fakeStorage(), CONFIG, publicOwnedByOwner(), fakeCdn());
+        const service = new PhotosService(
+            fakeDal({ reorder }),
+            fakeStorage(),
+            CONFIG,
+            publicOwnedByOwner(),
+            fakeCdn(),
+            fakeMediaKeys(),
+        );
 
         await catchError(service.reorder(OTHER, RECIPE_ID, ['p-1']));
 
@@ -1012,7 +1097,14 @@ describe('PhotosService recipe-ownership authorization', () => {
     // ⛔ REWRITTEN: not NOT_OWNER, which is not what the route answers — a private recipe the caller cannot
     // see is RECIPE_NOT_FOUND (404), never a 403 that would confirm it exists.
     it('propagates RECIPE_NOT_FOUND when the recipe is private and owned by someone else', async () => {
-        const service = new PhotosService(fakeDal(), fakeStorage(), CONFIG, privateOtherOwner(), fakeCdn());
+        const service = new PhotosService(
+            fakeDal(),
+            fakeStorage(),
+            CONFIG,
+            privateOtherOwner(),
+            fakeCdn(),
+            fakeMediaKeys(),
+        );
 
         const error = await catchError(service.list(OTHER, RECIPE_ID));
 
@@ -1020,7 +1112,14 @@ describe('PhotosService recipe-ownership authorization', () => {
     });
 
     it('propagates RECIPE_NOT_FOUND for a missing recipe', async () => {
-        const service = new PhotosService(fakeDal(), fakeStorage(), CONFIG, missingRecipe(), fakeCdn());
+        const service = new PhotosService(
+            fakeDal(),
+            fakeStorage(),
+            CONFIG,
+            missingRecipe(),
+            fakeCdn(),
+            fakeMediaKeys(),
+        );
 
         const error = await catchError(service.list(OWNER, RECIPE_ID));
 
@@ -1030,7 +1129,7 @@ describe('PhotosService recipe-ownership authorization', () => {
     it('allows listing a PUBLIC recipe owned by someone else (read is owner-or-public)', async () => {
         const rows = [makeRecipePhotoRow({ recipeId: RECIPE_ID })];
         const dal = fakeDal({ findByRecipe: vi.fn().mockResolvedValue(rows) });
-        const service = new PhotosService(dal, fakeStorage(), CONFIG, publicOwnedByOwner(), fakeCdn());
+        const service = new PhotosService(dal, fakeStorage(), CONFIG, publicOwnedByOwner(), fakeCdn(), fakeMediaKeys());
 
         await expect(service.list(OTHER, RECIPE_ID)).resolves.toHaveLength(1);
     });
@@ -1104,6 +1203,20 @@ describe('PhotosService.confirm — the deadline and the one picture at a time',
 
         expect(storage.putObject).not.toHaveBeenCalled();
         expect(create).not.toHaveBeenCalled();
+    });
+
+    it('stops at 5 seconds when the read of the media keys does not end', async () => {
+        const hanging = vi.fn<RecipeMediaKeysDal['findByRecipe']>(() => new Promise(() => undefined));
+        const storage = fakeStorage();
+        const call = start(
+            new PhotosService(fakeDal(), storage, CONFIG, fakeRecipes(), fakeCdn(), fakeMediaKeys(hanging)),
+            keyFor(),
+        );
+
+        await pass(5000);
+
+        expect(call.outcome()).toBeInstanceOf(Error);
+        expect(storage.readAtMost).not.toHaveBeenCalled();
     });
 
     it('stores when the work ends before the deadline, and tells the save the time left', async () => {

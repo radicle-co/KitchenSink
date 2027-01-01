@@ -5,13 +5,12 @@
  * neither frame draws a Done: the sheet's X, named `close`, is the one visible close.
  */
 import { resolveMessages } from '@commise/i18n';
-import { CookMarksProvider } from '@commise/features-recipes/cook';
 import { render } from '@commise/ui/testing/tamagui';
 import { cleanup, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import type { FC, ReactNode } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
+import { makeKeptWrapper } from '../../__fixtures__/makeKeptWrapper.js';
 import { cookingMessages } from '../../messages.js';
 import { makeRecipeIngredientView } from '../../__fixtures__/makeRecipeIngredientView.js';
 import { CookingIngredientsColumn } from '../CookingIngredientsColumn.native.js';
@@ -23,13 +22,12 @@ const user = userEvent.setup({ delay: null });
 const copy = resolveMessages(cookingMessages, 'en');
 
 afterEach(() => {
+    Wrapper = makeKeptWrapper();
     cleanup();
     vi.restoreAllMocks();
 });
 
-const Wrapper: FC<{ readonly children: ReactNode }> = ({ children }) => (
-    <CookMarksProvider subject="user_test">{children}</CookMarksProvider>
-);
+let Wrapper = makeKeptWrapper();
 
 function viewOf(ticked: readonly number[] = []): CookingIngredientsListView {
     const view = cookingIngredientsView({

@@ -1,8 +1,15 @@
+/**
+ * The web cooking screen's ingredients wiring (T-015a): the top bar's Ingredients button, the scale note and the sheet
+ * at one column, the column and no button at two. The cook marks and the serving scale are the real ones the recipe
+ * page
+ * reads, the copy is the real catalogue, and the band comes from a `matchMedia` that answers the real 50 em query.
+ */
 import { useServingScale } from '@commise/features-recipes/cook';
 import { act, cleanup, fireEvent, render, renderHook, screen, within } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { settle } from '../__fixtures__/settleKept.js';
+import { makeKeptStore } from '../__fixtures__/makeKeptStore.js';
 import { makeCookingWrapper } from '../__fixtures__/makeCookingWrapper.js';
 import { htmlElementOf } from '../__fixtures__/htmlElementOf.js';
 import { makeCookingRecipe } from '../__fixtures__/makeCookingRecipe.js';
@@ -10,14 +17,6 @@ import { makeRecipeIngredientView } from '../__fixtures__/makeRecipeIngredientVi
 import { CookingScreen } from '../CookingScreen.js';
 import { TWO_COLUMN } from '../cookingLayout.js';
 import type { CookingScreenRead } from '../cookingViewProps.js';
-
-/**
- * The web cooking screen's ingredients wiring (T-015a): the top bar's Ingredients button, the scale note and the sheet
- * at one column, the column and no button at two. The cook marks and the serving scale are the real ones the recipe
- * page
- * reads, the copy is the real catalogue, and the band comes from a `matchMedia` that answers the real 50 em query.
- */
-const { Wrapper } = makeCookingWrapper();
 
 /** Answer the two-column query, and let a test cross the band as a resize does. */
 function stubWindow(wide: boolean) {
@@ -73,6 +72,11 @@ async function open(options: {
     if (options.keepStub !== true) {
         stubWindow(options.wide);
     }
+
+    // One kept store for the press and the screen, as one app has.
+    const { kept } = makeKeptStore();
+    void kept.scope('user_test');
+    const { Wrapper } = makeCookingWrapper(undefined, kept);
 
     if (options.servings !== undefined) {
         const servings = options.servings;

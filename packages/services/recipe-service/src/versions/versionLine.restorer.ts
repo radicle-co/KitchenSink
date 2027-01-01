@@ -3,7 +3,7 @@
  *
  * The bindings the snapshot names are read once, `decideRestoreLine` decides each line, and only then does any
  * write happen: a line that cannot be restored refuses the whole restore before a single binding is created.
- * A name is declared once however many lines carry it. A restore binds what the version defined and resolves nothing:
+ * A name is declared once however many lines carry it with the same whole-line mark. A restore binds what the version defined and resolves nothing:
  * a food or binding that is gone comes back as its declared name (owner ruling 2026-11-03).
  *
  * ⛔ It runs OUTSIDE any transaction.
@@ -14,7 +14,6 @@ import { Injectable } from '@nestjs/common';
 import type { RecipeIngredient } from '@kitchensink/recipe-core';
 
 import type { CallerToken } from '../auth/CallerToken.js';
-import type { CanonicalIngredientName } from '../ingredients/domain/ingredientName.js';
 import { IngredientsService } from '../ingredients/ingredients.service.js';
 import { LineIdentityReader } from '../ingredients/lineIdentity.reader.js';
 import { versionLineUnrestorable } from '../recipes/recipe.error.js';
@@ -38,7 +37,7 @@ export class VersionLineRestorer {
      * @param caller - The restoring cook's credential, forwarded to food.
      * @returns The request lines for the recipe update.
      * @throws {RecipeDomainError} `VERSION_LINE_UNRESTORABLE` naming every line that has no binding and no name.
-     * @sideEffect One bindings read and one food request; at most one binding written per distinct name.
+     * @sideEffect One bindings read and one food request; at most one binding written per distinct name and mark.
      */
     public async restoreLines(
         caller: CallerToken | undefined,
@@ -82,25 +81,31 @@ export class VersionLineRestorer {
     }
 
     /**
-     * The declared binding for each distinct name the decisions carry: the line comes back unbound under its frozen
-     * name, and the cook picks a food through the lookup. Nothing is resolved.
+     * The declared binding for each distinct name and whole-line mark the decisions carry: the line comes back unbound
+     * under its frozen name, and the cook picks a food through the lookup. Nothing is resolved.
      *
-     * @sideEffect One declaration per distinct name.
+     * @sideEffect One declaration per distinct name and mark.
      */
     private async declareNames(decisions: readonly RestoreLineDecision[]): Promise<ReadonlyMap<string, string>> {
-        const names = [
-            ...new Set(
-                decisions.flatMap((decision): CanonicalIngredientName[] =>
-                    decision.kind === 'declare' ? [decision.name] : [],
-                ),
+        const wanted = new Map(
+            decisions.flatMap((decision) =>
+                decision.kind === 'declare' ? [[declarationKeyOf(decision), decision] as const] : [],
             ),
-        ];
+        );
         const bound = await Promise.all(
-            names.map(async (name) => [name, (await this.ingredients.createFreeform(name)).id] as const),
+            [...wanted].map(
+                async ([key, { name, isWholeLine }]) =>
+                    [key, (await this.ingredients.createFreeform(name, isWholeLine)).id] as const,
+            ),
         );
 
         return new Map(bound);
     }
+}
+
+/** What makes two declarations one: the words AND the mark, so a whole line never shares a name's record. Pure. */
+function declarationKeyOf({ name, isWholeLine }: Extract<RestoreLineDecision, { kind: 'declare' }>): string {
+    return JSON.stringify([name, isWholeLine]);
 }
 
 /**
@@ -114,7 +119,7 @@ function lookupIdOf(decision: RestoreLineDecision | undefined, declared: Readonl
             return decision.lookupId;
 
         case 'declare':
-            return boundIdOf(declared, decision.name);
+            return boundIdOf(declared, declarationKeyOf(decision));
 
         case 'unrestorable':
         case undefined:
@@ -123,15 +128,15 @@ function lookupIdOf(decision: RestoreLineDecision | undefined, declared: Readonl
 }
 
 /**
- * The binding the restore made for a name.
+ * The binding the restore made for a declaration.
  *
- * @throws {Error} when the name has none — a defect in {@link VersionLineRestorer.restoreLines}. Pure.
+ * @throws {Error} when the declaration has none — a defect in {@link VersionLineRestorer.restoreLines}. Pure.
  */
-function boundIdOf(bound: ReadonlyMap<string, string>, name: string): string {
-    const id = bound.get(name);
+function boundIdOf(bound: ReadonlyMap<string, string>, key: string): string {
+    const id = bound.get(key);
 
     if (id === undefined) {
-        throw new Error(`restore resolved no binding for "${name}"`);
+        throw new Error(`restore resolved no binding for ${key}`);
     }
 
     return id;

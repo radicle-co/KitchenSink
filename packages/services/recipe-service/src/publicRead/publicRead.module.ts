@@ -7,9 +7,11 @@ import type { RecipeDrizzle } from '../database/client.js';
 import { DrizzleProvider } from '../database/database.module.js';
 import { contentReadingsProvider } from './contentReadings.provider.js';
 import { PublicAddressDal } from './dal/publicAddress.dal.js';
+import { PublicAddressController } from './publicAddress.controller.js';
 import { PublicAddressService } from './publicAddress.service.js';
 
 @Module({
+    controllers: [PublicAddressController],
     providers: [
         {
             provide: PublicAddressDal,

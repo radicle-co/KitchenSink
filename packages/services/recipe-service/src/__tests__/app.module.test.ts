@@ -153,6 +153,8 @@ describe('recipe-service AppModule.configure', () => {
         expect([...wiring.exclusions].sort((a, b) => a.path.localeCompare(b.path))).toEqual([
             { path: 'api/v1/internal/account/erasure', method: RequestMethod.POST },
             { path: 'api/v1/internal/account/food-references', method: RequestMethod.POST },
+            { path: 'api/v1/public/:locale/recipes/:id/address', method: RequestMethod.GET },
+            { path: 'api/v1/public/:locale/recipes/:id/retired', method: RequestMethod.GET },
             { path: 'v1/internal/account/erasure', method: RequestMethod.POST },
             { path: 'v1/internal/account/food-references', method: RequestMethod.POST },
         ]);

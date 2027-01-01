@@ -1,6 +1,8 @@
-import { act, cleanup, renderHook } from '@testing-library/react';
+import { cleanup, renderHook } from '@testing-library/react';
 import { afterEach, describe, expect, it } from 'vitest';
 
+import { makeKeptSession } from '../../src/__fixtures__/makeKeptSession.js';
+import { settle } from '../../src/__fixtures__/settleKept.js';
 import { useCookingSession } from '../../src/useCookingSession.js';
 
 afterEach(cleanup);
@@ -13,19 +15,31 @@ const STEPS = [
     { stepNumber: 2, instruction: 'Stir until golden.' },
 ];
 
-const mount = () => renderHook(() => useCookingSession({ recipeId: 'rec_1', steps: STEPS }));
+const mount = async () => {
+    const { wrapper } = await makeKeptSession();
+    const view = renderHook(() => useCookingSession({ recipeId: 'rec_1', steps: STEPS }), { wrapper });
+    await settle();
+
+    return view;
+};
 
 describe('useCookingSession on the native lane', () => {
-    it('walks the steps and ticks lines as on web', () => {
-        const { result } = mount();
+    it('walks the steps and ticks lines as on web', async () => {
+        const { result } = await mount();
 
-        act(() => result.current.tick(0));
+        await settle(() => {
+            result.current.tick(0);
+        });
         expect(result.current.focusLine).toBe(1);
 
-        act(() => result.current.next());
+        await settle(() => {
+            result.current.next();
+        });
         expect(result.current.place).toEqual({ position: 2, total: 2, previous: 1, next: null });
 
-        act(() => result.current.next());
+        await settle(() => {
+            result.current.next();
+        });
         expect(result.current.status).toBe('complete');
     });
 });

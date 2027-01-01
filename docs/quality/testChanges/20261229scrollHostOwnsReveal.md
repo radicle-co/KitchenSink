@@ -3,7 +3,7 @@
 The reveal host moved from the two screens into `ScrollHost`, so their mocks of `useFieldRevealHost` saw nothing. These
 blocks record the two files that lose a row.
 
-TEST-CHANGE: `packages/apps/commise/features/recipes/src/editor/__tests__/RecipeEditorView.native.test.tsx` blob=17c22f9a69302783b2d5e784d5d8b3cfee843160
+TEST-CHANGE: `packages/apps/commise/features/recipes/src/editor/__tests__/RecipeEditorView.native.test.tsx` blob=53f50f244d5cee1e5850d7e6854e22ba9ca32366
 
 - kind: delete
 - reason: The row about the late-mounted scroller read a mock that the screen no longer calls. `layOut()` now reports on
@@ -15,7 +15,7 @@ TEST-CHANGE: `packages/apps/commise/features/recipes/src/editor/__tests__/Recipe
   `ScrollHostSnackbar.native.test.tsx`, which failed with the two calls removed.
 - reviewer: qse
 
-TEST-CHANGE: `packages/apps/commise/mobile/tests/components/AuthScreenFrame.native.test.tsx` blob=555e90f5e90fb9cddcc995aab7a156cb9dcc8788
+TEST-CHANGE: `packages/apps/commise/mobile/tests/components/AuthScreenFrame.native.test.tsx` blob=202b1d3fddb7ea094d927fd91c71861f3e2015c8
 
 - kind: delete
 - reason: The row "hands a focused field to a real reveal host, not the Null Object" read a mock that the screen no

@@ -220,13 +220,18 @@ describe('useCookMarks', () => {
         expect(result.current.checkedLines.size).toBe(0);
     });
 
-    it("clear then restore gives the same positions back, through the snapshot's keys", () => {
+    it("clear then restore gives the same positions back, through the snapshot's keys", async () => {
         const { result } = renderHook(() => useCookMarks('rec_1', LINES, STEPS), {
             wrapper: wrapperFor(makeMemoryKeptStore()),
         });
 
         act(() => result.current.toggleLine(0));
+        // The press is answered first, or its asked tick would show whatever the clear and the restore did.
+        await act(() => Promise.resolve());
+
         act(() => result.current.clearIngredientTicks());
+        expect([...result.current.checkedLines]).toEqual([]);
+
         act(() => result.current.restoreIngredientTicks([0]));
 
         expect([...result.current.checkedLines]).toEqual([0]);

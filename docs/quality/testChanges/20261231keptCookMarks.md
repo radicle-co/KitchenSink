@@ -35,7 +35,7 @@ TEST-CHANGE: `packages/apps/commise/features/recipes/src/detail/__tests__/useSer
 - coverage: the useServingScale rows in this file, with a new row for the clamp on write.
 - reviewer: qse
 
-TEST-CHANGE: `packages/apps/commise/features/recipes/src/detail/__tests__/useCookMarks.test.tsx` blob=9fcdd4c4d6b2f5e5e3a4a536ebbf36d7175e8c96
+TEST-CHANGE: `packages/apps/commise/features/recipes/src/detail/__tests__/useCookMarks.test.tsx` blob=6abffa5b48bdd9a26c6dc6ec0979f13bebf71042
 
 - kind: assertionEdit
 - reason: the hook reads the kept session; the sign-out row left the hook.
@@ -91,7 +91,7 @@ TEST-CHANGE: `packages/apps/commise/mobile/tests/screens/RecipeDetailScreen.nati
 - coverage: this row; the same expected values.
 - reviewer: qse
 
-TEST-CHANGE: `packages/apps/commise/features/recipes/src/session/kept/__tests__/keptCommands.test.ts` blob=139fc3075e6f8f562b2d27a9a9acb5189d530b49
+TEST-CHANGE: `packages/apps/commise/features/recipes/src/session/kept/__tests__/keptCommands.test.ts` blob=24c7a91b768b5378c7983f32b1d793bd5bf230be
 
 - kind: assertionEdit
 - reason: the page's step command now moves a session's step, so the row "never touches a session" changed.

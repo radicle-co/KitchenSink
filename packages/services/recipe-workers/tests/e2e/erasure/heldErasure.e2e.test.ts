@@ -130,6 +130,25 @@ describe('erasure of a recipe held from readers (ADR-0105)', () => {
         expect(await survivor(privateReadableNotElected)).toBeUndefined();
     });
 
+    it('removes a private commiseWritten recipe that was not elected, and keeps its source record', async () => {
+        const record = await insertSourceRecord(db);
+        const { rows } = await db.execute<{ id: string }>(sql`
+            INSERT INTO recipes (owner_id, title, description, servings, prep_time_minutes, cook_time_minutes,
+                                 total_time_minutes, visibility, status, origin, source_record_id, source_page_key,
+                                 public_credit)
+            VALUES (${COOK}, 'public version probe', 'probe', 2, 5, 5, 10, 'private', 'published', 'commiseWritten',
+                    ${record.id}, ${record.pageKey}, 'free')
+            RETURNING id
+        `);
+
+        await erase([]);
+
+        expect(await survivor(rows[0]?.id ?? '')).toBeUndefined();
+        const kept = await db.execute(sql`SELECT 1 FROM recipe_source_records WHERE id = ${record.id}`);
+
+        expect(kept.rows).toHaveLength(1);
+    });
+
     it('removes a PUBLIC correction-held recipe, elected or not: the hold alone hides it (no CHECK, migration 0099)', async () => {
         const heldElected = await insertRecipe({ held: false, correctionHold: true });
         const heldNotElected = await insertRecipe({ held: false, correctionHold: true });

@@ -96,8 +96,8 @@ describe('encodeOrigin / decodeOrigin', () => {
         );
     });
 
-    it('refuses commiseWritten on read: it has no wire mapping in this release (KTD7)', () => {
-        expect(() => decodeOrigin('commiseWritten')).toThrow(UnmappedOriginError);
+    it('decodes commiseWritten to its own stored row, so a write can tell it from a recipe with no stated source', () => {
+        expect(decodeOrigin('commiseWritten')).toEqual(COMMISE_WRITTEN);
     });
 
     it('refuses an unknown origin', () => {

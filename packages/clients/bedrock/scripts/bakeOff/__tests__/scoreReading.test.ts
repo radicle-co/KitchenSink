@@ -105,6 +105,33 @@ describe('scoreSecond', () => {
         });
     });
 
+    it('names each fault with its model and with the words of both readers, each once', () => {
+        const two: readonly KeyItem[] = [...key, { ...named('e001', 1), label: 'r004', model: 'm2', planted: null }];
+        const given = [
+            { label: 'r001', answer: ['wrong order'] },
+            { label: 'r002', answer: ['lost'] },
+            { label: 'r003', answer: ['added', 'changed'] },
+            { label: 'r004', answer: ['kept'] },
+        ];
+        const marks = [
+            { ...named('e003', 2), answer: ['added'] },
+            { ...named('e001', 1), model: 'm2', answer: ['wrong order'] },
+        ];
+        const settled = [named('e003', 2), { ...named('e001', 1), model: 'm2' }].map((mark) => ({
+            ...mark,
+            verdict: 'fault' as const,
+            reason: 'r',
+        }));
+
+        expect(scoreSecond(two, given, marks, settled)).toMatchObject({
+            faults: [
+                { recipeId: 'e001', model: 'm1', answer: ['wrong order'] },
+                { recipeId: 'e003', model: 'm1', answer: ['added', 'changed'] },
+                { recipeId: 'e001', model: 'm2', answer: ['wrong order'] },
+            ],
+        });
+    });
+
     it('refuses two settlements of one result', () => {
         const twice = (['fault', 'none'] as const).map((verdict) => ({ ...named('e003', 2), verdict, reason: 'r' }));
 

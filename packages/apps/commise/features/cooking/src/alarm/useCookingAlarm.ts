@@ -31,6 +31,8 @@ const MINUTE_MS = 60_000;
 
 /** What the alarm needs from the screen. */
 export interface CookingAlarmInput {
+    /** The page draws the alarm's Stop. While it does not (the loading frame), nothing rings (D101). */
+    readonly shown: boolean;
     readonly recipe: Pick<CookingRecipe, 'id' | 'steps'>;
     /** Whether a sheet (Ingredients) is open under the alarm: focus then stays with it, never the dock behind it. */
     readonly sheetOpen: boolean;
@@ -50,6 +52,7 @@ export interface CookingAlarmInput {
  * @sideEffect Starts and stops the alarm sound with the dialog, sends timer commands, and asks for focus.
  */
 export function useCookingAlarm({
+    shown,
     recipe,
     sheetOpen,
     sectionOpen,
@@ -62,7 +65,7 @@ export function useCookingAlarm({
     const store = useTimerStore();
     const sound = useAlarmSound();
     const { alarmQueue, command } = useCookingTimers();
-    const head = alarmQueue.at(0);
+    const head = shown ? alarmQueue.at(0) : undefined;
     const nowMs = useSecondTick(head !== undefined);
 
     const ringKey = head === undefined ? undefined : `${head.id}:${String(head.run)}`;

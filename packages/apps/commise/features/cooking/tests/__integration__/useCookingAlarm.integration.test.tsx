@@ -88,6 +88,7 @@ const mount = async (sheetOpen = false, recipe = RECIPE, sectionOpen = true) => 
             const dock = useDock(recipe);
             const alarm = useCookingAlarm({
                 recipe,
+                shown: true,
                 sheetOpen: open,
                 sectionOpen,
                 focus: dock.focusStore,
@@ -244,6 +245,7 @@ describe('useCookingAlarm over the real timer store', () => {
                     const dock = useDock(recipe);
                     const alarm = useCookingAlarm({
                         recipe,
+                        shown: true,
                         sheetOpen: false,
                         sectionOpen: true,
                         focus: dock.focusStore,
@@ -518,6 +520,7 @@ describe('useCookingAlarm over the real timer store', () => {
             const dock = useDock(RECIPE);
             const alarm = useCookingAlarm({
                 recipe: RECIPE,
+                shown: true,
                 sheetOpen: false,
                 sectionOpen: true,
                 focus: dock.focusStore,

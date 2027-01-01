@@ -124,6 +124,7 @@ export const CookingSessionScreen: FC<CookingSessionScreenProps> = ({ recipe, on
     const { focusStore, section, layout, started, goForward, goBack, focusAfterGone } = screen;
     const open = section.view.kind === 'open';
     const alarm = useCookingAlarm({
+        shown: !session.loading,
         recipe,
         sheetOpen: panel.sheet?.open === true,
         sectionOpen: open,

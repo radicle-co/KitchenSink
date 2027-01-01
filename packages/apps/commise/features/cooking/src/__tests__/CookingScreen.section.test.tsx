@@ -5,6 +5,7 @@
  * Mutation lens: keep the section open over a new step, finish past a running timer, take the focus from the Undo on the
  * end screen, or let Back on the question move a step, and a row fails.
  */
+import { KeptSessionContext } from '@commise/features-recipes/session';
 import { stepDigestsOf } from '@kitchensink/cooking-core';
 import { RecipeStatus } from '@kitchensink/recipe-core';
 import { act, fireEvent, render, screen } from '@testing-library/react';
@@ -12,8 +13,10 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { makeCookingRecipe } from '../__fixtures__/makeCookingRecipe.js';
 import { makeCookingWrapper } from '../__fixtures__/makeCookingWrapper.js';
+import { makeKeptStore } from '../__fixtures__/makeKeptStore.js';
 import { settle } from '../__fixtures__/settleKept.js';
 import { COOKING_STEP_FOCUS_ID } from '../cookingFocusIds.js';
+import { AlarmSoundContext } from '../timer/alarmSound.js';
 import { CookingScreen } from '../CookingScreen.js';
 import { DONE_SETTLE_MS } from '../doneSettle.js';
 
@@ -316,5 +319,45 @@ describe('the buttons while a timer comes and goes', () => {
         await press(/Open\.$/u);
         await press(/^Next step, step 2/u);
         expect(document.activeElement?.id).toBe(COOKING_STEP_FOCUS_ID);
+    });
+});
+
+describe('a timer that rings while the session loads (D101)', () => {
+    it('is silent until the page has its Stop, then rings once', async () => {
+        const { Wrapper, store } = makeCookingWrapper();
+        const { kept } = makeKeptStore();
+        const sound = { play: vi.fn(), stop: vi.fn(), prime: vi.fn() };
+        const disconnect = store.connect();
+        store.start({
+            recipeId: 'r1',
+            stepIndex: 0,
+            stepDigest: 'd',
+            label: undefined,
+            origin: { kind: 'added' },
+            durationMs: 60_000,
+        });
+        const read = {
+            kind: 'ready' as const,
+            recipe: makeCookingRecipe({ id: 'r1', status: RecipeStatus.PUBLISHED, steps: STEPS }),
+            viewerIsOwner: true,
+        };
+        render(
+            <KeptSessionContext value={kept}>
+                <AlarmSoundContext value={sound}>
+                    <CookingScreen read={read} recipeId="r1" onLeave={vi.fn()} onEdit={vi.fn()} onHome={vi.fn()} />
+                </AlarmSoundContext>
+            </KeptSessionContext>,
+            { wrapper: Wrapper },
+        );
+        await settle(() => vi.advanceTimersByTime(120_000));
+
+        expect(sound.play).not.toHaveBeenCalled();
+
+        await settle(() => kept.scope('user_test'));
+        await settle();
+
+        expect(button('Stop alarm')).not.toBeNull();
+        expect(sound.play).toHaveBeenCalledOnce();
+        disconnect();
     });
 });

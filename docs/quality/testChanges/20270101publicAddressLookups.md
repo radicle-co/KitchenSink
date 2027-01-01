@@ -1,0 +1,24 @@
+# Test change: two lookups of a public recipe's address
+
+Two routes answer without a login. A photo's key holds the recipe's media key, not its id.
+
+TEST-CHANGE: `packages/services/recipe-service/src/__tests__/app.module.test.ts` blob=d1559575afd8f165fbe6da73fbdf449bb0d2cf8c
+
+- kind: assertionEdit
+- reason: The exact set of routes without the login check has two more `GET` routes, the two lookups.
+- coverage: The same case. The set is exact, so another exclusion still fails it.
+- reviewer: qse
+
+TEST-CHANGE: `packages/services/recipe-service/contract/__tests__/openapi.test.ts` blob=a235fdb0fd47f030470e7da6acfda0ee89636c69
+
+- kind: assertionEdit
+- reason: The two lookups are published without a credential, beside the health probes.
+- coverage: The same case names every operation without a credential, so one more still fails it.
+- reviewer: qse
+
+TEST-CHANGE: `packages/services/recipe-service/tests/e2e/contract/photosContract.e2e.test.ts` blob=abd7f366861ea04347d183a487d758f902d422ae
+
+- kind: assertionEdit
+- reason: The key holds the recipe's media key, not the recipe's id.
+- coverage: this file and `packages/services/recipe-service/tests/e2e/photos/upload.e2e.test.ts`.
+- reviewer: qse

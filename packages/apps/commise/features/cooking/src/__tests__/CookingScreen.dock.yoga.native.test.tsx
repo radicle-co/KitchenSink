@@ -1,5 +1,5 @@
 /**
- * The native dock in the real Yoga engine (plan 0019, C1): where a timer row and the two buttons stand, on a phone
+ * The native dock in the real Yoga engine (`specs/008-cooking-mode/plan.md` section 11): where a timer row and the two buttons stand, on a phone
  * upright, a phone sideways and a narrow phone with large text.
  *
  * Mutation lens: draw the timer rows outside the dock's frame, give the timer dock a side space of its own, stack the

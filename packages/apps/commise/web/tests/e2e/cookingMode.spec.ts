@@ -267,7 +267,7 @@ test.describe('cooking mode from the keyboard (D13)', () => {
         await expect(checkbox(page, FIRST_LINE)).toBeChecked();
         await expect(checkbox(page, FIRST_LINE)).toBeFocused();
 
-        // After a move the focus is on the text of the new step (KTD17).
+        // After a move the focus is on the text of the new step (`specs/008-cooking-mode/plan.md` section 11).
         await nextButton(page, 2).focus();
         await page.keyboard.press('Enter');
         await expect(checkbox(page, 'Put the chicken in the tin.')).toBeFocused();

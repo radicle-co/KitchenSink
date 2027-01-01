@@ -1,5 +1,5 @@
 /**
- * The web session on the Page look (plan 0019, C1): where the focus goes after a move, what the page shows of the steps,
+ * The web session on the Page look (`specs/008-cooking-mode/plan.md` section 11): where the focus goes after a move, what the page shows of the steps,
  * and the one button for the step forward.
  *
  * Mutation lens: keep the focus on the button, ask for it on opening, say the step twice, rename Next step once every

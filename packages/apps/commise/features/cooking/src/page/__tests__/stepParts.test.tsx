@@ -78,6 +78,21 @@ describe('NowStepLine', () => {
         expect(container.textContent).toContain('\u00ad');
     });
 
+    // "parchmenting" is 6.54 em in the body face and 6.75 em in the step face. The row beside the box holds 6.62 em of
+    // the body size and 3.79 em of the step size.
+    it('measures its words in the face and size it draws them in', () => {
+        const line = { text: 'parchmenting', ticked: false, focus: false, time: undefined };
+        const body = render(<NowStepLine stepCount={6} line={{ ...line, current: false }} onToggle={vi.fn()} />);
+
+        expect(body.container.textContent).toBe('parchmenting');
+        expect(body.container.querySelector('span.inline-block')).toBeNull();
+        body.unmount();
+
+        const current = render(<NowStepLine stepCount={6} line={{ ...line, current: true }} onToggle={vi.fn()} />);
+
+        expect(current.container.querySelector('span.inline-block')).not.toBeNull();
+    });
+
     it('keeps 8 px above and below its words, and a row no lower than a finger', () => {
         render(<NowStepLine stepCount={12} line={LINE} onToggle={vi.fn()} />);
         const { className } = screen.getByRole('checkbox');

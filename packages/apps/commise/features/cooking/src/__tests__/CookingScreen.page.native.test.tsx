@@ -1,5 +1,5 @@
 /**
- * The native session on the Page look (plan 0019, C1): where the screen reader goes after a move, what the page shows of
+ * The native session on the Page look (`specs/008-cooking-mode/plan.md` section 11): where the screen reader goes after a move, what the page shows of
  * the steps, and the one button for the step forward.
  *
  * Mutation lens: leave the screen reader on the button, move it on opening or on a tick, rename Next step once every line

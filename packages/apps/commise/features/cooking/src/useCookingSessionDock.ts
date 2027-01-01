@@ -61,8 +61,9 @@ export function useCookingSessionDock({
         focus: focusStore,
     });
 
-    // After a move the focus goes to the new step's words, and to the title on Done (KTD17). Opening moves nothing. An
-    // effect, so the new step's words are mounted and listening when the request is made.
+    // After a move the focus goes to the new step's words, and to the title on Done
+    // (`specs/008-cooking-mode/plan.md` section 11). Opening moves nothing. An effect, so the new step's words are
+    // mounted and listening when the request is made.
     useEffect(() => {
         if (finished) {
             focusStore.request(COOKING_DONE_TITLE_FOCUS_ID);

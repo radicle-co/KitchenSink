@@ -306,9 +306,9 @@ describe('the leaf property', () => {
     // table would be the reinvention library-first refuses. It is pure and browser-safe, and its ONLY dependency is its own
     // data-and-parser core, `tldts-core`, which has none (asserted below).
     //
-    // ⚠️ Re-justified again for the language vote (003B-FR-012c): `eld`, which has no dependencies (asserted below).
-    // Only the server's detector module imports it, no barrel re-exports that module, and `languageDetectorImporters.test.ts`
-    // in repoGuards fails on any other importer, so web and mobile bundle none of it.
+    // ⚠️ Re-justified for the language check: `eld` joined them. It tells in which language written steps are. It has no
+    // dependencies (asserted below), and no app bundles it: only `sentenceDetector.ts` imports it, behind its own subpath,
+    // and `languageDetectorImporters.test.ts` refuses every other importer.
     it('is only safe because recipe-core is ITSELF a leaf of zod and dependency-free parsers', async () => {
         const manifest = JSON.parse(
             await readFile(join(SERVICE_ROOT, '../../shared/recipe-core/package.json'), 'utf8'),

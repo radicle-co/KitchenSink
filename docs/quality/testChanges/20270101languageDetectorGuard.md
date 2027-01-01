@@ -15,3 +15,12 @@ TEST-CHANGE: `packages/services/recipe-service/__tests__/integration/publicVersi
 - reason: a bulk create names its channel, so the expected call has `bulk` as its third argument.
 - coverage: this file, stricter than before.
 - reviewer: qse
+
+## The dependency list of recipe-core
+
+TEST-CHANGE: `packages/services/recipe-service/contract/__tests__/contract.test.ts` blob=fa17af1e6bb3ca3e794187510b8d0fb5b1564239
+
+- kind: assertionEdit
+- reason: `recipe-core` gains one runtime dependency, `eld` 2.1.1, for the language check. The row's rule is kept: the list is pinned, and the new entry has no dependencies of its own.
+- coverage: this file, with one new assertion, and `languageDetectorImporters.test.ts`, which keeps the module that imports `eld` out of every app.
+- reviewer: qse

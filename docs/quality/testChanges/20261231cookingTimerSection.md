@@ -175,11 +175,32 @@ TEST-CHANGE: `packages/apps/commise/web/tests/e2e/cookingAlarm.spec.ts` blob=8a6
 - coverage: these files.
 - reviewer: qse
 
-TEST-CHANGE: `packages/apps/commise/mobile/.maestro/cooking/cookingAlarm.yaml` blob=7b0400df277b99e224af1178dd07d59cdcaf4051
+TEST-CHANGE: `packages/apps/commise/mobile/.maestro/cooking/cookingAlarm.yaml` blob=1f44ca2bffe3cacd721a9dd904e0bb845ea19f7d
 
 - kind: assertionEdit
-- reason: the button says "Start" (R46), and the phone flow proves the start by the started line.
-- coverage: these files.
+- reason: the button says "Start" (R46), and the phone flow proves the start by the started line. The end title says "All done" where the count needs a second line (D215), so the flow takes either.
+- coverage: these files, and the exact words per size in `endTitleFit.test`.
+- reviewer: qse
+
+TEST-CHANGE: `packages/apps/commise/mobile/.maestro/cooking/cookingIngredients.yaml` blob=e19c80c2e17eac3aad006b88c26161cb4b80a2de
+
+- kind: assertionEdit
+- reason: the end title says "All done" where the count needs a second line (D215), so the flow takes either.
+- coverage: the exact words per size in `endTitleFit.test`.
+- reviewer: qse
+
+TEST-CHANGE: `packages/apps/commise/mobile/.maestro/cooking/cookingSystemBack.yaml` blob=d3d33053841c1b502ebc9d3511b62b7b6801d36a
+
+- kind: assertionEdit
+- reason: the end title says "All done" where the count needs a second line (D215), so the flow takes either.
+- coverage: the exact words per size in `endTitleFit.test`.
+- reviewer: qse
+
+TEST-CHANGE: `packages/apps/commise/mobile/.maestro/cooking/cookingModeFlow.yaml` blob=754fe2e63440f38ad4732abe8b38ce3f9d9611fe
+
+- kind: assertionEdit
+- reason: the end title says "All done" where the count needs a second line (D215), so the flow takes either.
+- coverage: the exact words per size in `endTitleFit.test`.
 - reviewer: qse
 
 TEST-CHANGE: `packages/apps/commise/features/cooking/src/page/__tests__/CookingHeading.test.tsx` blob=30bb26eadde72318b715d8eead389a4e9665f0b7

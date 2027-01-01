@@ -16,4 +16,4 @@ appId: ${APP_ID}
 - assertVisible: 'Step.2 of 3'
 - tapOn: 'Next step, step 3'
 - tapOn: 'Finish'
-- assertVisible: 'All 3 steps done'
+- assertVisible: 'All 3 steps done|All done'

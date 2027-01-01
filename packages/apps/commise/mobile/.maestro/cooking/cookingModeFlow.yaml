@@ -64,7 +64,7 @@ appId: ${APP_ID}
 
 # ── 5. FINISH, DONE, BACK TO THE RECIPE ──
 - tapOn: 'Finish'
-- assertVisible: 'All 3 steps done'
+- assertVisible: 'All 3 steps done|All done'
 - tapOn: 'Back to( the)? recipe'
 - assertVisible: 'Start cooking'
 

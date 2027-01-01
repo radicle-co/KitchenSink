@@ -1,5 +1,7 @@
 # Test change: the editor and sign-in frames use the ScrollHost's reveal (0014-U3)
 
+The phone flow for this behaviour waits for the wrap-up task T-042 (`specs/008-cooking-mode/tasks.md`).
+
 The reveal host moved from the two screens into `ScrollHost`, so their mocks of `useFieldRevealHost` saw nothing. These
 blocks record the two files that lose a row.
 

@@ -377,6 +377,9 @@ describe('recipes.origin on the full schema (migration 0103)', () => {
             'recipe_is_from_person',
             'recipes_clone_inherits_from_person',
             'recipes_stated_source_has_evidence',
+            'recipe_giver_grant_refusal',
+            'recipe_from_person_unpermitted',
+            'recipe_giver_name_consented',
         ];
 
         it.each(MOVED)('%s', async (name) => {

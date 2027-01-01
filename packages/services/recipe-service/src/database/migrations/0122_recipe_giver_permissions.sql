@@ -78,7 +78,7 @@ $$ LANGUAGE sql STABLE PARALLEL SAFE SET search_path = pg_catalog, public, pg_te
 -- NULL, or the first reason why this account cannot take a grant on this recipe.
 CREATE FUNCTION recipe_giver_grant_refusal(p_recipe_id uuid, p_account_id text) RETURNS text AS $$
     SELECT CASE
-        WHEN NOT EXISTS (SELECT 1 FROM recipes WHERE id = p_recipe_id AND origin = 'person') THEN 'NOT_FROM_PERSON'
+        WHEN NOT EXISTS (SELECT 1 FROM recipes r WHERE r.id = p_recipe_id AND r.origin = 'person') THEN 'NOT_FROM_PERSON'
         WHEN NOT EXISTS (SELECT 1 FROM recipes WHERE id = p_recipe_id AND owner_id = p_account_id)
             OR NOT EXISTS (SELECT 1 FROM recipe_statement_attestations a
                             WHERE a.recipe_ref = p_recipe_id AND a.choice = 'fromPerson' AND a.account_id = p_account_id)
@@ -98,7 +98,7 @@ $$ LANGUAGE sql STABLE PARALLEL SAFE SET search_path = pg_catalog, public, pg_te
 -- The plain fact first, so any other recipe pays for one probe only.
 CREATE FUNCTION recipe_from_person_unpermitted(p_recipe_id uuid) RETURNS boolean AS $$
     SELECT recipe_is_from_person(p_recipe_id)
-       AND NOT (EXISTS (SELECT 1 FROM recipes WHERE id = p_recipe_id AND origin = 'person')
+       AND NOT (EXISTS (SELECT 1 FROM recipes r WHERE r.id = p_recipe_id AND r.origin = 'person')
                 AND recipe_giver_permission_open(p_recipe_id));
 $$ LANGUAGE sql STABLE PARALLEL SAFE SET search_path = pg_catalog, public, pg_temp;
 

@@ -9,6 +9,7 @@
     "exports": {
         ".": "./src/index.ts",
         "./testing": "./src/testing/index.ts",
+        "./testing/public-reader-token": "./src/testing/publicReaderTokenVector.ts",
         "./database-name": "./src/recipeDatabaseName.ts",
         "./public-reader-key": "./src/publicReaderKey.ts",
         "./public-reader-token": "./src/publicReaderToken.ts",

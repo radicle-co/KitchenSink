@@ -8,6 +8,8 @@ import { Logger } from '@nestjs/common';
 import { calculateJwkThumbprint, importJWK, jwtVerify } from 'jose';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
+import { makePublicReaderTokenVector } from '@kitchensink/recipe-core/testing/public-reader-token';
+
 import { PublicReaderTokenSigner } from '../publicReaderToken.signer.js';
 
 /** A stored secret value, as the provisioner writes it, with its public JWK. */
@@ -52,6 +54,14 @@ describe('PublicReaderTokenSigner', () => {
             iat: issuedAt,
             exp: issuedAt + 60,
         });
+    });
+
+    // The other half stands in food-service's `publicRead.integration.test.ts`, which accepts this same token.
+    it('makes exactly the known token from the known key', async () => {
+        const { storedKey, issuedAtSeconds, token } = makePublicReaderTokenVector();
+        vi.setSystemTime(new Date(issuedAtSeconds * 1_000));
+
+        await expect(new PublicReaderTokenSigner(storedKey).sign()).resolves.toBe(token);
     });
 
     it('makes a new token for each call', async () => {

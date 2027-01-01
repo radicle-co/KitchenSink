@@ -145,6 +145,8 @@ describe('ciVerdict.sh: which preview job may skip, by what `sandbox-status` ans
     const states: readonly (readonly [string, Gate | undefined, readonly string[]])[] = [
         ['the sandbox is down', DOWN, PREVIEW_JOBS],
         ['up, asked', UP_ASKED, ['mobile-app-build']],
+        ['up, asked and had to', { branch: 'run', asked: 'true', must: 'true' }, ['mobile-app-build']],
+        ['the sandbox down on a PR that must ask', { branch: 'skip', asked: 'false', must: 'true' }, PREVIEW_JOBS],
         ['up, not asked', UP_NOT_ASKED, ['preview-address', 'mobile-app-build']],
         ['up, not asked but must', UP_MUST_ASK, ['mobile-app-build']],
         ['no `sandbox-status` at all', undefined, []],
@@ -170,7 +172,9 @@ describe('ciVerdict.sh: which preview job may skip, by what `sandbox-status` ans
         const { status, out } = skipping(['preview-address', 'mobile-app-build'], UP_MUST_ASK);
 
         expect(status).toBe(1);
-        expect(out).toMatch(/preview-address.*add the label `preview`/u);
+        expect(out).toMatch(
+            /preview-address.*add the label `preview`, then push, or re-run Sandbox Web Preview Route and then the job "Is the sandbox up\?"/u,
+        );
         expect(out).toContain('1 job(s) not green');
     });
 
@@ -180,6 +184,12 @@ describe('ciVerdict.sh: which preview job may skip, by what `sandbox-status` ans
         ),
     )('fails for an address that ended in %s (branch=%s, asked=%s)', (result, _branch, _asked, gate) => {
         expect(run(needs({ 'preview-address': result }, gate), LIST).status).toBe(1);
+    });
+
+    it('says what did not run when the address was skipped because nobody asked', () => {
+        expect(skipping(['preview-address'], UP_NOT_ASKED).summary).toContain(
+            'no preview was asked for, so no test opened the website',
+        );
     });
 
     it.each([

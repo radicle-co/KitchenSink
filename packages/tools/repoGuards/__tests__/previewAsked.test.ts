@@ -95,6 +95,11 @@ describe('previewAsked.sh', () => {
     it.each([
         `${WEB}/middleware.ts`,
         `${WEB}/lib/signInReturn.ts`,
+        `${WEB}/lib/requireSignedIn.ts`,
+        `${WEB}/lib/unauthorizedRedirect.ts`,
+        `${WEB}/lib/publicPagePath.ts`,
+        `${WEB}/lib/staticAssetPath.ts`,
+        `${WEB}/app/appDocument.tsx`,
         `${WEB}/components/auth/SignInForm.tsx`,
         `${WEB}/app/[locale]/sign-in/[[...sign-in]]/page.tsx`,
         `${WEB}/app/[locale]/sign-up/page.tsx`,

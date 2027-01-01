@@ -56,11 +56,16 @@ skip_verdict() {
             ;;
         run/false/true | run/false/false)
             if [ "$job" = 'mobile-app-build' ] || { [ "$job" = 'preview-address' ] && [ "$must" = 'false' ]; }; then
-                echo 'ok (skipped: no preview was asked for)'
+                if [ "$job" = 'preview-address' ]; then
+                    echo 'ok (skipped: no preview was asked for, so no test opened the website)'
+                else
+                    echo 'ok (skipped: no preview was asked for)'
+                fi
                 return
             fi
             if [ "$job" = 'preview-address' ]; then
-                echo 'FAIL: skipped, but this change needs a preview: add the label `preview`'
+                # "Re-run failed jobs" keeps the old answer, so the text says what has to run again.
+                echo 'FAIL: skipped, but this change needs a preview: add the label `preview`, then push, or re-run Sandbox Web Preview Route and then the job "Is the sandbox up?"'
                 return
             fi
             ;;

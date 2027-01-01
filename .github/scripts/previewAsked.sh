@@ -31,7 +31,9 @@ if [ -n "$pr" ]; then
             */__tests__/* | *.test.* | *.spec.* | *.md) continue ;;
         esac
         case "$file" in
-            "$web/middleware.ts" | "$web/lib/signInReturn.ts" | "$web/components/auth/"* | \
+            "$web/middleware.ts" | "$web/app/appDocument.tsx" | "$web/components/auth/"* | \
+                "$web/lib/signInReturn.ts" | "$web/lib/requireSignedIn.ts" | "$web/lib/unauthorizedRedirect.ts" | \
+                "$web/lib/publicPagePath.ts" | "$web/lib/staticAssetPath.ts" | \
                 "$web/app/[locale]/sign-in/"* | "$web/app/[locale]/sign-up/"* | \
                 packages/apps/commise/features/account/src/session/*)
                 must=true

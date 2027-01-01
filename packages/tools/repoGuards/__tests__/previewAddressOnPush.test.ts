@@ -150,7 +150,7 @@ const OTHER_NEEDS = [
 ] as const;
 
 /** Whether the tiers run, the named jobs having ended so. An atom this does not model throws. */
-function tiersRun(text: string, results: Readonly<Record<string, string>>, asked: string): boolean {
+function tiersRun(text: string, results: Readonly<Partial<Record<string, string>>>, asked: string): boolean {
     return (
         evaluateCondition(text, (atom) => {
             if (atom === 'cancelled()') {
@@ -170,7 +170,7 @@ function tiersRun(text: string, results: Readonly<Record<string, string>>, asked
             const result = /^needs\.([\w-]+)\.result == '(\w+)'$/u.exec(atom);
 
             if (result !== null) {
-                return (results[result[1] ?? ''] ?? 'success') === result[2] ? 'true' : 'false';
+                return (results[String(result[1])] ?? 'success') === result[2] ? 'true' : 'false';
             }
 
             throw new Error(`unmodelled term in ${TIERS_JOB}'s if: ${atom}`);
@@ -227,18 +227,19 @@ function breachesOfInputs(job: Job | undefined): readonly string[] {
         .map(([name]) => name);
     const found: string[] = [];
 
-    if (
-        squash(scalarText(job?.with?.['web_shards'])) !==
-        `\${{ ${asked} && needs.select-e2e.outputs.web_shards || '[]' }}`
-    ) {
-        found.push('web_shards must be the selection only when asked, else none');
+    // Turned round on purpose: asked, an EMPTY selection stays empty and fails the job, instead of running no test.
+    const notAsked = "needs.sandbox-status.outputs.asked == 'false'";
+    const shards = `\${{ ${notAsked} && '[]' || needs.select-e2e.outputs.web_shards }}`;
+
+    if (squash(scalarText(job?.with?.['web_shards'])) !== shards) {
+        found.push('web_shards must be none when nobody asked, else the selection as it is');
     }
 
     if (!squash(scalarText(job?.with?.['run_mobile_maestro'])).includes(`&& ${asked}`)) {
         found.push('run_mobile_maestro must need the asked preview');
     }
 
-    if (readers.sort().join() !== 'run_mobile_maestro,web_shards') {
+    if (readers.sort((a, b) => a.localeCompare(b)).join() !== 'run_mobile_maestro,web_shards') {
         found.push(`only the web shards and the phone tests may read the label, not: ${readers.join()}`);
     }
 

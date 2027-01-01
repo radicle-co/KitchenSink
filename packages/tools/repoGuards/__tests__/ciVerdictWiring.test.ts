@@ -129,9 +129,9 @@ describe('_ci.yml ci-verdict', () => {
         const script = readFileSync(path.join(repoRoot, '.github/scripts/ciVerdict.sh'), 'utf8');
         const step = verdict?.steps?.find((candidate) => candidate.env?.['SANDBOX_MAY_SKIP'] !== undefined);
         const listed = (step?.env?.['SANDBOX_MAY_SKIP'] ?? '').split(/\s+/);
-        const outputs = [...script.matchAll(/\$\(gate ([a-z]+)\)/g)].map(([, name]) => name ?? '');
-        const named = [...script.matchAll(/'(preview-address|mobile-app-build|deployed-tiers)'/g)].map(
-            ([, name]) => name ?? '',
+        const outputs = [...script.matchAll(/\$\(gate ([a-z]+)\)/g)].map(([, name]) => String(name));
+        const named = [...script.matchAll(/'(preview-address|mobile-app-build|deployed-tiers)'/g)].map(([, name]) =>
+            String(name),
         );
 
         expect(named.length).toBeGreaterThan(0);
@@ -140,8 +140,8 @@ describe('_ci.yml ci-verdict', () => {
             expect(listed).toContain(id);
         }
 
-        expect(outputs.sort()).toStrictEqual(['asked', 'branch', 'must']);
-        expect(Object.keys(jobs['sandbox-status']?.outputs ?? {})).toEqual(expect.arrayContaining(outputs));
+        expect(outputs.sort((a, b) => a.localeCompare(b))).toStrictEqual(['asked', 'branch', 'must']);
+        expect(Object.keys(jobs['sandbox-status'].outputs ?? {})).toEqual(expect.arrayContaining(outputs));
     });
 
     it('passes the needs context through env and runs the script, never interpolating into run:', () => {

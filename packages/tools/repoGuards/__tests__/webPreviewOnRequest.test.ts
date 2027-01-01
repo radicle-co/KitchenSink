@@ -15,6 +15,7 @@ import { minimatch } from 'minimatch';
 import { describe, expect, it } from 'vitest';
 import { parse } from 'yaml';
 
+import { evaluateCondition } from './workflowExpression.js';
 import { scalarText } from './workflowScalar.js';
 
 const repoRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../../..');
@@ -48,6 +49,7 @@ interface Step {
     readonly name?: string;
     readonly if?: string;
     readonly run?: string;
+    readonly env?: Readonly<Record<string, string>>;
 }
 
 interface Job {
@@ -60,15 +62,30 @@ interface Job {
 
 const job = (file: string, id: string): Job => {
     const { jobs } = parse(readFileSync(path.join(repoRoot, '.github/workflows', file), 'utf8')) as {
-        readonly jobs: Readonly<Record<string, Job>>;
+        readonly jobs: Readonly<Record<string, Job | undefined>>;
     };
 
     return jobs[id] ?? {};
 };
 
-const flat = (condition: string | undefined): string => scalarText(condition ?? '').replace(/\s+/gu, ' ');
+/** Whether the condition holds, each atom being true exactly when it is listed. An unlisted atom throws. */
+function holds(condition: string | undefined, facts: Readonly<Record<string, boolean>>): boolean {
+    return (
+        evaluateCondition(scalarText(condition ?? ''), (atom) => {
+            const fact = facts[atom];
 
-const SCRIPT_CALL = /bash \.github\/scripts\/previewAsked\.sh .*>>\s*"\$GITHUB_OUTPUT"/u;
+            if (fact === undefined) {
+                throw new Error(`unmodelled term: ${atom}`);
+            }
+
+            return fact ? 'true' : 'false';
+        }) === 'true'
+    );
+}
+
+/** The whole command: nothing after the redirect, so a `|| true` cannot swallow a failed read. */
+const scriptCall = (pr: string): string =>
+    `bash .github/scripts/previewAsked.sh "$GITHUB_REPOSITORY" "$${pr}" >>"$GITHUB_OUTPUT"`;
 
 describe('sandbox-web-preview.yml builds only for a pull request that asks', () => {
     const route = job('sandbox-web-preview.yml', 'route');
@@ -76,7 +93,7 @@ describe('sandbox-web-preview.yml builds only for a pull request that asks', () 
     const asked = route.steps?.find((candidate) => candidate.id === 'asked');
 
     it('asks the script, and may read the pull request', () => {
-        expect(asked?.run).toMatch(SCRIPT_CALL);
+        expect(asked?.run).toBe(scriptCall('PR_NUMBER'));
         expect(route.permissions?.['pull-requests']).toBe('read');
     });
 
@@ -86,21 +103,29 @@ describe('sandbox-web-preview.yml builds only for a pull request that asks', () 
         'Wait for the Vercel preview',
         'Register preview route',
     ])('runs "%s" only when asked', (name) => {
-        expect(flat(step(name).if)).toContain("steps.asked.outputs.asked == 'true'");
+        const facts = {
+            "github.event.action != 'closed'": true,
+            "steps.aws.outputs.authenticated == 'true'": true,
+            "steps.kvs.outputs.found == 'true'": true,
+            "steps.asked.outputs.asked == 'true'": true,
+        };
+
+        expect(holds(step(name).if, facts)).toBe(true);
+        expect(holds(step(name).if, { ...facts, "steps.asked.outputs.asked == 'true'": false })).toBe(false);
     });
 
     it.each(['Deactivate path-routed preview', 'Deregister preview route'])(
         'runs "%s" on close, asked or not',
         (name) => {
-            expect(flat(step(name).if)).toContain("github.event.action == 'closed'");
-            expect(flat(step(name).if)).not.toContain('asked');
+            expect(step(name).if).toContain("github.event.action == 'closed'");
+            expect(step(name).if).not.toContain('asked');
         },
     );
 
     it('deploys the head commit on every push of an asking pull request, not only when it opens', () => {
         const deploy = step("Deploy this PR's Vercel preview");
 
-        expect(flat(deploy.if)).not.toContain("'opened'");
+        expect(deploy.if).not.toContain("'opened'");
         expect(deploy.run).toContain('sha: $sha');
     });
 });
@@ -109,29 +134,80 @@ describe('Sandbox Up publishes the web address only for a pull request that asks
     const up = (id: string): Job => job('sandboxUp.yml', id);
 
     it('asks the script in `start`', () => {
-        expect(up('start').steps?.find((candidate) => candidate.id === 'asked')?.run).toMatch(SCRIPT_CALL);
+        expect(up('start').steps?.find((candidate) => candidate.id === 'asked')?.run).toBe(scriptCall('PR'));
         expect(up('start').outputs?.['asked']).toBe('${{ steps.asked.outputs.asked }}');
     });
 
     it('waits for the address only when asked', () => {
-        expect(flat(up('domain').if)).toContain("needs.start.outputs.asked == 'true'");
+        const facts = {
+            "github.event_name == 'workflow_dispatch'": true,
+            "needs.start.outputs.asked == 'true'": true,
+        };
+
+        expect(holds(up('domain').if, facts)).toBe(true);
+        expect(holds(up('domain').if, { ...facts, "needs.start.outputs.asked == 'true'": false })).toBe(false);
     });
 
     it.each(['start', 'identity', 'preview'])('starts the services (%s) with or without the label', (id) => {
-        expect(flat(up(id).if)).not.toContain('asked');
+        expect(up(id).if).not.toContain('asked');
     });
 
-    it('still verifies when the address was skipped because nobody asked, and never past a failed one', () => {
-        const condition = flat(up('verify').if);
+    it.each([
+        ['success', false, true],
+        ['success', true, true],
+        ['skipped', true, true],
+        ['skipped', false, false],
+        ['failure', true, false],
+        ['cancelled', true, false],
+    ] as const)('verifies after `domain` ended in %s, nobody asked: %s', (domain, nobodyAsked, runs) => {
+        const facts = (failed?: string): Readonly<Record<string, boolean>> => ({
+            'cancelled()': false,
+            "github.event_name == 'workflow_dispatch'": true,
+            "needs.start.result == 'success'": failed !== 'start',
+            "needs.identity.result == 'success'": failed !== 'identity',
+            "needs.preview.result == 'success'": failed !== 'preview',
+            "needs.domain.result == 'success'": domain === 'success',
+            "needs.domain.result == 'skipped'": domain === 'skipped',
+            "needs.start.outputs.asked == 'false'": nobodyAsked,
+        });
 
-        expect(condition).toContain('!cancelled()');
+        expect(holds(up('verify').if, facts())).toBe(runs);
 
-        for (const needed of ['start', 'identity', 'preview']) {
-            expect(condition).toContain(`needs.${needed}.result == 'success'`);
+        for (const other of ['start', 'identity', 'preview']) {
+            expect(holds(up('verify').if, facts(other))).toBe(false);
         }
+    });
+});
 
-        expect(condition).toContain(
-            "(needs.domain.result == 'success' || (needs.domain.result == 'skipped' && needs.start.outputs.asked == 'false'))",
-        );
+describe('_ci.yml reads the answer for its own jobs', () => {
+    const status = job('_ci.yml', 'sandbox-status');
+    const step = status.steps?.find((candidate) => candidate.id === 'preview');
+
+    it('asks the script about this pull request, and may read it', () => {
+        expect(step?.run).toBe(scriptCall('PR'));
+        expect(step?.if).toBeUndefined();
+        expect(step?.env?.['PR']).toBe('${{ github.event.pull_request.number }}');
+        expect(step?.env?.['GH_TOKEN']).toBe('${{ github.token }}');
+        expect(status.permissions?.['pull-requests']).toBe('read');
+    });
+
+    it.each(['asked', 'must'])('gives `%s` on under its own name', (name) => {
+        expect(status.outputs?.[name]).toBe(`\${{ steps.preview.outputs.${name} }}`);
+    });
+
+    it('publishes the address only for an asked preview, with the sandbox up', () => {
+        const facts = {
+            "needs.sandbox-status.outputs.branch == 'run'": true,
+            "needs.sandbox-status.outputs.asked == 'true'": true,
+            "github.event_name == 'pull_request'": true,
+            "needs.resolve-sandbox.outputs.stage != ''": true,
+        };
+        const condition = job('_ci.yml', 'preview-address').if;
+
+        expect(holds(condition, facts)).toBe(true);
+
+        for (const atom of Object.keys(facts)) {
+            expect(holds(condition, { ...facts, [atom]: false })).toBe(false);
+        }
     });
 });

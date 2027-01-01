@@ -1,13 +1,13 @@
 # Test change: a web preview is built only for a pull request that asks (#848)
 
-TEST-CHANGE: `packages/tools/repoGuards/__tests__/ciVerdict.test.ts` blob=e40c7b26bcf0bb9cbd70e552869b831593058b32
+TEST-CHANGE: `packages/tools/repoGuards/__tests__/ciVerdict.test.ts` blob=3060dfcc2540f97c89f7c2a05afb9e25509b2f09
 
 - kind: assertionEdit
 - reason: the verdict now reads what `sandbox-status` answered, so an old row without it described a state that no longer exists.
 - coverage: this file. Every old row keeps its expected status, with `branch=skip` as its input. New rows hold each preview job under each answer.
 - reviewer: qse
 
-TEST-CHANGE: `packages/tools/repoGuards/__tests__/previewAddressOnPush.test.ts` blob=0958fa9800d8b08b575d1bb1ac083a8b74b90cc5
+TEST-CHANGE: `packages/tools/repoGuards/__tests__/previewAddressOnPush.test.ts` blob=5d333d6fbf4e894ff997a57e5a231c1f05714bf3
 
 - kind: assertionEdit
 - reason: the address needs an asked preview. If nobody asked, the address is skipped and the deployed tiers still run.

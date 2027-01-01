@@ -1702,7 +1702,7 @@ jobs:
             # these decide HOW MUCH of it. They come from the selector (`select-e2e`), never from a list typed here.
             # An empty selector is the whole suite, which is what the runner reads it as and what the manual door passes.
             maestro_flow_selector: ${{ needs.select-e2e.outputs.maestro_selector }}
-            web_shards: ${{ needs.sandbox-status.outputs.asked == 'true' && needs.select-e2e.outputs.web_shards || '[]' }}
+            web_shards: ${{ needs.sandbox-status.outputs.asked == 'false' && '[]' || needs.select-e2e.outputs.web_shards }}
             web_tests: ${{ needs.select-e2e.outputs.web_tests }}
             web_specs: ${{ needs.select-e2e.outputs.web_specs }}
         # No AWS secret: a pull request's preview is non-prod, and every tier signs in through `awsAuth`.

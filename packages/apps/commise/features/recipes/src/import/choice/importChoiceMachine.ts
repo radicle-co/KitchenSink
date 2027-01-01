@@ -5,6 +5,7 @@
  *
  * @pattern State - the pages are the states, and `screenOf` with the reducer name every transition
  */
+import { PUBLIC_VERSION_LIVE_JOB_STATES } from '@kitchensink/recipe-core';
 import type { ImportItemRead } from '@kitchensink/recipe-service-client';
 import type {
     PublicVersionJobResponse,
@@ -235,4 +236,282 @@ export function jobIdOf(
 /** `both` after a Both Start, `later` on a saved recipe, else "For everyone". Pure. */
 export function pathOf(entry: ImportChoiceEntry, local: ImportChoiceLocal): ImportChoicePath {
     return entry.kind === 'recipe' ? 'later' : (local.started?.path ?? 'public');
+}
+
+type Offer<TKind extends PublicVersionOffer['kind']> = Extract<PublicVersionOffer, { kind: TKind }>;
+export type ReadyJob = Extract<PublicVersionJobResponse, { state: 'ready' }>;
+
+/** One page, with what it draws and nothing else. */
+export type ImportChoiceScreen =
+    | { readonly kind: 'loading' | 'notLoaded' | 'idle' }
+    | { readonly kind: 'gone'; readonly announce: 'discardDone' | 'deadEndClosed' | null }
+    | { readonly kind: 'saved'; readonly recipeId: string }
+    | { readonly kind: 'choice'; readonly offer: Offer<'choice'> }
+    | {
+          readonly kind: 'oneWay';
+          readonly offer: Offer<'privateOnly' | 'publicExists' | 'publicOnly'>;
+          /** A job at rest, which "Done" ends. */
+          readonly jobId: string | null;
+      }
+    | { readonly kind: 'deadEnd'; readonly offer: Offer<'deadEnd'> }
+    | { readonly kind: 'noChoice' }
+    | { readonly kind: 'unreadLines'; readonly lines: Refusal<'LINES_UNREAD'>['details']['lines'] }
+    | { readonly kind: 'writing'; readonly version: VersionKey }
+    | {
+          readonly kind: 'review';
+          readonly version: VersionKey;
+          readonly job: ReadyJob;
+          /** What the page shows, and what Publish sends; `undefined` until it is read. */
+          readonly offer: PublicVersionOffer | undefined;
+          readonly edits: VersionEdits | null;
+      }
+    | { readonly kind: 'blocked' | 'failed'; readonly version: VersionKey | null; readonly final: boolean }
+    | { readonly kind: 'budget' | 'unknown'; readonly version: VersionKey }
+    | { readonly kind: 'done'; readonly recipeId: string | null; readonly replayed: boolean };
+
+/** The page for an offer. `null` jobId means no job is at rest. Pure. */
+function offerScreen(offer: PublicVersionOffer | undefined, jobId: string | null): ImportChoiceScreen {
+    switch (offer?.kind) {
+        case undefined:
+            return { kind: 'noChoice' };
+        case 'choice':
+            return { kind: 'choice', offer };
+        case 'privateOnly':
+        case 'publicExists':
+        case 'publicOnly':
+            return { kind: 'oneWay', offer, jobId };
+        case 'deadEnd':
+            return { kind: 'deadEnd', offer };
+    }
+}
+
+/** What a read that has no data yet shows. Pure. */
+function unread<TData>(read: Read<TData>): ImportChoiceScreen {
+    if (read.gone) {
+        return { kind: 'gone', announce: null };
+    }
+
+    return { kind: read.failed ? 'notLoaded' : 'loading' };
+}
+
+interface JobPage {
+    readonly job: PublicVersionJobResponse;
+    readonly jobId: string;
+    readonly offer: PublicVersionOffer | undefined;
+    readonly savedRecipeId: string | null;
+}
+
+/** The page of a job that is not `cancelled`. Pure. */
+function jobScreen(page: JobPage, local: ImportChoiceLocal): ImportChoiceScreen {
+    const { job, jobId, offer, savedRecipeId } = page;
+    const version = { jobId, attempts: job.attempts };
+    const final = job.attempts >= PUBLIC_VERSION_ATTEMPT_LIMIT;
+    const similar =
+        local.notice?.kind === 'tooSimilar' && local.notice.of !== undefined && sameVersion(local.notice.of, version);
+
+    switch (job.state) {
+        case 'pending':
+        case 'writing':
+            return { kind: 'writing', version };
+        case 'ready': {
+            const edits = local.edits !== null && sameVersion(local.edits.of, version) ? local.edits : null;
+
+            return similar ? { kind: 'blocked', version, final } : { kind: 'review', version, job, offer, edits };
+        }
+        case 'checkRefused':
+            return { kind: job.refusal === 'tooSimilar' ? 'blocked' : 'failed', version, final };
+        case 'failed':
+            return { kind: 'failed', version, final };
+        case 'budgetSpent':
+            return { kind: 'budget', version };
+        case 'published':
+            return { kind: 'done', recipeId: savedRecipeId, replayed: false };
+        case 'cancelled':
+        case 'unrecognised':
+            return { kind: 'unknown', version };
+    }
+}
+
+const isLive = (job: PublicVersionJobResponse): boolean =>
+    PUBLIC_VERSION_LIVE_JOB_STATES.some((state) => state === job.state);
+
+/** The notices that stand as a page of their own. Pure. */
+function noticeScreen(local: ImportChoiceLocal, jobId: string | null): ImportChoiceScreen | null {
+    const { notice } = local;
+
+    if (notice?.kind === 'publicExists') {
+        const offer = { kind: 'publicExists', status: 'published', recipeId: notice.recipeId } as const;
+
+        return { kind: 'oneWay', offer, jobId };
+    }
+
+    return notice?.kind === 'unreadLines' ? { kind: 'unreadLines', lines: notice.lines } : null;
+}
+
+/** Whether a refused Start leaves no version to show. Pure. */
+const isUsedUp = (local: ImportChoiceLocal, job: PublicVersionJobResponse | undefined): boolean =>
+    local.notice?.kind === 'attemptsUsed' && job?.state !== 'ready';
+
+/** The job of this visit, which goes before everything else the item says while it is not `cancelled`. Pure. */
+function startedScreen(facts: ImportChoiceFacts, local: ImportChoiceLocal): ImportChoiceScreen | null {
+    if (local.started === null) {
+        return null;
+    }
+
+    const { data } = facts.job;
+
+    if (data === undefined) {
+        return unread(facts.job);
+    }
+
+    const item = facts.item.data?.item;
+
+    return data.state === 'cancelled'
+        ? null
+        : jobScreen(
+              { job: data, jobId: local.started.jobId, offer: item?.offer, savedRecipeId: item?.recipeId ?? null },
+              local,
+          );
+}
+
+/** An item's latest job, unless it is at rest for good or she went back to the choice. Pure. */
+function itemJobScreen(
+    facts: ImportChoiceFacts,
+    local: ImportChoiceLocal,
+    read: ImportItemRead,
+): ImportChoiceScreen | null {
+    const latest = read.item.publicVersionJob;
+
+    if (latest === null || latest === undefined || latest.state === 'cancelled') {
+        return null;
+    }
+
+    const { data } = facts.job;
+
+    if (data === undefined) {
+        return unread(facts.job);
+    }
+
+    if (data.state === 'cancelled') {
+        // The item may be older than the job: never show the choice while it is being read again.
+        return facts.item.fetching ? { kind: 'loading' } : null;
+    }
+
+    const page = { job: data, jobId: latest.jobId, offer: read.item.offer, savedRecipeId: read.item.recipeId };
+
+    return local.atChoice && data.state === 'ready' ? null : jobScreen(page, local);
+}
+
+function itemScreen(facts: ImportChoiceFacts, local: ImportChoiceLocal): ImportChoiceScreen {
+    const read = facts.item.data;
+
+    if (facts.item.gone || read === undefined) {
+        return unread(facts.item);
+    }
+
+    const started = startedScreen(facts, local);
+
+    if (started !== null) {
+        return started;
+    }
+
+    const { item } = read;
+
+    if (item.stage === 'saved') {
+        return item.recipeId === null ? { kind: 'gone', announce: null } : { kind: 'saved', recipeId: item.recipeId };
+    }
+
+    // Only a paste has these pages: a file import holds hundreds of items and its delete takes all of them.
+    if (item.channel !== 'paste') {
+        return { kind: 'noChoice' };
+    }
+
+    const restingJob = item.publicVersionJob?.jobId ?? null;
+    const notice = noticeScreen(local, restingJob);
+
+    if (notice !== null) {
+        return notice;
+    }
+
+    if (isUsedUp(local, facts.job.data)) {
+        return { kind: 'failed', version: null, final: true };
+    }
+
+    return itemJobScreen(facts, local, read) ?? offerScreen(item.offer, restingJob);
+}
+
+/** After "Share a public version": only a live job goes before the offer's answer. Pure. */
+function sharedScreen(facts: ImportChoiceFacts, local: ImportChoiceLocal, jobId: string): ImportChoiceScreen {
+    const job = facts.job.data;
+
+    if (jobId !== '' && job === undefined && !facts.job.gone) {
+        return unread(facts.job);
+    }
+
+    if (job !== undefined && isLive(job)) {
+        return jobScreen({ job, jobId, offer: facts.versionOffer.data?.offer, savedRecipeId: null }, local);
+    }
+
+    const { data, failed } = facts.shareOffer;
+
+    if (data === undefined) {
+        return { kind: failed ? 'idle' : 'loading' };
+    }
+
+    // A `choice` answer sends Start; a refused Start leaves its notice and nothing under way.
+    if (data.offer?.kind === 'choice') {
+        return { kind: local.notice === null ? 'loading' : 'idle' };
+    }
+
+    return offerScreen(data.offer, job === undefined || job.state === 'cancelled' ? null : jobId);
+}
+
+function recipeScreen(facts: ImportChoiceFacts, local: ImportChoiceLocal): ImportChoiceScreen {
+    const jobId = jobIdOf(facts.entry, local, undefined);
+    const notice = noticeScreen(local, jobId ?? null);
+
+    if (notice !== null) {
+        return notice;
+    }
+
+    if (isUsedUp(local, facts.job.data)) {
+        return { kind: 'failed', version: null, final: true };
+    }
+
+    if (local.shared && local.started === null) {
+        return sharedScreen(facts, local, jobId ?? '');
+    }
+
+    if (jobId === undefined) {
+        return { kind: 'idle' };
+    }
+
+    const { data } = facts.job;
+
+    if (data === undefined) {
+        return unread(facts.job);
+    }
+
+    if (data.state === 'cancelled') {
+        return { kind: 'idle' };
+    }
+
+    return jobScreen({ job: data, jobId, offer: facts.versionOffer.data?.offer, savedRecipeId: null }, local);
+}
+
+/** The page that stands for these facts and what the cook did. Pure. */
+export function screenOf(facts: ImportChoiceFacts, local: ImportChoiceLocal): ImportChoiceScreen {
+    if (local.discarded !== null) {
+        return { kind: 'gone', announce: local.discarded };
+    }
+
+    if (local.leftFor !== null) {
+        return { kind: 'saved', recipeId: local.leftFor };
+    }
+
+    if (local.published !== null) {
+        return { kind: 'done', ...local.published };
+    }
+
+    return facts.entry.kind === 'item' ? itemScreen(facts, local) : recipeScreen(facts, local);
 }

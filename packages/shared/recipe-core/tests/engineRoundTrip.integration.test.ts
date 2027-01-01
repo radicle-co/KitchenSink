@@ -5,9 +5,11 @@ import { describe, expect, it } from 'vitest';
 import { z } from 'zod';
 
 import { languageProfile } from '@kitchensink/recipe-core/step-writing/language-profile';
+import { decideLanguage } from '@kitchensink/recipe-core/step-writing/language-vote';
 import { parseOutputLanguage } from '@kitchensink/recipe-core/step-writing/output-language';
 import { digitTimesOf } from '@kitchensink/recipe-core/step-writing/digit-times';
 import { buildFactsSheet, type FactsSheet } from '@kitchensink/recipe-core/step-writing/facts-sheet';
+import { sentenceDetector } from '@kitchensink/recipe-core/step-writing/sentence-detector';
 import { parseStepAnswer, type StepAnswer } from '@kitchensink/recipe-core/step-writing/step-answer';
 import { buildStepPrompt, type StepPrompt } from '@kitchensink/recipe-core/step-writing/step-prompt';
 import { rewriteSteps } from '@kitchensink/recipe-core/step-writing/rewrite-steps';
@@ -117,5 +119,13 @@ describe('a recipe through the sheet, the prompt, a stub writer and the answer r
         ['Sift the flour (250 g).', null],
     ])('ties the amount of "%s" to %s', (written, ingredient) => {
         expect(sheetOf([written]).steps.at(0)?.amounts).toMatchObject([{ written: '250 g', ingredient }]);
+    });
+});
+
+describe('the language of a recipe with the real detector', () => {
+    it('is Spanish for Spanish steps on a page that says English', () => {
+        const steps = ['Hierve el agua en una olla grande.', 'Añade la pasta y cuece durante diez minutos.'];
+
+        expect(decideLanguage({ steps, ingredientNames: ['pasta'], pageLanguage: 'en' }, sentenceDetector)).toBe('es');
     });
 });

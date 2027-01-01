@@ -26,7 +26,7 @@ afterEach(() => {
 
 describe('CookingEnd', () => {
     it('is a region named by its title, with its words and the note', () => {
-        render(<CookingEnd title="All 6 steps done" enjoy="Soup. Enjoy it." screenNote="The screen can turn off." />);
+        render(<CookingEnd title="All 6 steps done" words="Soup. Enjoy it." screenNote="The screen can turn off." />);
 
         expect(screen.getByRole('region', { name: 'All 6 steps done' }).textContent).toBe(
             'All 6 steps doneSoup. Enjoy it.The screen can turn off.',
@@ -34,27 +34,27 @@ describe('CookingEnd', () => {
     });
 
     it('says no note where it is handed none', () => {
-        render(<CookingEnd title="All done" enjoy="Soup. Enjoy it." />);
+        render(<CookingEnd title="All done" words="Soup. Enjoy it." />);
 
         expect(screen.getByRole('region').textContent).toBe('All doneSoup. Enjoy it.');
     });
 
-    it('heads the view, and takes the focus when the store asks for it', () => {
+    it('heads the view, and takes the focus only when the store asks for it', () => {
         const store = createFocusRequestStore();
         render(
             <FocusRequestProvider store={store}>
-                <CookingEnd title="All done" enjoy="Soup. Enjoy it." />
+                <CookingEnd title="All done" words="Soup. Enjoy it." />
             </FocusRequestProvider>,
         );
 
         expect(screen.getByRole('heading', { level: 1, name: 'All done' })).toBeTruthy();
-        expect(AccessibilityInfo.sendAccessibilityEvent).toHaveBeenCalledTimes(1);
-        expect(AccessibilityInfo.sendAccessibilityEvent).toHaveBeenCalledWith(expect.anything(), 'focus');
+        expect(AccessibilityInfo.sendAccessibilityEvent).not.toHaveBeenCalled();
 
         act(() => {
             store.request(COOKING_DONE_TITLE_FOCUS_ID);
         });
 
-        expect(AccessibilityInfo.sendAccessibilityEvent).toHaveBeenCalledTimes(2);
+        expect(AccessibilityInfo.sendAccessibilityEvent).toHaveBeenCalledTimes(1);
+        expect(AccessibilityInfo.sendAccessibilityEvent).toHaveBeenCalledWith(expect.anything(), 'focus');
     });
 });

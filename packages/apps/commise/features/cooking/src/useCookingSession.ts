@@ -13,19 +13,15 @@
  * @pattern Headless hook — state and commands for two thin screens
  */
 import {
-    allLinesTicked,
     cookingStepsOf,
     focusLineIndex,
     InvalidTotalStepsError,
     isLineTicked,
-    linePlace,
     matchStep,
     matchStepStrict,
     stepDigestsOf,
     stepPlace,
-    tickedLineCount,
     type CookingStep,
-    type LinePlace,
     type LineTicks,
     type SessionStatus,
     type StepPlace,
@@ -56,22 +52,12 @@ export interface UseCookingSessionResult {
     readonly place: StepPlace;
     /** `complete` once Next was pressed on the last step: the Done screen. */
     readonly status: SessionStatus;
-    /** How many lines the current step has. */
-    readonly lineCount: number;
     /** The focus line (the first unticked), or `null` when every line is ticked. */
     readonly focusLine: number | null;
-    /** "Line n of m" for the focus line, or `null` when it is not shown. */
-    readonly focusPlace: LinePlace | null;
-    /** How many lines of the current step are ticked. */
-    readonly tickedCount: number;
-    /** Whether every line of the current step is ticked (next coming). */
-    readonly everyLineTicked: boolean;
     /** Whether one line of the current step is ticked. */
     readonly isTicked: (lineIndex: number) => boolean;
-    /** Tick a line of the current step. */
-    readonly tick: (lineIndex: number) => void;
-    /** Untick a line of the current step. */
-    readonly untick: (lineIndex: number) => void;
+    /** What a press on a line of the current step does: tick it, or untick a ticked one. Never needed to move on. */
+    readonly toggleLine: (lineIndex: number) => void;
     /** The next step, or Done from the last. */
     readonly next: () => void;
     /** The previous step. On step 1 it stays: the screen leaves to the recipe when `place.previous` is null. */
@@ -175,12 +161,8 @@ export function useCookingSession(input: UseCookingSessionInput): UseCookingSess
 
     const isTicked = (lineIndex: number): boolean => isLineTicked(ticks, { stepIndex, lineIndex });
 
-    const tick = (lineIndex: number): void => {
-        setTick(lineIndex, true);
-    };
-
-    const untick = (lineIndex: number): void => {
-        setTick(lineIndex, false);
+    const toggleLine = (lineIndex: number): void => {
+        setTick(lineIndex, !isTicked(lineIndex));
     };
 
     const next = (): void => {
@@ -227,14 +209,9 @@ export function useCookingSession(input: UseCookingSessionInput): UseCookingSess
         step,
         place: stepPlace(stepIndex, steps),
         status,
-        lineCount,
         focusLine,
-        focusPlace: focusLine === null ? null : linePlace(focusLine, step),
-        tickedCount: tickedLineCount(ticks, stepIndex),
-        everyLineTicked: allLinesTicked(ticks, stepIndex, steps),
         isTicked,
-        tick,
-        untick,
+        toggleLine,
         next,
         back,
         cookAgain,

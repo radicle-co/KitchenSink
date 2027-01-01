@@ -80,6 +80,7 @@ export const WEB_LIGHT: Readonly<Record<string, string>> = {
     'shadow-lg': '0 2px 4px rgba(10, 20, 30, 0.08), 0 8px 22px rgba(10, 20, 30, 0.12)',
     'shadow-xl': '0 12px 30px rgba(10, 20, 30, 0.18)',
     'shadow-glow': '0 0 0 3px rgba(50, 92, 127, 0.25)',
+    'shadow-edge': '0 1px 4px rgba(20, 44, 66, 0.16)',
     'font-display': "'Manrope', Inter, system-ui, sans-serif",
     'font-body': 'Inter, system-ui, sans-serif',
     'font-mono': "'JetBrains Mono', monospace",

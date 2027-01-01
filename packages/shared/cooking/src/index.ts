@@ -11,11 +11,9 @@ export type { CookabilityInput } from './cookability.js';
 
 // ── Errors ───────────────────────────────────────────────────────────────────
 export {
-    InvalidLineIndexError,
     InvalidStepIndexError,
     InvalidTimerDurationError,
     InvalidTotalStepsError,
-    isInvalidLineIndexError,
     isInvalidStepIndexError,
     isInvalidTimerDurationError,
     isInvalidTotalStepsError,
@@ -30,8 +28,8 @@ export type { StepRef } from './stepDigest.js';
 export { cookingStepsOf } from './cookingSteps.js';
 export { stepDigestsOf } from './stepDigestsOf.js';
 export type { CookingStep } from './cookingSteps.js';
-export { linePlace, stepPlace } from './place.js';
-export type { LinePlace, StepPlace } from './place.js';
+export { stepPlace } from './place.js';
+export type { StepPlace } from './place.js';
 export { cookLinkOutcome } from './cookLinkOutcome.js';
 export type { CookLinkInput, CookLinkOutcome } from './cookLinkOutcome.js';
 

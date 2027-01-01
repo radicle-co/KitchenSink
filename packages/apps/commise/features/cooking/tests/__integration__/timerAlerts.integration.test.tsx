@@ -50,7 +50,7 @@ async function mountWithAlerts() {
     const view = renderHook(
         () => {
             const store = useTimerStore();
-            const dock = useCookingSessionDock({ recipe: RECIPE, position: 1, finished: false });
+            const dock = useCookingSessionDock({ recipe: RECIPE, position: 1, finished: false, moves: 0 });
             const alarm = useCookingAlarm({
                 recipe: RECIPE,
                 sheetOpen: false,

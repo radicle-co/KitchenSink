@@ -443,8 +443,8 @@ describe('buttonSurfaceClass — the soft and raised tiers', () => {
     });
 
     it('casts a shadow only where it is raised', () => {
-        expect(tokensOf(buttonSurfaceClass('raised'))).toContain('shadow-sm');
-        expect(tokensOf(buttonSurfaceClass('soft'))).not.toContain('shadow-sm');
+        expect(tokensOf(buttonSurfaceClass('raised'))).toContain('shadow-edge');
+        expect(tokensOf(buttonSurfaceClass('soft')).filter((token) => token.includes('shadow'))).toEqual([]);
     });
 });
 

@@ -153,6 +153,10 @@ interface RefSite {
  * `sanctioned` to make the ceiling assertion pass — lower the ceiling by fixing the ref.
  */
 const REF_SITES: Readonly<Record<string, RefSite>> = {
+    'featuresCooking/page/CookingEnd': {
+        verdict: 'sanctioned',
+        why: "ONE `useRef`, the host node around Done's title. Its sole use is `moveScreenReaderFocus` when the screen's focus store asks for the title, the imperative screen-reader API with no declarative form. It moves the reading cursor only, and nothing renders from it.",
+    },
     'designSystem/actionMenu/ActionMenu': {
         verdict: 'sanctioned',
         why: 'One node handle, the trigger, for `.focus()` on a host focus request and before a held item runs, so a dialog that item opens records the trigger as its return target. `.focus()` has no declarative form, and Radix owns every other focus move.',
@@ -192,10 +196,6 @@ const REF_SITES: Readonly<Record<string, RefSite>> = {
     'designSystem/input/TextArea': {
         verdict: 'sanctioned',
         why: 'One node handle, the field, for a host focus request (the step the editor has just added): `.focus()` on web and `TextInput.focus()` on native, neither of which has a declarative form. The same level-triggered request, acknowledged once taken, that Input, Button and Combobox take. On native the same node is also the one the field reveal host measures to hold the field in view, and the one the screen-reader cursor moves to when the screen names the field.',
-    },
-    'featuresCooking/CookingLineRow': {
-        verdict: 'sanctioned',
-        why: "One node handle, the row's press control, for a host focus request: after a line is ticked the next unticked line takes the screen-reader cursor (designer D13). `moveScreenReaderFocus` has no declarative form; the request is the house level (`useFocusRequest`) the screen's focus recovery lowers on acknowledgement, the same one Button takes. Web needs no handle, because its recovery finds the row by id.",
     },
     'featuresRecipes/form/IngredientRow': {
         verdict: 'sanctioned',
@@ -473,7 +473,6 @@ const MIXED_KIND_IDS: readonly string[] = [
     'designSystem/largeTitleHeader/CondensedTitleBar',
     'designSystem/sheet/Sheet',
     'featuresAccount/danger/AccountEraseDialog',
-    'featuresCooking/CookingLineRow',
     'featuresRecipes/collections/CollectionListFrame',
     'featuresRecipes/form/IngredientRow',
     'featuresRecipes/import/ImportModeChoice',
@@ -482,6 +481,7 @@ const MIXED_KIND_IDS: readonly string[] = [
     'featuresRecipes/versions/VersionPreviewModal',
 ];
 
+// TEST-CHANGE (0019-C1): CookingLineRow left MIXED_KIND_IDS with its file.
 // TEST-CHANGE (CL-651): CookingLineRow joined MIXED_KIND_IDS. The native row picks its layout and is orchestration; the
 // web leaf stays render.
 // TEST-CHANGE (KINDS): RedactedAnalytics (Vercel's `Analytics` is not ours), RecipeHero (its photo parts take no

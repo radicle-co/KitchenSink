@@ -38,7 +38,7 @@ export const proThemeKeys = ['proFill', 'proInk'] as const;
 export const engineThemeKeys = ['shadow-color'] as const;
 
 /** The elevation levels that draw a native shadow: every level of the table but the focus halo, which is no shadow. */
-export const ELEVATION_LEVELS = ['sm', 'md', 'lg', 'xl'] as const;
+export const ELEVATION_LEVELS = ['sm', 'md', 'lg', 'xl', 'edge'] as const;
 
 /** A level of the elevation table that draws a shadow. */
 export type ElevationLevel = (typeof ELEVATION_LEVELS)[number];

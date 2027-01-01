@@ -113,8 +113,8 @@ const STEP = [
     ['a phone', 390, 844, 1, 48, 16, -32, 16, false],
     ['the smallest phone at 200%', 320, 568, 2, 16, 16, 0, undefined, false],
     ['a small phone sideways', 667, 375, 1, 56, 24, -32, 24, true],
-    ['a small phone sideways at 150%', 667, 375, 1.5, 16, 16, 0, undefined, true],
-    ['a phone sideways at 200%', 844, 390, 2, 16, 16, 0, undefined, true],
+    ['a small phone sideways at 150%', 667, 375, 1.5, 24, 24, 0, undefined, true],
+    ['a phone sideways at 200%', 844, 390, 2, 24, 24, 0, undefined, true],
     ['a tablet upright', 820, 1180, 1, 40, 0, -40, 0, false],
     ['the narrowest desktop', 1024, 768, 1, 80, 32, -48, 32, true],
     ['a desktop', 1280, 800, 1, 80, 32, -48, 32, true],
@@ -143,6 +143,7 @@ describe('the web classes of the step', () => {
         ['a desktop', 1280, 800, 1, 80, -48],
         ['a phone at 150%, without the number', 390, 844, 1.5, 16, 0],
         ['the smallest phone, without the number', 320, 568, 1, 16, 0],
+        ['a small window sideways at 200%, without the number', 640, 360, 2, 24, 0],
     ] as const)('widen the margin of twelve steps on %s', (_name, width, height, scale, start, tick) => {
         const window = { width, height, scale };
 
@@ -156,6 +157,7 @@ const TICK_GAP = [
     ['a phone', 390, 844, 1, 6, 8],
     ['a narrow tablet at 125%', 640, 900, 1.25, 6, 10],
     ['a narrow tablet at 150%, twelve steps', 640, 900, 1.5, 12, 26],
+    ['a tablet at 200%', 820, 1180, 2, 6, 8],
     ['a desktop', 1280, 800, 1, 6, 24],
     ['a desktop, twelve steps', 1280, 800, 1, 12, 24],
     ['a small phone sideways at 150%, twelve steps and no margin', 667, 375, 1.5, 12, 8],
@@ -249,5 +251,29 @@ describe('the web classes of a short desktop window', () => {
         expect(numberOf(PAGE_CLASS.dock, 'gap-x', window)).toBe(64);
         expect(rankOf('gap-x')).toBeGreaterThan(rankOf('gap'));
         expect(valueOf(PAGE_CLASS.pair, 'min-w', window)).toBe('0');
+    });
+});
+
+describe('the parts one band alone shows', () => {
+    const shown = (classes: string, window: Window): boolean => {
+        const holding = classes.split(' ').filter((name) =>
+            name
+                .split(':')
+                .slice(0, -1)
+                .every((from) => window.width >= px(from.replace(/^min-\[|\]$/g, ''), window)),
+        );
+
+        return holding.at(-1)?.split(':').at(-1) !== 'hidden';
+    };
+
+    it.each([
+        { width: 390, height: 844, scale: 1, desktop: false },
+        { width: 1023, height: 768, scale: 1, desktop: false },
+        { width: 1024, height: 768, scale: 1, desktop: true },
+        { width: 1280, height: 800, scale: 2, desktop: false },
+        { width: 1984, height: 900, scale: 2, desktop: true },
+    ])('never shows or hides both at $width and $scale times the text', ({ desktop, ...window }) => {
+        expect(shown(PAGE_CLASS.desktopOnly, window)).toBe(desktop);
+        expect(shown(PAGE_CLASS.phoneOnlyAside, window)).toBe(!desktop);
     });
 });

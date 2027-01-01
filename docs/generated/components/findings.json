@@ -2,13 +2,13 @@
     "schemaVersion": 2,
     "counts": {
         "boolean-prop-selects-subtree": 8,
-        "cross-platform-props-diverge": 35,
+        "cross-platform-props-diverge": 29,
         "missing-component-doc": 162,
         "missing-module-doc": 24,
-        "platform-singleton": 131,
+        "platform-singleton": 129,
         "ref-api": 26,
         "undeclared-kind": 176,
-        "undocumented-prop": 261
+        "undocumented-prop": 258
     },
     "findings": [
         {
@@ -6908,130 +6908,6 @@
             ]
         },
         {
-            "rule": "cross-platform-props-diverge",
-            "severity": "review",
-            "component": "featuresCooking/CookingFrame",
-            "sourcePath": "packages/apps/commise/features/cooking/src/CookingFrame.tsx",
-            "message": "the web and native leaves declare different prop names",
-            "evidence": [
-                "web: body busy children column foot topBar",
-                "native: body bodySwipe busy children column foot onFootLayout topBar"
-            ]
-        },
-        {
-            "rule": "undocumented-prop",
-            "severity": "gap",
-            "component": "featuresCooking/CookingFrame",
-            "sourcePath": "packages/apps/commise/features/cooking/src/CookingFrame.native.tsx",
-            "message": "props carry no JSDoc description",
-            "evidence": [
-                "bodySwipe"
-            ]
-        },
-        {
-            "rule": "cross-platform-props-diverge",
-            "severity": "review",
-            "component": "featuresCooking/CookingLineRow",
-            "sourcePath": "packages/apps/commise/features/cooking/src/CookingLineRow.tsx",
-            "message": "the web and native leaves declare different prop names",
-            "evidence": [
-                "web: emphasis line",
-                "native: emphasis focusRequested line onFocusHandled"
-            ]
-        },
-        {
-            "rule": "ref-api",
-            "severity": "violation",
-            "component": "featuresCooking/CookingLineRow",
-            "sourcePath": "packages/apps/commise/features/cooking/src/CookingLineRow.native.tsx",
-            "message": "refs are near-forbidden; permitted only to wrap an external non-declarative system",
-            "evidence": [
-                "useRef"
-            ]
-        },
-        {
-            "rule": "platform-singleton",
-            "severity": "review",
-            "component": "featuresCooking/CookingLineRowHanging",
-            "sourcePath": "packages/apps/commise/features/cooking/src/CookingLineRowHanging.native.tsx",
-            "message": "a package that ships to both platforms has only one leaf of this component",
-            "evidence": [
-                "native"
-            ]
-        },
-        {
-            "rule": "platform-singleton",
-            "severity": "review",
-            "component": "featuresCooking/CookingLineRowInline",
-            "sourcePath": "packages/apps/commise/features/cooking/src/CookingLineRowInline.native.tsx",
-            "message": "a package that ships to both platforms has only one leaf of this component",
-            "evidence": [
-                "native"
-            ]
-        },
-        {
-            "rule": "platform-singleton",
-            "severity": "review",
-            "component": "featuresCooking/CookingLineText",
-            "sourcePath": "packages/apps/commise/features/cooking/src/CookingLineText.tsx",
-            "message": "a package that ships to both platforms has only one leaf of this component",
-            "evidence": [
-                "web"
-            ]
-        },
-        {
-            "rule": "undocumented-prop",
-            "severity": "gap",
-            "component": "featuresCooking/CookingLineText",
-            "sourcePath": "packages/apps/commise/features/cooking/src/CookingLineText.tsx",
-            "message": "props carry no JSDoc description",
-            "evidence": [
-                "text"
-            ]
-        },
-        {
-            "rule": "cross-platform-props-diverge",
-            "severity": "review",
-            "component": "featuresCooking/CookingNav",
-            "sourcePath": "packages/apps/commise/features/cooking/src/CookingNav.tsx",
-            "message": "the web and native leaves declare different prop names",
-            "evidence": [
-                "web: back disabled forward",
-                "native: back disabled forward forwardFocusRequested narrow onFocusHandled"
-            ]
-        },
-        {
-            "rule": "undocumented-prop",
-            "severity": "gap",
-            "component": "featuresCooking/CookingNav",
-            "sourcePath": "packages/apps/commise/features/cooking/src/CookingNav.native.tsx",
-            "message": "props carry no JSDoc description",
-            "evidence": [
-                "onFocusHandled"
-            ]
-        },
-        {
-            "rule": "cross-platform-props-diverge",
-            "severity": "review",
-            "component": "featuresCooking/CookingNextPreview",
-            "sourcePath": "packages/apps/commise/features/cooking/src/CookingNextPreview.tsx",
-            "message": "the web and native leaves declare different prop names",
-            "evidence": [
-                "web: place preview",
-                "native: preview short"
-            ]
-        },
-        {
-            "rule": "undocumented-prop",
-            "severity": "gap",
-            "component": "featuresCooking/CookingNextPreview",
-            "sourcePath": "packages/apps/commise/features/cooking/src/CookingNextPreview.native.tsx",
-            "message": "props carry no JSDoc description",
-            "evidence": [
-                "short"
-            ]
-        },
-        {
             "rule": "platform-singleton",
             "severity": "review",
             "component": "featuresCooking/CookingNoticeSlot",
@@ -7069,40 +6945,29 @@
             "message": "the web and native leaves declare different prop names",
             "evidence": [
                 "web: onLeave recipe",
-                "native: narrow onLeave previewInBody recipe short width"
-            ]
-        },
-        {
-            "rule": "cross-platform-props-diverge",
-            "severity": "review",
-            "component": "featuresCooking/CookingStep",
-            "sourcePath": "packages/apps/commise/features/cooking/src/CookingStep.tsx",
-            "message": "the web and native leaves declare different prop names",
-            "evidence": [
-                "web: children focus label lineOf then ticked track upNext",
-                "native: children focus focusRequested label lineOf onFocusHandled then ticked track upNext"
+                "native: onLeave recipe width"
             ]
         },
         {
             "rule": "undocumented-prop",
             "severity": "gap",
-            "component": "featuresCooking/CookingStep",
-            "sourcePath": "packages/apps/commise/features/cooking/src/CookingStep.native.tsx",
+            "component": "featuresCooking/CookingStateNotice",
+            "sourcePath": "packages/apps/commise/features/cooking/src/CookingStateNotice.native.tsx",
             "message": "props carry no JSDoc description",
             "evidence": [
-                "focusRequested",
-                "onFocusHandled",
-                "track"
+                "body",
+                "title"
             ]
         },
         {
             "rule": "undocumented-prop",
             "severity": "gap",
-            "component": "featuresCooking/CookingStep",
-            "sourcePath": "packages/apps/commise/features/cooking/src/CookingStep.tsx",
+            "component": "featuresCooking/CookingStateNotice",
+            "sourcePath": "packages/apps/commise/features/cooking/src/CookingStateNotice.tsx",
             "message": "props carry no JSDoc description",
             "evidence": [
-                "track"
+                "body",
+                "title"
             ]
         },
         {
@@ -7126,17 +6991,6 @@
             ]
         },
         {
-            "rule": "cross-platform-props-diverge",
-            "severity": "review",
-            "component": "featuresCooking/CookingTopBar",
-            "sourcePath": "packages/apps/commise/features/cooking/src/CookingTopBar.tsx",
-            "message": "the web and native leaves declare different prop names",
-            "evidence": [
-                "web: exit ingredients place",
-                "native: exit ingredients narrow place"
-            ]
-        },
-        {
             "rule": "undocumented-prop",
             "severity": "gap",
             "component": "featuresCooking/page/CookingAside",
@@ -7154,6 +7008,36 @@
             "message": "props carry no JSDoc description",
             "evidence": [
                 "scrollerLabel"
+            ]
+        },
+        {
+            "rule": "ref-api",
+            "severity": "violation",
+            "component": "featuresCooking/page/CookingEnd",
+            "sourcePath": "packages/apps/commise/features/cooking/src/page/CookingEnd.native.tsx",
+            "message": "refs are near-forbidden; permitted only to wrap an external non-declarative system",
+            "evidence": [
+                "useRef"
+            ]
+        },
+        {
+            "rule": "platform-singleton",
+            "severity": "review",
+            "component": "featuresCooking/page/CookingEndFrame",
+            "sourcePath": "packages/apps/commise/features/cooking/src/page/CookingEndFrame.native.tsx",
+            "message": "a package that ships to both platforms has only one leaf of this component",
+            "evidence": [
+                "native"
+            ]
+        },
+        {
+            "rule": "undocumented-prop",
+            "severity": "gap",
+            "component": "featuresCooking/page/CookingEndFrame",
+            "sourcePath": "packages/apps/commise/features/cooking/src/page/CookingEndFrame.native.tsx",
+            "message": "props carry no JSDoc description",
+            "evidence": [
+                "label"
             ]
         },
         {

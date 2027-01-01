@@ -5,6 +5,7 @@
  * screen may sleep again. The two buttons stand in the dock.
  */
 import { useFocusTarget } from '@commise/ui/focus-request';
+import { FOCUS_RING_CLASS } from '@commise/ui/focus-ring';
 import { LARGE_TITLE_CLASS } from '@commise/ui/large-title-header';
 import type { FC } from 'react';
 
@@ -17,7 +18,7 @@ import { PAGE_CLASS } from './pageLayout.js';
  *
  * @componentKind orchestration
  */
-export const CookingEnd: FC<CookingEndProps> = ({ title, enjoy, screenNote }) => {
+export const CookingEnd: FC<CookingEndProps> = ({ title, words, screenNote }) => {
     // The title is a focus target: the store asks for it when a Cancel or Stop takes the last timer off this view.
     const focusHandlers = useFocusTarget(COOKING_DONE_TITLE_FOCUS_ID, () => {
         const heading = document.getElementById(COOKING_DONE_TITLE_FOCUS_ID);
@@ -32,13 +33,13 @@ export const CookingEnd: FC<CookingEndProps> = ({ title, enjoy, screenNote }) =>
             <h1
                 id={COOKING_DONE_TITLE_FOCUS_ID}
                 tabIndex={-1}
-                className={`${LARGE_TITLE_CLASS} focus:outline-none`}
+                className={`rounded-md ${LARGE_TITLE_CLASS} focus:outline-none ${FOCUS_RING_CLASS.offset}`}
                 onFocus={focusHandlers.onFocus}
                 onBlur={focusHandlers.onBlur}
             >
                 {title}
             </h1>
-            <p className="text-body text-ink-soft">{enjoy}</p>
+            {words === undefined ? null : <p className="text-body text-ink-soft">{words}</p>}
             {screenNote === undefined ? null : <p className="text-meta text-ink-muted">{screenNote}</p>}
         </section>
     );

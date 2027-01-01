@@ -12,23 +12,16 @@
  */
 import { commonMessages } from '@commise/features-core/common';
 import { useMessages } from '@commise/i18n/react';
-import type { StateNoticeProps } from '@commise/ui/state-notice';
 import type { FC } from 'react';
 
-import { CookingFrame } from './CookingFrame.js';
 import { loadingFrame } from './cookingLoadingFrame.js';
+import { noticeFrame } from './cookingNoticeFrame.js';
 import { CookingSessionScreen } from './CookingSessionScreen.js';
-import { CookingStateNotice } from './CookingStateNotice.js';
 import type { CookingScreenProps } from './cookingViewProps.js';
 import { cookingMessages } from './messages.js';
 import { useCookingEntry } from './cookingEntry.js';
 import { cookingEntryViewOf } from './cookingEntryView.js';
 import { useExitMessageWays } from './timer/useExitMessageWays.js';
-
-/** A full-screen notice: no top bar, no foot. */
-const noticeFrame = (notice: StateNoticeProps) => (
-    <CookingFrame topBar={null} busy={false} body={<CookingStateNotice {...notice} />} />
-);
 
 /**
  * The web cooking screen.
@@ -53,7 +46,7 @@ export const CookingScreen: FC<CookingScreenProps> = ({ read, recipeId, ...route
         case 'loading':
             return loadingFrame({ copy, phase: view.phase, onLeave });
         case 'notice':
-            return noticeFrame(view.notice);
+            return noticeFrame(view.notice, copy);
         case 'session':
             return <CookingSessionScreen key={view.recipe.id} recipe={view.recipe} onLeave={onLeave} />;
     }

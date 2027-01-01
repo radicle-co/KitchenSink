@@ -5,9 +5,7 @@ import {
     cookingStepsOf,
     countCookableSteps,
     isCookable,
-    isInvalidLineIndexError,
     isInvalidStepIndexError,
-    linePlace,
     stepPlace,
 } from '@kitchensink/cooking-core';
 import { describe, expect, it } from 'vitest';
@@ -17,7 +15,7 @@ import { describe, expect, it } from 'vitest';
  * recipe-core's own zod schema. Nothing is mocked. The unit tier imports each module by path, so only this tier fails
  * when the barrel stops exporting something or the seam with recipe-core changes shape. It also pins that the entry
  * rule and the walk agree: the count `isCookable` reads is the count `stepPlace` walks, with a blank step skipped by
- * both, and the line count `linePlace` reads is the one the real splitter produced.
+ * both, and the lines are the ones the real splitter produced.
  */
 
 const RECIPE_ID = '01JCOOKINGSTEPMODEL0000000A';
@@ -59,7 +57,7 @@ describe('step model — a recipe with a blank step and a multi-line step', () =
         expect(() => stepPlace(3, steps)).toThrow(expect.toSatisfy(isInvalidStepIndexError));
     });
 
-    it('splits the multi-line step into its sentences, and places each line', () => {
+    it('splits the multi-line step into its sentences', () => {
         const step = steps[1];
 
         expect(step?.lines).toEqual([
@@ -67,19 +65,6 @@ describe('step model — a recipe with a blank step and a multi-line step', () =
             'Beat in the eggs one at a time.',
             'Fold in the flour.',
         ]);
-        expect(step?.lines.map((_, line) => linePlace(line, step))).toEqual([
-            { position: 1, total: 3 },
-            { position: 2, total: 3 },
-            { position: 3, total: 3 },
-        ]);
-        expect(() => step && linePlace(step.lines.length, step)).toThrow(expect.toSatisfy(isInvalidLineIndexError));
-    });
-
-    it('shows no line count on a one-line step, and still rejects a line it does not have', () => {
-        const step = steps[0];
-
-        expect(step && linePlace(0, step)).toBeNull();
-        expect(() => step && linePlace(1, step)).toThrow(expect.toSatisfy(isInvalidLineIndexError));
     });
 });
 

@@ -86,6 +86,7 @@ describe('scale — elevation', () => {
                 { offsetX: 0, offsetY: 8, blur: 22, spread: 0, color: '10,20,30', opacity: 0.12 },
             ],
             xl: [{ offsetX: 0, offsetY: 12, blur: 30, spread: 0, color: '10,20,30', opacity: 0.18 }],
+            edge: [{ offsetX: 0, offsetY: 1, blur: 4, spread: 0, color: '20,44,66', opacity: 0.16 }],
             up: [
                 { offsetX: 0, offsetY: -1, blur: 2, spread: 0, color: '20,44,66', opacity: 0.1 },
                 { offsetX: 0, offsetY: -8, blur: 26, spread: 0, color: '20,44,66', opacity: 0.13 },

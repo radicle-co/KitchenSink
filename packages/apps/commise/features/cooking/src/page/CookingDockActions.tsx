@@ -48,6 +48,7 @@ export const CookingDockActions: FC<CookingDockActionsProps> = ({ quiet, primary
                     onPress={primary.onPress}
                     focusId={COOKING_FORWARD_FOCUS_ID}
                     accessibilityLabel={primary.accessibilityLabel}
+                    {...(primary.description === undefined ? {} : { description: primary.description })}
                 >
                     {words}
                 </Button>

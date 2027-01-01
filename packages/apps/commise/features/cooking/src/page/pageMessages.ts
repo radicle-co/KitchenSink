@@ -20,6 +20,8 @@ export interface PageMessages {
     /** Each coming step after the second (contains `{n}`). */
     readonly laterStep: string;
     readonly lastStep: string;
+    /** The name of the column of coming steps beside the step. */
+    readonly comingSteps: string;
 }
 
 export const pageMessages: LocalizedMessages<PageMessages> = {
@@ -32,5 +34,6 @@ export const pageMessages: LocalizedMessages<PageMessages> = {
         afterThat: 'After that, step\u00a0{n}',
         laterStep: 'Step\u00a0{n}',
         lastStep: 'This is the last step.',
+        comingSteps: 'Coming steps',
     },
 };

@@ -69,6 +69,7 @@ describe('web tokens — byte-identical values and order', () => {
             xl: '0 12px 30px rgba(10,20,30,0.18)',
             glow: '0 0 0 3px rgba(50,92,127,0.25)',
             up: '0 -1px 2px rgba(20,44,66,0.1), 0 -8px 26px rgba(20,44,66,0.13)',
+            edge: '0 1px 4px rgba(20,44,66,0.16)',
         });
     });
 
@@ -225,6 +226,7 @@ describe('web tokens — generated theme.css artifact', () => {
               --shadow-xl: 0 12px 30px rgba(10,20,30,0.18);
               --shadow-glow: 0 0 0 3px rgba(50,92,127,0.25);
               --shadow-up: 0 -1px 2px rgba(20,44,66,0.1), 0 -8px 26px rgba(20,44,66,0.13);
+              --shadow-edge: 0 1px 4px rgba(20,44,66,0.16);
               --background-image-hero: linear-gradient(180deg, #EFF3F6 0%, #EFF3F6 100%);
               --color-canvas: #EFF3F6;
               --color-paper: #FCFDFF;

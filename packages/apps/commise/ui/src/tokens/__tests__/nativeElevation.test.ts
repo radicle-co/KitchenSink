@@ -22,7 +22,7 @@ describe('nativeTokens.elevation — Android elevation by level', () => {
             Object.entries(nativeTokens.elevation).map(([level, shadow]) => [level, shadow.elevation]),
         );
 
-        expect(levels).toEqual({ sm: 1, md: 2, lg: 3, xl: 6, glow: 0, up: 0 });
+        expect(levels).toEqual({ sm: 1, md: 2, lg: 3, xl: 6, glow: 0, up: 0, edge: 2 });
     });
 
     it('casts the dock’s shadow upwards, from the design’s last layer', () => {

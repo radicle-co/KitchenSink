@@ -8,7 +8,7 @@ import { useFocusTarget, type FocusTargetHandlers } from '@commise/ui/focus-requ
 import { COOKING_STEP_FOCUS_ID } from '../cookingFocusIds.js';
 
 /**
- * The attributes the focused words carry. `active` is false on a line that is not the current one.
+ * The attributes the focused words carry. `active` is false on every line but the first.
  *
  * @param active - Whether these words answer the request.
  * @returns The id and focus handlers.

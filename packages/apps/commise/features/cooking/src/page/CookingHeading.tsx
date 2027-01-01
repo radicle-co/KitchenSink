@@ -1,7 +1,7 @@
 'use client';
 
 /**
- * @module page/CookingHeading — the header of the cooking page on web: Exit, the steps button and Ingredients, in the
+ * @module page/CookingHeading — the header of the cooking page on web: Exit, the place and Ingredients, in the
  * words that fit the room. The server draws the smallest room, so CSS takes Ingredients out beside an ingredients
  * column before the browser's room is read.
  *
@@ -27,27 +27,30 @@ export const CookingHeading: FC<CookingHeadingProps> = ({ exit, place, ingredien
     const { hasAside } = pageLayout(room);
     const listButton = hasAside ? undefined : ingredients;
     const fit =
-        place === undefined
-            ? undefined
-            : headingFit({ room, words: { place: place.labels, ingredients: listButton?.label } });
-    const shown = fit === undefined ? 0 : (place?.labels.indexOf(fit.place) ?? 0);
+        place === undefined ? undefined : headingFit({ room, words: { place, ingredients: listButton?.label } });
 
     return (
         <header className={`flex justify-between gap-[8px] ${PAGE_CLASS.header}`}>
             <Button variant="soft" size="lgSnug" icon="x" accessibilityLabel={exit.name} onPress={exit.onPress}>
                 {hasAside ? exit.label : null}
             </Button>
-            {place === undefined || fit === undefined ? null : (
-                <Button
-                    variant="soft"
-                    size="lgSnug"
-                    accessibilityLabel={place.names[shown]}
-                    expanded={place.expanded}
-                    onPress={place.onPress}
-                >
-                    {fit.place}
-                </Button>
+            {fit === undefined ? null : (
+                <p className="self-center whitespace-nowrap text-body text-ink">
+                    {fit.place === place?.[0] ? (
+                        fit.place
+                    ) : (
+                        // A screen reader gets the whole place where the eye gets the short one.
+                        <>
+                            <span className="sr-only">{place?.[0]}</span>
+                            <span aria-hidden="true">{fit.place}</span>
+                        </>
+                    )}
+                </p>
             )}
+            {listButton === undefined && fit !== undefined && !hasAside ? (
+                // Nothing stands at the place's right: a box as wide as Exit keeps it in the middle.
+                <span aria-hidden="true" className={`w-[48px] ${PAGE_CLASS.phoneOnlyAside}`} />
+            ) : null}
             {listButton === undefined ? null : (
                 <div className={PAGE_CLASS.phoneOnlyAside}>
                     <Button

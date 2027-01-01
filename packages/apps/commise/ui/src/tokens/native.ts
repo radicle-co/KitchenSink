@@ -143,7 +143,7 @@ const nativeType = {
  * Android elevation per level (§1.6), in dp: one meaning per level. Android draws its own shadow from `elevation`
  * alone and ignores the iOS offset/blur, so copying the offset (4, 10, 20 dp) painted a heavy halo round every card.
  */
-const androidElevation = { sm: 1, md: 2, lg: 3, xl: 6, glow: 0, up: 0 } as const satisfies Record<
+const androidElevation = { sm: 1, md: 2, lg: 3, xl: 6, glow: 0, up: 0, edge: 2 } as const satisfies Record<
     keyof typeof elevation,
     number
 >;
@@ -155,6 +155,7 @@ const nativeElevation = {
     xl: toNativeShadow(elevation.xl, androidElevation.xl),
     glow: toNativeShadow(elevation.glow, androidElevation.glow),
     up: toNativeShadow(elevation.up, androidElevation.up),
+    edge: toNativeShadow(elevation.edge, androidElevation.edge),
 } as const;
 
 /**

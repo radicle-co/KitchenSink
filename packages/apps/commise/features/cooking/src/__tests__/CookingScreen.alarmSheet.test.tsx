@@ -93,11 +93,7 @@ describe('CookingScreen: two timers ringing', () => {
         'puts focus on the Ingredients sheet title when %s closes an alarm over the open sheet',
         async (control) => {
             // A narrow window: the Ingredients open as a sheet, which the alarm rings over.
-            vi.stubGlobal('matchMedia', () => ({
-                matches: false,
-                addEventListener: vi.fn(),
-                removeEventListener: vi.fn(),
-            }));
+            vi.stubGlobal('innerWidth', 390);
             vi.useFakeTimers({ toFake: ['Date', 'setTimeout', 'clearTimeout', 'setInterval', 'clearInterval'] });
             const { Wrapper, store } = makeCookingWrapper();
             const disconnect = store.connect();

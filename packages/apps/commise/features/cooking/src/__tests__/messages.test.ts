@@ -26,19 +26,9 @@ describe('cookingMessages', () => {
         expect(badLeaves(en, 'cooking')).toEqual([]);
     });
 
-    it('says the place and the step announcement, with and without a focus line', () => {
+    it('says the place', () => {
         expect(en.top.place).toBe('Step\u00a0{current} of {total}');
-        expect(en.step.announce).toBe('Step {current} of {total}. {line}');
-        // Every line ticked leaves no focus line to read, so the announcement is the place alone.
-        expect(en.step.announceNoLine).toBe('Step {current} of {total}.');
         expect(placeholdersOf(en.top.place)).toEqual(['current', 'total']);
-        expect(placeholdersOf(en.step.announce)).toEqual(['current', 'total', 'line']);
-        expect(placeholdersOf(en.step.announceNoLine)).toEqual(['current', 'total']);
-    });
-
-    it('keeps the ticked summary as a singular and a plural, each with its words', () => {
-        expect(en.step.tickedSummary.one).toBe('You ticked 1 line');
-        expect(en.step.tickedSummary.other).toBe('You ticked {count} lines');
     });
 
     // The ingredients copy is the designer's, as the boards draw it. One test pins the words, so a reword is a
@@ -53,31 +43,19 @@ describe('cookingMessages', () => {
         expect(en.step.scaleNote).toBe(
             'The steps give amounts for {base}. You\u2019re making {servings}, so use the amounts in Ingredients.',
         );
-        expect(en.step.scaleNoteOpen).toBe('Open ingredients');
         expect(placeholdersOf(en.step.scaleNote)).toEqual(['base', 'servings']);
         expect(placeholdersOf(en.ingredients.title.other)).toEqual(['servings', 'count']);
     });
 
     it('joins each visible word and its number with a no-break space, never a plain space', () => {
-        const visible = [en.top.place, en.nav.startStep, en.nav.nextPreview, en.next.upNext, en.step.lineOf];
-
-        for (const text of visible) {
-            expect(text).toMatch(/(?:step|Step|Line)\u00a0\{(?:n|current)\}/);
-            expect(text).not.toMatch(/(?:step|Step|Line) \{(?:n|current)\}/);
-            expect(text.split('\u00a0')).toHaveLength(2);
-        }
-
-        expect(en.step.announce).not.toContain('\u00a0');
-        expect(en.step.announceNoLine).not.toContain('\u00a0');
+        expect(en.top.place).toMatch(/Step\u00a0\{current\}/);
+        expect(en.top.place).not.toMatch(/Step \{current\}/);
+        expect(en.top.place.split('\u00a0')).toHaveLength(2);
     });
 
     it('uses the placeholders the design lists, and no others', () => {
         expect(placeholdersOf(en.nav.backA11y)).toEqual(['n']);
         expect(placeholdersOf(en.nav.nextA11y)).toEqual(['n']);
-        expect(placeholdersOf(en.nav.nextPreview)).toEqual(['n']);
-        expect(placeholdersOf(en.nav.startStep)).toEqual(['n']);
-        expect(placeholdersOf(en.next.upNext)).toEqual(['n']);
-        expect(placeholdersOf(en.step.lineOf)).toEqual(['current', 'total']);
         expect(placeholdersOf(en.done.title.one)).toEqual([]);
         expect(placeholdersOf(en.done.title.other)).toEqual(['count']);
         expect(placeholdersOf(en.done.enjoy)).toEqual(['recipe']);

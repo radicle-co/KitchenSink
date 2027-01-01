@@ -6,7 +6,7 @@
  * Done that leaves the cursor off the title each fail a row here.
  */
 import { stepDigestsOf } from '@kitchensink/cooking-core';
-import { render } from '@commise/ui/testing/tamagui';
+import { render, resolvedStyle } from '@commise/ui/testing/tamagui';
 import { RecipeStatus } from '@kitchensink/recipe-core';
 import { act, cleanup, fireEvent, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
@@ -94,6 +94,16 @@ afterEach(() => {
 });
 
 describe('CookingScreen (native): the timer dock', () => {
+    it('draws a timer’s rows inside the page’s dock, which gives them their side gutter of 16', async () => {
+        await setup();
+        await press(/^Next step, step 2/u);
+        await press('Time 20 min');
+        const dock = screen.getByTestId('cooking-foot');
+
+        expect(dock.contains(button(/^Pause/u))).toBe(true);
+        expect(resolvedStyle(dock, 'paddingLeft')).toBe('16px');
+    });
+
     it('draws no dock frame while no timer is live', async () => {
         await setup();
 
@@ -156,6 +166,8 @@ describe('CookingScreen (native): the timer dock', () => {
     it('keeps the foot reported, and not reported as 0, after the only timer is cancelled and Undo shows', async () => {
         const report = vi.fn();
         await setup(report);
+        // The loading page's dock has gone by now, and took its height back with it.
+        report.mockClear();
         await press(/^Next step, step 2/u);
         await press('Time 20 min');
         layOutFoot(150);

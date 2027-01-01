@@ -7,30 +7,33 @@ export const DONE_SETTLE_MS = 400;
 
 /**
  * Whether Done may take a press. The tap that finishes the last step must not also choose "Cook it again" or "Back to
- * the recipe", so Done waits {@link DONE_SETTLE_MS} after it appears. A step never waits.
+ * the recipe", so Done waits {@link DONE_SETTLE_MS} after it appears. Leaving Done starts the wait too: the second tap of
+ * a double tap on "Cook it again" lands where Back to the recipe stands. A screen that opens on a step never waits.
  *
  * @pattern Headless hook — a timer over a flag, the same shape as `useLoadingPhase`
- * @param finished - Whether the cook is on Done. Going false and true again starts the wait over.
- * @returns `true` when presses count: always while not finished, and after the wait once finished.
- * @sideEffect Sets one timer while `finished`, and clears it when it stops or the screen goes away.
+ * @param finished - Whether the cook is on Done. Each change of it starts the wait over.
+ * @returns `true` when presses count: at once on a screen that opens on a step, else after the wait.
+ * @sideEffect Sets one timer while it waits, and clears it when `finished` changes or the screen goes away.
  */
 export function useDoneSettled(finished: boolean): boolean {
     const [wait, setWait] = useState({ finished, settled: !finished });
 
-    // Done that begins again starts from unsettled on the render it begins, not after an effect.
+    // A change starts unsettled on the render that shows it, not after an effect.
     if (wait.finished !== finished) {
-        setWait({ finished, settled: !finished });
+        setWait({ finished, settled: false });
     }
 
     useEffect(() => {
-        if (!finished) {
+        if (wait.settled) {
             return undefined;
         }
 
-        const timer = setTimeout(() => setWait({ finished: true, settled: true }), DONE_SETTLE_MS);
+        const timer = setTimeout(() => {
+            setWait({ finished: wait.finished, settled: true });
+        }, DONE_SETTLE_MS);
 
         return () => clearTimeout(timer);
-    }, [finished]);
+    }, [wait.finished, wait.settled]);
 
     return wait.settled;
 }

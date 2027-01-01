@@ -8,7 +8,6 @@ import {
     cookingStepsOf,
     focusLineIndex,
     isCookable,
-    linePlace,
     stepPlace,
     tickedLineCount,
 } from '@kitchensink/cooking-core';
@@ -57,7 +56,6 @@ function tickEveryLine(ticks: LineTicks, stepIndex: number, steps: readonly Cook
 
     for (let line = 0; line < step.lines.length; line++) {
         expect(focusLineIndex(next, stepIndex, steps)).toBe(line);
-        expect(linePlace(line, step)?.position ?? 1).toBe(line + 1);
         next = { ticked: [...next.ticked, { stepIndex, lineIndex: line }] };
     }
 

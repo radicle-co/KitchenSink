@@ -52,8 +52,8 @@ describe('cookingEntryViewOf', () => {
             notice: {
                 title: copy.error.title,
                 body: copy.error.body,
-                primary: { label: copy.error.retry, icon: 'refreshCw', onPress: retry },
-                secondary: { label: copy.error.back, icon: 'chevronLeft', onPress: onLeave },
+                primary: { label: copy.error.retry, onPress: retry },
+                secondary: { label: copy.error.back, onPress: onLeave },
             },
         });
     });
@@ -76,8 +76,8 @@ describe('cookingEntryViewOf', () => {
             notice: {
                 title: copy.error.title,
                 body,
-                primary: { label: copy.error.retry, icon: 'refreshCw', onPress: retry },
-                secondary: { label: copy.error.back, icon: 'chevronLeft', onPress: onLeave },
+                primary: { label: copy.error.retry, onPress: retry },
+                secondary: { label: copy.error.back, onPress: onLeave },
             },
         });
     });
@@ -89,7 +89,7 @@ describe('cookingEntryViewOf', () => {
             kind: 'notice',
             notice: {
                 title: commonMessages.en.recipeUnavailable,
-                secondary: { label: copy.gone.home, icon: 'house', onPress: onHome },
+                secondary: { label: copy.gone.home, onPress: onHome },
             },
         });
     });
@@ -102,8 +102,8 @@ describe('cookingEntryViewOf', () => {
             notice: {
                 title: copy.empty.title,
                 body: copy.empty.body,
-                primary: { label: copy.empty.edit, icon: 'pencilLine', onPress: onEdit },
-                secondary: { label: copy.empty.back, icon: 'chevronLeft', onPress: onLeave },
+                primary: { label: copy.empty.edit, onPress: onEdit },
+                secondary: { label: copy.empty.back, onPress: onLeave },
             },
         });
     });
@@ -116,7 +116,7 @@ describe('cookingEntryViewOf', () => {
             notice: {
                 title: copy.empty.title,
                 body: copy.empty.bodyOther,
-                secondary: { label: copy.empty.back, icon: 'chevronLeft', onPress: onLeave },
+                secondary: { label: copy.empty.back, onPress: onLeave },
             },
         });
     });

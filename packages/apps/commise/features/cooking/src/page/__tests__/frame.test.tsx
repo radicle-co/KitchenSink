@@ -117,6 +117,7 @@ describe('CookingAside', () => {
         expect(aside.textContent).toBe('flour');
         expect(aside.className).toContain('hidden');
         expect(aside.querySelector('[data-ground="readingGround"]')).not.toBeNull();
+        expect(aside.querySelector('[data-ground="readingGround"] > div')?.className).toBe('p-[32px]');
         expect(slot.ref).toHaveBeenCalledWith(aside);
     });
 });

@@ -1,6 +1,5 @@
 import { KeptSessionContext } from '@commise/features-recipes/session';
 import { act, fireEvent, render, screen, within } from '@testing-library/react';
-import type { ComponentProps } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { commonMessages } from '@commise/features-core/common';
 
@@ -13,9 +12,8 @@ import { makeCookingWrapper } from '../__fixtures__/makeCookingWrapper.js';
 import { htmlElementOf } from '../__fixtures__/htmlElementOf.js';
 import { makeCookingRecipe } from '../__fixtures__/makeCookingRecipe.js';
 import { CookingScreen } from '../CookingScreen.js';
-import { cookingMessages } from '../messages.js';
 import type { TimerStore } from '../timer/timerStore.js';
-import { PREVIEW_IN_BODY } from '../cookingLayout.js';
+import { COOKING_STEP_FOCUS_ID } from '../cookingFocusIds.js';
 import { DONE_SETTLE_MS } from '../doneSettle.js';
 import type { CookingScreenProps, CookingScreenRead } from '../cookingViewProps.js';
 
@@ -24,26 +22,10 @@ import type { CookingScreenProps, CookingScreenRead } from '../cookingViewProps.
  * copy (`cookingMessages` through `navOf`) and the real loading clock. Only the keep-awake hooks are doubled: `useKeepAwake`
  * spies on the real hold so it can be observed, and `useKeepAwakeAvailable` is replaced, so a test sets whether the device can hold the screen.
  *
- * Every state is asserted here with its copy: loading, error, no steps, gone, the redirect, a step, ticked, next
- * coming, the last step, Done, the live region, the keys, the swipe, and the read-over-session precedence at the join.
+ * Every state is asserted here with its copy: loading, error, no steps, gone, the redirect, a step, ticked, the last
+ * step, Done, the focus, the keys, the swipe, and the read-over-session precedence at the join.
  */
 const keepAwake = vi.hoisted((): { available: boolean; calls: boolean[] } => ({ available: false, calls: [] }));
-
-// The live region is wrapped over the real one only to record the props the screen gives it.
-const liveRegions = vi.hoisted((): { announceOnMount: (boolean | undefined)[] } => ({ announceOnMount: [] }));
-
-vi.mock('@commise/ui/live-region', async (importOriginal) => {
-    const actual = await importOriginal<typeof import('@commise/ui/live-region')>();
-
-    return {
-        ...actual,
-        LiveRegion: (props: ComponentProps<typeof actual.LiveRegion>) => {
-            liveRegions.announceOnMount.push(props.announceOnMount);
-
-            return <actual.LiveRegion {...props} />;
-        },
-    };
-});
 
 vi.mock('@commise/ui/keep-awake', async (importOriginal) => {
     const actual = await importOriginal<typeof import('@commise/ui/keep-awake')>();
@@ -92,9 +74,11 @@ async function setup(read: CookingScreenRead = ready()) {
 
 const nav = () => within(screen.getByRole('navigation'));
 // Controls are found by name, never by position: the names are what a cook hears.
-const forward = () => nav().getByRole('button', { name: /^(Next step, step|Start step|Finish)/u });
+const forward = () => nav().getByRole('button', { name: /^(Next step, step|Finish)/u });
 const back = () => nav().getByRole('button', { name: /^Back to /u });
-const isFilled = (button: HTMLElement) => button.className.includes('bg-action');
+/** The words of the focused step, or nothing while the focus is elsewhere. */
+const focusedStep = () =>
+    document.activeElement?.id === COOKING_STEP_FOCUS_ID ? document.activeElement.textContent : null;
 
 const press = async (name: string | RegExp) => {
     await settle(() => fireEvent.click(screen.getByRole('button', { name })));
@@ -135,7 +119,7 @@ describe('CookingScreen: loading', () => {
         expect(screen.getByText('Opening the recipe…')).toBeTruthy();
     });
 
-    it('is busy, with the place muted, Back and Next drawn disabled, and Exit live', async () => {
+    it('is busy, with no step named, Back and Next drawn disabled, and Exit live', async () => {
         const { onLeave } = await setup({ kind: 'pending', retry: vi.fn() });
 
         expect(screen.getByRole('main').getAttribute('aria-busy')).toBe('true');
@@ -174,6 +158,10 @@ describe('CookingScreen: load error', () => {
         const alert = screen.getByRole('alert');
         expect(within(alert).getByRole('heading', { level: 1 }).textContent).toBe('We couldn’t open this recipe');
         expect(alert.textContent).toContain('Check your connection, then try again.');
+
+        const again = screen.getByRole('button', { name: 'Try again' });
+        const described = document.getElementById(again.getAttribute('aria-describedby') ?? '');
+        expect(described?.textContent).toBe('Check your connection, then try again.');
 
         await press('Try again');
         expect(retry).toHaveBeenCalledTimes(1);
@@ -219,8 +207,7 @@ describe('CookingScreen: recipe gone', () => {
     it('says the title and Go to Home, and never why', async () => {
         const { onHome } = await setup({ kind: 'gone' });
 
-        const alert = screen.getByRole('alert');
-        expect(alert.textContent).toBe(`${commonMessages.en.recipeUnavailable}${cookingMessages.en.gone.home}`);
+        expect(screen.getByRole('alert').textContent).toBe(commonMessages.en.recipeUnavailable);
         await press('Go to Home');
         expect(onHome).toHaveBeenCalledTimes(1);
     });
@@ -262,46 +249,13 @@ describe('CookingScreen: a step', () => {
         expect(screen.getByRole('region', { name: 'Step\u00a01 of 6' })).toBeTruthy();
     });
 
-    it('shows the focus line with its line count, and the rest as Then lines', async () => {
+    it('draws every line of the step as its own row, in order', async () => {
         await setup();
 
-        expect(screen.getByText('Line 1 of 2')).toBeTruthy();
         expect(screen.getAllByRole('checkbox').map((box) => box.getAttribute('aria-label'))).toEqual([
             'Heat 1.5 tbsp. oil.',
             'Add the onion and cook 5 min.',
         ]);
-    });
-
-    it('previews the next step with its first line, pinned above Back and Next, outside the scrolling step', async () => {
-        const { container } = await setup();
-
-        const foot = within(htmlElementOf(container.querySelector('[data-cooking-foot]')));
-        const region = screen.getByRole('region', { name: 'Step\u00a01 of 6' });
-        const overline = foot.getByText('Next · step 2');
-
-        expect(foot.getByText('Add 2 tbsp. butter.')).toBeTruthy();
-        expect(screen.queryByText('Stir well.')).toBeNull();
-        expect(region.contains(overline)).toBe(false);
-        expect(overline.closest('[data-cooking-scroll]')).toBeNull();
-        expect(overline.compareDocumentPosition(back()) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
-    });
-
-    // D47: jsdom has no container queries, so both copies are drawn and each carries the class that shows it. The
-    // Playwright spec proves which one shows at 390 x 844, at 100% and 200% text.
-    it('draws the preview again as the last item of the scrolling step, for a frame under 40 rem tall', async () => {
-        const { container } = await setup();
-
-        const scroll = htmlElementOf(container.querySelector('[data-cooking-scroll]'));
-        const foot = htmlElementOf(container.querySelector('[data-cooking-foot]'));
-        const inStep = within(scroll).getByText('Next · step 2');
-        const inFoot = within(foot).getByText('Next · step 2');
-
-        expect(within(scroll).queryAllByText('Next · step 2')).toHaveLength(1);
-        expect(within(foot).queryAllByText('Next · step 2')).toHaveLength(1);
-        expect(htmlElementOf(inFoot.parentElement).className).toContain(PREVIEW_IN_BODY.footWebClassName);
-        expect(htmlElementOf(inStep.parentElement).className).toContain(PREVIEW_IN_BODY.bodyWebClassName);
-        expect(scroll.lastElementChild).toBe(inStep.parentElement);
-        expect(screen.getByRole('region', { name: 'Step\u00a01 of 6' }).contains(inStep)).toBe(false);
     });
 
     it('names Back for the recipe on step 1, and leaves with it', async () => {
@@ -313,78 +267,42 @@ describe('CookingScreen: a step', () => {
         expect(onLeave).toHaveBeenCalledTimes(1);
     });
 
-    it('names Next by the step it opens, quiet and last', async () => {
+    it('names Next by the step it opens, last', async () => {
         await setup();
 
         expect(forward().getAttribute('aria-label')).toBe('Next step, step 2');
-        expect(isFilled(forward())).toBe(false);
+        expect(nav().getAllByRole('button').at(-1)).toBe(forward());
     });
 
-    it('moves the focus to the next unticked line when the focus line is ticked', async () => {
+    it('leaves a ticked row in its place, checked', async () => {
         await setup();
 
         await tick('Heat 1.5 tbsp. oil.');
 
-        expect(screen.getByText('Line 2 of 2')).toBeTruthy();
-        expect(screen.getByText('You ticked 1 line')).toBeTruthy();
-        expect(screen.getByRole('button', { name: 'Show' }).getAttribute('aria-expanded')).toBe('false');
-        expect(screen.getAllByRole('checkbox').map((box) => box.getAttribute('aria-label'))).toEqual([
-            'Add the onion and cook 5 min.',
+        expect(screen.getAllByRole('checkbox').map((box) => box.getAttribute('aria-checked'))).toEqual([
+            'true',
+            'false',
         ]);
     });
 
-    it('keeps Next quiet and working with lines unticked (ticking is never required)', async () => {
+    it('keeps Next working with lines unticked (ticking is never required)', async () => {
         await setup();
 
         await tick('Heat 1.5 tbsp. oil.');
-        expect(isFilled(forward())).toBe(false);
         await settle(() => fireEvent.click(forward()));
 
         expect(screen.getByText('Step 2 of 6')).toBeTruthy();
     });
 
-    it('opens the ticked lines with Show, and an unticked line above the focus becomes the focus again', async () => {
+    it('unticks a ticked row again', async () => {
         await setup();
-
         await tick('Heat 1.5 tbsp. oil.');
-        await press('Show');
-        expect(screen.getByRole('checkbox', { name: 'Heat 1.5 tbsp. oil.' }).getAttribute('aria-checked')).toBe('true');
 
         await tick('Heat 1.5 tbsp. oil.');
 
-        expect(screen.getByText('Line 1 of 2')).toBeTruthy();
-        expect(screen.queryByText(/You ticked/u)).toBeNull();
-    });
-
-    it('says the plural once two lines are ticked', async () => {
-        await setup();
-        await settle(() => fireEvent.click(forward()));
-
-        await tick('Add 2 tbsp. butter.');
-        await tick('Stir well.');
-
-        expect(screen.getByText('You ticked 2 lines')).toBeTruthy();
-    });
-
-    it('shows Up next and a filled Start step n once every line is ticked, which opens that step', async () => {
-        await setup();
-
-        await tick('Heat 1.5 tbsp. oil.');
-        await tick('Add the onion and cook 5 min.');
-
-        const region = screen.getByRole('region', { name: 'Step\u00a01 of 6' });
-        // Up next is the step body's, and replaces the foot's preview.
-        expect(within(region).getByText('Up next · step 2')).toBeTruthy();
-        expect(within(region).getByText('Add 2 tbsp. butter.').className).toContain('text-reading-large');
-        expect(within(region).getByText('Stir well.')).toBeTruthy();
-        expect(screen.queryByText(/Next · step/u)).toBeNull();
-        expect(screen.queryByText(/^Line \d/u)).toBeNull();
-        expect(forward().textContent).toBe('Start step\u00a02');
-        expect(isFilled(forward())).toBe(true);
-        expect(isFilled(back())).toBe(false);
-
-        await settle(() => fireEvent.click(forward()));
-        expect(screen.getByText('Step 2 of 6')).toBeTruthy();
+        expect(screen.getByRole('checkbox', { name: 'Heat 1.5 tbsp. oil.' }).getAttribute('aria-checked')).toBe(
+            'false',
+        );
     });
 
     it('keeps a step’s ticks when the cook goes on and comes back', async () => {
@@ -396,21 +314,19 @@ describe('CookingScreen: a step', () => {
         await settle(() => fireEvent.click(back()));
 
         expect(screen.getByText('Step 1 of 6')).toBeTruthy();
-        expect(screen.getByText('You ticked 1 line')).toBeTruthy();
-        expect(screen.getByText('Line 2 of 2')).toBeTruthy();
+        expect(screen.getByRole('checkbox', { name: 'Heat 1.5 tbsp. oil.' }).getAttribute('aria-checked')).toBe('true');
     });
 
-    it('hides the line count for a one-line step', async () => {
+    it('draws a one-line step as words, with nothing to tick', async () => {
         await setup();
         await settle(() => fireEvent.click(forward()));
         await settle(() => fireEvent.click(forward()));
 
-        expect(screen.getByText('Step 3 of 6')).toBeTruthy();
-        expect(screen.queryByText(/^Line \d/u)).toBeNull();
-        expect(screen.getAllByRole('checkbox')).toHaveLength(1);
+        expect(screen.getByRole('region', { name: 'Step\u00a03 of 6' }).textContent).toContain('Roast for 40 min.');
+        expect(screen.queryByRole('checkbox')).toBeNull();
     });
 
-    it('makes the last step’s forward Finish, quiet until its line is ticked, then filled', async () => {
+    it('makes the last step’s forward Finish', async () => {
         await setup();
 
         for (let step = 1; step < 6; step++) {
@@ -418,38 +334,27 @@ describe('CookingScreen: a step', () => {
         }
 
         expect(screen.getByText('Step 6 of 6')).toBeTruthy();
-        expect(forward().textContent).toContain('Finish');
-        expect(isFilled(forward())).toBe(false);
-        expect(screen.queryByText(/Next · step/u)).toBeNull();
-
-        await tick('Serve.');
-        expect(isFilled(forward())).toBe(true);
+        expect(forward().textContent).toBe('Finish');
     });
 
-    it('announces a step change politely with the place and the focus line', async () => {
+    it('puts the focus on the new step’s words after Next step', async () => {
         await setup();
 
         await settle(() => fireEvent.click(forward()));
 
-        expect(
-            screen.getAllByRole('status').some((region) => region.textContent === 'Step 2 of 6. Add 2 tbsp. butter.'),
-        ).toBe(true);
+        expect(focusedStep()).toContain('Add 2 tbsp. butter.');
     });
 
-    it('says nothing in the live region on opening, only after a move', async () => {
+    // The move sends the focus to the words, so a live region that held them would say them twice.
+    it('holds no step words in a live region, on opening or after a move', async () => {
+        const said = () => screen.queryAllByRole('status').map((region) => region.textContent);
         await setup();
+        expect(said().join('')).toBe('');
 
-        expect(screen.getAllByRole('status').every((region) => region.textContent === '')).toBe(true);
-    });
+        await press(/^Next step/u);
 
-    it('starts Show closed again on every step', async () => {
-        await setup();
-        await tick('Heat 1.5 tbsp. oil.');
-        await press('Show');
-        await settle(() => fireEvent.click(forward()));
-        await tick('Add 2 tbsp. butter.');
-
-        expect(screen.getByRole('button', { name: 'Show' }).getAttribute('aria-expanded')).toBe('false');
+        expect(screen.getByText(/butter/u)).toBeTruthy();
+        expect(said().join('')).not.toContain('butter');
     });
 
     it('reads the recipe once: a refetch with edited text changes nothing under the cook', async () => {
@@ -502,7 +407,7 @@ describe('CookingScreen: a step', () => {
         await settle();
 
         expect(screen.getByText('Step 1 of 1')).toBeTruthy();
-        expect(screen.getByRole('checkbox', { name: 'Simmer the soup.' })).toBeTruthy();
+        expect(screen.getByRole('region', { name: 'Step\u00a01 of 1' }).textContent).toContain('Simmer the soup.');
     });
 
     it('exits to the recipe with Exit', async () => {
@@ -511,45 +416,6 @@ describe('CookingScreen: a step', () => {
         await press('Exit cooking mode');
 
         expect(onLeave).toHaveBeenCalledTimes(1);
-    });
-});
-
-describe('CookingScreen: readingLarge and largeTitle never share a screen', () => {
-    const largeTitles = (container: HTMLElement) => container.querySelectorAll('.text-large-title');
-
-    it('draws no largeTitle on a step of several lines, with its preview', async () => {
-        const { container } = await setup();
-
-        expect(screen.getAllByText('Next · step 2')).toHaveLength(2);
-        expect(largeTitles(container)).toHaveLength(0);
-    });
-
-    it('draws no largeTitle on a step with its ticked record open', async () => {
-        const { container } = await setup();
-        await tick('Heat 1.5 tbsp. oil.');
-        await press('Show');
-
-        expect(largeTitles(container)).toHaveLength(0);
-    });
-
-    it('draws no largeTitle on a one-line step', async () => {
-        const { container } = await setup();
-        await settle(() => fireEvent.click(forward()));
-        await settle(() => fireEvent.click(forward()));
-
-        expect(screen.getByText('Step 3 of 6')).toBeTruthy();
-        expect(largeTitles(container)).toHaveLength(0);
-    });
-
-    it('draws no readingLarge on Done, whose title may be a largeTitle', async () => {
-        const { container } = await setup();
-
-        for (let step = 1; step <= 6; step++) {
-            await settle(() => fireEvent.click(forward()));
-        }
-
-        expect(screen.getByRole('heading', { level: 1, name: 'All 6 steps done' })).toBeTruthy();
-        expect(container.querySelectorAll('.text-reading-large')).toHaveLength(0);
     });
 });
 
@@ -664,14 +530,12 @@ describe('CookingScreen: swipe (web touch)', () => {
         expect(screen.getByText('Step 1 of 6')).toBeTruthy();
     });
 
-    it('announces a swiped step like a pressed one', async () => {
+    it('puts the focus on a swiped step’s words, as a press does', async () => {
         await setup();
 
         await swipe(300, 150);
 
-        expect(
-            screen.getAllByRole('status').some((region) => region.textContent === 'Step 2 of 6. Add 2 tbsp. butter.'),
-        ).toBe(true);
+        expect(focusedStep()).toContain('Add 2 tbsp. butter.');
     });
 });
 
@@ -750,17 +614,6 @@ describe('CookingScreen: keys (web)', () => {
         expect(screen.getByText('Step 6 of 6')).toBeTruthy();
         expect(screen.queryByRole('heading', { level: 1, name: 'All 6 steps done' })).toBeNull();
     });
-
-    it('opens the next step with → while Up next shows, as Start step 2 does', async () => {
-        await setup();
-        await tick('Heat 1.5 tbsp. oil.');
-        await tick('Add the onion and cook 5 min.');
-        expect(forward().textContent).toBe('Start step\u00a02');
-
-        await settle(() => fireEvent.keyDown(document, { key: 'ArrowRight' }));
-
-        expect(screen.getByText('Step 2 of 6')).toBeTruthy();
-    });
 });
 
 describe('CookingScreen: Done', () => {
@@ -771,7 +624,11 @@ describe('CookingScreen: Done', () => {
         const title = screen.getByRole('heading', { level: 1, name: 'All 6 steps done' });
         expect(document.activeElement).toBe(title);
         expect(screen.getByText(`${TITLE}. Enjoy it.`)).toBeTruthy();
-        expect(screen.queryByRole('navigation')).toBeNull();
+        expect(
+            nav()
+                .getAllByRole('button')
+                .map((button) => button.textContent),
+        ).toEqual(['Cook it again', 'Back to the recipe']);
     });
 
     it('holds the screen on while cooking and lets it go on Done', async () => {
@@ -823,28 +680,13 @@ describe('CookingScreen: Done', () => {
         const title = screen.getByRole('heading', { level: 1, name: 'All 6 steps done' });
         const backToRecipe = screen.getByRole('button', { name: 'Back to the recipe' });
 
-        expect(backToRecipe.closest('[data-cooking-scroll]')).toBeNull();
+        expect(title.closest('[data-ground="readingGround"]')).not.toBeNull();
+        expect(backToRecipe.closest('[data-ground="readingGround"]')).toBeNull();
         expect(backToRecipe.closest('[data-cooking-foot]')).not.toBeNull();
         expect(title.compareDocumentPosition(backToRecipe) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     });
 
-    // Android does not reliably speak text a live region mounts with, and Cook it again mounts the step's region again.
-    it('mounts the step announcement empty and fills it, so Cook it again is spoken on Android', async () => {
-        vi.useFakeTimers();
-        await setup();
-        await finishSixSteps();
-        liveRegions.announceOnMount = [];
-
-        act(() => {
-            vi.advanceTimersByTime(DONE_SETTLE_MS);
-        });
-        await press('Cook it again');
-
-        expect(liveRegions.announceOnMount.length).toBeGreaterThan(0);
-        expect(liveRegions.announceOnMount.every((asked) => asked === true)).toBe(true);
-    });
-
-    it('cooks it again from step 1, line 1, with every tick cleared', async () => {
+    it('cooks it again from step 1, with every tick cleared', async () => {
         vi.useFakeTimers();
         await setup();
         await tick('Heat 1.5 tbsp. oil.');
@@ -856,8 +698,9 @@ describe('CookingScreen: Done', () => {
         await press('Cook it again');
 
         expect(screen.getByText('Step 1 of 6')).toBeTruthy();
-        expect(screen.getByText('Line 1 of 2')).toBeTruthy();
-        expect(screen.queryByText(/You ticked/u)).toBeNull();
+        expect(screen.getByRole('checkbox', { name: 'Heat 1.5 tbsp. oil.' }).getAttribute('aria-checked')).toBe(
+            'false',
+        );
         expect(keepAwake.calls.at(-1)).toBe(true);
     });
 });
@@ -939,19 +782,18 @@ describe('CookingScreen: the names a cook hears on the way to Done', () => {
         }
     };
 
-    it('names the forward control Start step 6 once the step 5 line is ticked, and Finish on step 6', async () => {
+    it('names the forward control Next step on step 5, and Finish on step 6', async () => {
         await setup();
 
         for (let step = 1; step < 5; step++) {
             await settle(() => fireEvent.click(forward()));
         }
 
-        await tick('Carve.');
-        expect(screen.getByRole('button', { name: 'Start step 6' })).toBeTruthy();
+        expect(screen.getByRole('button', { name: 'Next step, step 6' })).toBeTruthy();
 
         await settle(() => fireEvent.click(forward()));
         expect(screen.getByRole('button', { name: 'Finish' })).toBeTruthy();
-        expect(screen.getByRole('region', { name: 'Step 6 of 6' })).toBeTruthy();
+        expect(screen.getByRole('region', { name: 'Step\u00a06 of 6' })).toBeTruthy();
     });
 
     it('names Next by the step it opens, with the visible words just Next step', async () => {
@@ -990,12 +832,6 @@ describe('CookingScreen: the names a cook hears on the way to Done', () => {
         await settle(() => fireEvent.click(forward()));
 
         expect(screen.getByRole('heading', { level: 1, name: 'All done' })).toBeTruthy();
-    });
-
-    it('sets the focus line in its own reading face, so the frame cannot change it', async () => {
-        await setup();
-
-        expect(screen.getByText('Heat 1.5 tbsp. oil.').className).toContain('font-body');
     });
 });
 
@@ -1062,42 +898,28 @@ describe('CookingScreen: the keys do nothing on Done', () => {
     });
 });
 
-describe('CookingScreen: keyboard focus when the focused control goes away', () => {
-    const focusAndPress = async (name: string) => {
-        const row = screen.getByRole('checkbox', { name });
-        row.focus();
-        await settle(() => fireEvent.click(row));
-    };
-
-    it('moves focus to the forward control when the last line is ticked from the keyboard', async () => {
+describe('CookingScreen: keyboard focus', () => {
+    it('stays on the box that was ticked from the keyboard, also the last one', async () => {
         await setup();
         await tick('Heat 1.5 tbsp. oil.');
+        const row = screen.getByRole('checkbox', { name: 'Add the onion and cook 5 min.' });
+        row.focus();
 
-        await focusAndPress('Add the onion and cook 5 min.');
+        await settle(() => fireEvent.click(row));
 
-        expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Start step 2' }));
+        expect(document.activeElement).toBe(row);
     });
 
-    it('moves focus to the new focus line when a Then line is ticked', async () => {
+    it('goes to the new step’s words when a key moves a step, also from Exit', async () => {
         await setup();
-
-        await focusAndPress('Add the onion and cook 5 min.');
-
-        expect(document.activeElement).toBe(screen.getByRole('checkbox', { name: 'Heat 1.5 tbsp. oil.' }));
-    });
-
-    it('leaves focus where it is when something still holds it, as on Exit after a key moves a step', async () => {
-        await setup();
-        const exit = screen.getByRole('button', { name: 'Exit cooking mode' });
-        exit.focus();
+        screen.getByRole('button', { name: 'Exit cooking mode' }).focus();
 
         await settle(() => fireEvent.keyDown(document, { key: 'ArrowRight' }));
 
-        expect(screen.getByText('Step 2 of 6')).toBeTruthy();
-        expect(document.activeElement).toBe(exit);
+        expect(focusedStep()).toContain('Add 2 tbsp. butter.');
     });
 
-    it('focuses step 1’s forward control and announces step 1 after Cook again', async () => {
+    it('goes to step 1’s words after Cook it again', async () => {
         vi.useFakeTimers();
         await setup();
 
@@ -1111,10 +933,7 @@ describe('CookingScreen: keyboard focus when the focused control goes away', () 
         });
         await press('Cook it again');
 
-        expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Next step, step 2' }));
-        expect(
-            screen.getAllByRole('status').some((region) => region.textContent === 'Step 1 of 6. Heat 1.5 tbsp. oil.'),
-        ).toBe(true);
+        expect(focusedStep()).toContain('Heat 1.5 tbsp. oil.');
     });
 
     it('does not take focus on opening', async () => {
@@ -1145,78 +964,6 @@ describe('CookingScreen: the keys ignore a held key and a handled key', () => {
         });
 
         expect(screen.getByText('Step 1 of 6')).toBeTruthy();
-    });
-});
-
-describe('CookingScreen: what the live region says after a tick', () => {
-    it('keeps the words of the move when a line is ticked afterwards', async () => {
-        await setup();
-        await settle(() => fireEvent.click(forward()));
-        const said = () => screen.getAllByRole('status').map((region) => region.textContent);
-        expect(said()).toContain('Step 2 of 6. Add 2 tbsp. butter.');
-
-        await tick('Add 2 tbsp. butter.');
-
-        expect(said()).toContain('Step 2 of 6. Add 2 tbsp. butter.');
-        expect(said()).not.toContain('Step 2 of 6. Stir well.');
-    });
-
-    it('says only the place on arriving at a step whose lines are all ticked', async () => {
-        await setup();
-        await settle(() => fireEvent.click(forward()));
-        await tick('Add 2 tbsp. butter.');
-        await tick('Stir well.');
-        await tick('Season.');
-        await settle(() => fireEvent.click(forward()));
-        await settle(() => fireEvent.click(back()));
-
-        expect(screen.getAllByRole('status').map((region) => region.textContent)).toContain('Step 2 of 6.');
-    });
-});
-
-describe('CookingScreen: focus recovery inside a page that has its own landmarks', () => {
-    const inPage = async () => {
-        const props: CookingScreenProps = {
-            read: ready(),
-            recipeId: 'r1',
-            onLeave: vi.fn(),
-            onEdit: vi.fn(),
-            onHome: vi.fn(),
-        };
-
-        const rendered = render(
-            <main>
-                <div role="checkbox" aria-checked="false" aria-label="Outside checkbox" tabIndex={0} />
-                <CookingScreen {...props} />
-                <nav>
-                    <button type="button">Outside button</button>
-                </nav>
-            </main>,
-            { wrapper: Marks },
-        );
-        await settle();
-        await settle();
-
-        return rendered;
-    };
-
-    it('focuses the cooking forward control, never a nav button outside the screen', async () => {
-        await inPage();
-        await tick('Heat 1.5 tbsp. oil.');
-        const last = screen.getByRole('checkbox', { name: 'Add the onion and cook 5 min.' });
-        last.focus();
-        await settle(() => fireEvent.click(last));
-
-        expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Start step 2' }));
-    });
-
-    it('focuses the cooking focus line, never an unticked checkbox outside the screen', async () => {
-        await inPage();
-        const then = screen.getByRole('checkbox', { name: 'Add the onion and cook 5 min.' });
-        then.focus();
-        await settle(() => fireEvent.click(then));
-
-        expect(document.activeElement).toBe(screen.getByRole('checkbox', { name: 'Heat 1.5 tbsp. oil.' }));
     });
 });
 
@@ -1309,17 +1056,7 @@ describe('CookingScreen: leaving with a timer', () => {
     });
 });
 
-describe('CookingScreen: the ticked lines and the loading frame', () => {
-    it('closes the ticked lines when Show is pressed again', async () => {
-        await setup();
-        await tick('Heat 1.5 tbsp. oil.');
-
-        await press('Show');
-        await press('Show');
-
-        expect(screen.getByRole('button', { name: 'Show' }).getAttribute('aria-expanded')).toBe('false');
-    });
-
+describe('CookingScreen: keys during the loading frame', () => {
     it('ignores \u2192 while the kept session has not answered', async () => {
         let open: (() => void) | undefined;
         const held = new Promise<void>((resolve) => {
@@ -1373,7 +1110,7 @@ describe('CookingScreen: opening over kept ticks (web)', () => {
     it('leaves the focus on the page', async () => {
         await openOverTicks([0]);
 
-        expect(screen.getByRole('button', { name: 'Show' })).toBeTruthy();
+        expect(screen.getByRole('checkbox', { name: 'Chop the onion.' }).getAttribute('aria-checked')).toBe('true');
         expect(document.activeElement).toBe(document.body);
     });
 });

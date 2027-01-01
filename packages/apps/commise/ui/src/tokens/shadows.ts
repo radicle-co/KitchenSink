@@ -28,6 +28,7 @@ export const shadows = {
     xl: boxShadow(elevation.xl),
     glow: boxShadow(elevation.glow),
     up: boxShadow(elevation.up),
+    edge: boxShadow(elevation.edge),
 } as const;
 
 export type Shadows = typeof shadows;

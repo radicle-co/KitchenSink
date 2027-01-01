@@ -77,7 +77,7 @@ describe('the web parts', () => {
                 primary={{ label: 'Next step', onPress: noop }}
             />,
         ],
-        ['the end', <CookingEnd key="end" title="Done" enjoy="Enjoy." />],
+        ['the end', <CookingEnd key="end" title="Done" words="Enjoy." />],
     ])('spaces %s in px', (_name, part) => {
         const { container } = render(part);
 

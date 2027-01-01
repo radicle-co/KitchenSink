@@ -3,6 +3,7 @@
  */
 import { ScrollerText } from '@commise/ui/scroller-text';
 import type { FC } from 'react';
+import { YStack } from 'tamagui';
 
 import type { ServingsNoteProps } from './pageProps.js';
 
@@ -12,7 +13,9 @@ import type { ServingsNoteProps } from './pageProps.js';
  * @componentKind render
  */
 export const ServingsNote: FC<ServingsNoteProps> = ({ note }) => (
-    <ScrollerText typeRole="meta" color="$inkSoft">
-        {note}
-    </ScrollerText>
+    <YStack role="note" collapsable={false}>
+        <ScrollerText typeRole="meta" color="$inkSoft">
+            {note}
+        </ScrollerText>
+    </YStack>
 );

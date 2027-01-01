@@ -32,7 +32,7 @@ export const NowStepLine: FC<NowStepLineProps> = ({ line, stepCount, onToggle })
             aria-checked={line.ticked}
             aria-label={line.text}
             onClick={onToggle}
-            className={`flex min-h-[48px] items-start rounded-md py-[8px] text-start ${pageClass(stepCount).tickRow} ${PRESS_FILL_CLASS.pointer} ${FOCUS_RING_CLASS.inset}`}
+            className={`flex min-h-[48px] items-start rounded-md py-[8px] text-start ${pageClass(stepCount).tickRow} ${PRESS_FILL_CLASS.pointer} ${FOCUS_RING_CLASS.offset}`}
         >
             {/* A column that grows with the text, so a small box and a large one give their words the same start. */}
             <span className="flex w-[1.5rem] shrink-0 justify-center">

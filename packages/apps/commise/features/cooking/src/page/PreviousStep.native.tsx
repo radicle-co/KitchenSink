@@ -5,11 +5,13 @@
  */
 import { fillTemplate } from '@commise/i18n';
 import { useMessages } from '@commise/i18n/react';
+import { gapFor } from '@commise/ui/gap';
 import { Icon } from '@commise/ui/icon';
 import { androidHyphenation, fitLine } from '@commise/ui/line-fit';
 import { ScrollerText } from '@commise/ui/scroller-text';
+import { typeRole } from '@commise/ui/typography';
 import type { FC } from 'react';
-import { XStack, YStack } from 'tamagui';
+import { YStack } from 'tamagui';
 
 import { useCookingRoom } from '../room/useCookingRoom.native.js';
 import { pageEdges, textWidths } from './pageLayout.js';
@@ -28,13 +30,24 @@ export const PreviousStep: FC<PreviousStepProps> = ({ step, stepCount }) => {
         now: { start, end },
         number,
     } = pageEdges(room, stepCount);
-    const fitted = fitLine(step.lines.slice(0, 1).join(' '), textWidths(room, stepCount).now, 'meta', room.scale);
+    const fitted = fitLine(step.lines.slice(0, 1).join(' '), textWidths(room, stepCount).now, 'body', room.scale);
 
     return (
-        <YStack paddingStart={start} paddingEnd={end}>
-            <XStack position="absolute" top={0} start={number}>
+        <YStack
+            paddingStart={start}
+            paddingEnd={end}
+            paddingBottom={gapFor('section', typeRole.stepText.lineHeight * room.scale)}
+        >
+            {/* As high as the first line, so the tick stands on its middle. */}
+            <YStack
+                position="absolute"
+                top={0}
+                start={number}
+                height={typeRole[fitted.typeRole].lineHeight * room.scale}
+                justifyContent="center"
+            >
                 <Icon name="check" size={16} tone="inkMuted" />
-            </XStack>
+            </YStack>
             <ScrollerText
                 typeRole={fitted.typeRole}
                 color="$inkMuted"

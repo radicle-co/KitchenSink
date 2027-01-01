@@ -8,10 +8,10 @@ import { makeRecipeDetail, mockRecipeApi, readViewerAppId } from './utils/recipe
 /**
  * The cooking Undo snackbar over the step column (issue 643, plan 0015).
  *
- * Where cooking draws two panes the bar sits centred over the step column's foot, at most 27.5rem wide and inside a
+ * Where cooking draws two panes the bar sits centred over the step column, at most 27.5rem wide and inside a
  * 1rem gutter each side, never over the ingredients pane. Where one pane draws it sits as on any page that states no
- * column: centred on the viewport. The component tests stub every rectangle, so only a browser can see that the foot is
- * the drawn column, that the CSS hides the slot under the band, and that the 1rem gutter matches the host's padding.
+ * column: centred on the viewport. The component tests stub every rectangle, so only a browser can see that the column is
+ * the drawn one, that the CSS hides the slot under the band, and that the 1rem gutter matches the host's padding.
  *
  * A cook's large text on the web is the browser's own default font size, which moves `rem` and the `em` in a media
  * query. The cases that need it set it through the DevTools protocol, which needs Chromium: `newCDPSession` throws on
@@ -26,9 +26,6 @@ const ROAST_STEPS = ['Heat the oil in a roasting tin.', 'Roast the chicken in th
     (instruction, index) => ({ stepNumber: index + 1, instruction, ...(index === 1 ? { timerSeconds: 1200 } : {}) }),
 );
 
-/** The ingredients slot's width at the default text size (`INGREDIENTS_COLUMN`). */
-const SLOT_PX = 300;
-
 async function seed(page: Page): Promise<void> {
     await signInWithTicket(page);
     const viewerId = await readViewerAppId(page);
@@ -42,7 +39,8 @@ async function seed(page: Page): Promise<void> {
 const undoButton = (page: Page): Locator => page.getByRole('button', { name: 'Undo' });
 /** The bar itself: the Undo's parent. */
 const bar = (page: Page): Locator => undoButton(page).locator('..');
-const feet = (page: Page): Locator => page.getByRole('navigation');
+/** The ingredients column: the step's column ends where it starts. */
+const aside = (page: Page): Locator => page.getByRole('complementary', { name: 'Ingredients' });
 
 /** Opens step 2, starts its timer and cancels it, so the Undo bar shows; focus holds it so its timer is paused. */
 async function showUndoBar(page: Page): Promise<void> {
@@ -65,13 +63,13 @@ async function box(locator: Locator): Promise<{ x: number; width: number; centre
     return { x: rect.x, width: rect.width, centre: rect.x + rect.width / 2, right: rect.x + rect.width };
 }
 
-/** The bar is centred on the foot and as wide as `min(27.5rem, foot - 2rem)`, within 1 px. */
+/** The bar is centred on the step's column and as wide as `min(27.5rem, column - 2rem)`, within 1 px. */
 async function expectOverStepColumn(page: Page, remPx: number): Promise<void> {
-    const foot = await box(feet(page));
+    const column = (await box(aside(page))).x;
     const snack = await box(bar(page));
 
-    expect(snack.centre).toBeCloseTo(foot.centre, 0);
-    expect(Math.abs(snack.width - Math.min(27.5 * remPx, foot.width - 2 * remPx))).toBeLessThanOrEqual(1);
+    expect(snack.centre).toBeCloseTo(column / 2, 0);
+    expect(Math.abs(snack.width - Math.min(27.5 * remPx, column - 2 * remPx))).toBeLessThanOrEqual(1);
 }
 
 test.use({ viewport: { width: 1280, height: 800 } });
@@ -79,7 +77,7 @@ test.use({ viewport: { width: 1280, height: 800 } });
 test('the browser default font size moves the two-pane query (the setup the other rows rely on)', async ({ page }) => {
     await setBrowserFontSize(page, 20);
     await seed(page);
-    const query = (): Promise<boolean> => page.evaluate(() => matchMedia('(min-width: 50em)').matches);
+    const query = (): Promise<boolean> => page.evaluate(() => matchMedia('(min-width: 62em)').matches);
 
     await page.setViewportSize({ width: 900, height: 800 });
     expect(await query()).toBe(false);
@@ -96,12 +94,11 @@ for (const width of [1280, 1024] as const) {
         await showUndoBar(page);
 
         await expectOverStepColumn(page, 16);
-        // At 1024 main's 576 px bar would reach into the pane; at 1280 it already clears it.
-        expect((await box(bar(page))).x).toBeGreaterThanOrEqual(SLOT_PX);
+        expect((await box(bar(page))).right).toBeLessThanOrEqual((await box(aside(page))).x);
     });
 }
 
-test('at a 20 px browser default and 1280 two panes draw, and the bar is min(27.5rem, foot - 2rem) wide', async ({
+test('at a 20 px browser default and 1280 two panes draw, and the bar is min(27.5rem, column - 2rem) wide', async ({
     page,
 }) => {
     await setBrowserFontSize(page, 20);
@@ -111,13 +108,13 @@ test('at a 20 px browser default and 1280 two panes draw, and the bar is min(27.
     await expectOverStepColumn(page, 20);
 });
 
-test('at a 20 px browser default and 900 one pane draws, and the bar is centred on the viewport', async ({ page }) => {
+test('at a 20 px browser default and 1100 one pane draws, and the bar is centred on the viewport', async ({ page }) => {
     await setBrowserFontSize(page, 20);
-    await page.setViewportSize({ width: 900, height: 800 });
+    await page.setViewportSize({ width: 1100, height: 800 });
     await seed(page);
     await showUndoBar(page);
 
-    expect((await box(bar(page))).centre).toBeCloseTo(450, 0);
+    expect((await box(bar(page))).centre).toBeCloseTo(550, 0);
 });
 
 test('the bar follows the layout when the window crosses the band and back', async ({ page }) => {
@@ -125,7 +122,7 @@ test('the bar follows the layout when the window crosses the band and back', asy
     await showUndoBar(page);
 
     for (const [width, over] of [
-        [900, 'column'],
+        [1100, 'column'],
         [700, 'viewport'],
         [1280, 'column'],
     ] as const) {
@@ -134,9 +131,9 @@ test('the bar follows the layout when the window crosses the band and back', asy
         await expect
             .poll(async () => {
                 const snack = await box(bar(page));
-                const reference = over === 'column' ? await box(feet(page)) : { centre: width / 2 };
+                const centre = over === 'column' ? (await box(aside(page))).x / 2 : width / 2;
 
-                return Math.abs(snack.centre - reference.centre) <= 1;
+                return Math.abs(snack.centre - centre) <= 1;
             })
             .toBe(true);
     }

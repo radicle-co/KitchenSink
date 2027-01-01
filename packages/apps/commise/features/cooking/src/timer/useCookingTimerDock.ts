@@ -53,6 +53,8 @@ export interface TimerDock {
     readonly rows: readonly TimerDockRow[];
     /** The "Time ..." offer, or `undefined` when a timer is live or the step has no length. */
     readonly offer: TimerRowAction | undefined;
+    /** Whether a timer of this step is held, counting or done: the page then shows the second coming step (R2). */
+    readonly started: boolean;
     /**
      * Asks for the focus a timer's last control held once that timer is gone (Cancel, Stop): the offer if it will show,
      * else the forward control, and Done's title on Done. The one rule, also used by the alarm after Stop.
@@ -249,5 +251,12 @@ export function useCookingTimerDock({
               )
             : undefined;
 
-    return { rows, offer, focusAfterGone };
+    const started = order.some(
+        (entry) =>
+            entry.kind === 'live' &&
+            entry.timer.recipeId === recipe.id &&
+            timerStepOf(entry.timer, recipe).number === stepIndex + 1,
+    );
+
+    return { rows, offer, started, focusAfterGone };
 }

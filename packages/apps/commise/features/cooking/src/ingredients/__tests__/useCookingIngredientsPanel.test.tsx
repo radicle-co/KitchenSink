@@ -1,7 +1,7 @@
 /**
  * The ingredients panel model: what each screen draws for the ingredients at each width band, over the REAL cook marks,
- * serving scale and catalogue (nothing mocked). Narrow, the top bar offers Ingredients, the scale note offers its open
- * button and the sheet exists. Wide, the column exists and neither control does. The sheet closes whenever the band
+ * serving scale and catalogue (nothing mocked). Narrow, the top bar offers Ingredients and the sheet exists. Wide, the
+ * column exists and neither does. The scale note stands at both. The sheet closes whenever the band
  * changes, so a window that goes wide and back never reopens it.
  */
 import { useServingScale } from '@commise/features-recipes/cook';
@@ -16,6 +16,7 @@ import { cookingMessages } from '../../messages.js';
 import { panelForBand, useCookingIngredientsPanel } from '../useCookingIngredientsPanel.js';
 
 const copy = resolveMessages(cookingMessages, 'en');
+const NOTE_AT_4 = 'The steps give amounts for 2. You’re making 4, so use the amounts in Ingredients.';
 
 let Wrapper = makeKeptWrapper();
 
@@ -50,6 +51,7 @@ describe('useCookingIngredientsPanel', () => {
         const { panel } = result.current;
 
         expect(panel.topAction?.label).toBe('Ingredients');
+        expect(panel.topAction?.expanded).toBe(false);
         expect(panel.sheet?.open).toBe(false);
         expect(panel.column?.view.kind).toBe('list');
     });
@@ -59,6 +61,7 @@ describe('useCookingIngredientsPanel', () => {
 
         await act(() => Promise.resolve(result.current.panel.topAction?.onPress()));
         expect(result.current.panel.sheet?.open).toBe(true);
+        expect(result.current.panel.topAction?.expanded).toBe(true);
 
         await act(() => Promise.resolve(result.current.panel.sheet?.onClose()));
         expect(result.current.panel.sheet?.open).toBe(false);
@@ -68,7 +71,7 @@ describe('useCookingIngredientsPanel', () => {
         expect(mount().result.current.panel.scaleNote).toBeUndefined();
     });
 
-    it('gives the scale note an open button that opens the sheet, once the servings differ', async () => {
+    it('gives the scale note, once the servings differ', async () => {
         const { result } = mount();
 
         await act(() => {
@@ -77,13 +80,7 @@ describe('useCookingIngredientsPanel', () => {
             return Promise.resolve();
         });
 
-        const note = result.current.panel.scaleNote;
-
-        expect(note?.note).toBe('The steps give amounts for 2. You’re making 4, so use the amounts in Ingredients.');
-        expect(note?.openLabel).toBe('Open ingredients');
-
-        await act(() => Promise.resolve(note?.onOpen?.()));
-        expect(result.current.panel.sheet?.open).toBe(true);
+        expect(result.current.panel.scaleNote).toBe(NOTE_AT_4);
     });
 
     describe('crossing the band', () => {
@@ -101,7 +98,7 @@ describe('useCookingIngredientsPanel', () => {
     });
 
     describe('panelForBand', () => {
-        it('keeps the top bar action, the sheet and the open button when narrow, and drops the column', async () => {
+        it('keeps the top bar action, the sheet and the note when narrow, and drops the column', async () => {
             const { result } = mount();
 
             await act(() => {
@@ -114,11 +111,11 @@ describe('useCookingIngredientsPanel', () => {
 
             expect(narrow.topAction).toBeDefined();
             expect(narrow.sheet).toBeDefined();
-            expect(narrow.scaleNote?.onOpen).toBeDefined();
+            expect(narrow.scaleNote).toBe(NOTE_AT_4);
             expect(narrow.column).toBeUndefined();
         });
 
-        it('keeps the column and the bare note when wide, and drops the action, the sheet and the open button', async () => {
+        it('keeps the column and the note when wide, and drops the action and the sheet', async () => {
             const { result } = mount();
 
             await act(() => {
@@ -130,8 +127,7 @@ describe('useCookingIngredientsPanel', () => {
             const wide = panelForBand(result.current.panel, true);
 
             expect(wide.column).toBeDefined();
-            expect(wide.scaleNote?.note).toContain('You’re making 4');
-            expect(wide.scaleNote?.onOpen).toBeUndefined();
+            expect(wide.scaleNote).toBe(NOTE_AT_4);
             expect(wide.topAction).toBeUndefined();
             expect(wide.sheet).toBeUndefined();
         });
@@ -173,7 +169,7 @@ describe('useCookingIngredientsPanel', () => {
         await act(() => Promise.resolve(result.current.panel[frame]?.onSetServings(4)));
 
         expect(result.current.scale.servings).toBe(4);
-        expect(result.current.panel.scaleNote?.note).toContain('You’re making 4');
+        expect(result.current.panel.scaleNote).toBe(NOTE_AT_4);
     });
 
     it('ticks a line through the panel, and the column reads it back', async () => {

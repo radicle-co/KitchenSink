@@ -7,7 +7,7 @@
  */
 import { describe, expect, it } from 'vitest';
 
-import { frameEdges, stepSpaceAbove, PAGE_CLASS, pageClass, pageLayout } from '../pageLayout.js';
+import { behindDock, frameEdges, PAGE_CLASS, pageClass, pageLayout, stepSpaceAbove } from '../pageLayout.js';
 import { pageEdges, textWidths } from '../pageLayout.js';
 
 const at = (width: number, height: number, scale = 1) => pageLayout({ width, height, scale });
@@ -58,12 +58,13 @@ describe('pageLayout', () => {
         }
     });
 
-    it('gives a sideways page without the number the small pad, and its tick rows no margin', () => {
+    it('gives a sideways page without the number 24 at both sides, and its tick rows no margin', () => {
         const unnumbered = '[@media(min-width:640px)_and_(max-height:416px)_and_(max-width:39.99rem)]';
 
-        expect(pageEdges({ width: 667, height: 375, scale: 2 }).now.start).toBe(16);
-        expect(PAGE_CLASS.now).toContain(`${unnumbered}:ps-[16px]`);
-        expect(PAGE_CLASS.coming).toContain(`${unnumbered}:ps-[16px]`);
+        expect(pageEdges({ width: 667, height: 375, scale: 2 }).now).toEqual({ start: 24, end: 24 });
+        expect(textWidths({ width: 667, height: 375, scale: 2 }).now).toBe(619);
+        expect(PAGE_CLASS.now).toContain(`${unnumbered}:ps-[24px]`);
+        expect(PAGE_CLASS.coming).toContain(`${unnumbered}:ps-[24px]`);
         expect(PAGE_CLASS.tickRow).toContain(`${unnumbered}:ms-0`);
     });
 
@@ -111,14 +112,14 @@ describe('textWidths', () => {
     });
 
     it.each([
-        [844, 390, 443, 272],
-        [667, 375, 333, 205],
+        [844, 390, 443, 271],
+        [667, 375, 333, 204],
     ] as const)('splits a %i by %i sideways page into two columns', (width, height, now, coming) => {
         expect(widths(width, height)).toEqual({ now, coming });
     });
 
     it('keeps one column sideways where the coming steps do not stand beside', () => {
-        expect(widths(844, 390, 2)).toEqual({ now: 812, coming: 812 });
+        expect(widths(844, 390, 2)).toEqual({ now: 796, coming: 796 });
     });
 });
 
@@ -233,5 +234,16 @@ describe('stepSpaceAbove', () => {
         [2, 36],
     ])('at a text scale of %s is %i', (scale, space) => {
         expect(stepSpaceAbove({ width: 390, height: 844, scale })).toBe(space);
+    });
+});
+
+describe('the ground behind the dock', () => {
+    it.each([
+        ['a phone upright', 390, 844, undefined],
+        ['a tablet upright', 820, 1180, undefined],
+        ['a page sideways with the coming steps beside', 844, 390, 0],
+        ['a desktop', 1280, 800, 704],
+    ] as const)('on %s', (_name, width, height, behind) => {
+        expect(behindDock({ width, height, scale: 1 })).toEqual(behind);
     });
 });

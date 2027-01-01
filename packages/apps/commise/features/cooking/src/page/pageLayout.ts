@@ -8,6 +8,10 @@ import { gapFor } from '@commise/ui/gap';
 import { typeRole } from '@commise/ui/typography';
 
 import { hasAsideColumn, isSideways, type CookingRoom } from '../room/cookingRoom.js';
+import type { CookingDockProps } from './dockProps.js';
+
+/** The line at the left edge of the coming steps where they stand beside the step. */
+const BESIDE_LINE_PX = 1;
 
 /** Sideways, the coming steps stand beside the step, and the step number shows, from this many em of the text. */
 const BESIDE_MIN_EM = 40;
@@ -65,14 +69,14 @@ export interface PageEdges {
     readonly pull: number;
 }
 
-/** Where the number starts and where the words start beside one digit, and the block's far pad. */
+/** Where the number starts and where the words start beside one digit, the block's far pad, and the start without it. */
 const PADS = {
-    phone: { number: 16, start: 48, end: 16 },
-    tablet: { number: 0, start: 40, end: 0 },
-    desktop: { number: 32, start: 80, end: 32 },
-    sideways: { number: 24, start: 56, end: 24 },
-    /** The words' start where the number is out. */
-    plain: 16,
+    phone: { number: 16, start: 48, end: 16, plain: 16 },
+    tablet: { number: 0, start: 40, end: 0, plain: 16 },
+    desktop: { number: 32, start: 80, end: 32, plain: 16 },
+    sideways: { number: 24, start: 56, end: 24, plain: 24 },
+    /** A sideways page too narrow for the coming steps beside: no number, in line with Exit. */
+    narrowSideways: { number: 24, start: 24, end: 24, plain: 24 },
     /** The coming steps' own column of a sideways page. */
     beside: { start: 24, end: 24 },
 } as const;
@@ -91,9 +95,9 @@ export const PAGE_CLASS = {
     noNumber:
         '[@media(max-width:15rem)]:hidden [@media(min-width:640px)_and_(max-height:416px)_and_(max-width:39.99rem)]:hidden',
     /** The current step's own pads. */
-    now: 'pe-[16px] ps-[48px] [@media(max-width:15rem)]:ps-[16px] [@media(min-width:640px)_and_(min-height:416.02px)]:pe-0 [@media(min-width:640px)_and_(min-height:416.02px)]:ps-[40px] [@media(min-width:640px)_and_(min-width:40rem)_and_(max-height:416px)]:pe-[24px] [@media(min-width:640px)_and_(min-width:40rem)_and_(max-height:416px)]:ps-[56px] min-[1024px]:min-[62rem]:pe-[32px]! min-[1024px]:min-[62rem]:ps-[80px]! [@media(min-width:640px)_and_(min-height:416.02px)]:mx-auto [@media(min-width:640px)_and_(min-height:416.02px)]:w-[min(640px,100%-48px)] min-[1024px]:min-[62rem]:mx-0! min-[1024px]:min-[62rem]:w-auto! [@media(min-width:640px)_and_(max-height:416px)_and_(max-width:39.99rem)]:ps-[16px]',
+    now: 'pe-[16px] ps-[48px] [@media(max-width:15rem)]:ps-[16px] [@media(min-width:640px)_and_(min-height:416.02px)]:pe-0 [@media(min-width:640px)_and_(min-height:416.02px)]:ps-[40px] [@media(min-width:640px)_and_(min-width:40rem)_and_(max-height:416px)]:pe-[24px] [@media(min-width:640px)_and_(min-width:40rem)_and_(max-height:416px)]:ps-[56px] min-[1024px]:min-[62rem]:pe-[32px]! min-[1024px]:min-[62rem]:ps-[80px]! [@media(min-width:640px)_and_(min-height:416.02px)]:mx-auto [@media(min-width:640px)_and_(min-height:416.02px)]:w-[min(640px,100%-48px)] min-[1024px]:min-[62rem]:mx-0! min-[1024px]:min-[62rem]:w-auto! [@media(min-width:640px)_and_(max-height:416px)_and_(max-width:39.99rem)]:pe-[24px] [@media(min-width:640px)_and_(max-height:416px)_and_(max-width:39.99rem)]:ps-[24px]',
     /** The coming steps' pads. */
-    coming: 'pe-[16px] ps-[48px] [@media(max-width:15rem)]:ps-[16px] [@media(min-width:640px)_and_(min-height:416.02px)]:pe-0 [@media(min-width:640px)_and_(min-height:416.02px)]:ps-[40px] [@media(min-width:640px)_and_(min-width:40rem)_and_(max-height:416px)]:px-[24px] min-[1024px]:min-[62rem]:pe-[32px]! min-[1024px]:min-[62rem]:ps-[80px]! [@media(min-width:640px)_and_(min-height:416.02px)]:mx-auto [@media(min-width:640px)_and_(min-height:416.02px)]:w-[min(640px,100%-48px)] min-[1024px]:min-[62rem]:mx-0! min-[1024px]:min-[62rem]:w-auto! [@media(min-width:640px)_and_(max-height:416px)_and_(max-width:39.99rem)]:ps-[16px]',
+    coming: 'pe-[16px] ps-[48px] [@media(max-width:15rem)]:ps-[16px] [@media(min-width:640px)_and_(min-height:416.02px)]:pe-0 [@media(min-width:640px)_and_(min-height:416.02px)]:ps-[40px] [@media(min-width:640px)_and_(min-width:40rem)_and_(max-height:416px)]:px-[24px] min-[1024px]:min-[62rem]:pe-[32px]! min-[1024px]:min-[62rem]:ps-[80px]! [@media(min-width:640px)_and_(min-height:416.02px)]:mx-auto [@media(min-width:640px)_and_(min-height:416.02px)]:w-[min(640px,100%-48px)] min-[1024px]:min-[62rem]:mx-0! min-[1024px]:min-[62rem]:w-auto! [@media(min-width:640px)_and_(max-height:416px)_and_(max-width:39.99rem)]:pe-[24px] [@media(min-width:640px)_and_(max-height:416px)_and_(max-width:39.99rem)]:ps-[24px]',
     /** Where the step's number stands. */
     number: 'start-[16px] [@media(min-width:640px)_and_(min-height:416.02px)]:start-0 [@media(min-width:640px)_and_(min-width:40rem)_and_(max-height:416px)]:start-[24px] min-[1024px]:min-[62rem]:start-[32px]!',
     /** A tick row: it starts in the number's margin, and its gap takes what the box leaves. */
@@ -105,8 +109,15 @@ export const PAGE_CLASS = {
     header: 'px-[16px] pt-[16px] [@media(min-width:640px)_and_(min-height:416.02px)]:px-[max(24px,50%-320px)] [@media(min-width:640px)_and_(min-height:416.02px)]:pt-[24px] [@media(min-width:640px)_and_(max-height:416px)]:px-[24px] [@media(min-width:640px)_and_(max-height:416px)]:pt-[12px] min-[1024px]:min-[62rem]:w-full min-[1024px]:min-[62rem]:max-w-[704px] min-[1024px]:min-[62rem]:px-[32px]! min-[1024px]:min-[62rem]:pt-[24px]!',
     /** The dock: its direction and edges. */
     dock: 'flex flex-col gap-[16px] p-[16px] [@media(min-width:640px)_and_(min-height:416.02px)]:px-[max(24px,50%-320px)] [@media(min-width:640px)_and_(max-height:416px)]:flex-row [@media(min-width:640px)_and_(max-height:416px)]:items-center [@media(min-width:640px)_and_(max-height:416px)]:gap-[32px] [@media(min-width:640px)_and_(max-height:416px)]:px-[24px] [@media(min-width:640px)_and_(max-height:416px)]:pt-[24px] [@media(min-width:640px)_and_(max-height:416px)]:pb-[12px] min-[1024px]:min-[62rem]:grid min-[1024px]:min-[62rem]:grid-cols-[640px_1fr] min-[1024px]:min-[62rem]:items-center min-[1024px]:min-[62rem]:gap-x-[64px]! min-[1024px]:min-[62rem]:px-[32px]! min-[1024px]:min-[62rem]:py-[24px]!',
-    /** The end view's edges. */
-    end: 'px-[16px] py-[24px] [@media(min-width:640px)_and_(min-height:416.02px)]:px-[max(24px,50%-320px)] [@media(min-width:640px)_and_(max-height:416px)]:px-[24px] min-[1024px]:min-[62rem]:px-[32px]!',
+    /**
+     * Behind the dock's round corners the calm ground goes on; white beside the recipe column's ground on a
+     * desktop, and beside the step sideways (D202, D203).
+     */
+    behindDock: 'relative bg-paper-calm',
+    /** The end page's column: nothing stands beside it, so it takes the whole width. */
+    endReading: 'flex min-h-0 flex-1 flex-col',
+    /** The end view's edges. The space above a step stands over it already. */
+    end: 'px-[16px] pb-[24px] [@media(min-width:640px)_and_(min-height:416.02px)]:px-[max(24px,50%-320px)] [@media(min-width:640px)_and_(max-height:416px)]:px-[24px] min-[1024px]:min-[62rem]:px-[32px]!',
     /** The row of the page: a column, a row sideways and beside the ingredients. */
     body: 'flex min-h-0 flex-1 flex-col [@media(min-width:640px)_and_(min-width:40rem)_and_(max-height:416px)]:flex-row min-[1024px]:min-[62rem]:flex-row',
     /** The step's column: the share a sideways page leaves beside the coming steps, or the desktop's recipe column. */
@@ -115,25 +126,34 @@ export const PAGE_CLASS = {
     /** The space above the step, which grows with the text. A calm ground after it still reaches the dock. */
     aboveStep: 'flex grow flex-col pt-[calc(4px+1rem)]',
     /** The coming steps beside the step: a sideways page that is wide enough for its text. */
-    beside: 'hidden min-h-0 flex-1 flex-col [@media(min-width:640px)_and_(min-width:40rem)_and_(max-height:416px)]:flex min-[1024px]:min-[62rem]:hidden!',
+    beside: 'hidden min-h-0 flex-1 flex-col [@media(min-width:640px)_and_(min-width:40rem)_and_(max-height:416px)]:flex min-[1024px]:min-[62rem]:hidden! border-s border-line-rule',
     /** The coming steps under the step: everywhere else. */
     below: 'flex grow flex-col [@media(min-width:640px)_and_(min-width:40rem)_and_(max-height:416px)]:hidden min-[1024px]:min-[62rem]:flex!',
     /** The dock's two buttons: a sideways row keeps their least width, a desktop's second column does not. */
     pair: 'flex min-w-0 flex-auto flex-wrap gap-[12px] [@media(min-width:640px)_and_(max-height:416px)]:min-w-[340px] min-[1024px]:min-[62rem]:col-start-2 min-[1024px]:min-[62rem]:min-w-0!',
     phoneOnlyAside: 'min-[1024px]:min-[62rem]:hidden',
+    /** The step before: a desktop alone shows it (R2). */
+    desktopOnly: 'hidden min-[1024px]:min-[62rem]:block',
     /** The block of later steps: hidden until the coming steps flow on. */
     flows: 'hidden [@media(min-width:640px)_and_(min-height:416.02px)]:block min-[1024px]:min-[62rem]:block',
     /** The phone's second coming step: hidden where they flow on. */
     phoneOnly: '[@media(min-width:640px)_and_(min-height:416.02px)]:hidden min-[1024px]:min-[62rem]:hidden',
 } as const;
 
+/** Beside `PAGE_CLASS.behindDock`: where the ground is not calm over the whole width. */
+export const BEHIND_DOCK_BEYOND_CLASS: Readonly<Record<NonNullable<CookingDockProps['beyond']>, string>> = {
+    readingGround:
+        '[@media(min-width:640px)_and_(min-width:40rem)_and_(max-height:416px)]:bg-reading-ground min-[1024px]:min-[62rem]:bg-[linear-gradient(to_right,var(--color-paper-calm)_704px,var(--color-reading-ground)_704px)]',
+    paperCalm: '',
+};
+
 /** Each web class of a recipe with ten steps or more, where it differs: two digits need a wider margin. */
 const TWO_DIGIT_CLASS = {
     ...PAGE_CLASS,
     previous: 'pe-[32px] ps-[max(80px,40px+2.25rem)]',
     noNumber: `[@media(max-width:20rem)]:hidden ${PAGE_CLASS.noNumber}`,
-    now: 'pe-[16px] ps-[calc(24px+2.25rem)] [@media(max-width:20rem)]:ps-[16px]! [@media(min-width:640px)_and_(min-height:416.02px)]:pe-0 [@media(min-width:640px)_and_(min-height:416.02px)]:ps-[calc(8px+2.25rem)] [@media(min-width:640px)_and_(min-width:40rem)_and_(max-height:416px)]:pe-[24px] [@media(min-width:640px)_and_(min-width:40rem)_and_(max-height:416px)]:ps-[calc(32px+2.25rem)] min-[1024px]:min-[62rem]:pe-[32px]! min-[1024px]:min-[62rem]:ps-[max(80px,40px+2.25rem)]! [@media(min-width:640px)_and_(min-height:416.02px)]:mx-auto [@media(min-width:640px)_and_(min-height:416.02px)]:w-[min(640px,100%-48px)] min-[1024px]:min-[62rem]:mx-0! min-[1024px]:min-[62rem]:w-auto! [@media(min-width:640px)_and_(max-height:416px)_and_(max-width:39.99rem)]:ps-[16px]',
-    coming: 'pe-[16px] ps-[calc(24px+2.25rem)] [@media(max-width:20rem)]:ps-[16px]! [@media(min-width:640px)_and_(min-height:416.02px)]:pe-0 [@media(min-width:640px)_and_(min-height:416.02px)]:ps-[calc(8px+2.25rem)] [@media(min-width:640px)_and_(min-width:40rem)_and_(max-height:416px)]:px-[24px] min-[1024px]:min-[62rem]:pe-[32px]! min-[1024px]:min-[62rem]:ps-[max(80px,40px+2.25rem)]! [@media(min-width:640px)_and_(min-height:416.02px)]:mx-auto [@media(min-width:640px)_and_(min-height:416.02px)]:w-[min(640px,100%-48px)] min-[1024px]:min-[62rem]:mx-0! min-[1024px]:min-[62rem]:w-auto! [@media(min-width:640px)_and_(max-height:416px)_and_(max-width:39.99rem)]:ps-[16px]',
+    now: 'pe-[16px] ps-[calc(24px+2.25rem)] [@media(max-width:20rem)]:ps-[16px]! [@media(min-width:640px)_and_(min-height:416.02px)]:pe-0 [@media(min-width:640px)_and_(min-height:416.02px)]:ps-[calc(8px+2.25rem)] [@media(min-width:640px)_and_(min-width:40rem)_and_(max-height:416px)]:pe-[24px] [@media(min-width:640px)_and_(min-width:40rem)_and_(max-height:416px)]:ps-[calc(32px+2.25rem)] min-[1024px]:min-[62rem]:pe-[32px]! min-[1024px]:min-[62rem]:ps-[max(80px,40px+2.25rem)]! [@media(min-width:640px)_and_(min-height:416.02px)]:mx-auto [@media(min-width:640px)_and_(min-height:416.02px)]:w-[min(640px,100%-48px)] min-[1024px]:min-[62rem]:mx-0! min-[1024px]:min-[62rem]:w-auto! [@media(min-width:640px)_and_(max-height:416px)_and_(max-width:39.99rem)]:pe-[24px]! [@media(min-width:640px)_and_(max-height:416px)_and_(max-width:39.99rem)]:ps-[24px]!',
+    coming: 'pe-[16px] ps-[calc(24px+2.25rem)] [@media(max-width:20rem)]:ps-[16px]! [@media(min-width:640px)_and_(min-height:416.02px)]:pe-0 [@media(min-width:640px)_and_(min-height:416.02px)]:ps-[calc(8px+2.25rem)] [@media(min-width:640px)_and_(min-width:40rem)_and_(max-height:416px)]:px-[24px] min-[1024px]:min-[62rem]:pe-[32px]! min-[1024px]:min-[62rem]:ps-[max(80px,40px+2.25rem)]! [@media(min-width:640px)_and_(min-height:416.02px)]:mx-auto [@media(min-width:640px)_and_(min-height:416.02px)]:w-[min(640px,100%-48px)] min-[1024px]:min-[62rem]:mx-0! min-[1024px]:min-[62rem]:w-auto! [@media(min-width:640px)_and_(max-height:416px)_and_(max-width:39.99rem)]:pe-[24px]! [@media(min-width:640px)_and_(max-height:416px)_and_(max-width:39.99rem)]:ps-[24px]!',
     tickRow:
         '-ms-[calc(8px+2.25rem)] gap-[max(8px,8px+0.75rem)] [@media(max-width:20rem)]:ms-0! [@media(max-width:20rem)]:gap-[8px]! [@media(min-width:640px)_and_(min-height:416.02px)]:-ms-[calc(8px+2.25rem)] [@media(min-width:640px)_and_(min-height:416.02px)]:gap-[max(8px,8px+0.75rem)] min-[1024px]:min-[62rem]:-ms-[max(48px,8px+2.25rem)]! min-[1024px]:min-[62rem]:gap-[max(8px,48px-1.5rem,8px+0.75rem)]! [@media(min-width:640px)_and_(max-height:416px)_and_(max-width:39.99rem)]:ms-0 [@media(min-width:640px)_and_(max-height:416px)_and_(max-width:39.99rem)]:gap-[8px]',
 } as const;
@@ -187,15 +207,21 @@ export function pageLayout({ width, height, scale }: CookingRoom, stepCount = 1)
 /** The margin of the arrangement: the widest that applies. */
 function marginOf({
     hasAside,
+    dockIsOneRow,
     comingBeside,
     comingFlowsOn,
-}: PageLayout): (typeof PADS)['phone' | 'tablet' | 'desktop' | 'sideways'] {
+}: PageLayout): (typeof PADS)['phone' | 'tablet' | 'desktop' | 'sideways' | 'narrowSideways'] {
     if (hasAside) {
         return PADS.desktop;
     }
 
     if (comingBeside) {
         return PADS.sideways;
+    }
+
+    // One dock row with no ingredients column is a sideways page.
+    if (dockIsOneRow) {
+        return PADS.narrowSideways;
     }
 
     return comingFlowsOn ? PADS.tablet : PADS.phone;
@@ -216,7 +242,7 @@ export function pageEdges(room: CookingRoom, stepCount = 1): PageEdges {
     const wordsStart = stepCount < TWO_DIGITS_FROM ? margin.start : afterDigits;
     // A desktop's margin holds two digits already, until the text grows.
     const numberedStart = hasAside && stepCount >= TWO_DIGITS_FROM ? Math.max(margin.start, afterDigits) : wordsStart;
-    const now = { start: showsStepNumber ? numberedStart : PADS.plain, end: margin.end };
+    const now = { start: showsStepNumber ? numberedStart : margin.plain, end: margin.end };
     const column = comingFlowsOn && !hasAside ? Math.min(COLUMN_PX, room.width - EDGES.tablet) : undefined;
 
     return {
@@ -275,7 +301,8 @@ export function textWidths(room: CookingRoom, stepCount = 1): TextWidths {
     if (comingBeside) {
         return {
             now: inside(Math.floor(room.width * (1 - COMING_SHARE)), now),
-            coming: inside(Math.floor(room.width * COMING_SHARE), coming),
+            // Less the line at its left edge.
+            coming: inside(Math.floor(room.width * COMING_SHARE) - BESIDE_LINE_PX, coming),
         };
     }
 
@@ -306,4 +333,20 @@ export function stepColumnWidth(room: CookingRoom): number | `${number}%` | unde
 
     // Cast: `String` widens the number that the template's type names, and the scanners ask for `String`.
     return comingBeside ? (`${String(Math.round((1 - COMING_SHARE) * 100))}%` as `${number}%`) : undefined;
+}
+
+/**
+ * Where the ground behind the dock's round corners stops being calm, the native side of `PAGE_CLASS.behindDock`.
+ *
+ * @param room - The window less its safe areas, and the cook's text size.
+ * @returns The start of the other ground, in px; none where calm takes the width. Pure.
+ */
+export function behindDock(room: CookingRoom): number | undefined {
+    const { comingBeside, hasAside } = pageLayout(room);
+
+    if (hasAside) {
+        return RECIPE_COLUMN_PX;
+    }
+
+    return comingBeside ? 0 : undefined;
 }

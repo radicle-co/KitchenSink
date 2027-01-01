@@ -11,7 +11,7 @@ import type { View } from 'react-native';
 import { COOKING_STEP_FOCUS_ID } from '../cookingFocusIds.js';
 
 /**
- * The ref of the node that takes the screen reader. `active` is false on a line that is not the current one.
+ * The ref of the node that takes the screen reader. `active` is false on every line but the first.
  *
  * @param active - Whether these words answer the request.
  * @returns The ref to put on the node.

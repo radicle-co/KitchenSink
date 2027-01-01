@@ -11,6 +11,7 @@ import { LoadingNotice } from '@commise/ui/loading-notice';
 import type { FC } from 'react';
 
 import type { CookingLoadingProps } from './cookingViewProps.js';
+import { PAGE_CLASS } from './page/pageLayout.js';
 
 /** The skeleton's three lines: the focus line, then two "Then" lines. */
 const SKELETON_LINES = ['h-7 w-11/12', 'h-6 w-4/5', 'h-6 w-3/5'] as const;
@@ -18,10 +19,12 @@ const SKELETON_LINES = ['h-7 w-11/12', 'h-6 w-4/5', 'h-6 w-3/5'] as const;
 /**
  * The web loading body.
  *
- * @componentKind render
+ * @pattern Policy — `pageLayout` gives the pads the step will have
+ *
+ * @componentKind orchestration
  */
 export const CookingLoading: FC<CookingLoadingProps> = ({ phase, label }) => (
-    <div className="flex min-h-48 flex-col gap-4 px-4 py-4">
+    <div className={`flex min-h-48 flex-col gap-4 py-4 ${PAGE_CLASS.now}`}>
         {phase === 'blank' ? null : (
             <div aria-hidden="true" className="flex flex-col gap-4">
                 {SKELETON_LINES.map((size) => (

@@ -54,6 +54,13 @@ export const Elevated = styled(View, {
                 shadowRadius: elevation.xl.shadowRadius,
                 elevation: elevation.xl.elevation,
             },
+            edge: {
+                shadowColor: '$elevationEdgeShadow',
+                shadowOffset: elevation.edge.shadowOffset,
+                shadowOpacity: elevation.edge.shadowOpacity,
+                shadowRadius: elevation.edge.shadowRadius,
+                elevation: elevation.edge.elevation,
+            },
         } satisfies Record<ElevationLevel, object>,
     } as const,
 });

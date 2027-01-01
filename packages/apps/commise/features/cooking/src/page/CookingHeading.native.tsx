@@ -1,10 +1,11 @@
 /**
- * @module page/CookingHeading (native) — the header of the cooking page: Exit, the steps button and Ingredients, in the
+ * @module page/CookingHeading (native) — the header of the cooking page: Exit, the place and Ingredients, in the
  * words that fit the room.
  *
  * @pattern Specification — `headingFit` picks the words
  */
 import { Button } from '@commise/ui/button';
+import { Text } from '@commise/ui/text';
 import type { FC } from 'react';
 import { XStack } from 'tamagui';
 
@@ -26,10 +27,7 @@ export const CookingHeading: FC<CookingHeadingProps> = ({ exit, place, ingredien
     const { top, side } = frameEdges(room).header;
     const listButton = hasAside ? undefined : ingredients;
     const fit =
-        place === undefined
-            ? undefined
-            : headingFit({ room, words: { place: place.labels, ingredients: listButton?.label } });
-    const shown = fit === undefined ? 0 : (place?.labels.indexOf(fit.place) ?? 0);
+        place === undefined ? undefined : headingFit({ room, words: { place, ingredients: listButton?.label } });
 
     return (
         <XStack
@@ -43,17 +41,13 @@ export const CookingHeading: FC<CookingHeadingProps> = ({ exit, place, ingredien
             <Button variant="soft" size="lgSnug" icon="x" accessibilityLabel={exit.name} onPress={exit.onPress}>
                 {hasAside ? exit.label : null}
             </Button>
-            {place === undefined || fit === undefined ? null : (
-                <Button
-                    variant="soft"
-                    size="lgSnug"
-                    accessibilityLabel={place.names[shown]}
-                    expanded={place.expanded}
-                    onPress={place.onPress}
-                >
+            {fit === undefined ? null : (
+                <Text typeRole="body" color="$ink" numberOfLines={1} alignSelf="center" aria-label={place?.[0]}>
                     {fit.place}
-                </Button>
+                </Text>
             )}
+            {/* Nothing stands at the place's right: a box as wide as Exit keeps it in the middle. */}
+            {listButton === undefined && fit !== undefined && !hasAside ? <XStack aria-hidden width={48} /> : null}
             {listButton === undefined ? null : (
                 <Button
                     variant="soft"

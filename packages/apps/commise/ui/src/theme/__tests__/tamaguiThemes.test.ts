@@ -139,12 +139,13 @@ describe('tamaguiThemes', () => {
 
 describe('the elevation shadow keys', () => {
     it('names one key per level that draws a shadow, and none for the focus halo', () => {
-        expect([...ELEVATION_LEVELS]).toEqual(['sm', 'md', 'lg', 'xl']);
+        expect([...ELEVATION_LEVELS]).toEqual(['sm', 'md', 'lg', 'xl', 'edge']);
         expect(elevationThemeKeys).toEqual([
             'elevationSmShadow',
             'elevationMdShadow',
             'elevationLgShadow',
             'elevationXlShadow',
+            'elevationEdgeShadow',
         ]);
         expect(elevationThemeKeyOf('lg')).toBe('elevationLgShadow');
     });

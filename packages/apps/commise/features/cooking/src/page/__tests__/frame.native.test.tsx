@@ -70,6 +70,7 @@ describe('CookingAside (native)', () => {
         );
 
         expect(screen.getByRole('complementary', { name: 'Ingredients' }).textContent).toBe('flour');
+        expect(resolvedStyle(screen.getByText('flour').parentElement ?? document.body, 'paddingTop')).toBe('32px');
     });
 });
 

@@ -11,8 +11,8 @@ import { DONE_SETTLE_MS } from '../doneSettle.js';
 import { useCookingSessionScreen } from '../useCookingSessionScreen.js';
 
 /**
- * The session screen's shared model, over the real cooking-core reducers (through `useCookingSession`), the real copy and
- * the real step view model. Only the keep-awake hooks are wrapped in spies over their real implementations, so the hold
+ * The session screen's shared model, over the real cooking-core reducers (through `useCookingSession`) and the real copy.
+ * Only the keep-awake hooks are wrapped in spies over their real implementations, so the hold
  * can be observed: the seam is spied on, never replaced.
  */
 const keepAwake = vi.hoisted((): { available: boolean; calls: boolean[] } => ({ available: false, calls: [] }));
@@ -70,15 +70,15 @@ describe('useCookingSessionScreen: a step', () => {
         const { result } = await mount();
 
         expect(result.current.place).toBe('Step 1 of 6');
-        expect(result.current.nav.back.a11yName).toBe('Back to the recipe');
-        expect(result.current.nav.forward.a11yName).toBe('Next step, step 2');
+        expect(result.current.actions.quiet.accessibilityLabel).toBe('Back to the recipe');
+        expect(result.current.actions.primary.accessibilityLabel).toBe('Next step, step 2');
         expect(result.current.moves).toBe(0);
         expect(result.current.hasPrevious).toBe(false);
         expect(result.current.hasNext).toBe(true);
         expect(result.current.done).toBeNull();
     });
 
-    it('moves forward, counts the move, and announces the place with the focus line', async () => {
+    it('moves forward, counts the move, and names Back for the step left', async () => {
         const { result } = await mount();
 
         await settle(() => {
@@ -88,8 +88,7 @@ describe('useCookingSessionScreen: a step', () => {
         expect(result.current.place).toBe('Step 2 of 6');
         expect(result.current.moves).toBe(1);
         expect(result.current.hasPrevious).toBe(true);
-        expect(result.current.nav.back.a11yName).toBe('Back to step 1');
-        expect(result.current.announcement).toBe('Step 2 of 6. Add the butter.');
+        expect(result.current.actions.quiet.accessibilityLabel).toBe('Back to step 1');
     });
 
     it('goes back a step and counts the move', async () => {
@@ -116,16 +115,12 @@ describe('useCookingSessionScreen: a step', () => {
         expect(result.current.moves).toBe(0);
     });
 
-    it('hands the foot a preview of the next step while a line is unticked, and none on the last step', async () => {
+    it('has no next step on the last step', async () => {
         const { result } = await mount();
-
-        expect(result.current.preview?.overline).toBe('Next · step 2');
-        expect(result.current.preview?.line).toBe('Add the butter.');
 
         await forwardTimes(result, 5);
 
         expect(result.current.hasNext).toBe(false);
-        expect(result.current.preview).toBeUndefined();
     });
 });
 
@@ -161,10 +156,10 @@ describe('useCookingSessionScreen: Done', () => {
             vi.advanceTimersByTime(DONE_SETTLE_MS);
         });
 
-        await settle(() => result.current.done?.backToRecipe.onPress());
+        await settle(() => result.current.done?.actions.primary.onPress());
         expect(onLeave).toHaveBeenCalledTimes(1);
 
-        await settle(() => result.current.done?.cookAgain.onPress());
+        await settle(() => result.current.done?.actions.quiet.onPress());
         expect(result.current.done).toBeNull();
         expect(result.current.place).toBe('Step 1 of 6');
     });
@@ -182,19 +177,25 @@ describe('useCookingSessionScreen: the Done settle window', () => {
         return mounted;
     };
 
+    it('draws Cook it again with no glyph, as the approved end page does (D202)', async () => {
+        const { result } = await reachDone();
+
+        expect(result.current.done?.actions.quiet.icon).toBeUndefined();
+    });
+
     it('ignores Cook it again at 100 ms, and starts over at 500 ms', async () => {
         const { result } = await reachDone();
 
         await settle(() => {
             vi.advanceTimersByTime(100);
         });
-        await settle(() => result.current.done?.cookAgain.onPress());
+        await settle(() => result.current.done?.actions.quiet.onPress());
         expect(result.current.done).not.toBeNull();
 
         await settle(() => {
             vi.advanceTimersByTime(400);
         });
-        await settle(() => result.current.done?.cookAgain.onPress());
+        await settle(() => result.current.done?.actions.quiet.onPress());
         expect(result.current.done).toBeNull();
         expect(result.current.place).toMatch(/^Step\s1\sof\s6$/u);
     });
@@ -205,13 +206,13 @@ describe('useCookingSessionScreen: the Done settle window', () => {
         await settle(() => {
             vi.advanceTimersByTime(100);
         });
-        await settle(() => result.current.done?.backToRecipe.onPress());
+        await settle(() => result.current.done?.actions.primary.onPress());
         expect(onLeave).not.toHaveBeenCalled();
 
         await settle(() => {
             vi.advanceTimersByTime(400);
         });
-        await settle(() => result.current.done?.backToRecipe.onPress());
+        await settle(() => result.current.done?.actions.primary.onPress());
         expect(onLeave).toHaveBeenCalledTimes(1);
     });
 
@@ -220,13 +221,13 @@ describe('useCookingSessionScreen: the Done settle window', () => {
         await settle(() => {
             vi.advanceTimersByTime(500);
         });
-        await settle(() => result.current.done?.cookAgain.onPress());
+        await settle(() => result.current.done?.actions.quiet.onPress());
         await forwardTimes(result, 6);
 
         await settle(() => {
             vi.advanceTimersByTime(100);
         });
-        await settle(() => result.current.done?.cookAgain.onPress());
+        await settle(() => result.current.done?.actions.quiet.onPress());
 
         expect(result.current.done).not.toBeNull();
     });
@@ -253,41 +254,22 @@ describe('useCookingSessionScreen: the screen-on hold', () => {
     });
 });
 
-describe('useCookingSessionScreen: what the live region says', () => {
-    it('keeps the words of the last move when a line is ticked: a tick is not a move', async () => {
+describe('useCookingSessionScreen: what counts as a move', () => {
+    it('counts no move for a tick', async () => {
         const { result } = await mount();
         await settle(() => {
             result.current.goForward();
         });
-        const spoken = result.current.announcement;
-        expect(spoken).toBe('Step 2 of 6. Add the butter.');
 
-        await settle(() => result.current.step.focus?.onToggle());
+        await settle(() => {
+            result.current.session.toggleLine(0);
+        });
 
-        expect(result.current.step.ticked?.summary).toBe('You ticked 1 line');
-        expect(result.current.announcement).toBe(spoken);
+        expect(result.current.session.isTicked(0)).toBe(true);
         expect(result.current.moves).toBe(1);
     });
 
-    it('says only the place when every line of the step is ticked', async () => {
-        const { result } = await mount();
-        await settle(() => {
-            result.current.goForward();
-        });
-        await settle(() => result.current.step.focus?.onToggle());
-        await settle(() => {
-            result.current.goForward();
-        });
-
-        await settle(() => {
-            result.current.goBack();
-        });
-
-        expect(result.current.place).toBe('Step 2 of 6');
-        expect(result.current.announcement).toBe('Step 2 of 6.');
-    });
-
-    it('counts Cook again as a move and announces step 1 like a Next does', async () => {
+    it('counts Cook it again as a move', async () => {
         vi.useFakeTimers();
         const { result } = await mount();
         await forwardTimes(result, 6);
@@ -296,50 +278,8 @@ describe('useCookingSessionScreen: what the live region says', () => {
         });
         expect(result.current.moves).toBe(6);
 
-        await settle(() => result.current.done?.cookAgain.onPress());
+        await settle(() => result.current.done?.actions.quiet.onPress());
 
         expect(result.current.moves).toBe(7);
-        expect(result.current.announcement).toBe('Step 1 of 6. Heat the oil.');
-    });
-});
-
-describe('useCookingSessionScreen: Show closes on every move', () => {
-    const openShowOnStepTwo = async () => {
-        const mounted = await mount();
-        await settle(() => {
-            mounted.result.current.goForward();
-        });
-        await settle(() => mounted.result.current.step.focus?.onToggle());
-        await settle(() => mounted.result.current.step.ticked?.show.onPress());
-        expect(mounted.result.current.step.ticked?.expanded).toBe(true);
-
-        return mounted;
-    };
-
-    it('closes Show when the cook goes on and comes back to the same step', async () => {
-        const { result } = await openShowOnStepTwo();
-
-        await settle(() => {
-            result.current.goForward();
-        });
-        await settle(() => {
-            result.current.goBack();
-        });
-
-        expect(result.current.place).toBe('Step 2 of 6');
-        expect(result.current.step.ticked?.expanded).toBe(false);
-    });
-
-    it('closes Show on the step the cook leaves backwards too', async () => {
-        const { result } = await openShowOnStepTwo();
-
-        await settle(() => {
-            result.current.goBack();
-        });
-        await settle(() => {
-            result.current.goForward();
-        });
-
-        expect(result.current.step.ticked?.expanded).toBe(false);
     });
 });

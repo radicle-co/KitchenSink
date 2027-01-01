@@ -11,25 +11,17 @@
 import { commonMessages } from '@commise/features-core/common';
 import { useMessages } from '@commise/i18n/react';
 import { useBackIntercept } from '@commise/ui/back-intercept';
-import type { StateNoticeProps } from '@commise/ui/state-notice';
 import type { FC } from 'react';
 import { useWindowDimensions } from 'react-native';
 
-import { NARROW_ROW, PREVIEW_IN_BODY, SHORT_SCREEN } from './cookingLayout.js';
-import { CookingFrame } from './CookingFrame.native.js';
 import { CookingSessionScreen } from './CookingSessionScreen.native.js';
-import { CookingStateNotice } from './CookingStateNotice.native.js';
 import type { CookingScreenProps } from './cookingViewProps.js';
 import { cookingMessages } from './messages.js';
 import { useCookingEntry } from './cookingEntry.js';
-import { loadingFrame } from './cookingLoadingFrame.native.js';
+import { loadingFrame } from './cookingLoadingFrame.js';
+import { noticeFrame } from './cookingNoticeFrame.js';
 import { cookingEntryViewOf } from './cookingEntryView.js';
 import { useExitMessageWays } from './timer/useExitMessageWays.js';
-
-/** A full-screen notice: no top bar, no foot. */
-const noticeFrame = (notice: StateNoticeProps) => (
-    <CookingFrame topBar={null} busy={false} body={<CookingStateNotice {...notice} />} />
-);
 
 /**
  * The native cooking screen.
@@ -53,32 +45,16 @@ export const CookingScreen: FC<CookingScreenProps> = ({ read, recipeId, ...route
         return true;
     });
     const entry = useCookingEntry(read, onEdit);
-    // The window is read once, here, because a leaf never reads the device. Both rules are measured in text, like web's
-    // rem container queries: the width and height are divided by the cook's text size, so the largest text on a wide phone
-    // still takes the narrow layout.
-    const { width, height, fontScale } = useWindowDimensions();
-    const narrow = width / fontScale < NARROW_ROW.maxPx;
-    const short = height / fontScale < SHORT_SCREEN.maxHeightPx;
-    const previewInBody = height / fontScale < PREVIEW_IN_BODY.maxHeightPx;
+    const { width } = useWindowDimensions();
 
     const view = cookingEntryViewOf({ ...entry, read, copy, unavailable, onLeave, onEdit, onHome });
 
     switch (view.kind) {
         case 'loading':
-            return loadingFrame({ copy, phase: view.phase, narrow, onLeave });
+            return loadingFrame({ copy, phase: view.phase, onLeave });
         case 'notice':
-            return noticeFrame(view.notice);
+            return noticeFrame(view.notice, copy);
         case 'session':
-            return (
-                <CookingSessionScreen
-                    key={view.recipe.id}
-                    recipe={view.recipe}
-                    onLeave={onLeave}
-                    narrow={narrow}
-                    short={short}
-                    previewInBody={previewInBody}
-                    width={width}
-                />
-            );
+            return <CookingSessionScreen key={view.recipe.id} recipe={view.recipe} onLeave={onLeave} width={width} />;
     }
 };

@@ -1,9 +1,9 @@
 'use client';
 
 /**
- * @module CookingIngredientsColumn — the cooking ingredients list pinned as a column on the left (L2 and L3). It heads
+ * @module CookingIngredientsColumn — the cooking ingredients list pinned as a column beside the step. It heads
  * the list with the title, which the list does not draw. It has no close and no Done, because it is always open. It
- * fills the slot the two-column layout gives it, so the one width lives in the layout.
+ * fills the slot `CookingAside` gives it, so the one width lives there.
  */
 import type { FC } from 'react';
 

@@ -23,7 +23,7 @@ afterEach(() => {
 
 /**
  * The session screen model over everything real: the locale provider and the resolved cooking messages, the session
- * hook over cooking-core's real reducers and splitter, the step view model, and the real keep-awake adapter. Only the
+ * hook over cooking-core's real reducers and splitter, and the real keep-awake adapter. Only the
  * browser's wake lock is stood in for. Steps 1, 2 and 4 have text; step 3 is blank and skipped, so the cook walks three
  * steps and step 1 has two lines.
  */
@@ -92,12 +92,11 @@ describe('useCookingSessionScreen over the real session, copy and wake lock', ()
         Reflect.deleteProperty(window, 'isSecureContext');
     });
 
-    it('opens on step 1 of 3 with nothing announced, and Back on step 1 leaves', async () => {
+    it('opens on step 1 of 3 with no move counted, and Back on step 1 leaves', async () => {
         const { result, onLeave } = await mount();
 
         expect(result.current.place).toBe('Step 1 of 3');
-        expect(result.current.announcement).toBe('');
-        expect(result.current.nav.back.a11yName).toBe('Back to the recipe');
+        expect(result.current.actions.quiet.accessibilityLabel).toBe('Back to the recipe');
 
         await settle(() => {
             result.current.goBack();
@@ -107,7 +106,7 @@ describe('useCookingSessionScreen over the real session, copy and wake lock', ()
         expect(result.current.moves).toBe(0);
     });
 
-    it('announces the step the cook reaches, however late the storage answers, and never the one left', async () => {
+    it('counts a move only when the new step shows, however late the storage answers, and once', async () => {
         let open: (() => void) | undefined;
         let held: Promise<void> | undefined = undefined;
         const { kept } = makeKeptStore(new Map(), { gate: () => held ?? Promise.resolve() });
@@ -123,14 +122,12 @@ describe('useCookingSessionScreen over the real session, copy and wake lock', ()
             view.result.current.goForward();
         });
         expect(view.result.current.moves).toBe(0);
-        expect(view.result.current.announcement).toBe('');
 
         await settle(() => open?.());
         expect(view.result.current.moves).toBe(1);
-        expect(view.result.current.announcement).toBe('Step 2 of 3. Stir until golden.');
     });
 
-    it('opens on the kept step with no move counted and nothing announced', async () => {
+    it('opens on the kept step with no move counted', async () => {
         const data = new Map<string, string>();
         const first = renderHook(() => useCookingSessionScreen({ recipe: RECIPE, onLeave: vi.fn() }), {
             wrapper: makeWrapper(makeKeptStore(data).kept),
@@ -151,21 +148,20 @@ describe('useCookingSessionScreen over the real session, copy and wake lock', ()
 
         expect(result.current.place).toMatch(/^Step\s3\sof\s3$/u);
         expect(result.current.moves).toBe(0);
-        expect(result.current.announcement).toBe('');
     });
 
-    it('announces a move once, and a tick afterwards changes nothing it says', async () => {
+    it('counts a move once, and a tick afterwards counts none', async () => {
         const { result } = await mount();
 
         await settle(() => {
             result.current.goForward();
         });
-        expect(result.current.announcement).toBe('Step 2 of 3. Stir until golden.');
 
-        await settle(() => result.current.step.focus?.onToggle());
+        await settle(() => {
+            result.current.session.toggleLine(0);
+        });
 
-        expect(result.current.step.ticked?.summary).toBe('You ticked 1 line');
-        expect(result.current.announcement).toBe('Step 2 of 3. Stir until golden.');
+        expect(result.current.session.isTicked(0)).toBe(true);
         expect(result.current.moves).toBe(1);
     });
 
@@ -193,15 +189,14 @@ describe('useCookingSessionScreen over the real session, copy and wake lock', ()
         expect(result.current.done?.screenNote).toBe('The screen can turn off again.');
         expect(release).toHaveBeenCalledTimes(1);
 
-        await settle(() => result.current.done?.cookAgain.onPress());
+        await settle(() => result.current.done?.actions.quiet.onPress());
         expect(result.current.done, 'a press inside the settle is ignored').not.toBeNull();
 
         await act(async () => vi.advanceTimersByTimeAsync(DONE_SETTLE_MS));
-        await settle(() => result.current.done?.cookAgain.onPress());
+        await settle(() => result.current.done?.actions.quiet.onPress());
         await act(() => Promise.resolve());
 
         expect(result.current.done).toBeNull();
-        expect(result.current.announcement).toBe('Step 1 of 3. Heat the oil.');
         expect(request).toHaveBeenCalledTimes(2);
     });
 
@@ -279,14 +274,14 @@ describe('a timer across Finish and Cook it again', () => {
             result.current.screen.goForward();
         });
         await settle(() => {
-            result.current.screen.done?.cookAgain.onPress();
+            result.current.screen.done?.actions.quiet.onPress();
         });
 
         expect(result.current.timers.order, 'inside the settle').toEqual(before);
 
         await act(async () => vi.advanceTimersByTimeAsync(DONE_SETTLE_MS));
         await settle(() => {
-            result.current.screen.done?.cookAgain.onPress();
+            result.current.screen.done?.actions.quiet.onPress();
         });
 
         expect(result.current.screen.done).toBeNull();

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { cookingReadStateOf, cookingSessionStateOf, type CookingReadInput } from '../screenState.js';
+import { cookingReadStateOf, type CookingReadInput } from '../screenState.js';
 
 const read: CookingReadInput = { read: 'ready', offline: false, stepCount: 6 };
 
@@ -37,23 +37,5 @@ describe('cookingReadStateOf', () => {
 
     it('is ready for a readable recipe with steps, where the session takes over', () => {
         expect(cookingReadStateOf(read)).toEqual({ kind: 'ready' });
-    });
-});
-
-/** Once a session exists, the screen is the step, the step with every line ticked, or Done. */
-describe('cookingSessionStateOf', () => {
-    const session = { sessionStatus: 'cooking', everyLineTicked: false } as const;
-
-    it('is the step while cooking with lines still to tick', () => {
-        expect(cookingSessionStateOf(session)).toEqual({ kind: 'step' });
-    });
-
-    it('is next coming once every line of the step is ticked', () => {
-        expect(cookingSessionStateOf({ ...session, everyLineTicked: true })).toEqual({ kind: 'nextComing' });
-    });
-
-    it('is done once the session is complete, ahead of next coming', () => {
-        expect(cookingSessionStateOf({ sessionStatus: 'complete', everyLineTicked: true })).toEqual({ kind: 'done' });
-        expect(cookingSessionStateOf({ sessionStatus: 'complete', everyLineTicked: false })).toEqual({ kind: 'done' });
     });
 });

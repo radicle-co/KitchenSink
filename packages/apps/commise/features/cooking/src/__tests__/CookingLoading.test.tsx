@@ -2,10 +2,17 @@ import { render, screen } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 
 import { CookingLoading } from '../CookingLoading.js';
+import { PAGE_CLASS } from '../page/pageLayout.js';
 import { htmlElementOf } from '../__fixtures__/htmlElementOf.js';
 
 /** The loading body: blank, then a skeleton, then its label too. */
 describe('CookingLoading', () => {
+    it('stands where the step will, so the words do not jump when the recipe arrives', () => {
+        const { container } = render(<CookingLoading phase="skeleton" label="Opening the recipe…" />);
+
+        expect(htmlElementOf(container.firstElementChild).className).toContain(PAGE_CLASS.now);
+    });
+
     it('shows nothing in the first phase', () => {
         const { container } = render(<CookingLoading phase="blank" label="Opening the recipe…" />);
 

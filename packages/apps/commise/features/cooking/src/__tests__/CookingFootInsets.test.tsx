@@ -167,7 +167,9 @@ function mountColumn({
             return FOOT_RECT;
         }
 
-        return this.dataset['testid'] === 'slot' ? DOMRect.fromRect({ width: slotWidth ?? 0 }) : DOMRect.fromRect({});
+        return this.dataset['testid'] === 'slot'
+            ? DOMRect.fromRect({ x: FOOT_RECT.right, width: slotWidth ?? 0 })
+            : DOMRect.fromRect({});
     });
     const tree = (generation: number, slot: boolean) => (
         <PopupInsetsRegistryContext value={registry}>

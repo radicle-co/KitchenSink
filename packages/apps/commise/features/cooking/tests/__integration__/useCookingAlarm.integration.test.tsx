@@ -69,7 +69,7 @@ const wrapper = ({ children }: { readonly children: ReactNode }) => (
 const mount = (sheetOpen = false, recipe = RECIPE) =>
     renderHook(
         ({ open }: { open: boolean }) => {
-            const dock = useCookingSessionDock({ recipe, position: 2, finished: false });
+            const dock = useCookingSessionDock({ recipe, position: 2, finished: false, moves: 0 });
             const alarm = useCookingAlarm({
                 recipe,
                 sheetOpen: open,
@@ -216,7 +216,7 @@ describe('useCookingAlarm over the real timer store', () => {
 
             return renderHook(
                 () => {
-                    const dock = useCookingSessionDock({ recipe, position: 2, finished: false });
+                    const dock = useCookingSessionDock({ recipe, position: 2, finished: false, moves: 0 });
                     const alarm = useCookingAlarm({
                         recipe,
                         sheetOpen: false,
@@ -471,7 +471,7 @@ describe('useCookingAlarm over the real timer store', () => {
             { dock: ReturnType<typeof useCookingSessionDock>; alarm: CookingAlarmProps | undefined } | undefined;
 
         const Screen: FC = () => {
-            const dock = useCookingSessionDock({ recipe: RECIPE, position: 2, finished: false });
+            const dock = useCookingSessionDock({ recipe: RECIPE, position: 2, finished: false, moves: 0 });
             const alarm = useCookingAlarm({
                 recipe: RECIPE,
                 sheetOpen: false,

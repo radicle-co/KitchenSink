@@ -466,6 +466,7 @@ const TRIGGER4_PENDING: readonly string[] = [
  * of an id. The test below holds this list equal to the set computed from the catalogue.
  */
 const MIXED_KIND_IDS: readonly string[] = [
+    'designSystem/cardStrip/CardStrip',
     'designSystem/largeTitleHeader/CondensedTitleBar',
     'designSystem/sheet/Sheet',
     'featuresAccount/danger/AccountEraseDialog',
@@ -483,6 +484,8 @@ const MIXED_KIND_IDS: readonly string[] = [
 // TEST-CHANGE (KINDS): RedactedAnalytics (Vercel's `Analytics` is not ours), RecipeHero (its photo parts take no
 // children) and RecipeNutritionSlot (it switches on a reading it is handed) left DECLARED_ORCHESTRATION: read from
 // their bodies, none performs an orchestration act, so each is now `@componentKind render`.
+// TEST-CHANGE (0006-U0): the native CardStrip reads the window and gives its cards the layout through providers, so it
+// is orchestration; the web leaf is CSS alone and stays render, so the id joined MIXED_KIND_IDS.
 // TEST-CHANGE (573-T1): the native AccountEraseDialog is `@componentKind orchestration` (it nests `DialogFrame` and
 // `Parts`), so its key left TRIGGER4_PENDING. Its web leaf stays `render`, so the id joined MIXED_KIND_IDS.
 // TEST-CHANGE (KINDS): AuthScreenFrame joined DECLARED_ORCHESTRATION. Its module-local `AuthFrame` provides the field

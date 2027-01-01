@@ -4,7 +4,7 @@ import type { ReactNode } from 'react';
 export interface CardStripProps {
     /** The list's spoken name, the words of the heading above it. */
     readonly label: string;
-    /** `CardStripItem`s, and at most a closing `CardStripWide`, each a direct child: native counts them. */
+    /** `CardStripItem`s, and at most a closing `CardStripWide`, each a direct child. */
     readonly children: ReactNode;
 }
 

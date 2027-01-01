@@ -1318,7 +1318,7 @@
                             "typeDetail": null,
                             "required": true,
                             "defaultValue": null,
-                            "description": "`CardStripItem`s, and at most a closing `CardStripWide`, each a direct child: native counts them.",
+                            "description": "`CardStripItem`s, and at most a closing `CardStripWide`, each a direct child.",
                             "declaredIn": "packages/apps/commise/ui/src/cardStrip/props.ts"
                         },
                         {
@@ -1359,7 +1359,7 @@
                     "tags": [
                         {
                             "name": "componentKind",
-                            "text": "render"
+                            "text": "orchestration"
                         }
                     ],
                     "detectedBy": "react-docgen-typescript",
@@ -1371,7 +1371,7 @@
                             "typeDetail": null,
                             "required": true,
                             "defaultValue": null,
-                            "description": "`CardStripItem`s, and at most a closing `CardStripWide`, each a direct child: native counts them.",
+                            "description": "`CardStripItem`s, and at most a closing `CardStripWide`, each a direct child.",
                             "declaredIn": "packages/apps/commise/ui/src/cardStrip/props.ts"
                         },
                         {
@@ -1386,7 +1386,7 @@
                     ],
                     "usesRefApi": [],
                     "booleanPropsSelectingSubtree": [],
-                    "kind": "render"
+                    "kind": "orchestration"
                 }
             ]
         },
@@ -1684,7 +1684,11 @@
                                 "\"meta\"",
                                 "\"caption\"",
                                 "\"figureStat\"",
-                                "\"figureLarge\""
+                                "\"figureLarge\"",
+                                "\"stepText\"",
+                                "\"timerFigure\"",
+                                "\"timerName\"",
+                                "\"stepLabel\""
                             ],
                             "required": false,
                             "defaultValue": "body",
@@ -1760,7 +1764,11 @@
                                 "\"meta\"",
                                 "\"caption\"",
                                 "\"figureStat\"",
-                                "\"figureLarge\""
+                                "\"figureLarge\"",
+                                "\"stepText\"",
+                                "\"timerFigure\"",
+                                "\"timerName\"",
+                                "\"stepLabel\""
                             ],
                             "required": false,
                             "defaultValue": "body",
@@ -9097,7 +9105,21 @@
                                 "\"scrim\"",
                                 "\"onAction\"",
                                 "\"actionPressed\"",
-                                "\"dangerPressed\""
+                                "\"dangerPressed\"",
+                                "\"paperCalm\"",
+                                "\"inkSoft\"",
+                                "\"actionSoft\"",
+                                "\"onActionSoft\"",
+                                "\"chipFill\"",
+                                "\"lineRule\"",
+                                "\"ringing\"",
+                                "\"onRinging\"",
+                                "\"onRingingFill\"",
+                                "\"ringingButton\"",
+                                "\"readingGround\"",
+                                "\"backFill\"",
+                                "\"progressFill\"",
+                                "\"progressTrack\""
                             ],
                             "required": false,
                             "defaultValue": null,
@@ -9270,7 +9292,21 @@
                                 "\"scrim\"",
                                 "\"onAction\"",
                                 "\"actionPressed\"",
-                                "\"dangerPressed\""
+                                "\"dangerPressed\"",
+                                "\"paperCalm\"",
+                                "\"inkSoft\"",
+                                "\"actionSoft\"",
+                                "\"onActionSoft\"",
+                                "\"chipFill\"",
+                                "\"lineRule\"",
+                                "\"ringing\"",
+                                "\"onRinging\"",
+                                "\"onRingingFill\"",
+                                "\"ringingButton\"",
+                                "\"readingGround\"",
+                                "\"backFill\"",
+                                "\"progressFill\"",
+                                "\"progressTrack\""
                             ],
                             "required": false,
                             "defaultValue": "ink",
@@ -13399,7 +13435,11 @@
                                 "\"caption\"",
                                 "\"figureInline\"",
                                 "\"figureStat\"",
-                                "\"figureLarge\""
+                                "\"figureLarge\"",
+                                "\"stepText\"",
+                                "\"timerFigure\"",
+                                "\"timerName\"",
+                                "\"stepLabel\""
                             ],
                             "required": false,
                             "defaultValue": null,
@@ -13535,7 +13575,11 @@
                                 "\"caption\"",
                                 "\"figureInline\"",
                                 "\"figureStat\"",
-                                "\"figureLarge\""
+                                "\"figureLarge\"",
+                                "\"stepText\"",
+                                "\"timerFigure\"",
+                                "\"timerName\"",
+                                "\"stepLabel\""
                             ],
                             "required": false,
                             "defaultValue": null,

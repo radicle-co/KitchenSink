@@ -9,7 +9,7 @@
  * @pattern Compound Component — the list, its cards and its closing tile nest as plain children
  * @pattern Policy — the layout is the shared `containerClassOf` rule over the content width
  */
-import { Children, createContext, useContext, type FC } from 'react';
+import { createContext, useContext, type FC } from 'react';
 import { useWindowDimensions } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { ScrollView, styled, XStack, YStack } from 'tamagui';
@@ -45,7 +45,7 @@ const Row = styled(XStack, {
 /**
  * The native card strip.
  *
- * @componentKind render
+ * @componentKind orchestration
  */
 export const CardStrip: FC<CardStripProps> = ({ label, children }) => {
     const window = useWindowDimensions().width;
@@ -54,11 +54,9 @@ export const CardStrip: FC<CardStripProps> = ({ label, children }) => {
     const content = contentWidthOf(window - insets.left - insets.right);
     const containerClass = containerClassOf(content);
     const grid = containerClass === 'narrow' ? undefined : GRID[containerClass];
-    const alone = Children.toArray(children).length === 1;
+    // A lone card of the strip grows to the column, so the width it reads is short by the peek: safe for a label.
     const cardWidth =
-        grid === undefined
-            ? content - (alone ? 0 : PEEK)
-            : Math.floor((content - grid.gap * (grid.columns - 1)) / grid.columns);
+        grid === undefined ? content - PEEK : Math.floor((content - grid.gap * (grid.columns - 1)) / grid.columns);
 
     return (
         <GridContext.Provider value={grid}>
@@ -71,13 +69,15 @@ export const CardStrip: FC<CardStripProps> = ({ label, children }) => {
                         marginVertical={-ROOM.edge}
                         scrollsToTop={false}
                         keyboardShouldPersistTaps="handled"
-                        scrollEnabled={!alone}
+                        // A lone card has nothing to scroll, and must not bounce.
+                        alwaysBounceHorizontal={false}
                         snapToInterval={cardWidth + STRIP_GAP}
                         snapToAlignment="start"
                         disableIntervalMomentum
                         decelerationRate="fast"
                     >
-                        <Row role="list" aria-label={label} collapsable={false}>
+                        {/* At least as wide as the strip, so a lone card can grow into it. */}
+                        <Row role="list" aria-label={label} collapsable={false} minWidth={content + ROOM.side * 2}>
                             {children}
                         </Row>
                     </ScrollView>
@@ -109,7 +109,7 @@ export const CardStripItem: FC<CardStripItemProps> = ({ children }) => {
     const cardWidth = useCardWidth();
 
     return grid === undefined ? (
-        <YStack role="listitem" collapsable={false} width={cardWidth}>
+        <YStack role="listitem" collapsable={false} width={cardWidth} flexGrow={1}>
             {children}
         </YStack>
     ) : (
@@ -134,6 +134,7 @@ export const CardStripWide: FC<CardStripItemProps> = ({ children }) => {
             role="listitem"
             collapsable={false}
             width={grid === undefined ? cardWidth : '100%'}
+            flexGrow={grid === undefined ? 1 : 0}
             paddingHorizontal={grid === undefined ? 0 : grid.gap / 2}
         >
             {children}

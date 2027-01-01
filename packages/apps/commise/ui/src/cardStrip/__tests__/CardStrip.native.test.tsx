@@ -1,9 +1,11 @@
 import { act, cleanup, screen } from '@testing-library/react';
 import type { ComponentType, FC } from 'react';
-import { Text } from 'react-native';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
+// A design-system text declares its face and leading, which the Yoga layout needs.
+import { Text } from '../../text/Text.native.js';
 import { render, resolvedStyle } from '../../testing/tamaguiTesting.native.js';
+import { layOutPage } from '../../testing/yogaPageLayout.js';
 // Explicit `.native.js` — tsc and the native config's resolver both map it to the `.native.tsx` leaf.
 import { CardStrip, CardStripItem, CardStripWide } from '../CardStrip.native.js';
 import { useCardWidth } from '../cardStripContext.js';
@@ -48,7 +50,7 @@ afterEach(() => {
     });
 });
 
-const Width: FC = () => <Text>{`width ${useCardWidth()}`}</Text>;
+const Width: FC = () => <Text>{`width ${String(useCardWidth())}`}</Text>;
 
 function mount(width: number, cards = 2) {
     windowWidth(width);
@@ -79,7 +81,6 @@ describe('CardStrip (native)', () => {
             snapToInterval: interval,
             snapToAlignment: 'start',
             disableIntervalMomentum: true,
-            scrollEnabled: true,
             scrollsToTop: false,
             // 16 px over each side of the column and 8 px above and below, so no shadow is cut off.
             marginHorizontal: -16,
@@ -90,8 +91,8 @@ describe('CardStrip (native)', () => {
         expect(resolvedStyle(row, 'paddingTop')).toBe('8px');
         // The snap counts this gap: without it each swipe drifts by 12.
         expect(resolvedStyle(row, 'gap')).toBe('12px');
-        expect(screen.getAllByText(`width ${card}`)).toHaveLength(2);
-        expect(itemWidth()).toBe(`${card}px`);
+        expect(screen.getAllByText(`width ${String(card)}`)).toHaveLength(2);
+        expect(itemWidth()).toBe(`${String(card)}px`);
     });
 
     it('is a named list', () => {
@@ -101,12 +102,29 @@ describe('CardStrip (native)', () => {
         expect(screen.getAllByRole('listitem')).toHaveLength(2);
     });
 
-    // The one card keeps the same tree, so going from two cards to one does not remount the survivor.
-    it('gives one card the full width and does not scroll, not counting an empty child', () => {
-        mount(320, 1);
+    // The one card keeps the same tree, so going from two cards to one does not remount the survivor. The strip does not
+    // count its cards: they grow into free room, which only a single card has. Yoga lays the strip out at 320.
+    it.each([
+        [1, 288, 320],
+        [2, 264, 572],
+    ])('lays %i card(s) out %i px wide in a row of %i px', (cards, width, rowWidth) => {
+        mount(320, cards);
+        const list = screen.getByRole('list');
+        const content = list.parentElement;
+        const strip = content?.parentElement;
 
-        expect(screen.getByText('width 288')).toBeDefined();
-        expect(scrollProps.current).toMatchObject({ scrollEnabled: false });
+        expect(strip).toBeInstanceOf(HTMLElement);
+        // The strip is its column's 288 px and 16 px over each side.
+        const boxOf = layOutPage(strip as HTMLElement, { width: 320 });
+
+        // A row no wider than the strip is what does not scroll.
+        expect(boxOf(list).width).toBe(rowWidth);
+
+        for (const item of screen.getAllByRole('listitem')) {
+            expect(boxOf(item).width).toBe(width);
+        }
+
+        expect(scrollProps.current).toMatchObject({ alwaysBounceHorizontal: false });
     });
 
     // A window of 744 leaves 696 for content: (696 - 16) / 2. One of 1100 leaves 1036: (1036 - 48) / 3, floored.
@@ -120,11 +138,11 @@ describe('CardStrip (native)', () => {
 
         expect(scrollProps.current).toBeUndefined();
         expect(itemWidth()).toBe(column);
-        expect(screen.getAllByText(`width ${card}`)).toHaveLength(2);
+        expect(screen.getAllByText(`width ${String(card)}`)).toHaveLength(2);
         // Half the gap on each side of a cell, taken back at the list's own sides.
-        expect(resolvedStyle(list, 'rowGap')).toBe(`${gap}px`);
-        expect(resolvedStyle(list, 'marginInline')).toBe(`-${gap / 2}px`);
-        expect(resolvedStyle(item, 'paddingLeft')).toBe(`${gap / 2}px`);
+        expect(resolvedStyle(list, 'rowGap')).toBe(`${String(gap)}px`);
+        expect(resolvedStyle(list, 'marginInline')).toBe(`-${String(gap / 2)}px`);
+        expect(resolvedStyle(item, 'paddingLeft')).toBe(`${String(gap / 2)}px`);
     });
 
     // A phone held sideways: the page loses the room beside the notch too. 844 - 94 = 750, less 24 at each side = 702.

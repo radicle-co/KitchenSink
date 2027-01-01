@@ -361,3 +361,67 @@ describe('a timer that rings while the session loads (D101)', () => {
         disconnect();
     });
 });
+
+describe('the last row ends with no press, as another tab’s cancel leaves it', () => {
+    afterEach(() => {
+        vi.unstubAllGlobals();
+    });
+
+    const endUnderOpenSection = async (width: number, height: number, focused: () => HTMLElement) => {
+        vi.stubGlobal('innerWidth', width);
+        vi.stubGlobal('innerHeight', height);
+        const { store } = await setup();
+        let id = '';
+        await settle(() => {
+            id = store.start({
+                recipeId: 'r1',
+                stepIndex: 1,
+                stepDigest: 'd',
+                label: undefined,
+                origin: { kind: 'added' },
+                durationMs: 60_000,
+            })!;
+        });
+        await press(/Open\.$/u);
+        const before = focused();
+        before.focus();
+        expect(document.activeElement).toBe(before);
+
+        await settle(() => {
+            store.command({ kind: 'cancel', id, run: 1 });
+            store.command({ kind: 'discardUndo', id });
+        });
+
+        expect(button('Close')).toBeNull();
+
+        return before;
+    };
+
+    const next = () => screen.getByRole('button', { name: /^Next step/u });
+
+    const SIZES = [
+        [390, 844],
+        [844, 390],
+        [1280, 800],
+    ] as const;
+
+    it.each(SIZES)('does not drop the focus that was on Next step, at %i by %i', async (width, height) => {
+        await endUnderOpenSection(width, height, next);
+
+        expect([next(), button('Start 20 min')]).toContain(document.activeElement);
+    });
+
+    it.each(SIZES)('does not drop the focus that was on the heading, at %i by %i', async (width, height) => {
+        await endUnderOpenSection(width, height, () => screen.getByRole('heading', { name: /timer/iu }));
+
+        expect([next(), button('Start 20 min')]).toContain(document.activeElement);
+    });
+
+    it.each(SIZES)('leaves the focus that stood outside the dock, at %i by %i', async (width, height) => {
+        const exit = await endUnderOpenSection(width, height, () =>
+            screen.getByRole('button', { name: 'Exit cooking mode' }),
+        );
+
+        expect(document.activeElement).toBe(exit);
+    });
+});

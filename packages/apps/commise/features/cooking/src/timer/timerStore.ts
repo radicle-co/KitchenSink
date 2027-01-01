@@ -65,7 +65,7 @@ type TimerCall = DistributiveOmit<
 >;
 
 /** A start or an Undo that did not take: this list is full, or the record refused it. */
-type RefusedTimer =
+export type RefusedTimer =
     | {
           readonly kind: 'start';
           /** The id of the timer that was refused. */

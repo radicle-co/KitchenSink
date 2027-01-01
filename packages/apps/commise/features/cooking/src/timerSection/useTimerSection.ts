@@ -14,6 +14,7 @@ import { useEffect, useEffectEvent, useState, useSyncExternalStore } from 'react
 
 import { timerPrimaryFocusId } from '../cookingFocusIds.js';
 import { cookingMessages, type CookingMessages } from '../messages.js';
+import type { RefusedTimer } from '../timer/timerStore.js';
 import { useAlarmSound } from '../timer/alarmSound.js';
 import { useSecondTick } from '../timer/useSecondTick.js';
 import { useTimerStore } from '../timer/useTimerStore.js';
@@ -78,6 +79,8 @@ export interface TimerSectionModel {
     close(): void;
     /** Closes with no focus request: the focus belongs to what the cook pressed, or to the new step. */
     closeQuietly(): void;
+    /** How many times the open section closed with no press here, because its last row went. */
+    readonly emptied: number;
     start(): void;
     pause(row: RowRef): void;
     resume(row: RowRef): void;
@@ -120,6 +123,7 @@ export function useTimerSection(input: TimerSectionInput): TimerSectionModel {
     );
     // The order the rows had when the section opened; `undefined` while it is closed.
     const [order, setOrder] = useState<readonly string[] | undefined>(undefined);
+    const [emptied, setEmptied] = useState(0);
     const [refusedUndo, setRefusedUndo] = useState<ReadonlySet<string>>(new Set<string>());
     const [refusedStep, setRefusedStep] = useState<number | undefined>(undefined);
     const [hintStep, setHintStep] = useState<number | undefined>(undefined);
@@ -142,7 +146,7 @@ export function useTimerSection(input: TimerSectionInput): TimerSectionModel {
     }, [store, open, state.undo]);
     // The only writer of the two refusals. The record can refuse a press long after it was made, and what then leaves
     // the page (the started line, the row's Pause) had the focus.
-    const refused = useEffectEvent((refusal: Parameters<Parameters<typeof store.onRefused>[0]>[0]): void => {
+    const refused = useEffectEvent((refusal: RefusedTimer): void => {
         if (refusal.kind === 'restore') {
             setRefusedUndo((held) => new Set(held).add(refusal.id));
 
@@ -200,6 +204,7 @@ export function useTimerSection(input: TimerSectionInput): TimerSectionModel {
 
         if (ids.length === 0) {
             setOrder(undefined);
+            setEmptied(emptied + 1);
         } else if (added.length > 0) {
             setOrder([...order, ...added]);
         }
@@ -217,6 +222,7 @@ export function useTimerSection(input: TimerSectionInput): TimerSectionModel {
 
     return {
         view: sectionView({ ...viewInput, open, press }),
+        emptied,
         copy: { section: copy, cooking, common },
         offer,
         finish,

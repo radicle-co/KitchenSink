@@ -21,7 +21,6 @@ export const DockBody: FC<DockPartProps> = ({ children }) => {
     const oneRow = pageLayout(room).dockIsOneRow;
     const { top, side, bottom, gap } = frameEdges(room).dock;
 
-    // One element type both ways, so a turn of the phone keeps what stands in it.
     return (
         <YStack
             testID="cooking-dock-pads"

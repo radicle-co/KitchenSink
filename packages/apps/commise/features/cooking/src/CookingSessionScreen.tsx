@@ -54,6 +54,7 @@ import type { CookingRecipe } from './cookingViewProps.js';
 import { useArrowKeys } from './useArrowKeys.js';
 import { cookingDockElement } from './cookingDockElement.js';
 import { useCookingSectionScreen } from './useCookingSectionScreen.js';
+import { useFocusAfterEmptied } from './useFocusAfterEmptied.js';
 import { useCookingSessionScreen } from './useCookingSessionScreen.js';
 import { useStepSwipe } from './useStepSwipe.js';
 
@@ -79,6 +80,7 @@ export const CookingSessionScreen: FC<CookingSessionScreenProps> = ({ recipe, on
     const { session, done, hasPrevious, hasNext, exit } = model;
     const screen = useCookingSectionScreen(recipe, model);
     const { focusStore, section, layout, started, goForward, goBack, focusAfterGone } = screen;
+    useFocusAfterEmptied(section.emptied, focusAfterGone);
     const open = section.view.kind === 'open';
     const alarm = useCookingAlarm({
         shown: !session.loading,

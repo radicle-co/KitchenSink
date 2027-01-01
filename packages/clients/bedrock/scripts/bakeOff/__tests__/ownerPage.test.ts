@@ -1,7 +1,10 @@
 import { JSDOM } from 'jsdom';
+import { createHash } from 'node:crypto';
+
 import { describe, expect, it } from 'vitest';
 
 import { ownerPage, type PageRecipe } from '../ownerPage.js';
+import { ownerAnswersSchema } from '../readingFiles.js';
 
 const HOSTILE = '</script><img src=x onerror="window.broke = true">';
 const recipe = (id: string, over: Partial<PageRecipe> = {}): PageRecipe => ({
@@ -26,7 +29,8 @@ function open(html: string, kept: Readonly<Record<string, string>> = {}): JSDOM 
     });
 }
 
-const text = (dom: JSDOM): string => dom.window.document.body.textContent ?? '';
+// Only what is shown: the body also holds the page's data and script, with every sentence in them.
+const text = (dom: JSDOM): string => dom.window.document.querySelector('#app')?.textContent ?? '';
 
 function press(dom: JSDOM, name: string): void {
     const found = [...dom.window.document.querySelectorAll<HTMLElement>('button, label, a')].find(
@@ -133,7 +137,7 @@ describe('ownerPage', () => {
 
         expect(saved[0]).toContain('"answer":"Fine"');
         expect(saved[0]).not.toContain('water"');
-        expect(text(dom)).toContain('Tell us that the file is there.');
+        expect(text(dom)).toContain('Tell us that the newest file is there.');
     });
 
     it('opens a note for the last two answers only', () => {
@@ -179,5 +183,72 @@ describe('ownerPage', () => {
         expect(dom.window.document.querySelector('img')).toBeNull();
         expect(html).not.toMatch(/https?:|\/\/[a-z]/iu);
         expect(html).toContain("default-src 'none'");
+    });
+
+    it('keeps an answer that another tab gave, when this one moves on or saves', () => {
+        const html = ownerPage([recipe('e001'), recipe('e002')]);
+        const first = open(html);
+        const second = open(html);
+
+        press(first, 'Fine');
+        // One browser has one storage: the second tab finds what the first wrote.
+        Object.entries({ ...first.window.localStorage }).forEach(([key, value]) => {
+            second.window.localStorage.setItem(key, String(value));
+        });
+        press(second, 'Next');
+
+        expect(Object.values({ ...second.window.localStorage }).join('')).toContain('"e001":{"answer":"Fine"}');
+    });
+
+    it('saves a file that the deletion can read', () => {
+        const dom = open(ownerPage([recipe('e001'), recipe('e002')]));
+        const saved: string[] = [];
+
+        dom.window.HTMLAnchorElement.prototype.click = function (this: HTMLAnchorElement) {
+            saved.push(decodeURIComponent(this.href.slice(this.href.indexOf(',') + 1)));
+        };
+
+        press(dom, 'I would not publish this');
+        press(dom, 'Next');
+        press(dom, 'Next');
+        press(dom, 'Save my answers');
+
+        expect(ownerAnswersSchema.parse(JSON.parse(saved.join(''))).answers.map(({ id }) => id)).toStrictEqual([
+            'e001',
+            'e002',
+        ]);
+    });
+
+    it('allows by its policy exactly the script and the style that it holds', () => {
+        const html = ownerPage([recipe('e001')]);
+        const hashOf = (pattern: RegExp): string =>
+            createHash('sha256')
+                .update(pattern.exec(html)?.[1] ?? '')
+                .digest('base64');
+
+        expect(html).toContain(`script-src 'sha256-${hashOf(/<script>([\s\S]*?)<\/script>/u)}'`);
+        expect(html).toContain(`style-src 'sha256-${hashOf(/<style>([\s\S]*?)<\/style>/u)}'`);
+    });
+
+    it('says it only on a recipe whose shown text is not exactly the original', () => {
+        const sentence =
+            'The text below is not exactly the original: links are left out, or some signs are written in another way. Please do not count that as a mistake.';
+        const dom = open(ownerPage([recipe('e001', { sourceSteps: ['See www.example.com now.'] }), recipe('e002')]));
+
+        expect(text(dom)).toContain(sentence);
+        press(dom, 'Next');
+        expect(text(dom)).not.toContain(sentence);
+    });
+
+    it('says after saving which of two files counts', () => {
+        const dom = open(ownerPage([recipe('e001')]));
+        dom.window.HTMLAnchorElement.prototype.click = () => undefined;
+
+        press(dom, 'Next');
+        press(dom, 'Save my answers');
+
+        expect(text(dom)).toContain(
+            'Saved as commise-recipe-answers.json in the download folder of your browser. If you saved before, the newest file can have a number after its name. Tell us that the newest file is there.',
+        );
     });
 });

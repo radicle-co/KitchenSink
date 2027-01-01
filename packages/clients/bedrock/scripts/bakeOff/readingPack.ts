@@ -39,6 +39,7 @@ function shuffled<T>(items: readonly T[], below: (bound: number) => number): rea
  * @param items - Every result the reader gets, the planted ones among them.
  * @param sourceOf - The source of a recipe.
  * @param below - The dice of the order.
+ * @param part - The part of each label that no other pack has: answers to another pack do not fit.
  * @throws {BakeOffRefusal} When there is nothing, or a planted recipe stands among the others too. Pure when `below`
  *     and `sourceOf` are.
  */
@@ -46,6 +47,7 @@ export function buildPack(
     items: readonly PackItem[],
     sourceOf: (recipeId: string) => Source,
     below: (bound: number) => number,
+    part: string,
 ): Pack {
     if (items.length === 0) {
         throw new BakeOffRefusal('nothing to read');
@@ -60,7 +62,7 @@ export function buildPack(
 
     const labelled = shuffled(items, below).map((item, index) => ({
         ...item,
-        label: `r${String(index + 1).padStart(3, '0')}`,
+        label: `${part}-${String(index + 1).padStart(3, '0')}`,
     }));
 
     return {

@@ -16,7 +16,18 @@ try {
 
 const warning = 'This browser cannot keep your answers. Do not close this page until you have saved them.';
 
-function keep() {
+/** Another tab writes the same answers: take what it kept, then change only the one recipe. */
+function keep(id, part) {
+    try {
+        Object.assign(state.answers, JSON.parse(window.localStorage.getItem(KEY) ?? '{}').answers);
+    } catch {
+        // Nothing is kept that reads. The write below says so when it cannot write either.
+    }
+
+    if (id) {
+        state.answers[id] = { ...state.answers[id], ...part };
+    }
+
     try {
         window.localStorage.setItem(KEY, JSON.stringify(state));
     } catch {
@@ -123,8 +134,7 @@ function choices(recipe) {
         const area = make('textarea', '', { id: 'note', rows: 3, value: chosen().note ?? '' });
 
         area.oninput = () => {
-            state.answers[recipe.id] = { ...chosen(), note: area.value };
-            keep();
+            keep(recipe.id, { note: area.value });
         };
 
         note.append(make('label', 'What did you see?', { htmlFor: 'note' }), area);
@@ -138,8 +148,7 @@ function choices(recipe) {
         radio.checked = chosen().answer === answer;
 
         radio.onchange = () => {
-            state.answers[recipe.id] = { ...chosen(), answer };
-            keep();
+            keep(recipe.id, { answer });
             showNote();
         };
 
@@ -157,6 +166,16 @@ function recipePage(recipe) {
     const pair = make('div', '', { className: 'pair' });
     pair.append(stepList('Source', recipe.source), stepList('Our version', recipe.version));
 
+    const altered = recipe.altered
+        ? [
+              make(
+                  'p',
+                  'The text below is not exactly the original: links are left out, or some signs are written in another way. Please do not count that as a mistake.',
+                  { className: 'limits' },
+              ),
+          ]
+        : [];
+
     return [
         make('p', `Recipe ${state.at + 1} of ${data.recipes.length}`, { className: 'count' }),
         header(recipe),
@@ -168,12 +187,15 @@ function recipePage(recipe) {
         make('p', 'Marked: found on both sides. Dashed: missing on the other side, or there less often.', {
             className: 'notice',
         }),
+        ...altered,
         pair,
         choices(recipe),
     ];
 }
 
 function save() {
+    keep();
+
     const answers = data.recipes.map(({ id }) => {
         const { answer, note } = state.answers[id] ?? {};
 
@@ -184,7 +206,7 @@ function save() {
     link.href = `data:application/json,${encodeURIComponent(JSON.stringify({ page: data.page, answers }))}`;
     link.click();
     document.getElementById('saved').textContent =
-        `Saved as ${FILE_NAME}. It is in the download folder of your browser. Tell us that the file is there.`;
+        `Saved as ${FILE_NAME} in the download folder of your browser. If you saved before, the newest file can have a number after its name. Tell us that the newest file is there.`;
 }
 
 function lastPage() {

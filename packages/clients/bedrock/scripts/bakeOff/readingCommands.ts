@@ -4,9 +4,9 @@
  *
  * @pattern Command
  */
-import { randomInt } from 'node:crypto';
-import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
-import { basename, dirname, join } from 'node:path';
+import { randomBytes, randomInt } from 'node:crypto';
+import { existsSync, mkdirSync, readdirSync, realpathSync, rmSync } from 'node:fs';
+import { join, sep } from 'node:path';
 import { parseArgs } from 'node:util';
 
 import { z } from 'zod';
@@ -14,64 +14,32 @@ import { z } from 'zod';
 import { ANSWERS_FILE } from './answerStore.js';
 import { choiceList, ownerList, type Candidate30 } from './chooseRecipes.js';
 import { sha256Hex } from './digest.js';
-import { everyLine, loadSet, readNames, recipeOf, type EvaluationSet, type SetPart } from './evaluationSet.js';
+import { loadSet, readNames, recipeOf, type EvaluationSet, type SetPart } from './evaluationSet.js';
 import { markFacts } from './markFacts.js';
 import { OWNER_ANSWERS, ownerPage, pageDigestOf, type PageRecipe } from './ownerPage.js';
-import { assertPrivateFolder, readJsonFile } from './privateFolder.js';
-import { judgedSchema, pairSchema, plantSchema } from './readingFiles.js';
+import { assertPrivateFolder, requireJson, writeJson, writePrivate } from './privateFolder.js';
+import {
+    BUILT_FILE,
+    JUDGED_FILE,
+    KEY_FILE,
+    keySchema,
+    listFile,
+    listSchema,
+    ownerAnswersSchema,
+    PAGE_FILE,
+    pageSchema,
+    PAIRS_FILE,
+    PLANTS_FILE,
+    readJudged,
+    readPairs,
+    readPlants,
+} from './readingFiles.js';
 import { buildPack, type PackItem } from './readingPack.js';
 import { BakeOffRefusal } from './refusal.js';
-import { FAULT_KINDS, scoreFirst, scoreSecond, type ReadingKind, type ResultName } from './scoreReading.js';
+import { score } from './scoreCommands.js';
+import type { ReadingKind } from './scoreReading.js';
 
 type Print = (line: string) => void;
-
-const listSchema = z.strictObject({ ids: z.array(z.string()), digest: z.string() });
-const keySchema = z.strictObject({
-    kind: z.enum(['reading', 'refused', 'pairs']),
-    items: z.array(
-        z.strictObject({
-            label: z.string(),
-            recipeId: z.string(),
-            model: z.string(),
-            attempt: z.int().positive().nullable(),
-            planted: z.enum(FAULT_KINDS).nullable(),
-        }),
-    ),
-});
-const answerSchema = z.strictObject({ label: z.string(), answer: z.array(z.string()) });
-const resultName = { recipeId: z.string(), model: z.string(), attempt: z.int().positive().nullable() };
-const firstSchema = z.strictObject({
-    answersDigest: z.string(),
-    /** Set once a second reader has answered: only that file is scored from then on. */
-    secondDigest: z.string().optional(),
-    marked: z.array(z.strictObject({ ...resultName, answer: z.array(z.string()) })),
-});
-const settledSchema = z.array(
-    z.strictObject({ ...resultName, verdict: z.enum(['fault', 'none']), reason: z.string().min(1) }),
-);
-const pageSchema = z.strictObject({ page: z.string(), ids: z.array(z.string()) });
-const ownerAnswersSchema = z.strictObject({
-    page: z.string(),
-    answers: z.array(z.strictObject({ id: z.string(), answer: z.string().optional(), note: z.string().optional() })),
-});
-
-function requireJson<Schema extends z.ZodType>(path: string, schema: Schema, name: string): z.output<Schema> {
-    const value = existsSync(path) ? readJsonFile(path, schema) : undefined;
-
-    if (value === undefined) {
-        throw new BakeOffRefusal(`${name} does not read`);
-    }
-
-    return value;
-}
-
-function write(path: string, text: string): void {
-    writeFileSync(path, text, { mode: 0o600 });
-}
-
-const writeJson = (path: string, value: unknown): void => {
-    write(path, JSON.stringify(value, null, 4));
-};
 
 /** The options of one command. */
 interface Options {
@@ -103,7 +71,7 @@ function required<T>(value: T | undefined, what: string): T {
 const idsIn = (set: EvaluationSet, parts: readonly SetPart[]): ReadonlySet<string> =>
     new Set(parts.flatMap((part) => (set.parts.get(part) ?? []).map((recipe) => recipe.id)));
 
-const judgedRows = ({ folder }: Command) => everyLine(folder, 'judged.jsonl', judgedSchema);
+const judgedRows = ({ folder }: Command) => readJudged(folder);
 
 /** The passed result of each recipe, of one model. */
 function passedBy(command: Command, model: string) {
@@ -147,29 +115,45 @@ function poolOf(command: Command, parts: readonly SetPart[]): readonly Candidate
         });
 }
 
+function listNamed({ options }: Command): 'choice' | 'owner' {
+    return required(z.enum(['choice', 'owner']).safeParse(options.list).data, '--list choice or owner');
+}
+
 function choose(command: Command): void {
-    const list = z.enum(['choice', 'owner']).safeParse(command.options.list).data;
-    const path = join(command.folder, `list-${required(list, '--list choice or owner')}.json`);
+    const list = listNamed(command);
+    const path = join(command.folder, listFile(list));
 
     if (existsSync(path)) {
-        throw new BakeOffRefusal(`the ${String(list)} list stands already`);
+        throw new BakeOffRefusal(`the ${list} list stands already`);
     }
 
     const ids =
         list === 'choice'
             ? choiceList(poolOf(command, ['choosing', 'written']))
             : ownerList(poolOf(command, ['choosing', 'judging']).filter((recipe) => recipe.language === 'en'));
-    const digest = sha256Hex(ids.join('\n'));
+
+    if (ids.length === 0) {
+        throw new BakeOffRefusal(`the ${list} list is empty`);
+    }
+
+    const digest = digestOf(ids);
 
     writeJson(path, { ids, digest });
     command.print(`${ids.join(' ')}\ndigest ${digest}`);
 }
 
-const listIds = ({ folder, options }: Command): readonly string[] => {
-    const list = required(options.list, '--list');
+const digestOf = (ids: readonly string[]): string => sha256Hex(ids.join('\n'));
 
-    return requireJson(join(folder, `list-${list}.json`), listSchema, `list-${list}.json`).ids;
-};
+function listIds(command: Command): readonly string[] {
+    const file = listFile(listNamed(command));
+    const { ids, digest } = requireJson(join(command.folder, file), listSchema, file);
+
+    if (digest !== digestOf(ids)) {
+        throw new BakeOffRefusal(`${file} does not fit its digest`);
+    }
+
+    return ids;
+}
 
 /** What one reading holds: real results, and for the reading of results the planted answers beside them. */
 function packItems(command: Command, kind: ReadingKind): readonly PackItem[] {
@@ -183,7 +167,7 @@ function packItems(command: Command, kind: ReadingKind): readonly PackItem[] {
     });
 
     if (kind === 'pairs') {
-        return everyLine(folder, 'pairs.jsonl', pairSchema).map(real);
+        return readPairs(folder).map(real);
     }
 
     const models = required(options.model, '--model');
@@ -207,8 +191,21 @@ function packItems(command: Command, kind: ReadingKind): readonly PackItem[] {
         return items;
     }
 
-    const file = `plants-${required(command.name, 'the name of the reading')}.json`;
-    const plants = requireJson(join(folder, file), z.array(plantSchema), file);
+    const plants = readPlants(folder, readingName(command));
+
+    if (plants.length === 0) {
+        throw new BakeOffRefusal('the reading has no planted fault');
+    }
+
+    if (!plants.some((plant) => plant.kind === 'too close')) {
+        throw new BakeOffRefusal('the reading has no planted copy, of the kind too close');
+    }
+
+    const silent = models.find((model) => !items.some((item) => item.model === model));
+
+    if (silent !== undefined) {
+        throw new BakeOffRefusal(`${silent} has no result to read`);
+    }
 
     return [
         ...items,
@@ -222,8 +219,18 @@ function packItems(command: Command, kind: ReadingKind): readonly PackItem[] {
     ];
 }
 
-const readingFolder = ({ folder, name }: Command): string =>
-    join(folder, 'readings', required(name, 'the name of the reading'));
+/** The name becomes a folder and a file name, so it can lead nowhere else. */
+function readingName({ name }: Command): string {
+    const given = required(name, 'the name of the reading');
+
+    if (!/^[A-Za-z0-9-]+$/u.test(given)) {
+        throw new BakeOffRefusal('the name of the reading takes letters, digits and hyphens');
+    }
+
+    return given;
+}
+
+const readingFolder = (command: Command): string => join(command.folder, 'readings', readingName(command));
 
 function pack(command: Command): void {
     const kind = required(keySchema.shape.kind.safeParse(command.options.kind).data, '--kind');
@@ -241,111 +248,20 @@ function pack(command: Command): void {
             return { title, ingredients, steps, servings, times };
         },
         (bound) => randomInt(bound),
+        randomBytes(3).toString('hex'),
     );
 
     mkdirSync(join(target, 'reader'), { recursive: true, mode: 0o700 });
-    write(join(target, 'reader', 'pack.jsonl'), built.pack.map((item) => `${JSON.stringify(item)}\n`).join(''));
-    writeJson(join(target, 'key.json'), { kind, items: built.key });
+    writePrivate(join(target, 'reader', 'pack.jsonl'), built.pack.map((item) => `${JSON.stringify(item)}\n`).join(''));
+    writeJson(join(target, KEY_FILE), { kind, items: built.key });
     command.print(`${String(built.pack.length)} results to read`);
 }
 
-const countLines = (counts: Record<string, number>): string[] =>
-    Object.entries(counts).map(([word, count]) => `${word}: ${String(count)}`);
-
-const lineOf = ({ recipeId, model, attempt }: ResultName): string =>
-    [recipeId, model, ...(attempt === null ? [] : [String(attempt)])].join(' ');
-
-function scoreFirstReader(command: Command, digest: string, scored: Scored): void {
-    const { target, kind, items, answers } = scored;
-    const outcome = scoreFirst(kind, items, answers);
-
-    if (outcome.kind === 'missed') {
-        writeJson(join(target, 'missed.json'), outcome.missed);
-        writeJson(join(target, 'first.json'), { answersDigest: digest, marked: outcome.marked });
-        command.print('The reading does not count.');
-
-        if (outcome.marked.length > 0) {
-            command.print('Real results are marked too: each one is settled after the second reading.');
-        }
-
-        return;
-    }
-
-    writeJson(join(target, 'result.json'), outcome);
-
-    const named = kind === 'refused' ? 'honest' : 'marked';
-    const marked = outcome.marked.map((mark) => `${named}: ${lineOf(mark)} ${mark.answer.join(', ')}`);
-
-    command.print([...countLines(outcome.counts), ...marked].join('\n'));
-}
-
-function scoreSecondReader(command: Command, digest: string, scored: Scored): void {
-    const { target, items, answers } = scored;
-    const firstPath = join(target, 'first.json');
-    const first = requireJson(firstPath, firstSchema, 'first.json');
-
-    if (first.answersDigest === digest) {
-        throw new BakeOffRefusal('these are the same answers: a second reading needs a fresh reader');
-    }
-
-    if (first.secondDigest !== undefined && first.secondDigest !== digest) {
-        throw new BakeOffRefusal('the second reader has answered: no third one');
-    }
-
-    const settled =
-        command.options.settled === undefined
-            ? []
-            : requireJson(command.options.settled, settledSchema, 'the settled marks');
-    const outcome = scoreSecond(items, answers, first.marked, settled);
-
-    if (outcome.kind === 'missedAgain') {
-        writeJson(join(target, 'result.json'), outcome);
-        command.print('The reading does not count. The second reader missed one too: po hears it.');
-
-        return;
-    }
-
-    writeJson(firstPath, { ...first, secondDigest: digest });
-
-    // With a mark still open, nothing is final: the same answers are scored again once each mark is settled.
-    if (outcome.open.length === 0) {
-        writeJson(join(target, 'result.json'), outcome);
-    }
-
-    command.print(
-        [
-            ...countLines(outcome.counts),
-            'readers: 2',
-            ...outcome.open.map((result) => `open: ${lineOf(result)}`),
-            ...outcome.faults.map((result) => `fault: ${lineOf(result)}`),
-            outcome.clean ? 'clean' : 'not clean',
-        ].join('\n'),
-    );
-}
-
-interface Scored {
-    readonly target: string;
-    readonly kind: ReadingKind;
-    readonly items: z.output<typeof keySchema>['items'];
-    readonly answers: readonly z.output<typeof answerSchema>[];
-}
-
-function score(command: Command): void {
-    const target = readingFolder(command);
-
-    if (existsSync(join(target, 'result.json'))) {
-        throw new BakeOffRefusal('this pack is read already');
-    }
-
-    const { kind, items } = requireJson(join(target, 'key.json'), keySchema, 'key.json');
-    const path = required(command.options.answers, '--answers');
-    const answers = everyLine(dirname(path), basename(path), answerSchema);
-    const reader = existsSync(join(target, 'first.json')) ? scoreSecondReader : scoreFirstReader;
-
-    reader(command, sha256Hex(readFileSync(path)), { target, kind, items, answers });
-}
-
 function page(command: Command): void {
+    if ([PAGE_FILE, BUILT_FILE].some((file) => existsSync(join(command.folder, file)))) {
+        throw new BakeOffRefusal('the page stands already, and his answers belong to it');
+    }
+
     const model = required(command.options.model?.at(0), '--model');
     const passed = passedBy(command, model);
     const names = namesOf(command);
@@ -356,21 +272,17 @@ function page(command: Command): void {
         return { id, title, ingredients, names: names(id), servings, times, sourceSteps: steps, versionSteps };
     });
 
-    write(join(command.folder, 'owner.html'), ownerPage(recipes));
-    writeJson(join(command.folder, 'owner.json'), { page: pageDigestOf(recipes), ids: recipes.map(({ id }) => id) });
-    command.print(`owner.html holds ${String(recipes.length)} recipes`);
+    writePrivate(join(command.folder, PAGE_FILE), ownerPage(recipes));
+    writeJson(join(command.folder, BUILT_FILE), { page: pageDigestOf(recipes), ids: recipes.map(({ id }) => id) });
+    command.print(`${PAGE_FILE} holds ${String(recipes.length)} recipes`);
 }
 
 /** Removes what holds a result, once his answers are in a file: until then the page can be their only copy. */
 function remove(command: Command): void {
     const { folder } = command;
-    const answers = requireJson(
-        required(command.options['owner-answers'], '--owner-answers'),
-        ownerAnswersSchema,
-        'the answer file',
-    );
-
-    const built = requireJson(join(folder, 'owner.json'), pageSchema, 'owner.json');
+    const answerFile = required(command.options['owner-answers'], '--owner-answers');
+    const answers = requireJson(answerFile, ownerAnswersSchema, 'the answer file');
+    const built = requireJson(join(folder, BUILT_FILE), pageSchema, BUILT_FILE);
 
     if (answers.page !== built.page) {
         throw new BakeOffRefusal('the answer file belongs to another page');
@@ -389,12 +301,24 @@ function remove(command: Command): void {
     const readings = join(folder, 'readings');
     const gone = [
         ANSWERS_FILE,
-        'judged.jsonl',
-        'pairs.jsonl',
-        'owner.html',
-        ...readdirSync(folder).filter((file) => /^plants-.*\.json$/u.test(file)),
+        JUDGED_FILE,
+        PAIRS_FILE,
+        PAGE_FILE,
+        ...readdirSync(folder).filter((file) => PLANTS_FILE.test(file)),
         ...(existsSync(readings) ? readdirSync(readings).map((name) => join('readings', name, 'reader')) : []),
     ];
+
+    const kept = realpathSync(answerFile);
+
+    const inside = (path: string): boolean => {
+        const target = join(realpathSync(folder), path);
+
+        return kept === target || kept.startsWith(`${target}${sep}`);
+    };
+
+    if (gone.some(inside)) {
+        throw new BakeOffRefusal('the answer file lies among what is removed: move it first');
+    }
 
     for (const path of gone) {
         rmSync(join(folder, path), { recursive: true, force: true });
@@ -406,7 +330,7 @@ function remove(command: Command): void {
 const COMMANDS: ReadonlyMap<string, (command: Command) => void> = new Map([
     ['choose', choose],
     ['pack', pack],
-    ['score', score],
+    ['score', (command) => score(readingFolder(command), command.options, command.print)],
     ['page', page],
     ['delete', remove],
 ]);

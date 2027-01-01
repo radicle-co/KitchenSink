@@ -4,7 +4,9 @@ import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { z } from 'zod';
 
+import { sha256Hex } from '../digest.js';
 import { runReading } from '../readingCommands.js';
+import { pageSchema } from '../readingFiles.js';
 import { MARKER, makeRecipe, makeSetFolder } from './makeSet.js';
 
 const jsonLines = (rows: readonly unknown[]): string => rows.map((row) => JSON.stringify(row)).join('\n') + '\n';
@@ -18,15 +20,15 @@ const judged = (recipeId: string, over: Record<string, unknown> = {}) => ({
 });
 const rowSchema = z.record(z.string(), z.unknown());
 const keySchema = z.object({ items: z.array(z.object({ label: z.string(), planted: z.string().nullable() })) });
-const pageSchema = z.object({ page: z.string() });
 const plant = { recipeId: 'e003', model: 'm1', steps: [`Boil ${MARKER}.`], kind: 'lost', where: 'step 1' };
+const plants = [plant, { ...plant, recipeId: 'e004', kind: 'too close' }];
 
 /** A folder with one real result in each of the two parts, one invented one, and one planted answer. */
 function makeFolder(rows: readonly unknown[] = [judged('e001'), judged('e002'), judged('w001')]): string {
     const folder = makeSetFolder();
 
     writeFileSync(join(folder, 'judged.jsonl'), jsonLines(rows));
-    writeFileSync(join(folder, 'plants-one.json'), JSON.stringify([plant]));
+    writeFileSync(join(folder, 'plants-one.json'), JSON.stringify(plants));
     writeFileSync(
         join(folder, 'names.jsonl'),
         jsonLines(
@@ -63,9 +65,15 @@ function answer(folder: string, file: string, kind: string): string {
     const key = keySchema.parse(JSON.parse(readFileSync(join(folder, 'readings/one/key.json'), 'utf8')));
     const path = join(folder, file);
 
+    // `kind` is what he calls the planted `lost` one; the other planted one he names rightly.
     writeFileSync(
         path,
-        jsonLines(key.items.map(({ label, planted }) => ({ label, answer: [planted === null ? 'kept' : kind] }))),
+        jsonLines(
+            key.items.map(({ label, planted }) => ({
+                label,
+                answer: [planted === 'lost' ? kind : (planted ?? 'kept')],
+            })),
+        ),
     );
 
     return path;
@@ -75,11 +83,11 @@ describe('runReading', () => {
     it('packs the passed results of both parts with the planted one, the reader apart from the key', () => {
         const folder = makeFolder();
 
-        expect(run('pack', folder, 'one', '--kind', 'reading', '--model', 'm1')).toBe('3 results to read');
+        expect(run('pack', folder, 'one', '--kind', 'reading', '--model', 'm1')).toBe('4 results to read');
 
         const pack = read(join(folder, 'readings/one/reader/pack.jsonl'));
 
-        expect(pack).toHaveLength(3);
+        expect(pack).toHaveLength(4);
         expect(Object.keys(pack[0] ?? {})).toStrictEqual(['label', 'source', 'version']);
         expect(JSON.stringify(pack)).not.toMatch(/e00\d|"m1"|lost/u);
     });
@@ -133,8 +141,10 @@ describe('runReading', () => {
         const folder = makeFolder();
 
         run('pack', folder, 'one', '--kind', 'reading', '--model', 'm1');
+        run('score', folder, 'one', '--answers', answer(folder, 'a.jsonl', 'lost'));
         run('choose', folder, '--list', 'owner', '--model', 'm1');
         run('page', folder, '--list', 'owner', '--model', 'm1');
+        writeFileSync(join(folder, 'spend-ledger.jsonl'), '');
 
         const answers = join(folder, 'owner-answers.json');
         const { page } = pageSchema.parse(JSON.parse(readFileSync(join(folder, 'owner.json'), 'utf8')));
@@ -160,7 +170,16 @@ describe('runReading', () => {
             expect(existsSync(join(folder, gone)), gone).toBe(false);
         }
 
-        for (const kept of ['recipes.jsonl', 'cut.json', 'owner-answers.json', 'readings/one/key.json']) {
+        for (const kept of [
+            'recipes.jsonl',
+            'cut.json',
+            'names.jsonl',
+            'spend-ledger.jsonl',
+            'list-owner.json',
+            'owner-answers.json',
+            'readings/one/key.json',
+            'readings/one/result.json',
+        ]) {
             expect(existsSync(join(folder, kept)), kept).toBe(true);
         }
     });
@@ -243,10 +262,111 @@ describe('runReading', () => {
             jsonLines([{ recipeId: 'e001', model: 'hand', attempt: 3, steps: [`Boil ${MARKER}.`] }]),
         );
         run('pack', folder, 'one', '--kind', 'pairs');
-        writeFileSync(join(folder, 'a.jsonl'), jsonLines([{ label: 'r001', answer: ['too close'] }]));
+        const [{ label } = { label: '' }] = keySchema.parse(
+            JSON.parse(readFileSync(join(folder, 'readings/one/key.json'), 'utf8')),
+        ).items;
+
+        writeFileSync(join(folder, 'a.jsonl'), jsonLines([{ label, answer: ['too close'] }]));
 
         expect(run('score', folder, 'one', '--answers', join(folder, 'a.jsonl'))).toBe(
             'too close: 1\nmarked: e001 hand 3 too close',
         );
+    });
+
+    it.each([
+        ['no planted fault', [], 'm1', 'no planted fault'],
+        ['no planted copy', [plant], 'm1', 'too close'],
+        ['a model without one result', plants, 'typo', 'typo has no result'],
+        ['one planted answer twice', [...plants, plant], 'm1', 'e003 m1 stands twice'],
+    ])('refuses a reading with %s', (_, planted, model, message) => {
+        const folder = makeFolder();
+
+        writeFileSync(join(folder, 'plants-one.json'), JSON.stringify(planted));
+
+        expect(() => run('pack', folder, 'one', '--kind', 'reading', '--model', model)).toThrow(message);
+    });
+
+    it('refuses one result that stands twice', () => {
+        const folder = makeFolder([judged('e001'), judged('e001')]);
+
+        expect(() => run('pack', folder, 'one', '--kind', 'reading', '--model', 'm1')).toThrow('e001 m1 stands twice');
+    });
+
+    it('refuses the answers to another pack, and a label that is none', () => {
+        const folder = makeFolder();
+
+        run('pack', folder, 'one', '--kind', 'reading', '--model', 'm1');
+
+        const path = answer(folder, 'a.jsonl', 'lost');
+
+        writeFileSync(path, readFileSync(path, 'utf8').replace(/"[0-9a-f]{6}-001"/u, '"000000-001"'));
+        expect(() => run('score', folder, 'one', '--answers', path)).toThrow('000000-001 is unknown');
+
+        writeFileSync(path, jsonLines([{ label: `${MARKER} soup`, answer: ['kept'] }]));
+        expect(() => run('score', folder, 'one', '--answers', path)).toThrow('line 1 does not read');
+    });
+
+    it.each(['../../x', 'a/b', '..'])('refuses the reading name %s', (name) => {
+        expect(() => run('pack', makeFolder(), name, '--kind', 'reading', '--model', 'm1')).toThrow(
+            'name of the reading',
+        );
+    });
+
+    it('takes no list but the two, and none that is empty', () => {
+        const folder = makeFolder([]);
+
+        expect(() => run('page', folder, '--list', '../x', '--model', 'm1')).toThrow('--list');
+        expect(() => run('choose', folder, '--list', 'owner', '--model', 'm1')).toThrow('empty');
+        expect(existsSync(join(folder, 'list-owner.json'))).toBe(false);
+    });
+
+    it('refuses a list that was changed after it was written', () => {
+        const folder = makeFolder();
+
+        run('choose', folder, '--list', 'owner', '--model', 'm1');
+
+        const path = join(folder, 'list-owner.json');
+
+        writeFileSync(path, readFileSync(path, 'utf8').replace('e002', 'e001'));
+        expect(() => run('page', folder, '--list', 'owner', '--model', 'm1')).toThrow('digest');
+    });
+
+    it('builds the page once, since his answers belong to it', () => {
+        const folder = makeFolder();
+
+        run('choose', folder, '--list', 'owner', '--model', 'm1');
+        run('page', folder, '--list', 'owner', '--model', 'm1');
+
+        expect(() => run('page', folder, '--list', 'owner', '--model', 'm1')).toThrow('stands already');
+    });
+
+    it('does not delete when his answer file lies among what it removes', () => {
+        const folder = makeFolder();
+
+        run('pack', folder, 'one', '--kind', 'reading', '--model', 'm1');
+        run('choose', folder, '--list', 'owner', '--model', 'm1');
+        run('page', folder, '--list', 'owner', '--model', 'm1');
+
+        const { page } = pageSchema.parse(JSON.parse(readFileSync(join(folder, 'owner.json'), 'utf8')));
+        const path = join(folder, 'readings/one/reader/answers.json');
+
+        writeFileSync(path, JSON.stringify({ page, answers: ['e001', 'e002'].map((id) => ({ id, answer: 'Fine' })) }));
+
+        expect(() => run('delete', folder, '--owner-answers', path)).toThrow('lies among what is removed');
+        expect(existsSync(join(folder, 'owner.html'))).toBe(true);
+    });
+
+    it('refuses a held recipe in the refused results, the pairs and the page', () => {
+        const folder = makeFolder([judged('e005', { verdict: 'refused', why: 'facts' })]);
+
+        writeFileSync(
+            join(folder, 'pairs.jsonl'),
+            jsonLines([{ recipeId: 'e005', model: 'hand', attempt: 1, steps: ['a'] }]),
+        );
+        writeFileSync(join(folder, 'list-owner.json'), JSON.stringify({ ids: ['e005'], digest: sha256Hex('e005') }));
+
+        expect(() => run('pack', folder, 'r', '--kind', 'refused', '--model', 'm1')).toThrow('e005 is held');
+        expect(() => run('pack', folder, 'p', '--kind', 'pairs')).toThrow('e005 is held');
+        expect(() => run('page', folder, '--list', 'owner', '--model', 'm1')).toThrow('e005 is held');
     });
 });

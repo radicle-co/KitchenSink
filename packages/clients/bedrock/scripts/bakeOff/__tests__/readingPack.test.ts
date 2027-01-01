@@ -16,9 +16,9 @@ const last = (bound: number) => bound - 1;
 
 describe('buildPack', () => {
     it('gives the reader a label, the source and the version, and nothing else', () => {
-        const { pack } = buildPack([item('e001', { planted: 'lost' })], sourceOf, last);
+        const { pack } = buildPack([item('e001', { planted: 'lost' })], sourceOf, last, 'abcdef');
 
-        expect(pack).toStrictEqual([{ label: 'r001', source: sourceOf('e001'), version: ['version of e001'] }]);
+        expect(pack).toStrictEqual([{ label: 'abcdef-001', source: sourceOf('e001'), version: ['version of e001'] }]);
     });
 
     it('keeps what stands behind each label apart, in a random order', () => {
@@ -26,6 +26,7 @@ describe('buildPack', () => {
             [item('e001'), item('e002'), item('e003', { planted: 'lost' })],
             sourceOf,
             last,
+            'abcdef',
         );
 
         expect(pack.map(({ version }) => version[0])).toStrictEqual([
@@ -34,25 +35,25 @@ describe('buildPack', () => {
             'version of e001',
         ]);
         expect(key).toStrictEqual([
-            { label: 'r001', recipeId: 'e003', model: 'm1', attempt: 1, planted: 'lost' },
-            { label: 'r002', recipeId: 'e002', model: 'm1', attempt: 1, planted: null },
-            { label: 'r003', recipeId: 'e001', model: 'm1', attempt: 1, planted: null },
+            { label: 'abcdef-001', recipeId: 'e003', model: 'm1', attempt: 1, planted: 'lost' },
+            { label: 'abcdef-002', recipeId: 'e002', model: 'm1', attempt: 1, planted: null },
+            { label: 'abcdef-003', recipeId: 'e001', model: 'm1', attempt: 1, planted: null },
         ]);
     });
 
     it('refuses a planted recipe that also stands among the others', () => {
-        expect(() => buildPack([item('e001'), item('e001', { model: 'm2', planted: 'lost' })], sourceOf, last)).toThrow(
-            'e001 is planted and stands among the others too',
-        );
+        expect(() =>
+            buildPack([item('e001'), item('e001', { model: 'm2', planted: 'lost' })], sourceOf, last, 'abcdef'),
+        ).toThrow('e001 is planted and stands among the others too');
     });
 
     it('takes a planted recipe once for each model', () => {
         const plants = [item('e001', { planted: 'lost' }), item('e001', { model: 'm2', planted: 'added' })];
 
-        expect(buildPack(plants, sourceOf, last).pack).toHaveLength(2);
+        expect(buildPack(plants, sourceOf, last, 'abcdef').pack).toHaveLength(2);
     });
 
     it('refuses an empty pack', () => {
-        expect(() => buildPack([], sourceOf, last)).toThrow('nothing to read');
+        expect(() => buildPack([], sourceOf, last, 'abcdef')).toThrow('nothing to read');
     });
 });

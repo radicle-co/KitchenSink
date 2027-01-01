@@ -4,6 +4,8 @@
 import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 
+import { readingCopyOf } from '@kitchensink/recipe-core/step-writing/reading-copy';
+
 import { sha256Hex } from './digest.js';
 import { markPair } from './markFacts.js';
 
@@ -34,7 +36,8 @@ function dataOf(recipes: readonly PageRecipe[]): { readonly page: string; readon
         ingredients,
         servings,
         times,
-        ...markPair(sourceSteps, versionSteps, names),
+        altered: [...sourceSteps, ...versionSteps].some((step) => readingCopyOf(step) !== step),
+        ...markPair(sourceSteps, versionSteps, names, id),
     }));
     const page = sha256Hex(JSON.stringify(shown));
 

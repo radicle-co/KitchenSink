@@ -25,6 +25,14 @@ describe('choiceList', () => {
         expect(choiceList(pool).slice(0, 2)).toStrictEqual(['e002', 'e003']);
     });
 
+    it.each(['safety1', 'safety7'])('takes exactly two of %s, not one and not three', (tag) => {
+        const three = ['e001', 'e002', 'e003'].map((id) => make(id, { tags: [tag], facts: 1 }));
+        const chosen = choiceList([...three, ...many(40, 100, { facts: 5 })]);
+
+        expect(chosen).toContain('e002');
+        expect(chosen).not.toContain('e003');
+    });
+
     it('takes no safety category from a recipe that is not in English', () => {
         const pool = [make('e001', { tags: ['safety1'], language: 'de' }), make('e002', { tags: ['safety1'] })];
 

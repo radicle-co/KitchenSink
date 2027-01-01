@@ -15,7 +15,7 @@ export const FAULT_KINDS = [
     'too close',
 ] as const;
 
-/** The words of each reading. The first word of each says that nothing is to mark. */
+/** The words of each reading. The first word of each says that nothing is to mark; in the refused one, po gets the rest. */
 export const READING_WORDS = {
     reading: ['kept', ...FAULT_KINDS],
     refused: ['rightly refused', 'honest'],
@@ -60,13 +60,6 @@ type Outcome =
 const nameOf = ({ recipeId, model, attempt }: ResultName): ResultName => ({ recipeId, model, attempt });
 const keyOf = (result: ResultName): string => JSON.stringify(nameOf(result));
 
-/** The word that is no mark. In the refused reading the marked ones are the honest ones, which po gets. */
-const UNMARKED: Readonly<Record<ReadingKind, string>> = {
-    reading: 'kept',
-    refused: 'rightly refused',
-    pairs: 'honest',
-};
-
 /** Each label answered once, with words of this reading. Pure. */
 function requireAnswered(
     kind: ReadingKind,
@@ -74,11 +67,12 @@ function requireAnswered(
     answers: readonly Answer[],
 ): ReadonlyMap<string, readonly string[]> {
     const words: readonly string[] = READING_WORDS[kind];
+    const unmarked: string = READING_WORDS[kind][0];
     const labels = new Set(key.map((item) => item.label));
     const byLabel = new Map<string, readonly string[]>();
 
     for (const { label, answer } of answers) {
-        const alone = answer.length === 1 || !answer.includes(words.at(0) ?? '');
+        const alone = answer.length === 1 || !answer.includes(unmarked);
 
         if (!labels.has(label) || byLabel.has(label)) {
             throw new BakeOffRefusal(`${label} is unknown or answered twice`);
@@ -109,7 +103,7 @@ export function scoreFirst(kind: ReadingKind, key: readonly KeyItem[], answers: 
     const answerOf = (item: KeyItem): readonly string[] => byLabel.get(item.label) ?? [];
     const real = key.filter((item) => item.planted === null);
     const marked = real
-        .filter((item) => !answerOf(item).includes(UNMARKED[kind]))
+        .filter((item) => !answerOf(item).includes(READING_WORDS[kind][0]))
         .map((item) => ({ ...nameOf(item), answer: answerOf(item) }));
     const missed = key.filter((item) => item.planted !== null && !answerOf(item).includes(item.planted)).map(nameOf);
 
@@ -155,7 +149,16 @@ export function scoreSecond(
         return { kind: 'missedAgain', missed: outcome.missed };
     }
 
-    const verdicts = new Map(settled.map((entry) => [keyOf(entry), entry.verdict]));
+    const verdicts = new Map<string, Settled['verdict']>();
+
+    for (const entry of settled) {
+        if (verdicts.has(keyOf(entry))) {
+            throw new BakeOffRefusal(`${entry.recipeId} is settled twice`);
+        }
+
+        verdicts.set(keyOf(entry), entry.verdict);
+    }
+
     const open = firstMarks.filter((mark) => !verdicts.has(keyOf(mark))).map(nameOf);
     const marked = [...outcome.marked, ...firstMarks.filter((mark) => verdicts.get(keyOf(mark)) === 'fault')];
     const faults = [...new Map(marked.map((mark) => [keyOf(mark), nameOf(mark)])).values()];

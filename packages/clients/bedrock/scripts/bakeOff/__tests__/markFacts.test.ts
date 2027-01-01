@@ -80,4 +80,16 @@ describe('markPair', () => {
         expect(withMark(source)).toStrictEqual([['20', 'found']]);
         expect(withMark(version)).toStrictEqual([['20', 'found']]);
     });
+
+    // The key is the fact check's own, so this row follows it to a thousandth of a second.
+    it('knows one time written two ways as one value', () => {
+        const { source, version } = markPair(['Bake 1 h 30 min.'], ['Bake 90 min.'], []);
+
+        expect(withMark(source)).toStrictEqual([['1 h 30 min', 'found']]);
+        expect(withMark(version)).toStrictEqual([['90 min', 'found']]);
+    });
+
+    it('refuses a difference that it cannot show with a mark', () => {
+        expect(() => markPair(['Open 7 up.'], ['Open it.'], ['7 up'])).toThrow('no mark');
+    });
 });

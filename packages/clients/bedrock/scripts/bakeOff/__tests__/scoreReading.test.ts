@@ -104,4 +104,10 @@ describe('scoreSecond', () => {
             faults: [{ recipeId: 'e003', model: 'm2', attempt: 1 }],
         });
     });
+
+    it('refuses two settlements of one result', () => {
+        const twice = (['fault', 'none'] as const).map((verdict) => ({ ...named('e003', 2), verdict, reason: 'r' }));
+
+        expect(() => scoreSecond(key, second, first, twice)).toThrow('e003 is settled twice');
+    });
 });

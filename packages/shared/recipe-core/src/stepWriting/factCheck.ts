@@ -41,6 +41,13 @@ type FactCheck = { readonly stepCountInRange: boolean } & (
     | { readonly kind: 'differs'; readonly missing: readonly PlacedFact[]; readonly added: readonly PlacedFact[] }
 );
 
+/** What makes a fact a fact, without its step and its written words: a reader's hit has these too. */
+export type FactValue =
+    | { readonly kind: 'amount'; readonly fact: Pick<AmountFact, 'low' | 'high' | 'unit' | 'ingredient'> }
+    | { readonly kind: 'temperature'; readonly fact: Pick<TemperatureFact, 'low' | 'high' | 'scale'> }
+    | { readonly kind: 'time'; readonly fact: Pick<TimeFact, 'lowSeconds' | 'highSeconds'> }
+    | { readonly kind: 'ingredient'; readonly fact: string };
+
 /** Every fact of a sheet: by step, then amount, temperature, time and name, then reading order. Pure. */
 function placedFacts(sheet: FactsSheet): PlacedFact[] {
     return sheet.steps.flatMap((step, stepIndex): PlacedFact[] => [
@@ -55,7 +62,7 @@ function placedFacts(sheet: FactsSheet): PlacedFact[] {
  * What makes two facts equal: never the written words or the step. Each value is picked one by one, because a stored
  * sheet can come back with its fields in another order. Pure.
  */
-function keyOf(placed: PlacedFact): string {
+export function factKey(placed: FactValue): string {
     switch (placed.kind) {
         case 'amount': {
             const { low, high, unit, ingredient } = placed.fact;
@@ -86,12 +93,12 @@ function surplus(from: readonly PlacedFact[], against: readonly PlacedFact[]): P
     const unmatched = new Map<string, number>();
 
     for (const placed of against) {
-        const key = keyOf(placed);
+        const key = factKey(placed);
         unmatched.set(key, (unmatched.get(key) ?? 0) + 1);
     }
 
     return from.filter((placed) => {
-        const key = keyOf(placed);
+        const key = factKey(placed);
         const left = unmatched.get(key) ?? 0;
         unmatched.set(key, left - 1);
 

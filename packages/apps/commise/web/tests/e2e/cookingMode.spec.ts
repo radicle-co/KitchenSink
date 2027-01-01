@@ -7,7 +7,6 @@ import { route } from './utils/basePath';
 import { setBrowserFontSize } from './utils/browserFont';
 import { makeRecipeDetail, mockRecipeApi, readViewerAppId } from './utils/recipeApi';
 import { resolveServiceUrls } from './utils/serviceUrls';
-import { applyTextScale } from './utils/textScale';
 
 /**
  * Cooking mode on the web (plan 0002 S1, task T3; the largest-text rule from plans 0002 and 0003a).
@@ -354,8 +353,12 @@ test.describe('cooking mode at 390 with 200% text (plans 0002 and 0003a)', () =>
     test.use({ viewport: { width: 390, height: 844 } });
 
     test('scrolls the step while the place and Back / Next stay on screen', async ({ page }) => {
+        await setBrowserFontSize(page, 16 * TEXT_SCALE);
         await openLong(page);
-        await applyTextScale(page, TEXT_SCALE);
+        // Else a setting that does nothing leaves the row green at 100%.
+        expect(await page.evaluate(() => getComputedStyle(document.documentElement).fontSize)).toBe(
+            `${String(16 * TEXT_SCALE)}px`,
+        );
         const region = stepRegion(page, 1, 2);
 
         // The step, Back and Next are on screen.
@@ -464,15 +467,20 @@ test.describe('a new step opens at its first line (AE28)', () => {
 test.describe('the coming steps on a phone sideways (AE47)', () => {
     test.use({ viewport: { width: 844, height: 390 } });
 
-    const beside = (page: Page): Locator => page.getByRole('region', { name: 'Coming steps' });
+    // By its words: the column is a named region only where it scrolls.
+    const then = (page: Page): Locator =>
+        page
+            .getByRole('main')
+            .getByText(/^Then step/u)
+            .filter({ visible: true });
 
     test('stand beside the step at 100% text', async ({ page }) => {
         await seed(page);
         await openCooking(page);
 
-        await expect(beside(page)).toBeVisible();
+        await expect(then(page)).toHaveCount(1);
         const step = await stepRegion(page, 1, 6).boundingBox();
-        const coming = await beside(page).boundingBox();
+        const coming = await then(page).boundingBox();
         expect(coming?.x ?? 0).toBeGreaterThanOrEqual((step?.x ?? 0) + (step?.width ?? 0));
     });
 
@@ -482,14 +490,9 @@ test.describe('the coming steps on a phone sideways (AE47)', () => {
         await seed(page);
         await openCooking(page);
 
-        await expect(beside(page)).toBeHidden();
-        const then = page
-            .getByRole('main')
-            .getByText(/^Then step/u)
-            .filter({ visible: true });
-        await expect(then).toBeVisible();
+        await expect(then(page)).toHaveCount(1);
         const step = await stepRegion(page, 1, 6).boundingBox();
-        expect((await then.boundingBox())?.y ?? 0).toBeGreaterThanOrEqual((step?.y ?? 0) + (step?.height ?? 0));
+        expect((await then(page).boundingBox())?.y ?? 0).toBeGreaterThanOrEqual((step?.y ?? 0) + (step?.height ?? 0));
     });
 });
 

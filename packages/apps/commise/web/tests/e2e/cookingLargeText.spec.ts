@@ -8,7 +8,7 @@ import { expect, test, type Locator, type Page } from '@playwright/test';
 import { signInWithTicket } from './utils/auth';
 import { route } from './utils/basePath';
 import { makeRecipeDetail, mockRecipeApi, readViewerAppId } from './utils/recipeApi';
-import { applyTextScale } from './utils/textScale';
+import { setBrowserFontSize } from './utils/browserFont';
 
 const ID = 'c0000000-0000-4000-8000-0000000000b1';
 const LINES = [
@@ -124,14 +124,19 @@ for (const { width, height, scale } of [
         test.use({ viewport: { width, height } });
 
         test('cut no word and break none unmarked, on the lines and on the coming steps', async ({ page }) => {
+            // The browser's own default, which the room and the media queries read.
+            await setBrowserFontSize(page, 16 * scale);
             await openCooking(page);
-            await applyTextScale(page, scale);
+            // Else a setting that does nothing leaves the row green at 100%.
+            expect(await page.evaluate(() => getComputedStyle(document.documentElement).fontSize)).toBe(
+                `${String(16 * scale)}px`,
+            );
 
             for (const name of LINES) {
                 expect(await problemsOf(page.getByRole('checkbox', { name }))).toEqual([]);
             }
 
-            expect(await onOneLine(page.getByRole('checkbox', { name: LINES[0] }), 'temperature')).toBe(true);
+            expect(await onOneLine(page.getByRole('checkbox', { name: LINES[0] }), 'temperature')).toBe(scale === 1);
 
             if (width >= 360) {
                 expect(await onOneLine(page.getByRole('checkbox', { name: LINES[1] }), 'Worcestershire')).toBe(true);
@@ -146,9 +151,15 @@ for (const { width, height, scale } of [
                 expect(Math.abs(offset)).toBeLessThan(2);
             }
 
-            const paragraphs = page.getByRole('region', { name: 'Long words' }).getByRole('paragraph');
+            const paragraphs = page.getByRole('main').getByRole('paragraph').filter({ visible: true });
 
             await expect(paragraphs.filter({ hasText: /^Then step/u })).toBeVisible();
+
+            // The list that is checked holds the coming step's long words, so an empty list cannot pass.
+            const listed = (await paragraphs.allTextContents()).join(' ').replaceAll('\u00ad', '');
+
+            expect(listed).toContain('Worcestershire');
+            expect(listed).toContain('Schwarzwälderkirschtorte');
 
             for (const paragraph of await paragraphs.all()) {
                 expect(await problemsOf(paragraph)).toEqual([]);
@@ -160,13 +171,20 @@ for (const { width, height, scale } of [
 test.describe('a line with a very long word at 360 and 100% text', () => {
     test.use({ viewport: { width: 360, height: 640 } });
 
-    test('adds no hyphen', async ({ page }) => {
+    // The word is wider than the row at the step's size, which never steps down (R36), so there it breaks, marked.
+    test('breaks it marked on the current line, and not at all where it is drawn small', async ({ page }) => {
         await openCooking(page);
         await page.getByRole('checkbox', { name: LINES[0] }).click();
         await page.getByRole('checkbox', { name: LINES[1] }).click();
 
         const row = page.getByRole('checkbox', { name: LINES[2] });
         expect(await problemsOf(row)).toEqual([]);
-        expect(await onOneLine(row, 'Schwarzwälderkirschtorte')).toBe(true);
+        expect(await onOneLine(row, 'Schwarzwälderkirschtorte')).toBe(false);
+        const coming = page
+            .getByRole('main')
+            .getByRole('paragraph')
+            .filter({ hasText: /Schwarz\u00ad?w/u, visible: true });
+        expect(await problemsOf(coming)).toEqual([]);
+        expect(await onOneLine(coming, 'Schwarzwälderkirschtorte')).toBe(true);
     });
 });

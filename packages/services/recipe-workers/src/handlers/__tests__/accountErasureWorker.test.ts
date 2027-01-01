@@ -564,6 +564,43 @@ describe('eraseRecipeRows (CR-002 / U3 — SCOPED, owner-only erasure)', () => {
         expect(statements.some((s) => /delete from recipe_source_hold_clears/i.test(s.text))).toBe(false);
     });
 
+    // 0122: a person's name and the confirmation acts. The row lock comes first, so a grant in flight is waited for.
+    it('locks all of the cook’s recipes in id order right after the handle row, then clears every stored name', async () => {
+        const control = createFakeDb();
+        seedRemoved(control, REMOVED_A);
+
+        await eraseRecipeRows(control.db, OWNER, []);
+
+        const statements = control.statements();
+
+        expect(statements[0]?.text).toMatch(/^insert into author_handles/i);
+        expect(statements[1]).toEqual({
+            text: 'SELECT 1 FROM recipes WHERE owner_id = $1 ORDER BY id FOR UPDATE',
+            params: [OWNER],
+        });
+        expect(statements[2]).toEqual({
+            text: 'UPDATE recipes SET giver_name = NULL, updated_at = now() WHERE owner_id = $1 AND giver_name IS NOT NULL',
+            params: [OWNER],
+        });
+    });
+
+    it('moves the actor of every confirmation act to the attestations’ token BEFORE the recipe delete', async () => {
+        const control = createFakeDb();
+        seedRemoved(control, REMOVED_A);
+
+        await eraseRecipeRows(control.db, OWNER, []);
+
+        const statements = control.statements();
+        const indexOf = (pattern: RegExp): number => statements.findIndex((s) => pattern.test(s.text));
+        const swapIndex = indexOf(/^update recipe_giver_permissions\s+set actor_account_id/i);
+        const attestationIndex = indexOf(/^update recipe_statement_attestations/i);
+
+        expect(swapIndex).toBeGreaterThanOrEqual(0);
+        expect(swapIndex).toBeLessThan(indexOf(/^delete from recipes where/i));
+        expect(statements[swapIndex]?.text).toMatch(/where actor_account_id = \$\d$/i);
+        expect(statements[swapIndex]?.params).toEqual([statements[attestationIndex]?.params[0], OWNER]);
+    });
+
     it('scopes the clone-detach to the REMOVED set and guards SURVIVORS (id NOT IN removed), not owner_id', async () => {
         const control = createFakeDb();
         seedRemoved(control, REMOVED_A, REMOVED_B);
@@ -1975,6 +2012,24 @@ describe('eraseRowsForJob — the row step belongs to an active job, and the cho
 // ── ADR-0040: the test-principal reset, carried on the same queue ─────────────────────────────────────
 
 describe('purgeTestPrincipalRows (ADR-0040 — TOTAL, repeatable purge of a registered test principal)', () => {
+    it('locks the principal’s recipes, then relabels its confirmation acts with the statement records’ token', async () => {
+        const control = createFakeDb();
+
+        await purgeTestPrincipalRows(control.db, OWNER);
+
+        const statements = control.statements();
+        const indexOf = (pattern: RegExp): number => statements.findIndex((s) => pattern.test(s.text));
+        const lockIndex = indexOf(/^select 1 from recipes where owner_id = \$1 order by id for update$/i);
+        const attestationIndex = indexOf(/^update recipe_statement_attestations/i);
+        const swapIndex = indexOf(/^update recipe_giver_permissions\s+set actor_account_id/i);
+
+        expect(lockIndex).toBeGreaterThanOrEqual(0);
+        expect(lockIndex).toBeLessThan(attestationIndex);
+        expect(swapIndex).toBeGreaterThan(lockIndex);
+        expect(swapIndex).toBeLessThan(indexOf(/^delete from recipes where/i));
+        expect(statements[swapIndex]?.params).toEqual([statements[attestationIndex]?.params[0], OWNER]);
+    });
+
     /** Run the purge against a fresh fake and return what it issued. */
     const purge = async (): Promise<FakeDbControl> => {
         const control = createFakeDb();

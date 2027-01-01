@@ -4,15 +4,15 @@
     "packageName": "@commise/features-cooking",
     "layer": "feature",
     "coverage": {
-        "components": 43,
-        "implementations": 79,
-        "props": 249,
-        "documentedComponents": 43,
-        "implementationsWithModuleDoc": 79,
+        "components": 44,
+        "implementations": 80,
+        "props": 251,
+        "documentedComponents": 44,
+        "implementationsWithModuleDoc": 80,
         "implementationsWithComponentDoc": 79,
-        "documentedProps": 227,
-        "implementationsWithKind": 79,
-        "componentsWithPatternTag": 26,
+        "documentedProps": 229,
+        "implementationsWithKind": 80,
+        "componentsWithPatternTag": 27,
         "crossPlatformComponents": 37
     },
     "components": [
@@ -5436,6 +5436,86 @@
                             "defaultValue": null,
                             "description": "Clerk's `userId`: a cook, `null` when signed out, `undefined` while it loads.",
                             "declaredIn": "packages/apps/commise/features/cooking/src/timer/TimerProvider.tsx"
+                        }
+                    ],
+                    "usesRefApi": [],
+                    "booleanPropsSelectingSubtree": [],
+                    "kind": "orchestration"
+                }
+            ]
+        },
+        {
+            "id": "featuresCooking/timerAlerts/TimerAlerts",
+            "name": "TimerAlerts",
+            "group": "featuresCooking",
+            "packageName": "@commise/features-cooking",
+            "layer": "feature",
+            "dir": "packages/apps/commise/features/cooking/src/timerAlerts",
+            "patterns": [
+                "Composition root over the reconciler, which the Profile row and the tap read through context"
+            ],
+            "platforms": [
+                "native"
+            ],
+            "crossPlatform": false,
+            "propsDiverge": false,
+            "documented": true,
+            "implementations": [
+                {
+                    "name": "TimerAlerts",
+                    "platform": "native",
+                    "sourcePath": "packages/apps/commise/features/cooking/src/timerAlerts/TimerAlerts.native.tsx",
+                    "dir": "packages/apps/commise/features/cooking/src/timerAlerts",
+                    "moduleDoc": "TimerAlerts — connects the process's one alert reconciler to this session's timer store, and gives it to the\nscreens (S5.U1). Mounted directly inside `TimerProvider`. Leaving the tree lets go of the session only: the\nreconciler keeps hearing the record, so a sign-out still removes the phone's alerts.",
+                    "moduleTags": [
+                        {
+                            "name": "module",
+                            "text": "TimerAlerts — connects the process's one alert reconciler to this session's timer store, and gives it to the"
+                        },
+                        {
+                            "name": "pattern",
+                            "text": "Composition root over the reconciler, which the Profile row and the tap read through context"
+                        }
+                    ],
+                    "description": "",
+                    "tags": [
+                        {
+                            "name": "param",
+                            "text": "props - The reconciler, the recipe lookup and the subtree."
+                        },
+                        {
+                            "name": "returns",
+                            "text": "The subtree under the reconciler's context."
+                        },
+                        {
+                            "name": "sideEffect",
+                            "text": "Connects the session while mounted."
+                        },
+                        {
+                            "name": "componentKind",
+                            "text": "orchestration"
+                        }
+                    ],
+                    "detectedBy": "react-docgen-typescript",
+                    "exportKind": "named",
+                    "props": [
+                        {
+                            "name": "alerts",
+                            "type": "TimerAlerts",
+                            "typeDetail": null,
+                            "required": true,
+                            "defaultValue": null,
+                            "description": "The process's reconciler, built by the app root.",
+                            "declaredIn": "packages/apps/commise/features/cooking/src/timerAlerts/TimerAlerts.native.tsx"
+                        },
+                        {
+                            "name": "recipeOf",
+                            "type": "(recipeId: string) => AlertRecipe | undefined",
+                            "typeDetail": null,
+                            "required": true,
+                            "defaultValue": null,
+                            "description": "The recipe as the app already holds it, with no read. A stable function.",
+                            "declaredIn": "packages/apps/commise/features/cooking/src/timerAlerts/TimerAlerts.native.tsx"
                         }
                     ],
                     "usesRefApi": [],

@@ -112,9 +112,9 @@ TEST-CHANGE: `packages/apps/commise/features/cooking/src/timerSection/__tests__/
 - coverage: this file. Red when the inset changes on a page.
 - reviewer: qse
 
-TEST-CHANGE: `packages/apps/commise/features/cooking/src/timerSection/__tests__/startOffer.test.ts` blob=19f4bb357558014911173594d5f6f3c3556717ee
+TEST-CHANGE: `packages/apps/commise/features/cooking/src/timerSection/__tests__/startOffer.test.ts` blob=8720e93071ed8d25cc023be62dee039d6fa66e5d
 
 - kind: assertionEdit
-- reason: the started and done offers also give the spoken words. Each expected object gains them.
+- reason: the started and done offers also give the spoken words. Two new rows hold the lengths that are not said in minutes.
 - coverage: this file. Red when an offer loses its spoken words.
 - reviewer: qse

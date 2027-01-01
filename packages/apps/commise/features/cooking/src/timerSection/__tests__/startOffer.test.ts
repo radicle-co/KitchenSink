@@ -57,6 +57,13 @@ describe('startOffer (R46, R47, R56)', () => {
         expect(offer({ timers: [makePaused()] })).toMatchObject({ kind: 'started' });
     });
 
+    it.each([
+        [90, '1 min 30 sec timer started'],
+        [3600, '1 h timer started'],
+    ])('says a length of %i s as it is shown, not in minutes', (timerSeconds, spoken) => {
+        expect(offer({ timerSeconds, timers: [makeRunning()] })).toMatchObject({ kind: 'started', spoken });
+    });
+
     it('is the done line once the step timer ended', () => {
         expect(offer({ timers: [makeEndedAway()] })).toMatchObject({
             kind: 'done',

@@ -107,6 +107,13 @@ export const ownerAnswersSchema = z.strictObject({
     answers: z.array(z.strictObject({ id: z.string(), answer: z.string().optional(), note: z.string().optional() })),
 });
 
+/** @returns What one result is known by. Pure. */
+export const resultKeyOf = ({
+    recipeId,
+    model,
+    attempt,
+}: Omit<Line, 'attempt'> & { readonly attempt?: number | null }) => JSON.stringify([recipeId, model, attempt]);
+
 interface Line {
     readonly recipeId: string;
     readonly model: string;
@@ -118,7 +125,7 @@ function once<T extends Line>(lines: readonly T[], file: string): readonly T[] {
     const seen = new Set<string>();
 
     for (const { recipeId, model, attempt } of lines) {
-        const key = JSON.stringify([recipeId, model, attempt]);
+        const key = resultKeyOf({ recipeId, model, attempt });
 
         if (seen.has(key)) {
             throw new BakeOffRefusal(`${file}: ${recipeId} ${model} stands twice`);

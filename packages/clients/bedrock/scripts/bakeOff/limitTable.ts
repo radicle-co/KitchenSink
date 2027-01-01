@@ -29,6 +29,7 @@ import {
     isOver,
     lengthRatiosOf,
     nearnessOf,
+    type Nearness,
     runHasher,
     type LengthRatios,
     type Limits,
@@ -41,6 +42,7 @@ import {
     pairSchema,
     readPairs,
     requireReadingName,
+    resultKeyOf,
     RESULT_FILE,
 } from './readingFiles.js';
 import { BakeOffRefusal } from './refusal.js';
@@ -159,25 +161,20 @@ async function choosingOf(folder: string): Promise<Choosing> {
 const sourceOf = (choosing: Choosing, id: string): readonly string[] =>
     choosing.recipes.find((entry) => entry.id === id)?.recipe.sourceSteps ?? [];
 
-const keyOf = ({ recipeId, model, attempt }: { recipeId: string; model: string; attempt: number | null }): string =>
-    JSON.stringify([recipeId, model, attempt]);
+/** The measures over runs of three words, which say whether an answer is one for the reader. */
+const packNearness = (choosing: Choosing, entry: Honest, hasher: ReturnType<typeof runHasher>): Nearness =>
+    nearnessOf(entry.steps, sourceOf(choosing, entry.recipeId), PACK_SIZE, hasher);
 
-/** Whether an answer shares a run of three words with its source, whole or in one step. */
-function sharesARun(choosing: Choosing, entry: Honest, hasher: ReturnType<typeof runHasher>): boolean {
-    const { whole, step } = nearnessOf(entry.steps, sourceOf(choosing, entry.recipeId), PACK_SIZE, hasher);
-
-    return (whole ?? 0) > 0 || (step ?? 0) > 0;
-}
+const sharesARun = ({ whole, step }: Nearness): boolean => (whole ?? 0) > 0 || (step ?? 0) > 0;
 
 /** The pairs for the reader: those that share a run of three words, spread over the measure and the models. */
 function pickOf(choosing: Choosing): z.output<typeof pairSchema>[] {
     const hasher = runHasher();
-    const shared = choosing.honest
-        .filter((entry) => sharesARun(choosing, entry, hasher))
-        .map((entry) => ({
-            ...entry,
-            measure: nearnessOf(entry.steps, sourceOf(choosing, entry.recipeId), PACK_SIZE, hasher).whole ?? 0,
-        }));
+    const shared = choosing.honest.flatMap((entry) => {
+        const near = packNearness(choosing, entry, hasher);
+
+        return sharesARun(near) ? [{ ...entry, measure: near.whole ?? 0 }] : [];
+    });
 
     return pickPairs(shared, MOST_PAIRS).map(({ recipeId, model, attempt, steps }) =>
         pairSchema.parse({ recipeId, model, attempt, steps: [...steps] }),
@@ -212,14 +209,14 @@ function readingOf(folder: string, name: string, choosing: Choosing): Reading {
     const key = requireJson(join(target, KEY_FILE), keySchema, KEY_FILE);
     const result = requireJson(join(target, RESULT_FILE), resultSchema, RESULT_FILE);
     const pairRows = readPairs(folder);
-    const seen = new Set(pairRows.map(keyOf));
-    const marked = new Set(result.marked.map(keyOf));
+    const seen = new Set(pairRows.map(resultKeyOf));
+    const marked = new Set(result.marked.map(resultKeyOf));
 
     if (key.kind !== 'pairs') {
         throw new BakeOffRefusal(`${name} is not a reading of pairs`);
     }
 
-    const sameItems = key.items.length === seen.size && key.items.every((item) => seen.has(keyOf(item)));
+    const sameItems = key.items.length === seen.size && key.items.every((item) => seen.has(resultKeyOf(item)));
     const sameTexts = JSON.stringify(pickOf(choosing)) === JSON.stringify(pairRows);
 
     if (!sameItems || !sameTexts || [...marked].some((mark) => !seen.has(mark))) {
@@ -236,9 +233,9 @@ function weighted(choosing: Choosing, { seen, marked }: Reading, print: Print): 
     const { unit, models, counted } = weigh(
         choosing.honest.map((entry) => ({
             ...entry,
-            shares: sharesARun(choosing, entry, hasher),
-            read: seen.has(keyOf(entry)),
-            marked: marked.has(keyOf(entry)),
+            shares: sharesARun(packNearness(choosing, entry, hasher)),
+            read: seen.has(resultKeyOf(entry)),
+            marked: marked.has(resultKeyOf(entry)),
         })),
     );
 
@@ -369,11 +366,8 @@ export async function table(given: string, reading: string, print: Print): Promi
         return;
     }
 
-    const readTexts = choosing.honest.filter((entry) => {
-        const key = keyOf(entry);
-
-        return read.seen.has(key) && !read.marked.has(key);
-    });
+    // The pairs that the reader got and did not mark, among the answers that count.
+    const readTexts = sample.honest.filter((entry) => read.seen.has(resultKeyOf(entry)));
     const limits = {
         measured: true,
         size: chosen.size,

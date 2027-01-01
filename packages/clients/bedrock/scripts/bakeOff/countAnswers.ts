@@ -6,7 +6,7 @@ import { join } from 'node:path';
 
 import type { z } from 'zod';
 
-import { openStore, type AnswerStore } from './answerStore.js';
+import { openStore, tellUnread, type AnswerStore } from './answerStore.js';
 import {
     askingsOf,
     limitsDigest,
@@ -198,9 +198,7 @@ export async function countAnswers(given: string, print: Print): Promise<void> {
 
     const askings = askingsOf(folder, { ...set.digests, names: namesDigest });
 
-    if (store.unread.length > 0) {
-        print(`answer lines that do not read: ${store.unread.map(String).join(' ')}`);
-    }
+    tellUnread(store, print);
 
     for (const model of leftOut(folder, store, askings)) {
         print(`${model}: left out, no usable test call`);

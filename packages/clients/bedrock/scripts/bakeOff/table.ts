@@ -69,7 +69,7 @@ export function copiesOf(source: readonly string[], host?: readonly string[]): C
 }
 
 /** One honest rewrite, and for how many like it it counts. Whole numbers of one unit for all sources. */
-export interface HonestText {
+interface HonestText {
     readonly steps: readonly string[];
     readonly weight: number;
 }
@@ -113,7 +113,6 @@ function measure(sources: readonly PairSource[], size: Limits['size'], hasher: K
 function rowOf({ honest, copies }: Measured, size: Limits['size'], whole: number, step: number): TableRow {
     // A pair without a number is not counted as passed: it stands outside the rate.
     const judged = honest.filter(({ near }) => near.whole !== undefined);
-    const weightOf = (texts: Measured['honest']): number => texts.reduce((sum, { weight }) => sum + weight, 0);
     const judgedCopies = (kind: Copy['kind']) => copies.filter((copy) => copy.kind === kind && copy.nth === JUDGED_NTH);
     const limit = { whole, step };
 
@@ -209,6 +208,8 @@ interface Sampled {
     readonly marked: boolean;
 }
 
+const weightOf = (weighted: readonly Weight[]): number => weighted.reduce((sum, { weight }) => sum + weight, 0);
+
 const gcd = (a: number, b: number): number => (b === 0 ? a : gcd(b, a % b));
 
 /**
@@ -254,7 +255,7 @@ interface Weight {
 }
 
 /** One honest answer under the chosen limits. */
-export interface Rated extends Weight {
+interface Rated extends Weight {
     readonly language: string;
     readonly recipeId: string;
     readonly measured: boolean;
@@ -262,7 +263,7 @@ export interface Rated extends Weight {
 }
 
 /** The honest rate of one language, and how far it reaches. */
-export interface LanguageRate {
+interface LanguageRate {
     readonly language: string;
     readonly refused: number;
     readonly judged: number;
@@ -276,7 +277,6 @@ const PROVING_RECIPES = 299;
 
 /** @returns One rate for each language: none is hidden inside a larger one. Pure. */
 export function languageRates(texts: readonly Rated[]): LanguageRate[] {
-    const weightOf = (some: readonly Rated[]): number => some.reduce((sum, { weight }) => sum + weight, 0);
     const recipesOf = (some: readonly Rated[]): number => new Set(some.map(({ recipeId }) => recipeId)).size;
 
     return [...new Set(texts.map((text) => text.language))]

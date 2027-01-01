@@ -10,7 +10,7 @@ import { parseStepAnswer } from '@kitchensink/recipe-core/step-writing/step-answ
 import type { KeyedHasher } from '@kitchensink/wording-fingerprint/word-shingles';
 
 import type { BedrockTransport, BedrockTransportConfig } from '../../src/BedrockConverseClient.js';
-import type { Attempt } from './answerStore.js';
+import { tellUnread, type Attempt } from './answerStore.js';
 import {
     askedRecipes,
     CUT_FILE,
@@ -296,9 +296,7 @@ async function announce(run: Run, options: WriteOptions, prepared: Prepared, pri
         }
     }
 
-    if (run.store.unread.length > 0) {
-        print(`answer lines that do not read: ${run.store.unread.map(String).join(' ')}`);
-    }
+    tellUnread(run.store, print);
 
     const total = assertAffordable(run.ledger, run.limitMicros, worst);
 

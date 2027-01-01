@@ -287,10 +287,10 @@ TEST-CHANGE: `packages/apps/commise/features/cooking/src/__tests__/messages.test
 - coverage: `packages/apps/commise/features/cooking/src/page/__tests__/pageMessages.test.ts` holds the no-break spaces of the new words.
 - reviewer: qse
 
-TEST-CHANGE: `packages/apps/commise/features/cooking/src/__tests__/useCookingSessionScreen.test.tsx` blob=adfa7ebfcdcbfa73e0f5fd2159679d62cf270739
+TEST-CHANGE: `packages/apps/commise/features/cooking/src/__tests__/useCookingSessionScreen.test.tsx` blob=2fb702a6aae58b6bd8dfd190298e796441f46b9d
 
 - kind: assertionEdit
-- reason: the live region words end (KTD17); a move is counted in `moves`.
+- reason: the live region words end (KTD17); a move is counted in `moves`; `tick` is `toggleLine`.
 - coverage: this file.
 - reviewer: qse
 
@@ -315,10 +315,10 @@ TEST-CHANGE: `packages/apps/commise/features/cooking/src/page/__tests__/CookingH
 - coverage: this file.
 - reviewer: qse
 
-TEST-CHANGE: `packages/apps/commise/features/cooking/tests/__integration__/useCookingSessionScreen.integration.test.tsx` blob=3ad7bdc8eb15542e5c052897ff413d6f074f56a3
+TEST-CHANGE: `packages/apps/commise/features/cooking/tests/__integration__/useCookingSessionScreen.integration.test.tsx` blob=d5806aacd519f7a44b9acb028ab79f545df99cf7
 
 - kind: assertionEdit
-- reason: the live region words end (KTD17).
+- reason: the live region words end (KTD17); `tick` is `toggleLine`.
 - coverage: this file, on `moves`.
 - reviewer: qse
 
@@ -336,10 +336,10 @@ TEST-CHANGE: `packages/apps/commise/features/cooking/tests/__integration__/useCo
 - coverage: this file.
 - reviewer: qse
 
-TEST-CHANGE: `packages/apps/commise/features/cooking/tests/__integration__/useCookingSession.integration.test.tsx` blob=302743edd8e07243a16310cf496a1ca1a598efeb
+TEST-CHANGE: `packages/apps/commise/features/cooking/tests/__integration__/useCookingSession.integration.test.tsx` blob=57368f601b85bf7039b7cb1d1f74b03f919a7f31
 
 - kind: assertionEdit
-- reason: the counts, the focus place and "every line ticked" leave the session hook, which no screen reads; `isTicked` says the same of each line.
+- reason: the counts, the focus place and "every line ticked" leave the session hook, which no screen reads; `isTicked` says the same of each line. `tick` and `untick` are `toggleLine`: the row for a command queued behind Next now ticks line 0 in an earlier press and then sends Next and three toggles from one render, with the old expectation.
 - coverage: this file.
 - reviewer: qse
 
@@ -364,17 +364,17 @@ TEST-CHANGE: `packages/apps/commise/ui/src/lineFit/__tests__/webLineFit.test.ts`
 - coverage: the other rows of this file.
 - reviewer: qse
 
-TEST-CHANGE: `packages/apps/commise/web/tests/e2e/cookingMode.spec.ts` blob=f599d6466a1576531ccc3390f9fdada414a2ef20
+TEST-CHANGE: `packages/apps/commise/web/tests/e2e/cookingMode.spec.ts` blob=d31141ae77f260967513fa3c828ef7a2f98aaaa8
 
 - kind: assertionEdit
 - reason: the preview rows end (R2), focus follows a move (KTD17), Next is wider than Back (R48); the row that lined Done up with its button is deleted, because Done is centred and the button fills the dock.
-- coverage: this file, with rows for a new step at its top and the coming steps sideways.
+- coverage: this file, with rows for a new step at its top and the coming steps sideways. The 200% row sets the browser text size before the page opens and checks the root is 32px, because the page reads its width in rem; the sideways rows find the coming steps by their words, one visible, because the column is a named region only where it scrolls.
 - reviewer: qse
 
-TEST-CHANGE: `packages/apps/commise/web/tests/e2e/cookingLargeText.spec.ts` blob=2f1513df3754159afb29fe53b3a38cfa623148c1
+TEST-CHANGE: `packages/apps/commise/web/tests/e2e/cookingLargeText.spec.ts` blob=3aa1ab3be904f63d5955a53eb300152676cf2820
 
 - kind: assertionEdit
-- reason: "Up next" is replaced by the coming steps; a box has its own column, so later lines start under the first.
+- reason: "Up next" is replaced by the coming steps; a box has its own column, so later lines start under the first. The browser text size is set before the page opens and checked on the root. At 200% "temperature" breaks at a hyphen at full size (R36), and so does the long word on the current line at 360; the coming line keeps it whole. The checked paragraphs are the visible ones of the page but the place in the top bar, whose spoken form is hidden, and they hold the coming long words.
 - coverage: this file.
 - reviewer: qse
 
@@ -446,4 +446,39 @@ TEST-CHANGE: `packages/apps/commise/mobile/tests/screens/CookingModeScreen.nativ
 - kind: assertionEdit
 - reason: the forward button has no "Start step n"; the place is written in full only where there is room, so the file gives the window a phone's size.
 - coverage: this file.
+- reviewer: qse
+
+TEST-CHANGE: `packages/apps/commise/features/cooking/src/__tests__/doneSettle.test.ts` blob=3824169a5563116da60ecfb76f4a0c1f55024a72
+
+- kind: assertionEdit
+- reason: leaving Done starts the wait too, so the second tap of a double tap on "Cook it again" cannot leave; a screen that opens on a step still never waits.
+- coverage: this file and `packages/apps/commise/features/cooking/src/__tests__/CookingScreen.page.test.tsx`.
+- reviewer: qse
+
+TEST-CHANGE: `packages/apps/commise/features/cooking/tests/__integration__/useCookingSession.native.integration.test.tsx` blob=2f4522f3f2933a4835b842ac3320df9bde92fd51
+
+- kind: assertionEdit
+- reason: `tick` is `toggleLine`.
+- coverage: this file.
+- reviewer: qse
+
+TEST-CHANGE: `packages/shared/cooking/src/__tests__/place.test.ts` blob=500bb4003eb4cced7e5915f841aca2e909a178c5
+
+- kind: assertionEdit
+- reason: `linePlace` and its error are deleted: no screen counts lines (R4).
+- coverage: none needed, the behaviour ends; this file keeps `stepPlace`.
+- reviewer: qse
+
+TEST-CHANGE: `packages/shared/cooking/tests/stepModel.integration.test.ts` blob=9634af2b3281cd632b9f27e851fdaea1a513caf8
+
+- kind: assertionEdit
+- reason: `linePlace` is deleted; the one-line row only asked for it.
+- coverage: this file keeps the split lines.
+- reviewer: qse
+
+TEST-CHANGE: `packages/shared/cooking/tests/stepWalk.integration.test.ts` blob=fa29be73aaf25ef91485743ad20398ec64e447e6
+
+- kind: assertionEdit
+- reason: `linePlace` is deleted.
+- coverage: this file keeps the focus index of every line.
 - reviewer: qse

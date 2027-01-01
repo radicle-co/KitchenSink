@@ -1,6 +1,6 @@
 /**
- * @module page/CookingEndReading (native) — the end page's column and its scroller. Nothing stands beside it, so on a
- * desktop its line and ground take the whole width (D202).
+ * @module page/CookingEndReading (native) — the end page's column and its scroller. Nothing stands beside it, so its
+ * line and ground take the whole width (D203).
  *
  * @pattern Template — a scrolling column around the host's children
  */
@@ -9,7 +9,7 @@ import type { FC } from 'react';
 import { YStack } from 'tamagui';
 
 import { useCookingRoom } from '../room/useCookingRoom.native.js';
-import { pageLayout, stepColumnWidth, stepSpaceAbove } from './pageLayout.js';
+import { stepSpaceAbove } from './pageLayout.js';
 import type { CookingScrollProps } from './pageProps.js';
 
 /**
@@ -19,10 +19,8 @@ import type { CookingScrollProps } from './pageProps.js';
  */
 export const CookingEndReading: FC<CookingScrollProps> = ({ label, children }) => {
     const room = useCookingRoom();
-    const width = pageLayout(room).hasAside ? undefined : stepColumnWidth(room);
-
     return (
-        <YStack testID="cooking-end-column" minHeight={0} {...(width === undefined ? { flex: 1 } : { width })}>
+        <YStack testID="cooking-end-column" flex={1} minHeight={0}>
             <FadingScroller label={label}>
                 <YStack flexGrow={1} paddingTop={stepSpaceAbove(room)}>
                     {children}

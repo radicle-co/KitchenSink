@@ -5,6 +5,7 @@
  * screen may sleep again. The two buttons stand in the dock.
  */
 import { useFocusTarget } from '@commise/ui/focus-request';
+import { FOCUS_RING_CLASS } from '@commise/ui/focus-ring';
 import { LARGE_TITLE_CLASS } from '@commise/ui/large-title-header';
 import type { FC } from 'react';
 
@@ -32,7 +33,7 @@ export const CookingEnd: FC<CookingEndProps> = ({ title, enjoy, screenNote }) =>
             <h1
                 id={COOKING_DONE_TITLE_FOCUS_ID}
                 tabIndex={-1}
-                className={`${LARGE_TITLE_CLASS} focus:outline-none`}
+                className={`rounded-md ${LARGE_TITLE_CLASS} focus:outline-none ${FOCUS_RING_CLASS.offset}`}
                 onFocus={focusHandlers.onFocus}
                 onBlur={focusHandlers.onBlur}
             >

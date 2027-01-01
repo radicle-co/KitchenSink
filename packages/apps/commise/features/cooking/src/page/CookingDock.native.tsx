@@ -43,7 +43,7 @@ export const CookingDock: FC<CookingDockProps> = ({ ground, beyond = 'readingGro
     const room = useCookingRoom();
     const { dockIsOneRow } = pageLayout(room);
     const { top, side, bottom, gap } = frameEdges(room).dock;
-    const behind = behindDock(room);
+    const split = behindDock(room);
 
     return (
         <ToneScope tone={ground}>
@@ -56,15 +56,15 @@ export const CookingDock: FC<CookingDockProps> = ({ ground, beyond = 'readingGro
                     bottom={0}
                     left={0}
                     right={0}
-                    backgroundColor={`$${behind.ground}`}
+                    backgroundColor="$paperCalm"
                 />
-                {behind.split === undefined ? null : (
+                {split === undefined ? null : (
                     <YStack
                         testID="cooking-beyond-dock"
                         position="absolute"
                         top={0}
                         bottom={0}
-                        left={behind.split}
+                        left={split}
                         right={0}
                         backgroundColor={`$${beyond}`}
                     />

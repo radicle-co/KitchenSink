@@ -1,6 +1,6 @@
 /**
- * @module page/CookingEndReading — the end page's column and its scroller (web). Nothing stands beside it, so on a
- * desktop its line and ground take the whole width (D202).
+ * @module page/CookingEndReading — the end page's column and its scroller (web). Nothing stands beside it, so its
+ * line and ground take the whole width (D203).
  *
  * @pattern Template — a scrolling column around the host's children
  */

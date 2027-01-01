@@ -50,6 +50,7 @@ describe('DoneTrayRow', () => {
         name: 'Water',
         line: 'Done',
         spoken: 'Water timer done',
+        buttons: 'beside' as const,
         add: control('+ 5 min'),
         stop: control('Stop'),
     });
@@ -77,5 +78,15 @@ describe('DoneTrayRow', () => {
         expect(row.add.onPress).not.toHaveBeenCalled();
         fireEvent.click(screen.getByRole('button', { name: '+ 5 min Water' }));
         expect(row.add.onPress).toHaveBeenCalledTimes(1);
+    });
+
+    it.each([
+        ['under', '100%'],
+        ['beside', 'auto'],
+    ] as const)('stands its buttons %s the name', (buttons, basis) => {
+        render(<DoneTrayRow {...props()} buttons={buttons} />);
+        const holder = screen.getByRole('button', { name: 'Stop Water' }).closest('[data-testid="done-row-buttons"]');
+
+        expect(holder && resolvedStyle(holder, 'flexBasis')).toBe(basis);
     });
 });

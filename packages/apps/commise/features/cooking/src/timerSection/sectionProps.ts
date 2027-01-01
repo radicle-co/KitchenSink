@@ -98,6 +98,8 @@ export interface DoneTrayRowProps {
     readonly name: string;
     readonly line: string;
     readonly spoken: string;
+    /** Where the two buttons stand, as `doneRowForm` decided for all done rows. */
+    readonly buttons: 'beside' | 'under';
     readonly add: RowAction;
     readonly stop: RowAction;
     /** The step's words, under the name. */

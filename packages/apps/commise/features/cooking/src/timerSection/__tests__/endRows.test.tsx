@@ -47,6 +47,7 @@ describe('DoneTrayRow', () => {
         name: 'Water',
         line: 'Done',
         spoken: 'Water timer done',
+        buttons: 'beside' as const,
         add: control('+ 5 min'),
         stop: control('Stop'),
     });
@@ -72,5 +73,15 @@ describe('DoneTrayRow', () => {
         expect(row.add.onPress).not.toHaveBeenCalled();
         fireEvent.click(screen.getByRole('button', { name: '+ 5 min Water' }));
         expect(row.add.onPress).toHaveBeenCalledTimes(1);
+    });
+
+    it.each([
+        ['under', true],
+        ['beside', false],
+    ] as const)('stands its buttons %s the name', (buttons, ownRow) => {
+        render(<DoneTrayRow {...props()} buttons={buttons} />);
+        const holder = screen.getByRole('button', { name: 'Stop Water' }).closest('div');
+
+        expect(holder?.className.includes('basis-full')).toBe(ownRow);
     });
 });

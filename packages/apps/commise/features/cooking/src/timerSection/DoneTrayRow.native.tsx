@@ -12,10 +12,10 @@ import type { DoneTrayRowProps } from './sectionProps.js';
  *
  * @componentKind render
  */
-export const DoneTrayRow: FC<DoneTrayRowProps> = ({ name, line, spoken, add, stop, children }) => (
+export const DoneTrayRow: FC<DoneTrayRowProps> = ({ name, line, spoken, buttons, add, stop, children }) => (
     <Surface tone="ringing">
         <YStack gap="$2" paddingVertical="$2">
-            <XStack alignItems="center" gap="$2">
+            <XStack flexWrap="wrap" alignItems="center" gap="$2">
                 <RingingBell />
                 <YStack accessible aria-label={spoken} flex={1}>
                     <Text typeRole="cardTitle" color="$onRinging">
@@ -25,22 +25,29 @@ export const DoneTrayRow: FC<DoneTrayRowProps> = ({ name, line, spoken, add, sto
                         {line}
                     </Text>
                 </YStack>
-                <Button
-                    variant="ringingButton"
-                    size="mdSnug"
-                    accessibilityLabel={add.accessibilityLabel}
-                    onPress={add.onPress}
+                <XStack
+                    testID="done-row-buttons"
+                    gap="$2"
+                    flexBasis={buttons === 'under' ? '100%' : 'auto'}
+                    paddingStart={buttons === 'under' ? 56 : 0}
                 >
-                    {add.label}
-                </Button>
-                <Button
-                    variant="onRinging"
-                    size="mdSnug"
-                    accessibilityLabel={stop.accessibilityLabel}
-                    onPress={stop.onPress}
-                >
-                    {stop.label}
-                </Button>
+                    <Button
+                        variant="ringingButton"
+                        size="mdSnug"
+                        accessibilityLabel={add.accessibilityLabel}
+                        onPress={add.onPress}
+                    >
+                        {add.label}
+                    </Button>
+                    <Button
+                        variant="onRinging"
+                        size="mdSnug"
+                        accessibilityLabel={stop.accessibilityLabel}
+                        onPress={stop.onPress}
+                    >
+                        {stop.label}
+                    </Button>
+                </XStack>
             </XStack>
             <YStack paddingStart={56}>{children}</YStack>
         </YStack>

@@ -176,4 +176,31 @@ describe('the page', () => {
         expect(screen.getAllByText('This is the last step.').length).toBeGreaterThan(0);
         expect(within(screen.getByRole('navigation')).getByRole('button', { name: 'Finish' })).toBeTruthy();
     });
+
+    it('ends with Cook it again, quiet, before a filled Back to the recipe', async () => {
+        await open();
+        await press(/^Next step/u);
+        await press(/^Next step/u);
+        await press('Finish');
+
+        const [again, back] = within(screen.getByRole('navigation')).getAllByRole('button');
+
+        expect([again?.textContent, back?.textContent]).toEqual(['Cook it again', 'Back to the recipe']);
+        expect(again?.className).not.toContain('bg-action');
+        expect(back?.className).toContain('bg-action');
+    });
+
+    it('mutes a ticked line and never strikes it through', async () => {
+        await open();
+        await press(/^Next step/u);
+        const box = screen.getByRole('checkbox', { name: 'Add the butter.' });
+
+        await settle(() => {
+            fireEvent.click(box);
+        });
+
+        expect(box.getAttribute('aria-checked')).toBe('true');
+        expect(box.innerHTML).toContain('text-ink-muted');
+        expect(box.innerHTML).not.toContain('line-through');
+    });
 });

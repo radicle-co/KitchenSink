@@ -5,6 +5,7 @@
  * Mutation lens: leave the screen reader on the button, move it on opening or on a tick, rename Next step once every line
  * is ticked, or lose the coming step, and a row fails.
  */
+import { pillOf } from '@commise/ui/testing/button-pill';
 import { render } from '@commise/ui/testing/tamagui';
 import { act, cleanup, fireEvent, screen, within } from '@testing-library/react';
 import { RecipeStatus } from '@kitchensink/recipe-core';
@@ -24,6 +25,8 @@ vi.mock('react-native', async (importOriginal) => {
     return {
         ...actual,
         AccessibilityInfo: { ...actual.AccessibilityInfo, sendAccessibilityEvent: vi.fn() },
+        // A phone upright: the swipe leaves the screen edges to the system, so it needs a width.
+        useWindowDimensions: () => ({ ...actual.useWindowDimensions(), width: 390, height: 844 }),
     };
 });
 
@@ -69,6 +72,15 @@ const press = async (name: string | RegExp) => {
     await settle(() => {
         fireEvent.click(screen.getByRole('button', { name }));
     });
+};
+
+/** A finger drag to the left that starts on `on`, through react-native-web's own responder system. */
+const dragLeft = async (on: HTMLElement): Promise<void> => {
+    const at = (pageX: number) => ({ identifier: 0, pageX, pageY: 300, clientX: pageX, clientY: 300, target: on });
+
+    await settle(() => fireEvent.touchStart(on, { touches: [at(330)], changedTouches: [at(330)], timeStamp: 1 }));
+    await settle(() => fireEvent.touchMove(on, { touches: [at(60)], changedTouches: [at(60)], timeStamp: 2 }));
+    await settle(() => fireEvent.touchEnd(on, { touches: [], changedTouches: [at(60)], timeStamp: 3 }));
 };
 
 /** Words without the break marks the native fit adds. */
@@ -175,5 +187,45 @@ describe('the page', () => {
 
         expect(screen.getAllByText('This is the last step.').length).toBeGreaterThan(0);
         expect(within(screen.getByRole('navigation')).getByRole('button', { name: 'Finish' })).toBeTruthy();
+    });
+
+    it('ends with Cook it again, quiet, before a filled Back to the recipe', async () => {
+        await open();
+        await press(/^Next step/u);
+        await press(/^Next step/u);
+        await press('Finish');
+
+        const [again, back] = within(screen.getByRole('navigation')).getAllByRole('button');
+
+        if (again === undefined || back === undefined) {
+            throw new Error('Done draws two buttons');
+        }
+
+        expect([again.textContent, back.textContent]).toEqual(['Cook it again', 'Back to the recipe']);
+        expect(getComputedStyle(pillOf(again)).backgroundColor).not.toBe(
+            getComputedStyle(pillOf(back)).backgroundColor,
+        );
+    });
+
+    // The header and the dock stand outside the swipe area, so a finger that slides on them moves no step.
+    it.each([
+        ['the header', () => screen.getByRole('button', { name: 'Exit cooking mode' })],
+        ['the dock', () => screen.getByRole('navigation')],
+    ])('does not move on a drag that starts on %s', async (_name, on) => {
+        await open();
+        await press(/^Next step/u);
+
+        await dragLeft(on());
+
+        expect(screen.getByRole('region', { name: 'Step\u00a02 of 3' })).toBeTruthy();
+    });
+
+    it('moves on a drag that starts on the step', async () => {
+        await open();
+        await press(/^Next step/u);
+
+        await dragLeft(screen.getByRole('region', { name: 'Step\u00a02 of 3' }));
+
+        expect(screen.getByRole('region', { name: 'Step\u00a03 of 3' })).toBeTruthy();
     });
 });

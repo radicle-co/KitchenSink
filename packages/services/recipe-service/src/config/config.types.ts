@@ -712,6 +712,18 @@ export const testPrincipalContainmentConfigMeta: Record<keyof TestPrincipalConta
 };
 
 // ---------------------------------------------------------------------------
+// Public Versions Config (FR-090)
+// ---------------------------------------------------------------------------
+
+/**
+ * The switch of public versions (FR-090): market codes with commas. Empty is off; `no` is Norway. It is read as text,
+ * so that no value stops the service.
+ */
+const publicVersionConfigSchema = z.object({
+    PUBLIC_VERSION_MARKETS: z.string().default(''),
+});
+
+// ---------------------------------------------------------------------------
 // Paste Import Config
 // ---------------------------------------------------------------------------
 
@@ -753,6 +765,7 @@ export const apiConfigSchema = baseConfigSchema
     .merge(parseJobConfigSchema)
     .merge(testPrincipalContainmentConfigSchema)
     .extend(pasteImportConfigSchema.shape)
+    .extend(publicVersionConfigSchema.shape)
     // The DB connection is an either/or (URL vs discrete IAM parts), so it is intersected in rather
     // than merged — a union is not a ZodObject and cannot be `.merge()`d.
     .and(databaseConnectionSchema)

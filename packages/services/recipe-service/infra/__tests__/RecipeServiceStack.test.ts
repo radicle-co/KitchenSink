@@ -1554,3 +1554,20 @@ describe('the read of the fingerprint keyring (FR-050a)', () => {
         expect(Object.keys(synthTemplate('prod', 'prod').findResources('AWS::SecretsManager::Secret'))).toEqual([]);
     });
 });
+
+describe('the API role on the version archive', () => {
+    it('may list the bucket, so an address with no object answers as absent and not as refused', () => {
+        const policies = Object.values(synthTemplate('prod', 'prod').findResources('AWS::IAM::Policy')) as Array<{
+            Properties: { Roles?: unknown; PolicyDocument: { Statement: Array<Record<string, unknown>> } };
+        }>;
+        const statements = policies
+            .filter((policy) => JSON.stringify(policy.Properties.Roles).includes('RecipeApiTaskRole'))
+            .flatMap((policy) => policy.Properties.PolicyDocument.Statement);
+        const onTheBucket = statements
+            .filter((statement) => JSON.stringify(statement['Resource']).includes('ArchiveBucketName'))
+            .flatMap((statement) => ([] as string[]).concat(statement['Action'] as string | string[]));
+
+        expect(statements.length).toBeGreaterThan(0);
+        expect(onTheBucket).toContain('s3:List*');
+    });
+});

@@ -21,7 +21,7 @@ import { nameFinder, type NameFound } from './namesInText.js';
 import type { OutputLanguage } from './outputLanguage.js';
 import { readingCopyOf } from './readingCopy.js';
 
-interface AmountFact {
+export interface AmountFact {
     readonly low: FactNumber;
     readonly high: FactNumber;
     readonly unit: UnitSymbol | null;
@@ -31,7 +31,7 @@ interface AmountFact {
     readonly written: string;
 }
 
-interface TemperatureFact {
+export interface TemperatureFact {
     readonly low: FactNumber;
     readonly high: FactNumber;
     /** Null for a bare degree sign. */
@@ -39,7 +39,7 @@ interface TemperatureFact {
     readonly written: string;
 }
 
-interface TimeFact {
+export interface TimeFact {
     readonly lowSeconds: number;
     readonly highSeconds: number;
     readonly written: string;
@@ -65,6 +65,9 @@ interface FactsSource {
     readonly ingredientNames: readonly string[];
     readonly steps: readonly string[];
 }
+
+/** Reads the times of a text, in reading order. */
+export type TimeReader = (text: string) => readonly DigitTime[];
 
 /** What may stand between an amount and the name it is tied to. */
 const TIE_GAP_SOURCE = `${LINE_SPACE}*(?:of${LINE_SPACE}+(?:the${LINE_SPACE}+)?)?`;
@@ -141,10 +144,7 @@ function makeTie(copy: string, found: readonly NameFound[]): (measure: DigitMeas
  *     amount and no temperature.
  * @returns One entry for each step, in order. The names are kept as they were given. Pure when `readTimes` is.
  */
-export function buildFactsSheet(
-    { language, ingredientNames, steps }: FactsSource,
-    readTimes: (text: string) => readonly DigitTime[],
-): FactsSheet {
+export function buildFactsSheet({ language, ingredientNames, steps }: FactsSource, readTimes: TimeReader): FactsSheet {
     const findNames = nameFinder(ingredientNames, language);
 
     const factsOf = (step: string): StepFacts => {

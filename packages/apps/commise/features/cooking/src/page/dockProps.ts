@@ -7,11 +7,11 @@ import type { ReactNode } from 'react';
 
 import type { CookingAction, CookingDoneProps } from '../cookingViewProps.js';
 
-export interface DockAction extends CookingAction {
+interface DockAction extends CookingAction {
     readonly icon?: IconName;
 }
 
-export interface PrimaryDockAction extends DockAction {
+interface PrimaryDockAction extends DockAction {
     /** Why the action is offered, as its accessible description (a notice's body). */
     readonly description?: string;
     /** The label where the full one has no row of its own; the full one stays the spoken name. */

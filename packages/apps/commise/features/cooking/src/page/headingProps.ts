@@ -4,7 +4,7 @@
 import type { Labels } from '@commise/ui/label-fit';
 
 /** A header button that opens a list over the reading area. */
-export interface HeadingDisclosure {
+interface HeadingDisclosure {
     readonly expanded: boolean;
     readonly onPress: () => void;
 }

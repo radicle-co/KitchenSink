@@ -6,7 +6,7 @@
  * is ticked, or lose the coming step, and a row fails.
  */
 import { pillOf } from '@commise/ui/testing/button-pill';
-import { render } from '@commise/ui/testing/tamagui';
+import { render, resolvedStyle } from '@commise/ui/testing/tamagui';
 import { act, cleanup, fireEvent, screen, within } from '@testing-library/react';
 import { RecipeStatus } from '@kitchensink/recipe-core';
 import { AccessibilityInfo } from 'react-native';
@@ -334,5 +334,30 @@ describe('what a screen reader can reach on the page', () => {
         for (const box of screen.getAllByRole('checkbox')) {
             expect(hiding(box)).toEqual([]);
         }
+    });
+});
+
+// The rule ends a step that has no timer. Where Start or the started line stands, it is the divider (R31).
+describe('the rule under the step', () => {
+    const TIMED = [
+        { stepNumber: 1, instruction: 'Chop the onion.' },
+        { stepNumber: 2, instruction: 'Roast for 40 min.', timerSeconds: 2400 },
+    ];
+    const rules = () =>
+        [...screen.getByRole('region', { name: /^Step\s/u }).querySelectorAll<HTMLElement>('[aria-hidden]')].filter(
+            (node) => resolvedStyle(node, 'height') === '1px',
+        ).length;
+
+    it('stands on a step with no timer, and not where Start or the started line stands', async () => {
+        render(screenOf('first', TIMED), { wrapper: Wrapper });
+        await settle();
+        await settle();
+        expect(rules()).toBe(1);
+
+        await press(/^Next step/u);
+        expect(rules()).toBe(0);
+
+        await press(/^Time /u);
+        expect(rules()).toBe(0);
     });
 });

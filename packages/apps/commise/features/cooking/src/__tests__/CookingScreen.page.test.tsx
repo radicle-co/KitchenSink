@@ -218,3 +218,35 @@ describe('the page', () => {
         ]);
     });
 });
+
+// The rule ends a step that has no timer. Where Start or the started line stands, it is the divider (R31).
+describe('the rule under the step', () => {
+    const TIMED = [
+        { stepNumber: 1, instruction: 'Chop the onion.' },
+        { stepNumber: 2, instruction: 'Roast for 40 min.', timerSeconds: 2400 },
+    ];
+    const rules = () => screen.getByRole('region', { name: /^Step\s/u }).querySelectorAll('.h-px.bg-line-rule').length;
+
+    it('stands on a step with no timer, and not where Start or the started line stands', async () => {
+        const recipe = makeCookingRecipe({ id: 'page', status: RecipeStatus.PUBLISHED, steps: TIMED });
+        render(
+            <CookingScreen
+                read={{ kind: 'ready', recipe, viewerIsOwner: false }}
+                recipeId="page"
+                onLeave={vi.fn()}
+                onEdit={vi.fn()}
+                onHome={vi.fn()}
+            />,
+            { wrapper: Wrapper },
+        );
+        await settle();
+        await settle();
+        expect(rules()).toBe(1);
+
+        await press(/^Next step/u);
+        expect(rules()).toBe(0);
+
+        await press(/^Time /u);
+        expect(rules()).toBe(0);
+    });
+});

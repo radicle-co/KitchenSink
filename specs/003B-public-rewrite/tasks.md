@@ -446,6 +446,6 @@ Every row here is written red first. The acceptance rows AE2 to AE5 live here, i
 ## Implementation strategy
 
 - **MVP**: US1 and US2 (the two P1 stories) through the whole chain with the switch on for the local stage only:
-  Phases 0 to 5 with B1 (T077, T352) and B2 (T159, T181, T182, T084, with T078 where the admission step needs it) carved out of Phase 6 and landed first, with the import evidence admission built first, as their base, as its base, the US1 and US2 parts of Phases 3 and 7. Then US3, US4, US5 (P2), US6 is not in the MVP (owner cut 2026-11-21); the classifier's open-source branch ships with US1 (T034, T098). End with the one e2e wrap-up task T402.
+  Phases 0 to 5 with B1 (T077, T352) and B2 (T159, T181, T182, T084, with T078 where the admission step needs it) carved out of Phase 6 and landed first, with the import evidence admission built first, as their base, the US1 and US2 parts of Phases 3 and 7. Then US3, US4, US5 (P2), US6 is not in the MVP (owner cut 2026-11-21); the classifier's open-source branch ships with US1 (T034, T098). End with the one e2e wrap-up task T402.
 - Land the engine first and alone (Phase 1) so 027 can use it. No consumer of `rewriteSteps` reaches a user before T353 and T075 are done, because until then nothing checks the language of the output and no limit on wording, sentences or length is set. Land each phase as its own commit set on the open branch.
 - Report the tiers that ran, honestly. A green unit suite without the integration, LOCAL e2e and UI tiers is not "done".

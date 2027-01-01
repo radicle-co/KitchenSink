@@ -6,18 +6,14 @@ import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import pg from 'pg';
+import type pg from 'pg';
 
-import { DATABASE_ROLES, readMigrationManifest } from '@kitchensink/db-schema-guard';
-import {
-    poolForDroppableDatabase,
-    provisionRdsLikeDatabase,
-    type RdsLikeDatabase,
-} from '@kitchensink/service-test-harness';
+import { readMigrationManifest } from '@kitchensink/db-schema-guard';
 
-import { ensureDatabaseExists, runMigrations } from '../../../src/lambdas/migrate/handler.js';
+import { runMigrations } from '../../../src/lambdas/migrate/handler.js';
 import { migrateThrough } from '../../support/migrateThrough.js';
 import { insertRow } from '../../support/insertRow.js';
+import { createScratchDatabase, type ScratchDatabase } from '../../support/scratchDatabase.js';
 
 const DATABASE = 'kitchensink_recipes_import_item_evidence';
 const sourceMigrationsDir = join(dirname(fileURLToPath(import.meta.url)), '../../../src/database/migrations');
@@ -37,9 +33,7 @@ const NOTHING = { evidence: null, statement_wording_version: null, statement_wor
 const FACTS = { pasteDigest: 'a'.repeat(64) };
 
 describe('the import item evidence over items that already exist', () => {
-    let provisioned: RdsLikeDatabase;
-    let master: pg.Pool;
-    let maintenancePool: pg.Pool;
+    let db: ScratchDatabase;
     let pool: pg.Pool;
     let statedItem: string;
     let savedItem: string;
@@ -87,16 +81,8 @@ describe('the import item evidence over items that already exist', () => {
     };
 
     beforeAll(async () => {
-        provisioned = await provisionRdsLikeDatabase({
-            roles: DATABASE_ROLES.recipe,
-            database: DATABASE,
-            createDatabase: false,
-        });
-        master = new pg.Pool({ connectionString: provisioned.masterUrl, max: 1 });
-        await master.query(`DROP DATABASE IF EXISTS "${DATABASE}" WITH (FORCE)`);
-        maintenancePool = new pg.Pool({ connectionString: provisioned.migratorMaintenanceUrl, max: 1 });
-        await ensureDatabaseExists({ maintenancePool, databaseName: DATABASE });
-        pool = poolForDroppableDatabase(provisioned.urlFor(DATABASE_ROLES.recipe.migrator, DATABASE));
+        db = await createScratchDatabase(DATABASE);
+        pool = db.migrator;
 
         await migrateThrough({ pool, database: DATABASE, last: BEFORE, expectedTables: ['recipe_import_items'] });
 
@@ -104,12 +90,7 @@ describe('the import item evidence over items that already exist', () => {
         savedItem = String((await insertItem({ ...stated, ...saved })).import_id);
     });
 
-    afterAll(async () => {
-        await pool.end();
-        await maintenancePool.end();
-        await master.query(`DROP DATABASE IF EXISTS "${DATABASE}" WITH (FORCE)`);
-        await master.end();
-    });
+    afterAll(() => db.drop());
 
     describe('after the first file, before the second', () => {
         beforeAll(async () => {

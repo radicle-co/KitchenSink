@@ -95,7 +95,7 @@ async function createRecipe(ingredientId: string): Promise<RecipeRef> {
         cookTimeMinutes: 10,
         totalTimeMinutes: 15,
         cuisine: 'Italian',
-        ingredients: [{ ingredientId, quantity: { kind: 'exact', value: 1 }, unit: '' }],
+        ingredients: [{ ingredientId, quantity: { kind: 'exact', value: 1 }, unit: 'g' }],
         steps: [{ instruction: 'Braise.' }],
     });
 
@@ -161,7 +161,7 @@ describe('the whole-line mark (e2e, assembled app + real database)', () => {
 
         await json('PATCH', `/api/v1/recipes/${recipe.id}`, 200, {
             expectedVersion: recipe.currentVersion,
-            ingredients: [{ ingredientId: declared, quantity: { kind: 'exact', value: 3 }, unit: '' }],
+            ingredients: [{ ingredientId: declared, quantity: { kind: 'exact', value: 3 }, unit: 'g' }],
         });
         expect(await lineOf(recipe.id)).toStrictEqual({ lookupId: declared, isWholeLine: true });
         const edited = await currentVersionOf(recipe.id);

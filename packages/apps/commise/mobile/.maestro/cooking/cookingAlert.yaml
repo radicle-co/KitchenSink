@@ -22,6 +22,7 @@ appId: ${APP_ID}
 # Already asked, the press opened the phone's settings: come back.
 - launchApp:
       stopApp: false
+      permissions: {}
 # The row says what the phone allows: a refused question shows here, not as a timeout later.
 # An iPhone shows no hint to a test, and "On" is the row's hint.
 - runFlow:

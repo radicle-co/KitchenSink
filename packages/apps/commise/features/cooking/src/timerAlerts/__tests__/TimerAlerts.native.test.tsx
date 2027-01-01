@@ -1,5 +1,6 @@
 import { LocaleProvider } from '@commise/i18n/react';
-import { cleanup, render, renderHook } from '@testing-library/react';
+import { render } from '@commise/ui/testing/tamagui';
+import { cleanup, renderHook } from '@testing-library/react';
 import { useContext, type ReactNode } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 

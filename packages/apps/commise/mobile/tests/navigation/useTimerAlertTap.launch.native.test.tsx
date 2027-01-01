@@ -7,7 +7,8 @@ import { TimerAlerts, TimerProvider } from '@commise/features-cooking/mobile';
 import { LocaleProvider } from '@commise/i18n/react';
 import { NavigationContainer } from '@react-navigation/native';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
-import { act, cleanup, render, waitFor } from '@testing-library/react';
+import { render } from '@commise/ui/testing/tamagui';
+import { act, cleanup, waitFor } from '@testing-library/react';
 import { useState, type JSX } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 

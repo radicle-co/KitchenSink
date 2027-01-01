@@ -22,7 +22,6 @@ import { Text } from '@commise/ui/text';
 import { nativeTokens } from '@commise/ui/native';
 import type { FC } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
-import { View as Stack } from 'tamagui';
 
 import { spokenRowHint } from './model.js';
 import type { ProfileRowProps } from './props.js';
@@ -74,18 +73,11 @@ export const ProfileRow: FC<ProfileRowProps> = ({
             onPress={onPress}
             style={({ pressed }) => [styles.row, pressed ? { backgroundColor: wash } : null]}
         >
-            {value === undefined ? (
-                <View style={styles.text}>
-                    {labelText}
-                    {hintText}
-                </View>
-            ) : (
-                // The line stays out of the pair: a label beside a value never shrinks, so a long one would push it out.
-                <Stack flex={1} minWidth={0} gap="$1">
-                    <LabelValuePair label={labelText} value={value} />
-                    {hintText}
-                </Stack>
-            )}
+            {/* The hint stays out of the pair: a label beside a value never shrinks, so a long hint would push it out. */}
+            <View style={styles.text}>
+                {value === undefined ? labelText : <LabelValuePair label={labelText} value={value} />}
+                {hintText}
+            </View>
             {chevron ? <Icon name="chevronRight" size={20} tone="inkMuted" /> : null}
         </Pressable>
     );

@@ -27,7 +27,6 @@ import type { RecipeIngredientView } from '@kitchensink/recipe-core';
 
 import { makeIngredientView, makeRecipeDetail, idleUnreachableRetry } from '../../__fixtures__/index.js';
 import { RecipeDetailView } from '../RecipeDetailView.native.js';
-import { resetServingScale } from '../servingScale.js';
 import { recipeMessages } from '../../messages.js';
 import type { ReactElement } from 'react';
 import { CookMarksTestProvider } from '../../__fixtures__/cookMarks.js';
@@ -52,7 +51,6 @@ beforeEach(() => {
 
 afterEach(() => {
     cleanup();
-    resetServingScale();
 });
 
 const nameless = (id: string, status: RecipeIngredientView['resolutionStatus']) =>

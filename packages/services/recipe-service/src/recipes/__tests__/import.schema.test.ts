@@ -331,6 +331,23 @@ describe('importStatementSchema — the per-recipe statement (ADR-0072 §9)', ()
         expect(importStatementSchema.safeParse(statement).success).toBe(false);
     });
 
+    it.each([
+        ['I wrote this', { kind: 'authored' }, 'statementAuthored.v1'],
+        ['a web page', { kind: 'public_web', citation: 'https://example.com/soup' }, 'statementPublicWeb.v1'],
+        ['a book', { kind: 'book', citation: 'A book' }, 'statementBook.v1'],
+        ['a paid site', { kind: 'paid_site', citation: 'A site' }, 'statementPaidSite.v1'],
+        ['another person', { kind: 'fromPerson' }, 'statementFromPerson.v1'],
+    ])('takes the wording shown beside "%s", and no other choice’s', (_name, statement, version) => {
+        const wording = { version, locale: 'en' };
+        const other = {
+            version: version === 'statementBook.v1' ? 'statementAuthored.v1' : 'statementBook.v1',
+            locale: 'en',
+        };
+
+        expect(importStatementSchema.safeParse({ ...statement, wording }).success).toBe(true);
+        expect(importStatementSchema.safeParse({ ...statement, wording: other }).success).toBe(false);
+    });
+
     it('accepts a citation of exactly the maximum length', () => {
         expect(
             importStatementSchema.safeParse({ kind: 'book', citation: 'x'.repeat(IMPORT_MAX_CITATION_LENGTH) }).success,

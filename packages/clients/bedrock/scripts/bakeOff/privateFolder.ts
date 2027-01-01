@@ -11,6 +11,7 @@ import {
     readSync,
     realpathSync,
     statSync,
+    writeFileSync,
 } from 'node:fs';
 import { dirname, join } from 'node:path';
 
@@ -118,4 +119,25 @@ export function readJsonLines<Schema extends z.ZodType>(path: string, schema: Sc
     });
 
     return { rows, unread };
+}
+
+/** A file that must stand and read. `name` is how a refusal calls it. */
+export function requireJson<Schema extends z.ZodType>(path: string, schema: Schema, name: string): z.output<Schema> {
+    const value = existsSync(path) ? readJsonFile(path, schema) : undefined;
+
+    if (value === undefined) {
+        throw new BakeOffRefusal(`${name} does not read`);
+    }
+
+    return value;
+}
+
+/** @sideEffect Writes a file that only its owner reads. */
+export function writePrivate(path: string, text: string): void {
+    writeFileSync(path, text, { mode: 0o600 });
+}
+
+/** @sideEffect As {@link writePrivate}. */
+export function writeJson(path: string, value: unknown): void {
+    writePrivate(path, JSON.stringify(value, null, 4));
 }

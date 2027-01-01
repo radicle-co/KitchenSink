@@ -283,7 +283,7 @@ export class ErasureService {
         } catch (error) {
             this.logger.error(
                 `failed to enqueue erasure job ${jobId} for ${ownerId}; the row is durable and the sweeper will re-drain it`,
-                error instanceof Error ? error.stack : String(error),
+                { error },
             );
         }
     }

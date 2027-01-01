@@ -5,14 +5,20 @@
  * not the cook elected to donate it, and never donates it. A readable public recipe is kept pseudonymized, or donated when
  * elected, as before. The unit tests pin the emitted SQL; only the database decides what the function answers for a row.
  */
+import { randomUUID } from 'node:crypto';
+
 import { afterAll, afterEach, beforeAll, describe, expect, it } from 'vitest';
 import { drizzle } from 'drizzle-orm/node-postgres';
 import type { NodePgDatabase } from 'drizzle-orm/node-postgres';
 import { sql } from 'drizzle-orm';
 import pg from 'pg';
 
+import { PRIVATE_ONLY_SOURCE_KEYS_JSON } from '@kitchensink/recipe-core';
+import type { NotKeepableReason } from '@kitchensink/recipe-core/recipe-state';
+
 import { eraseRecipeRows } from '../../../src/handlers/accountErasureWorker.js';
 import { recipeWorkersDb } from '../roleDb.js';
+import { insertPrivateFoodBinding } from './insertPrivateFoodBinding.js';
 import { insertSourceRecord } from './insertSourceRecord.js';
 
 const roleDb = recipeWorkersDb();
@@ -29,6 +35,8 @@ describe('erasure of a recipe held from readers (ADR-0105)', () => {
 
     afterEach(async () => {
         await db.execute(sql`DELETE FROM recipes WHERE owner_id = ${COOK}`);
+        // After the recipes: a line holds its binding (`ON DELETE RESTRICT`).
+        await db.execute(sql`DELETE FROM food_lookups WHERE food_owner_id = ${COOK}`);
         await db.execute(sql`DELETE FROM account_erasure_jobs WHERE owner_id = ${COOK}`);
     });
 
@@ -46,14 +54,20 @@ describe('erasure of a recipe held from readers (ADR-0105)', () => {
         sourceType?: string;
         sourceKind?: string;
         correctionHold?: boolean;
+        status?: 'draft' | 'published';
+        statementKind?: 'fromPerson';
+        pasted?: boolean;
     }): Promise<string> {
         const { held, visibility = 'public', sourceType = 'user_created', sourceKind, correctionHold = false } = opts;
+        const { status = 'published', pasted = false } = opts;
+        const statementKind = opts.statementKind ?? (sourceKind === undefined ? null : 'source');
 
         return db.transaction(async (tx) => {
             const { rows } = await tx.execute<{ id: string }>(sql`
                 INSERT INTO recipes (owner_id, title, description, servings, prep_time_minutes, cook_time_minutes,
-                                     total_time_minutes, visibility, status, source_type, source_kind, statement_kind, source_correction_hold)
-                VALUES (${COOK}, 'held erasure probe', 'probe', 2, 5, 5, 10, ${visibility}, 'published', ${sourceType}, ${sourceKind ?? null}, ${sourceKind === undefined ? null : 'source'}, ${correctionHold})
+                                     total_time_minutes, visibility, status, source_type, source_kind, statement_kind, source_correction_hold,
+                                     content_pasted_at)
+                VALUES (${COOK}, 'held erasure probe', 'probe', 2, 5, 5, 10, ${visibility}, ${status}, ${sourceType}, ${sourceKind ?? null}, ${statementKind}, ${correctionHold}, ${pasted ? new Date().toISOString() : null})
                 RETURNING id
             `);
             const id = rows[0]?.id;
@@ -220,5 +234,102 @@ describe('erasure of a recipe held from readers (ADR-0105)', () => {
         );
 
         expect(rows[0]?.source_page_key).toBe(readable.pageKey);
+    });
+
+    /** Adds a line that uses a private food of the cook. */
+    async function usePrivateFood(recipeId: string): Promise<string> {
+        const binding = await insertPrivateFoodBinding(db, COOK, `01JHELDPF${randomUUID()}`);
+
+        await db.execute(sql`
+            INSERT INTO ingredients (recipe_id, food_lookup_id, quantity, unit, sort_order)
+            VALUES (${recipeId}, ${binding}, 1, 'cup', 0)
+        `);
+
+        return recipeId;
+    }
+
+    /** Records that the cook stated a book for the recipe. */
+    async function recordSource(recipeId: string): Promise<string> {
+        await db.execute(sql`
+            INSERT INTO recipe_source_evidence (recipe_id, capture, source_kind, citation)
+            VALUES (${recipeId}, 'editorCitation', 'book', 'A Cookbook, p. 3')
+        `);
+
+        return recipeId;
+    }
+
+    const mine = { held: false, visibility: 'private' } as const;
+
+    /**
+     * ERASELIST AE11: what `recipe_not_keepable_reason` says of each kind of recipe, and what the erasure then did with it, for a
+     * cook who elected to donate it. A recipe with a word is removed; one without is public afterwards. The words are typed by
+     * recipe-core's union, so a word the database gives that the union lacks cannot be expected here.
+     */
+    const kinds: readonly [string, NotKeepableReason | null, () => Promise<string>][] = [
+        ["another person's", 'fromPerson', () => insertRecipe({ ...mine, statementKind: 'fromPerson' })],
+        [
+            "another person's with a private food",
+            'fromPerson',
+            async () => usePrivateFood(await insertRecipe({ ...mine, statementKind: 'fromPerson' })),
+        ],
+        ['held for its wording only', 'tooClose', async () => (await insertPublicVersion(true)).id],
+        [
+            'held for its wording, with a recorded source',
+            'tooClose',
+            async () => recordSource((await insertPublicVersion(true)).id),
+        ],
+        ['a version nothing holds', null, async () => (await insertPublicVersion(false)).id],
+        [
+            'held by its book label',
+            'source',
+            () => insertRecipe({ ...mine, sourceType: 'imported_physical', sourceKind: 'book' }),
+        ],
+        ['a hidden public one', 'source', () => insertRecipe({ held: false, correctionHold: true })],
+        [
+            'a hidden draft set to public',
+            'source',
+            () => insertRecipe({ held: false, status: 'draft', correctionHold: true }),
+        ],
+        ['held, with a statement owed', 'source', () => insertRecipe({ ...mine, held: true })],
+        [
+            'held, with a private food',
+            'source',
+            async () => usePrivateFood(await insertRecipe({ ...mine, correctionHold: true })),
+        ],
+        ['a private food only', 'privateFood', async () => usePrivateFood(await insertRecipe(mine))],
+        [
+            'a private food, with a statement owed',
+            'privateFood',
+            async () => usePrivateFood(await insertRecipe({ ...mine, pasted: true })),
+        ],
+        ['a statement owed only', 'statementMissing', () => insertRecipe({ ...mine, pasted: true })],
+        [
+            'a draft with a statement owed',
+            'statementMissing',
+            () => insertRecipe({ ...mine, status: 'draft', pasted: true }),
+        ],
+        ["a private one of the cook's own", null, () => insertRecipe(mine)],
+        ["a private draft of the cook's own", null, () => insertRecipe({ ...mine, status: 'draft' })],
+        ['a public one with a statement owed (AE11)', null, () => insertRecipe({ held: false, pasted: true })],
+        [
+            'a public draft with a statement owed',
+            'statementMissing',
+            () => insertRecipe({ held: false, status: 'draft', pasted: true }),
+        ],
+        ['a public draft nothing holds', null, () => insertRecipe({ held: false, status: 'draft' })],
+    ];
+
+    it.each(kinds)('%s: the database says %s, and the erasure does that', async (_name, word, seed) => {
+        const id = await seed();
+        const { rows } = await db.execute<{ word: NotKeepableReason | null }>(sql`
+            SELECT recipe_not_keepable_reason(recipes, ${PRIVATE_ONLY_SOURCE_KEYS_JSON}::jsonb) AS word
+            FROM recipes WHERE id = ${id}
+        `);
+
+        expect(rows).toEqual([{ word }]);
+
+        await erase([id]);
+
+        expect(await survivor(id)).toEqual(word === null ? { visibility: 'public' } : undefined);
     });
 });

@@ -720,3 +720,14 @@ export function timeLeftMs(timer: ActiveTimer | undefined, nowMs: number): numbe
             return 0;
     }
 }
+
+/**
+ * The part of its length a timer has left, for the fill of its bar.
+ *
+ * @param timer - The timer.
+ * @param nowMs - The clock, in ms. It may go backwards.
+ * @returns From 0 to 1. Pure.
+ */
+export function timeLeftFraction(timer: ActiveTimer, nowMs: number): number {
+    return Math.min(1, timeLeftMs(timer, nowMs) / timer.durationMs);
+}

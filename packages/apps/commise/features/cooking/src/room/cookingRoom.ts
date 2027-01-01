@@ -20,3 +20,17 @@ export interface CookingRoom {
  * a cut one.
  */
 export const SMALLEST_ROOM: CookingRoom = { width: 320, height: 568, scale: 2 };
+
+/** A side column of ingredients: a desktop's width, and room for its own text (62rem). */
+const ASIDE = { minPx: 1024, minPxPerScale: 62 * 16 } as const;
+
+/** A phone held sideways: wide and short. */
+const SIDEWAYS = { minWidth: 640, maxHeight: 416 } as const;
+
+/** Whether the room holds the ingredients in a column beside the step. */
+export const hasAsideColumn = ({ width, scale }: CookingRoom): boolean =>
+    width >= ASIDE.minPx && width >= ASIDE.minPxPerScale * scale;
+
+/** Whether the room is a phone held sideways. A short desktop window with the side column is not one. */
+export const isSideways = (room: CookingRoom): boolean =>
+    room.width >= SIDEWAYS.minWidth && room.height <= SIDEWAYS.maxHeight && !hasAsideColumn(room);

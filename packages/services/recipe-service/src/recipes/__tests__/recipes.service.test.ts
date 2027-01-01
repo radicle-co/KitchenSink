@@ -567,6 +567,33 @@ describe('RecipesService.getById', () => {
         expect(isRecipeDomainError(error) && error.code).toBe(RecipeErrorCode.RECIPE_NOT_FOUND);
     });
 
+    it.each([
+        ['is not there', undefined],
+        ['is closed to the viewer', publishable({ visibility: 'private' })],
+    ])('names only the address asked with when the recipe %s', async (_name, found) => {
+        const dal = fakeRecipesDal({ findById: vi.fn().mockResolvedValue(found) });
+        const read = newService(dal).getById({
+            viewerId: OTHER,
+            id: 'row-1',
+            askedAs: 'asked-1',
+            caller: undefined,
+            budget: 'read',
+        });
+
+        await expect(read).rejects.toMatchObject({ message: 'Recipe asked-1 not found.' });
+    });
+
+    // A re-read after a write gives no `askedAs`.
+    it.each([
+        ['is not there', undefined],
+        ['is closed to the viewer', publishable({ visibility: 'private' })],
+    ])('names the id read when no address was given and the recipe %s', async (_name, found) => {
+        const dal = fakeRecipesDal({ findById: vi.fn().mockResolvedValue(found) });
+        const read = newService(dal).getById({ viewerId: OTHER, id: 'row-1', caller: undefined, budget: 'read' });
+
+        await expect(read).rejects.toMatchObject({ message: 'Recipe row-1 not found.' });
+    });
+
     it('allows a non-owner to read a public recipe', async () => {
         const dal = fakeRecipesDal({ findById: vi.fn().mockResolvedValue(publishable({ visibility: 'public' })) });
 
@@ -871,6 +898,23 @@ describe('RecipesService.list', () => {
         const response = await newService(dal).list(OWNER, { page: 1, pageSize: 2, sortBy: 'updatedAt' });
 
         expect(response.data.map((item) => item.holdsPrivateFood)).toEqual([true, false]);
+    });
+
+    it('carries the reason from the DAL on the list item that has one, and on no other (ERASELIST 2A)', async () => {
+        const dal = fakeRecipesDal({
+            findAll: vi.fn().mockResolvedValue({
+                rows: [
+                    { recipe: aggregate().recipe, notKeepableReason: 'statementMissing' },
+                    { recipe: aggregate().recipe },
+                ],
+                total: 2,
+            }),
+        });
+
+        const response = await newService(dal).list(OWNER, { page: 1, pageSize: 2, sortBy: 'updatedAt' });
+
+        expect(response.data.map((item) => item.notKeepableReason)).toStrictEqual(['statementMissing', undefined]);
+        expect(response.data[1]).not.toHaveProperty('notKeepableReason');
     });
 
     it('reports hasMore=false on a SHORT final page (fewer rows than pageSize, nothing left)', async () => {

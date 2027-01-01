@@ -76,7 +76,7 @@ PublicVersionOffer =
           // A schema refine rejects holdEndsOn on any other reason.
           // Only a clearly read signal gives paidRecent, paidSignature, publisherOptOut or aiOptOut. An unknown signal
           // is never a reason: the offer is a choice (FR-012b).
-          // languageUnsupported: the detector or the platform's locale data cannot handle the language (FR-012c).
+          // languageUnsupported: the platform's locale data cannot handle the decided language (FR-012c).
           // languageUncertain: the language could not be decided with confidence (FR-012c).
           // 'under16' is not a reason: age is checked at Publish. Spec 016 adds it back.
         | { kind: 'publicExists', status: 'published' | 'writing' | 'inReview', recipeId: string | null }
@@ -187,8 +187,8 @@ pasted lines. Both Start routes take `leaveOut?: number[]`, the places the cook 
 answers `409 linesUnread` with `details.lines`, the unread lines of now, when an unread line is not in `leaveOut`, when a
 place in `leaveOut` is not an unread line, or when no line would be left.
 
-`PUT /api/v1/import/{importId}/items/{ordinal}/lines/{place}` with `{ text }` corrects one unread line. The text is one
-line, not blank, within the limit of a pasted line. It answers with the item's view. It takes unread lines only, and the
+`PUT /api/v1/import/{importId}/items/{ordinal}/lines/{place}` with `{ text }` corrects one line. The text is one
+line, not blank, within the limit of a pasted line. It answers with the item's view. It takes every ingredient line of an unsaved paste, so a corrected line can be corrected again; the client offers it for lines that were unread, and the
 item goes back to its match. During that match the view keeps the other `unreadLines`; a line that is still not read
 stays there with its new text. A corrected line with no food or several takes the same `pick` as today, and Start waits
 for it.
@@ -225,7 +225,7 @@ lines and has no `yourCopy`: Start keeps the public lines and the left-out text 
 
 - `409 { code: 'linesChanged' }` when `shownVersion` is not the job's version now, or a public line has no name: nothing is written, and the page reads again.
 
-- `201 { recipeId }`, or `200 { recipeId }` for a job already published (idempotent on the source page key). On the public-only path the same transaction runs `claimSave` with the public recipe's id, under the import header lock, using the `decision_rev` read under that lock: it records the recipe id and `saved_at` on the item and clears the item's draft (`payload`). On the Both path Publish does not write the item.
+- `201 { recipeId }`, or `200 { recipeId }` for a job already published (idempotent on the source page key). `200` means that an earlier Publish made the recipe and the text sent now was not written. The client says so (`done.earlierText`) only when title or steps differ and the recipe has no later version. On the public-only path the same transaction runs `claimSave` with the public recipe's id, under the import header lock, using the `decision_rev` read under that lock: it records the recipe id and `saved_at` on the item and clears the item's draft (`payload`). On the Both path Publish does not write the item.
 - The unit charge of FR-016a runs inside the Publish transaction, after the server fact check and the wording check have passed (so a `422 flags`, a `422 tooSimilar` or a `503 checkUnavailable` rolls back before anything is charged), and after the lock order of the data model, on the same `allowance_spent_at` guard as keepPrivate. On the public-only path Publish charges the unit. On the Both path the private save already set the guard, so Publish charges nothing, and the later route (no import item) charges nothing. A refusal by `admit` rolls the transaction back and answers `429 IMPORT_QUOTA_EXCEEDED`, and the job stays `ready`. A replay never charges twice.
 - `409 { code: 'itemNotReady' }` on the public-only path when the item is not matched yet, checked under the item lock before the recipe insert: retryable, nothing written, nothing charged. An `ImportItemChangedError` from `claimSave` rolls the transaction back and answers the same.
 - `422 { code: 'flags', flags: { kind: 'step' | 'allergen' | 'factAdded', line?, ingredient? }[] }` from the server fact check.
@@ -280,7 +280,7 @@ UPDATE it clears `facts_snapshot`, `source_steps` and `output`. It saves nothing
 It is an explicit discard on the public-only path (`review.discard`, Stop, and the offer after `403 PRIVATE_SLOTS_FULL`): after it ends the
 job it calls `ImportService.delete` in its own transaction, so the import's header goes, its items and lines cascade away
 with the item's draft, and the job's item pair goes to NULL. The import is no longer listed (FR-044a), and a later keepPrivate on the
-job answers `409 notKeepable` and charges nothing. Cancel on an already-cancelled public-only job is idempotent: if the item pair is still set it runs `ImportService.delete` again and answers as the first call did, and if the pair is NULL it does nothing and answers `200`. A discard with no job at all (the cook has not started one) uses the existing import delete, `DELETE /api/v1/import/{importId}`. On the Both path, and on any item that is already saved, every exit (Stop, Back from the writing screen or from the review, `review.notNowBoth`, `failed.done` and the blocked and final exits) calls cancel and the client goes to the private copy (P6): the job ends and the private copy stays. Nothing returns to the choice page (P5). On the later route cancel stops only the public-version job and never touches the cook's saved private recipe. On the public-only path Back from the review calls no route (FR-044). The expiry at 24 hours and the sweep end the job the same way
+job answers `409 notKeepable` and charges nothing. Cancel on an already-cancelled public-only job is idempotent: if the item pair is still set it runs `ImportService.delete` again and answers as the first call did, and if the pair is NULL it does nothing and answers `200`. A discard with no job at all (the cook has not started one) uses the existing import delete, `DELETE /api/v1/import/{importId}`. On the Both path, and on any item that is already saved, every exit but Back (Stop, `review.notNowBoth`, `failed.done` and the blocked and final exits) calls cancel and the client goes to the private copy (P6): the job ends and the private copy stays. Nothing returns to the choice page (P5). On the later route cancel stops only the public-version job and never touches the cook's saved private recipe. Back calls no route on any path (FR-044). The expiry at 24 hours and the sweep end the job the same way
 but clear only the job's own text, never the item's draft, and delete nothing (FR-033). The public-only path's private exits do not use this
 route: they use keepPrivate below.
 
@@ -306,8 +306,8 @@ screens on the public-only path (the job's `path` is `public`). It never infers 
 
 `PATCH /api/v1/recipes/{id}`, version restore, `setVisibility` and the publish of a draft, on a recipe with `source_record_id` set (a public version), answer
 `400 INVALID_VISIBILITY` with `details.reason: 'REFUSAL_SAVE_CANNOT_STAY_PUBLIC'` and `details.cause: 'tooClose'` on a refusal by the wording guard (FR-050), with the ADR-0105 D5 sheet.
-With `heldSave: 'hide'` and no free slot the edit is saved and the wording hold is set (FR-034b). `422 { code: 'tooSimilar' }` is the job's Publish answer only. When the stored fingerprint's key version cannot be read, they answer a retryable
-`503 { code: 'checkUnavailable' }` and raise an alarm (FR-050a). The editor keeps the cook's edit in its device draft. A
+With `heldSave: 'private'` and a free slot the edit is saved and the version made private, in one write. With `heldSave: 'hide'` and no free slot the edit is saved and the wording hold is set (FR-034b). `422 { code: 'tooSimilar' }` is the job's Publish answer only. When the stored fingerprint's key version cannot be read, they answer a retryable
+`503 { code: 'checkUnavailable' }` and raise an alarm (FR-050a). With `heldSave: 'hide'` and no free slot the write is saved and held instead, because it leaves every reader. The editor keeps the cook's edit in its device draft. A
 save that leaves the recipe private runs no wording check, and the move into published and public does (FR-050). No new route.
 
 ## Duplicate lookup

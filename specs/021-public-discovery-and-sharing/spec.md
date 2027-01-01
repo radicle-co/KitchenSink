@@ -896,7 +896,7 @@ Session 2026-11-15.)_
   show its recipe in full, as an open recipe page, with these rules:
     - a descriptive title, not the source's title as a brand
     - no photo from the source
-    - a plain AI disclosure line, for example "Steps written by Commise with AI, checked by {cook}." The wording is to be
+    - a plain AI disclosure line, for example "Steps written by Commise with AI, read and shared by {cook}." The wording is to be
       confirmed at `staff-ux-engineer` SPECIFY
     - the licence line: CC BY-SA 4.0, credited "Commise and contributors" (`016`)
     - for a free site: the source domain, named and linked, with "Not affiliated."

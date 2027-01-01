@@ -74,6 +74,9 @@ function tailAttributes(params: readonly unknown[], stackKey: 'stack' | 'detail'
     for (const param of rest) {
         if (typeof param === 'string') {
             attributes[stackKey] = param;
+        } else if (param instanceof Error) {
+            // Its own properties hold a statement's values; as one attribute the sink renders it.
+            attributes['error'] = param;
         } else if (param !== null && typeof param === 'object') {
             Object.assign(attributes, param);
         }

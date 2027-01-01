@@ -40,11 +40,14 @@ const stepSchema = z.strictObject({
 const answerSchema = z.strictObject({ steps: z.array(stepSchema) });
 
 /** Why an answer was refused. */
-type AnswerRefusal = 'unreadable' | 'outsideList' | 'overCap' | 'badCovers' | 'unsafeText';
+export type AnswerRefusal = 'unreadable' | 'outsideList' | 'overCap' | 'badCovers' | 'unsafeText';
+
+/** One written step: its text, and the source steps that it stands for, counted from 0. */
+export type WrittenStep = z.infer<typeof stepSchema>;
 
 /** A readable answer, or the reason it was refused. */
 export type StepAnswer =
-    | { readonly ok: true; readonly steps: z.infer<typeof answerSchema>['steps'] }
+    | { readonly ok: true; readonly steps: readonly WrittenStep[] }
     | { readonly ok: false; readonly refused: AnswerRefusal };
 
 /** The value that the text holds as JSON, or `undefined` when it is not JSON. Pure. */

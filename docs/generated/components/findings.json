@@ -5,7 +5,7 @@
         "cross-platform-props-diverge": 34,
         "missing-component-doc": 161,
         "missing-module-doc": 24,
-        "platform-singleton": 129,
+        "platform-singleton": 130,
         "ref-api": 26,
         "undeclared-kind": 176,
         "undocumented-prop": 259
@@ -550,6 +550,26 @@
             "severity": "review",
             "component": "designSystem/dialogFrame/DialogFooter",
             "sourcePath": "packages/apps/commise/ui/src/dialogFrame/DialogFooter.native.tsx",
+            "message": "a package that ships to both platforms has only one leaf of this component",
+            "evidence": [
+                "native"
+            ]
+        },
+        {
+            "rule": "platform-singleton",
+            "severity": "review",
+            "component": "designSystem/dialogFrame/DialogFooterInBody",
+            "sourcePath": "packages/apps/commise/ui/src/dialogFrame/DialogFooterInBody.native.tsx",
+            "message": "a package that ships to both platforms has only one leaf of this component",
+            "evidence": [
+                "native"
+            ]
+        },
+        {
+            "rule": "platform-singleton",
+            "severity": "review",
+            "component": "designSystem/dialogFrame/DialogFooterPinned",
+            "sourcePath": "packages/apps/commise/ui/src/dialogFrame/DialogFooterPinned.native.tsx",
             "message": "a package that ships to both platforms has only one leaf of this component",
             "evidence": [
                 "native"
@@ -3280,16 +3300,6 @@
             "message": "Add `@componentKind render` or `@componentKind orchestration` as the last tag of the JSDoc directly above `DataSourcesStates` in packages/apps/commise/features/recipes/src/dataSources/DataSourcesStates.native.tsx (docs/CODING_STANDARDS.md §11.2)",
             "evidence": [
                 "packages/apps/commise/features/recipes/src/dataSources/DataSourcesStates.native.tsx#DataSourcesStates"
-            ]
-        },
-        {
-            "rule": "platform-singleton",
-            "severity": "review",
-            "component": "featuresRecipes/detail/CookMarksProvider",
-            "sourcePath": "packages/apps/commise/features/recipes/src/detail/CookMarksProvider.tsx",
-            "message": "a package that ships to both platforms has only one leaf of this component",
-            "evidence": [
-                "web"
             ]
         },
         {

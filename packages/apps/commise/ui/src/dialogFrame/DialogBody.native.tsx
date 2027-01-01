@@ -6,10 +6,11 @@
  * close the keyboard.
  *
  * It also hosts the field reveal for its one scroller: a text field inside it that asks while focused is held clear of
- * the body's bottom edge, which the pinned footer and the keyboard shorten. The host never scrolls a body that has no
- * such field by itself; a tall body still scrolls by hand. A body height that belongs to the pass before the footer
- * moves is not reported to the host (`isBodyHeightBeforeMove`): pinned, a card at its floor reports a body that the
- * move is about to change.
+ * the body's bottom edge, which the pinned footer and the keyboard shorten; after the cook's own scroll (a drag, the
+ * iPhone's status-bar tap) only a field that a shorter body covered is brought back. The host never scrolls a body
+ * that has no such field by itself; a tall body still scrolls by hand. A body height that belongs to the pass before
+ * the footer moves is not reported to the host (`isBodyHeightBeforeMove`): pinned, a card at its floor reports a body
+ * that the move is about to change.
  *
  * The scroller sits in `PinnedFooterScrollRegion`, which holds it at the touch floor through the layout pass that the
  * footer decision lags (`docs/design/compactHeightLayout.md` §3.3, issue #192).
@@ -69,6 +70,8 @@ export const DialogBody: FC<DialogBodyProps> = ({ children }) => {
                 scrollToOverflowEnabled
                 flexGrow={0}
                 flexShrink={1}
+                onScrollBeginDrag={reveal.onCookScroll}
+                onScrollToTop={reveal.onCookScroll}
                 onLayout={reportViewport}
             >
                 <FieldRevealContext.Provider value={reveal.revealer}>{children}</FieldRevealContext.Provider>

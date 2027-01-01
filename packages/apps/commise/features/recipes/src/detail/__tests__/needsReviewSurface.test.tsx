@@ -18,7 +18,6 @@ import { utilityContrast } from '@commise/test-utils';
 
 import { makeIngredientView, makeNutrition, makeRecipeDetail, idleUnreachableRetry } from '../../__fixtures__/index.js';
 import { RecipeDetailView } from '../RecipeDetailView.js';
-import { resetServingScale } from '../servingScale.js';
 import { recipeMessages } from '../../messages.js';
 import type { ReactElement } from 'react';
 import { DetailTestScope } from '../../__fixtures__/detailScope.js';
@@ -40,7 +39,6 @@ const en = recipeMessages.en.detail;
 
 afterEach(() => {
     cleanup();
-    resetServingScale();
 });
 
 /** A recipe whose ONE line the gate contradicted. */

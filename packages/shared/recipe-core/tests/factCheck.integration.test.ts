@@ -8,6 +8,7 @@ import { digitTimesOf } from '@kitchensink/recipe-core/step-writing/digit-times'
 import { factCheck } from '@kitchensink/recipe-core/step-writing/fact-check';
 import { buildFactsSheet, type FactsSheet } from '@kitchensink/recipe-core/step-writing/facts-sheet';
 import { parseOutputLanguage } from '@kitchensink/recipe-core/step-writing/output-language';
+import { rewriteSteps } from '@kitchensink/recipe-core/step-writing/rewrite-steps';
 
 const language = parseOutputLanguage('en');
 
@@ -69,5 +70,20 @@ describe('the fact check of written steps', () => {
             missing: [{ kind: 'time', stepIndex: 1, fact: { lowSeconds: 1500, highSeconds: 1500, written: '25 min' } }],
             added: [{ kind: 'time', stepIndex: 1, fact: { lowSeconds: 2100, highSeconds: 2100, written: '35 min' } }],
         });
+    });
+
+    it('lets the engine call take the stored sheet as the sheet of its steps', async () => {
+        const sourceSteps = ['Mix 250 g flour and 100 g sugar.', 'Bake at 180 °C for 25 min.'];
+        const answer = JSON.stringify({ steps: sourceSteps.map((text, index) => ({ text, covers: [index] })) });
+
+        await expect(
+            rewriteSteps({
+                sheet: stored,
+                sourceSteps,
+                readTimes: digitTimesOf,
+                writer: () => Promise.resolve(answer),
+                wording: () => 'passes',
+            }),
+        ).resolves.toMatchObject({ kind: 'ok' });
     });
 });

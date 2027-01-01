@@ -29,12 +29,14 @@ export interface SnapshotLineFacts {
     readonly ingredientName?: string;
     /** Whether the cook declared the line's name. */
     readonly isUserEntered: boolean;
+    /** Whether the name is a whole line kept as written. Absent means no. */
+    readonly isWholeLine?: boolean;
 }
 
 /** What the restore does with one line. */
 export type RestoreLineDecision =
     | { readonly kind: 'reuse'; readonly lookupId: string }
-    | { readonly kind: 'declare'; readonly name: CanonicalIngredientName }
+    | { readonly kind: 'declare'; readonly name: CanonicalIngredientName; readonly isWholeLine: boolean }
     | { readonly kind: 'unrestorable' };
 
 /**
@@ -59,13 +61,14 @@ export function decideRestoreLine(
     identity: IngredientLineIdentity | undefined,
 ): RestoreLineDecision {
     const frozen = frozenNameOf(line);
+    const isWholeLine = line.isWholeLine === true;
 
     if (identity === undefined) {
         if (frozen === undefined) {
             return { kind: 'unrestorable' };
         }
 
-        return { kind: 'declare', name: frozen };
+        return { kind: 'declare', name: frozen, isWholeLine };
     }
 
     const reuse: RestoreLineDecision = { kind: 'reuse', lookupId: identity.arm.lookupId };
@@ -77,7 +80,7 @@ export function decideRestoreLine(
     switch (identity.presence) {
         case 'withdrawn':
         case 'gone':
-            return frozen === undefined ? reuse : { kind: 'declare', name: frozen };
+            return frozen === undefined ? reuse : { kind: 'declare', name: frozen, isWholeLine };
         case 'present':
         case 'unreachable':
         case 'unbound':

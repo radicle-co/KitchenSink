@@ -229,6 +229,20 @@ describe('toRecipeSummaryResponse', () => {
     });
 });
 
+describe('toRecipeSummaryResponse and the owner-only reason a recipe cannot stay public', () => {
+    it('states the reason the caller decided', () => {
+        const summary = toRecipeSummaryResponse({ recipe: makeRecipeRow() }, { notKeepableReason: 'source' });
+
+        expect(summary.notKeepableReason).toBe('source');
+    });
+
+    it('drops a reason that came with the row, so only the caller decides', () => {
+        const row = { ...makeRecipeRow(), notKeepableReason: 'source' };
+
+        expect(toRecipeSummaryResponse({ recipe: row }, {})).not.toHaveProperty('notKeepableReason');
+    });
+});
+
 describe('toRecipeSummaryResponse reads the origin column (0103)', () => {
     it('states the kind the stored origin decodes to, whatever the deprecated triple says', () => {
         const summary = toRecipeSummaryResponse(

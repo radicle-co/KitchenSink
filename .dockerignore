@@ -40,6 +40,9 @@
 # check (ADR-0035) and by their migration-runner Lambdas for the one apply engine.
 !packages/shared/db-schema-guard/dist
 !packages/shared/db-schema-guard/prod.package.json
+# The fingerprint keyring's parser, a runtime import of recipe-service.
+!packages/shared/wording-fingerprint/dist
+!packages/shared/wording-fingerprint/prod.package.json
 
 # ⛔ THIS RELEASE'S ORDERED `.sql`, for the boot-time schema-currency check. The Dockerfiles copy these to
 # the place the compiled `schemaCurrency.js` resolves as its own sibling — and a COPY of a path this file

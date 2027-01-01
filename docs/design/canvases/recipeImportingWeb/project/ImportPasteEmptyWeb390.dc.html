@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<title>Recipe importing, paste a recipe (web, 390)</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<!-- Drawn from docs/design/publicVersion/spec.md in the look the owner approved on 2026-12-31 (T409). Design artifact, not app code. The recipe and its site are invented. -->
+<x-dc><helmet><link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Manrope:wght@600&display=swap" rel="stylesheet" />
+<style>
+
+
+
+*{box-sizing:border-box;margin:0;padding:0}ul,ol{list-style:none}a{color:inherit;text-decoration:none}
+body{margin:0}
+
+
+.f{position:relative;overflow:hidden;color:var(--ink);background:var(--canvas)}.ph{width:390px;height:844px;border-radius:40px}
+[data-theme='light']{--canvas:#eff3f6;--paper:#fcfdff;--ink:#171b20;--mut:#5c646e;--ctl:#80878f;--div:#dfe3e8;--act:#325c7f;--onact:#fff;--sel:#e4eef7;--att:#8c5a00;--attT:#fbeed6;--dan:#a53e27;--card:#fff;--muted:#e9edf2;--scrim:rgba(10,16,24,.42);--g1:#D3E3F0;--g2:#E6EEF4;--g3:#F4F3F0;--ground:#FAF6EF;--path:#BCD0E0;--sh:30 60 90;--w0:#f4f8fb;--w1:#cbdde7;--w2:#b4cedb;--w3:#97b9ca;--sand:#f3e4cd;--bar:#fcfdff}
+[data-theme='dark']{--canvas:#0e161e;--paper:#172029;--ink:#ebeff2;--mut:#a3acb6;--ctl:#7d8792;--div:#2c3843;--act:#96bcde;--onact:#0e161e;--sel:#1f3548;--att:#efba64;--attT:#3b2f1b;--dan:#ec8e76;--card:#212b36;--muted:#26313d;--scrim:rgba(0,0,0,.66);--g1:#213A50;--g2:#192A39;--g3:#131B22;--ground:#12171C;--path:#4A657C;--sh:0 0 0;--w0:#3a5064;--w1:#2B455C;--w2:#36506A;--w3:#466A8A;--sand:#5A5142;--bar:#172029}
+.ic{width:20px;height:20px;flex:none;stroke:currentColor;fill:none;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}.s16{width:16px;height:16px}
+h2.t{font:600 28px/36px 'Manrope',sans-serif;letter-spacing:-.022em;text-wrap:balance}h3.h{font:600 18px/28px 'Manrope',sans-serif;letter-spacing:-.012em}.m{color:var(--mut)}.s{font-size:14px;line-height:20px}.w6{font-weight:600}p{text-wrap:pretty}
+.flow{background:linear-gradient(180deg,var(--g1) 0,var(--g2) 300px,var(--g3) 760px,var(--ground) 1100px)}
+.st{position:absolute;z-index:9;top:0;left:0;right:0;height:50px;display:flex;justify-content:space-between;align-items:center;padding:6px 26px 0 40px;font:600 16px/24px 'Inter',sans-serif}.st i{display:flex;gap:5px;align-items:center}.st.on{background:var(--bar);backdrop-filter:blur(16px)}.st .ic{stroke-width:2.2}
+.home{position:absolute;z-index:9;bottom:8px;left:50%;width:134px;height:5px;margin-left:-67px;border-radius:9px;background:var(--ink)}
+.in{position:absolute;left:0;right:0;top:0;padding:54px 20px 0}
+.btn{display:flex;align-items:center;justify-content:center;gap:8px;min-height:48px;padding:0 20px;border-radius:99px;font-weight:600;white-space:nowrap}.pri{background:var(--act);color:var(--onact)}.sec{background:var(--sel);color:var(--act)}
+.pin{position:absolute;z-index:5;left:0;right:0;bottom:0;padding:12px 20px 30px;background:var(--bar);backdrop-filter:blur(16px);box-shadow:0 -1px var(--div),0 -16px 30px -20px rgb(var(--sh)/.35);display:grid;gap:4px}
+.field{border:1px solid var(--ctl);border-radius:12px;background:var(--card);padding:11px 14px;min-height:48px}.lab{font:600 14px/20px 'Inter',sans-serif;margin-bottom:6px;display:block}
+.waves{display:block;width:100%;height:100%;background:linear-gradient(180deg,var(--w0),var(--sand))}
+
+.row{display:flex;gap:12px;align-items:flex-start}.mid{align-items:center}
+
+
+.mini{position:relative;width:128px;height:164px;border-radius:16px;background:var(--card);box-shadow:0 1px 3px rgb(var(--sh)/.12),0 20px 30px -18px rgb(var(--sh)/.55);overflow:visible;flex:none;text-align:left}.mini .cv{height:56px;border-radius:16px 16px 0 0;overflow:hidden}
+.mini b{display:block;font:600 14px/18px 'Manrope',sans-serif;padding:8px 12px 4px;letter-spacing:-.01em}.mini u{display:block;height:5px;border-radius:4px;background:var(--muted);margin:6px 12px 0}.mini u:last-of-type{width:56px}.mini.nw .cv{height:76px}.mini.nw u:first-of-type{margin-top:18px}
+
+.emb{display:flex;justify-content:center;gap:28px;padding:20px 0 40px}.emb .mini:first-child{transform:rotate(-4deg)}.emb .mini+.mini{transform:rotate(3deg) translateY(8px)}
+
+
+
+
+
+
+
+
+
+
+
+.tabs{position:absolute;z-index:5;left:0;right:0;bottom:0;height:84px;background:var(--bar);backdrop-filter:blur(16px);box-shadow:0 -1px var(--div);display:flex;padding:8px 6px 0}.tabs a{flex:1;display:grid;justify-items:center;align-content:start;gap:2px;font:500 14px/20px 'Inter',sans-serif;color:var(--mut);white-space:nowrap}.tabs .on{color:var(--act);font-weight:600}
+
+
+
+
+
+.bad{border-color:var(--dan)!important;box-shadow:0 0 0 1px var(--dan)}.dan{color:var(--dan)}mark{background:var(--attT);color:inherit;border-radius:4px;padding:0 3px;font-weight:600}
+button{font:inherit;color:inherit;border:0;background:none;text-align:inherit}.pin>.btn,section>.btn,aside>.btn{width:100%}
+.board{background:var(--canvas);color:var(--ink);font:400 16px/24px 'Inter',sans-serif;-webkit-font-smoothing:antialiased}.sep{padding:24px 20px 12px;font:600 14px/20px 'Inter',sans-serif;border-top:1px solid var(--div)}.keys{padding:12px 20px 28px;font-size:14px;line-height:20px;color:var(--mut);overflow-wrap:anywhere;max-width:760px}
+.board .f{border-radius:0;height:auto;display:flex;flex-direction:column}.board .in{position:static;flex:1;padding-bottom:28px}.board .pin{position:static}
+.noBar .st,.noBar .home{display:none}.noBar.f .in{padding-top:12px}
+.board .f{width:390px;min-height:800px}
+</style></helmet>
+<main class="board" style="width:390px;--fh:800px">
+<section aria-label="My recipes, no recipe yet, touch"><p class="sep">My recipes, no recipe yet, touch</p><div class="f ph flow noBar"><div class="st ">9:41<i><svg class="ic s16" viewBox="0 0 24 24" aria-hidden="true"><path d="M2 20h.01"/><path d="M7 20v-4"/><path d="M12 20v-8"/><path d="M17 20V8"/><path d="M22 4v16"/></svg><svg class="ic s16" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20h.01"/><path d="M2 8.82a15 15 0 0 1 20 0"/><path d="M5 12.859a10 10 0 0 1 14 0"/><path d="M8.5 16.429a5 5 0 0 1 7 0"/></svg><svg class="ic " viewBox="0 0 24 24" aria-hidden="true"><path d="M10 10v4"/><path d="M14 10v4"/><path d="M22 14v-4"/><path d="M6 10v4"/><rect x="2" y="6" width="16" height="12" rx="2"/></svg></i></div><div class="in"><h2 class="t" style="margin-top:8px">Recipes</h2><div style="text-align:center;margin:56px auto 0;max-width:448px"><div class="emb" style="padding:0 0 32px"><div class="mini  nw" data-name="" aria-hidden="true"><div class="cv"><svg class="waves" viewBox="0 0 400 100" preserveAspectRatio="none" aria-hidden="true"><path fill="var(--w1)" d="M0 44C60 28 120 34 190 46S330 62 400 38V100H0Z"/><path fill="var(--w2)" d="M0 64C80 48 150 58 220 68S340 74 400 58V100H0Z"/><path fill="var(--w3)" d="M0 86C90 70 170 82 250 86S360 84 400 78V100H0Z"/></svg></div><u></u><u></u><u></u></div></div><h3 class="h" style="font-size:18px">Your recipe box is empty</h3><p class="m" style="margin:6px auto 24px;max-width:340px;text-wrap:balance">Paste a recipe from a web page, or write your own.</p><div style="display:grid;gap:8px;"><button type="button" class="btn sec"><svg class="ic " viewBox="0 0 24 24" aria-hidden="true"><path d="M11 14h10"/><path d="M16 4h2a2 2 0 0 1 2 2v1.344"/><path d="m17 18 4-4-4-4"/><path d="M8 4H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 1.793-1.113"/><rect x="8" y="2" width="8" height="4" rx="1"/></svg>Paste a recipe</button><button type="button" class="btn pri"><svg class="ic " viewBox="0 0 24 24" aria-hidden="true"><path d="M13 21h8"/><path d="m15 5 4 4"/><path d="M21.174 6.812a1 1 0 0 0-3.986-3.987L3.842 16.174a2 2 0 0 0-.5.83l-1.321 4.352a.5.5 0 0 0 .623.622l4.353-1.32a2 2 0 0 0 .83-.497z"/></svg>Write it yourself</button></div></div></div><nav class="tabs"><a href="#" class=""><svg class="ic " viewBox="0 0 24 24" aria-hidden="true"><path d="M15 21v-8a1 1 0 0 0-1-1h-4a1 1 0 0 0-1 1v8"/><path d="M3 10a2 2 0 0 1 .709-1.528l7-6a2 2 0 0 1 2.582 0l7 6A2 2 0 0 1 21 10v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg>Home</a><a href="#" class="on"><svg class="ic " viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v16"/><path d="M20.001 19A2 2 0 0022 17V5a2 2 0 00-1.999-2L16 3.002A5 5 0 0012 5a5 5 0 00-4-2H4a2 2 0 00-2 2v12a2 2 0 001.999 2H8a5 5 0 014 2 5 5 0 014-2z"/></svg>Recipes</a><a href="#" class=""><svg class="ic " viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="m16.24 7.76-1.804 5.411a2 2 0 0 1-1.265 1.265L7.76 16.24l1.804-5.411a2 2 0 0 1 1.265-1.265z"/></svg>Discover</a><a href="#" class=""><svg class="ic " viewBox="0 0 24 24" aria-hidden="true"><path d="M8 2v3"/><path d="M16 2v3"/><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 9h18"/></svg>Meal plan</a><a href="#" class=""><svg class="ic " viewBox="0 0 24 24" aria-hidden="true"><path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>You</a></nav><span class="home"></span></div><p class="keys"><code>list.emptyBodyPaste</code>, <code>chooser.paste</code>, <code>chooser.write</code>. A whole page is hard to copy with a finger, so Write it yourself is filled. Only the fill changes (a media query); the order stays.</p></section>
+<section aria-label="Empty (S1)"><p class="sep">Empty (S1)</p><div class="f ph flow noBar"><div class="st ">9:41<i><svg class="ic s16" viewBox="0 0 24 24" aria-hidden="true"><path d="M2 20h.01"/><path d="M7 20v-4"/><path d="M12 20v-8"/><path d="M17 20V8"/><path d="M22 4v16"/></svg><svg class="ic s16" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20h.01"/><path d="M2 8.82a15 15 0 0 1 20 0"/><path d="M5 12.859a10 10 0 0 1 14 0"/><path d="M8.5 16.429a5 5 0 0 1 7 0"/></svg><svg class="ic " viewBox="0 0 24 24" aria-hidden="true"><path d="M10 10v4"/><path d="M14 10v4"/><path d="M22 14v-4"/><path d="M6 10v4"/><rect x="2" y="6" width="16" height="12" rx="2"/></svg></i></div><div class="in"><a href="#" class="row mid w6" style="gap:4px;height:24px;margin-bottom:16px"><svg class="ic " viewBox="0 0 24 24" aria-hidden="true"><path d="m15 18-6-6 6-6"/></svg>Recipes</a><div style="max-width:640px"><h2 class="t">Paste a recipe</h2><p class="s m" style="margin-top:6px">Paste the whole web page. We read it here and never visit the site.</p><label class="lab" style="margin-top:20px">Recipe</label><div class="field " style="height:216px;overflow:hidden"></div></div></div><div class="pin"><button type="button" class="btn pri">Import recipe</button></div><span class="home"></span></div><p class="keys"><code>paste.title</code>, <code>paste.hintPageOnly</code>, <code>paste.boxLabel</code>, <code>paste.import</code>. On touch the copying help is not shown.</p></section>
+<section aria-label="Import pressed while empty (S1)"><p class="sep">Import pressed while empty (S1)</p><div class="f ph flow noBar"><div class="st ">9:41<i><svg class="ic s16" viewBox="0 0 24 24" aria-hidden="true"><path d="M2 20h.01"/><path d="M7 20v-4"/><path d="M12 20v-8"/><path d="M17 20V8"/><path d="M22 4v16"/></svg><svg class="ic s16" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20h.01"/><path d="M2 8.82a15 15 0 0 1 20 0"/><path d="M5 12.859a10 10 0 0 1 14 0"/><path d="M8.5 16.429a5 5 0 0 1 7 0"/></svg><svg class="ic " viewBox="0 0 24 24" aria-hidden="true"><path d="M10 10v4"/><path d="M14 10v4"/><path d="M22 14v-4"/><path d="M6 10v4"/><rect x="2" y="6" width="16" height="12" rx="2"/></svg></i></div><div class="in"><a href="#" class="row mid w6" style="gap:4px;height:24px;margin-bottom:16px"><svg class="ic " viewBox="0 0 24 24" aria-hidden="true"><path d="m15 18-6-6 6-6"/></svg>Recipes</a><div style="max-width:640px"><h2 class="t">Paste a recipe</h2><p class="s m" style="margin-top:6px">Paste the whole web page. We read it here and never visit the site.</p><label class="lab" style="margin-top:20px">Recipe</label><div class="field bad" style="height:216px;overflow:hidden"></div><p class="s dan row" role="alert" style="gap:6px;margin-top:6px"><svg class="ic s16" viewBox="0 0 24 24" aria-hidden="true"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3"/><path d="M12 9v4"/><path d="M12 17h.01"/></svg><span>Paste a recipe first.</span></p></div></div><div class="pin"><button type="button" class="btn pri">Import recipe</button></div><span class="home"></span></div><p class="keys"><code>paste.emptyAlert</code>. The box takes the focus.</p></section>
+</main></x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview": {"width": 390, "height": 2859}}'>
+class Component extends DCLogic {
+renderVals() {
+return {};
+}
+}
+</script>
+</body>
+</html>

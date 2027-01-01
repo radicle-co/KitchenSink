@@ -163,7 +163,8 @@ must exist before the bootstrap, and a role that could change them could widen i
 CI role stack, the `cdk bootstrap` runs and the first account-qualifier deploy are run by the owner with administrator
 credentials, from the runbook `docs/runbooks/cdkBootstrapQualifiers.md`. No workflow runs `cdk bootstrap`:
 `awsCredentialsFederated.test.ts` refuses it against any qualifier. A `cdk bootstrap` is re-run only when a golden file
-changes.
+changes. On 2026-12-31 the owner let one named engineer deploy the policy stack, for one run after one merge; the rule
+stands for every other run.
 
 **7. The CI roles' assume sets are enumerated and the default qualifier ends up denied.** The non-production role may assume
 the `ksnonprod` deploy, file-publishing and lookup roles. The production role may assume the same three of `ksprod` and

@@ -186,7 +186,7 @@ packages/apps/commise/features/recipes/src/import/choice/      # statechart (imp
    `contract:generate`.
    Slice P9 (server) ships the reader-market gate on the one read rule: a row that carries `source_record_id` (a public version) is shown only to a reader whose market has the switch on (T196, T383), after Publish (P6) and the one switch read (P3, T059). Order: T385 (the truth table) and T196 (wiring) fail first, then T386 (LOCAL e2e, red until the term exists), then T383. The route locales (`isRouteLocale`, recipe-core `./locales/route-locales`) are `003A U12`, and this feature needs them first. 003A owns the public page route, the locale redirects and the cache header (U6) and the read route (U4).
 4. recipe-workers: handler, adapter wiring, infra (Lambda, queue, DLQ, reserved concurrency, NAT row, call site).
-5. Bake-off (027 step 5): pin the model and set the step threshold from the evaluation set (027 owns both). This feature sets the title check's own measure from the same set.
+5. Bake-off (027 step 5): pin the model and set the step threshold from the evaluation set (027 owns both). This feature sets the title check's own measure from the same set. It needs step 1 only, with the title builder for the title's measure.
 6. Clients and UI, web and mobile together, after SPECIFY.
 7. Amendments owed through the ADR (spec "Amendments"). The per-market switch is on in every market at launch (ADR-0093 §6a).
 

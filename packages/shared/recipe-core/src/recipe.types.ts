@@ -419,6 +419,12 @@ export interface Recipe {
      */
     hiddenReason?: string;
     /**
+     * Why this recipe cannot stay public when the account is erased (`NotKeepableReason`, recipe-state). ⛔ OWNER-ONLY, and
+     * only on the owner's own list (`GET /api/v1/recipes`); absent when there is nothing to say. An OPEN string on the wire,
+     * so an older client reads a newer word.
+     */
+    notKeepableReason?: string;
+    /**
      * Soft-delete tombstone (C-007). When set, the recipe is excluded from every
      * production read path. Hard removal happens only via the user-initiated
      * GDPR erasure flow.
@@ -527,6 +533,7 @@ export const recipeSchema = z.object({
     coverPhotoUrl: z.string().url().optional(),
     holdsPrivateFood: z.boolean().optional(),
     hiddenReason: z.string().optional(),
+    notKeepableReason: z.string().optional(),
     deletedAt: isoDateTimeStringSchema.optional(),
     createdAt: isoDateTimeStringSchema,
     updatedAt: isoDateTimeStringSchema,
@@ -1069,6 +1076,8 @@ export interface RecipeIngredient {
     variantParts?: IngredientVariantPart[];
     /** Whether the cook declared this line's name, frozen at save. */
     isUserEntered: boolean;
+    /** The name is a whole line kept as written, frozen at save so a restore declares it with the same mark. */
+    isWholeLine?: boolean;
     userCalories?: number;
     userProteinG?: number;
     userCarbsG?: number;
@@ -1099,6 +1108,7 @@ export const recipeIngredientSchema = z.object({
     ingredientName: z.string().min(1).optional(),
     variantParts: z.array(ingredientVariantPartSchema).min(1).optional(),
     isUserEntered: z.boolean(),
+    isWholeLine: z.boolean().optional(),
     userCalories: nonNegativeNumberSchema.optional(),
     userProteinG: nonNegativeNumberSchema.optional(),
     userCarbsG: nonNegativeNumberSchema.optional(),

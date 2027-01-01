@@ -14,147 +14,147 @@
       "x": 0,
       "y": 13660,
       "w": 390,
-      "h": 7491,
+      "h": 9912,
       "title": "Recipe importing, public version choice (mobile, iPhone 390)"
     },
     "ImportPublicPrivateOnlyIphone390.dc.html": {
       "x": 470,
       "y": 13660,
       "w": 390,
-      "h": 6538,
+      "h": 6855,
       "title": "Recipe importing, public version private only (mobile, iPhone 390)"
     },
     "ImportPublicExistsIphone390.dc.html": {
       "x": 940,
       "y": 13660,
       "w": 390,
-      "h": 4968,
+      "h": 6935,
       "title": "Recipe importing, public version exists (mobile, iPhone 390)"
     },
     "ImportPublicOnlyIphone390.dc.html": {
       "x": 1410,
       "y": 13660,
       "w": 390,
-      "h": 3570,
+      "h": 1034,
       "title": "Recipe importing, public version only (mobile, iPhone 390)"
     },
     "ImportPublicDeadEndIphone390.dc.html": {
       "x": 1880,
       "y": 13660,
       "w": 390,
-      "h": 3300,
+      "h": 2030,
       "title": "Recipe importing, public version dead end (mobile, iPhone 390)"
     },
     "ImportPublicWritingIphone390.dc.html": {
       "x": 2350,
       "y": 13660,
       "w": 390,
-      "h": 3024,
+      "h": 4052,
       "title": "Recipe importing, public version writing (mobile, iPhone 390)"
     },
     "ImportPublicReviewIphone390.dc.html": {
       "x": 2820,
       "y": 13660,
       "w": 390,
-      "h": 10772,
+      "h": 18715,
       "title": "Recipe importing, public version review (mobile, iPhone 390)"
     },
     "ImportPublicRefusedIphone390.dc.html": {
       "x": 3290,
       "y": 13660,
       "w": 390,
-      "h": 5755,
+      "h": 5834,
       "title": "Recipe importing, public version refused (mobile, iPhone 390)"
     },
     "ImportPublicSavedIphone390.dc.html": {
       "x": 3760,
       "y": 13660,
       "w": 390,
-      "h": 3001,
+      "h": 9158,
       "title": "Recipe importing, public version saved (mobile, iPhone 390)"
     },
     "ImportPublicAgeConfirmIphone390.dc.html": {
       "x": 4230,
       "y": 13660,
       "w": 390,
-      "h": 1150,
+      "h": 1029,
       "title": "Recipe importing, public version age confirm (mobile, iPhone 390)"
     },
     "ImportPublicChoiceAndroid384.dc.html": {
       "x": 0,
-      "y": 24892,
+      "y": 32835,
       "w": 384,
-      "h": 7584,
+      "h": 9816,
       "title": "Recipe importing, public version choice (mobile, Android 384)"
     },
     "ImportPublicDeadEndAndroid384.dc.html": {
       "x": 464,
-      "y": 24892,
+      "y": 32835,
       "w": 384,
-      "h": 3302,
+      "h": 2006,
       "title": "Recipe importing, public version dead end (mobile, Android 384)"
     },
     "ImportPublicReviewAndroid384.dc.html": {
       "x": 928,
-      "y": 24892,
+      "y": 32835,
       "w": 384,
-      "h": 10958,
+      "h": 19099,
       "title": "Recipe importing, public version review (mobile, Android 384)"
     },
     "ImportPublicChoiceIpad834.dc.html": {
       "x": 0,
-      "y": 36310,
+      "y": 52394,
       "w": 834,
-      "h": 8552,
+      "h": 16870,
       "title": "Recipe importing, public version choice (mobile, iPad 834)"
     },
     "ImportPublicDeadEndIpad834.dc.html": {
       "x": 914,
-      "y": 36310,
+      "y": 52394,
       "w": 834,
-      "h": 3990,
+      "h": 2650,
       "title": "Recipe importing, public version dead end (mobile, iPad 834)"
     },
     "ImportPublicReviewIpad834.dc.html": {
       "x": 1828,
-      "y": 36310,
+      "y": 52394,
       "w": 834,
-      "h": 8683,
+      "h": 14138,
       "title": "Recipe importing, public version review (mobile, iPad 834)"
     },
     "ImportPublicSavedIpad834.dc.html": {
       "x": 2742,
-      "y": 36310,
+      "y": 52394,
       "w": 834,
-      "h": 2680,
+      "h": 9225,
       "title": "Recipe importing, public version saved (mobile, iPad 834)"
     },
     "ImportPublicAgeConfirmIpad834.dc.html": {
       "x": 3656,
-      "y": 36310,
+      "y": 52394,
       "w": 834,
-      "h": 1194,
+      "h": 1339,
       "title": "Recipe importing, public version age confirm (mobile, iPad 834)"
     },
     "ImportPublicChoiceIpad1194.dc.html": {
       "x": 0,
-      "y": 45453,
+      "y": 69724,
       "w": 1194,
-      "h": 6122,
+      "h": 11928,
       "title": "Recipe importing, public version choice (mobile, iPad 1194)"
     },
     "ImportPublicPrivateOnlyIpad1194.dc.html": {
       "x": 1274,
-      "y": 45453,
+      "y": 69724,
       "w": 1194,
-      "h": 2991,
+      "h": 6685,
       "title": "Recipe importing, public version private only (mobile, iPad 1194)"
     },
     "ImportPublicReviewIpad1194.dc.html": {
       "x": 2548,
-      "y": 45453,
+      "y": 69724,
       "w": 1194,
-      "h": 9200,
+      "h": 12486,
       "title": "Recipe importing, public version review (mobile, iPad 1194)"
     },
     "ImportAddRecipeIphone390.dc.html": {
@@ -789,213 +789,241 @@
     },
     "ImportPasteReadRefusedIphone390.dc.html": {
       "x": 0,
-      "y": 55053,
+      "y": 82610,
       "w": 390,
       "h": 1842,
       "title": "Recipe importing, paste refused, AI reader (S47 to S49) (mobile, iPhone 390)"
     },
     "ImportPasteReadRefusedAndroid384.dc.html": {
       "x": 470,
-      "y": 55053,
+      "y": 82610,
       "w": 384,
       "h": 1877,
       "title": "Recipe importing, paste refused, AI reader (S47 to S49) (mobile, Android 384)"
     },
     "ImportPasteReadRefusedIpad834.dc.html": {
       "x": 934,
-      "y": 55053,
+      "y": 82610,
       "w": 834,
       "h": 1633,
       "title": "Recipe importing, paste refused, AI reader (S47 to S49) (mobile, iPad 834)"
     },
     "ImportPasteReadRefusedIpad1194.dc.html": {
       "x": 1848,
-      "y": 55053,
+      "y": 82610,
       "w": 1194,
       "h": 1633,
       "title": "Recipe importing, paste refused, AI reader (S47 to S49) (mobile, iPad 1194)"
     },
     "ImportPasteDuplicatePublicIphone390.dc.html": {
       "x": 3122,
-      "y": 55053,
+      "y": 82610,
       "w": 390,
       "h": 1129,
       "title": "Recipe importing, paste duplicate, public copy (S50, S51) (mobile, iPhone 390)"
     },
     "ImportPasteDuplicatePublicAndroid384.dc.html": {
       "x": 3592,
-      "y": 55053,
+      "y": 82610,
       "w": 384,
       "h": 1124,
       "title": "Recipe importing, paste duplicate, public copy (S50, S51) (mobile, Android 384)"
     },
     "ImportPasteDuplicatePublicIpad834.dc.html": {
       "x": 4056,
-      "y": 55053,
+      "y": 82610,
       "w": 834,
       "h": 1194,
       "title": "Recipe importing, paste duplicate, public copy (S50, S51) (mobile, iPad 834)"
     },
     "ImportPasteDuplicatePublicIpad1194.dc.html": {
       "x": 4970,
-      "y": 55053,
+      "y": 82610,
       "w": 1194,
       "h": 940,
       "title": "Recipe importing, paste duplicate, public copy (S50, S51) (mobile, iPad 1194)"
     },
     "ImportLinkPasteInsteadIphone390.dc.html": {
       "x": 6244,
-      "y": 55053,
+      "y": 82610,
       "w": 390,
       "h": 844,
       "title": "Recipe importing, link, paste the page instead (mobile, iPhone 390)"
     },
     "ImportLinkPasteInsteadAndroid384.dc.html": {
       "x": 6714,
-      "y": 55053,
+      "y": 82610,
       "w": 384,
       "h": 832,
       "title": "Recipe importing, link, paste the page instead (mobile, Android 384)"
     },
     "ImportLinkPasteInsteadIpad834.dc.html": {
       "x": 7178,
-      "y": 55053,
+      "y": 82610,
       "w": 834,
       "h": 1194,
       "title": "Recipe importing, link, paste the page instead (mobile, iPad 834)"
     },
     "ImportLinkPasteInsteadIpad1194.dc.html": {
       "x": 8092,
-      "y": 55053,
+      "y": 82610,
       "w": 1194,
       "h": 834,
       "title": "Recipe importing, link, paste the page instead (mobile, iPad 1194)"
     },
     "ImportLibraryAlreadyInLibraryIphone390.dc.html": {
       "x": 9366,
-      "y": 55053,
+      "y": 82610,
       "w": 390,
       "h": 1100,
       "title": "Recipe importing, library, already in your library (mobile, iPhone 390)"
     },
     "ImportLibraryAlreadyInLibraryAndroid384.dc.html": {
       "x": 9836,
-      "y": 55053,
+      "y": 82610,
       "w": 384,
       "h": 1095,
       "title": "Recipe importing, library, already in your library (mobile, Android 384)"
     },
     "ImportLibraryAlreadyInLibraryIpad834.dc.html": {
       "x": 10300,
-      "y": 55053,
+      "y": 82610,
       "w": 834,
       "h": 1194,
       "title": "Recipe importing, library, already in your library (mobile, iPad 834)"
     },
     "ImportLibraryAlreadyInLibraryIpad1194.dc.html": {
       "x": 11214,
-      "y": 55053,
+      "y": 82610,
       "w": 1194,
       "h": 1019,
       "title": "Recipe importing, library, already in your library (mobile, iPad 1194)"
     },
     "ImportPasteReviewPhotoIphone390.dc.html": {
       "x": 12488,
-      "y": 55053,
+      "y": 82610,
       "w": 390,
       "h": 1287,
       "title": "Recipe importing, paste review with the source photo (P5, mobile, iPhone 390)"
     },
     "ImportPasteReviewPhotoAndroid384.dc.html": {
       "x": 12958,
-      "y": 55053,
+      "y": 82610,
       "w": 384,
       "h": 1278,
       "title": "Recipe importing, paste review with the source photo (P5, mobile, Android 384)"
     },
     "ImportPasteReviewPhotoIpad834.dc.html": {
       "x": 13422,
-      "y": 55053,
+      "y": 82610,
       "w": 834,
       "h": 1194,
       "title": "Recipe importing, paste review with the source photo (P5, mobile, iPad 834)"
     },
     "ImportPasteReviewPhotoIpad1194.dc.html": {
       "x": 14336,
-      "y": 55053,
+      "y": 82610,
       "w": 1194,
       "h": 834,
       "title": "Recipe importing, paste review with the source photo (P5, mobile, iPad 1194)"
     },
     "ImportPublicDiscardIphone390.dc.html": {
       "x": 0,
-      "y": 57390,
+      "y": 84947,
       "w": 390,
-      "h": 8742,
-      "title": "Recipe importing, public version: writing, discard and allowance (mobile, iPhone 390)"
+      "h": 7615,
+      "title": "Recipe importing, public version, left, discarded and refused at the save (mobile, iPhone 390)"
     },
     "ImportPublicRefusedFinalIphone390.dc.html": {
       "x": 470,
-      "y": 57390,
+      "y": 84947,
       "w": 390,
-      "h": 10360,
-      "title": "Recipe importing, public version: refused, failed and no-slot finals (mobile, iPhone 390)"
+      "h": 8777,
+      "title": "Recipe importing, public version refused, no way on (mobile, iPhone 390)"
     },
     "ImportPublicReviewStatesIphone390.dc.html": {
       "x": 940,
-      "y": 57390,
+      "y": 84947,
       "w": 390,
-      "h": 4866,
-      "title": "Recipe importing, public version: check unavailable, no-slot review and flags (mobile, iPhone 390)"
-    },
-    "ImportPublicPrivateOnlyReasonsIphone390.dc.html": {
-      "x": 1410,
-      "y": 57390,
-      "w": 390,
-      "h": 2888,
-      "title": "Recipe importing, public version: private only, by reason (mobile, iPhone 390)"
-    },
-    "ImportPublicOutcomesIphone390.dc.html": {
-      "x": 1880,
-      "y": 57390,
-      "w": 390,
-      "h": 5675,
-      "title": "Recipe importing, public version: Pro outcomes and success (mobile, iPhone 390)"
+      "h": 27930,
+      "title": "Recipe importing, public version review, other states (mobile, iPhone 390)"
     },
     "ImportPublicDiscardAndroid384.dc.html": {
       "x": 0,
-      "y": 68210,
+      "y": 113337,
       "w": 384,
-      "h": 8808,
-      "title": "Recipe importing, public version: writing, discard and allowance (mobile, Android 384)"
+      "h": 7699,
+      "title": "Recipe importing, public version, left, discarded and refused at the save (mobile, Android 384)"
     },
     "ImportPublicRefusedFinalAndroid384.dc.html": {
       "x": 464,
-      "y": 68210,
+      "y": 113337,
       "w": 384,
-      "h": 10468,
-      "title": "Recipe importing, public version: refused, failed and no-slot finals (mobile, Android 384)"
+      "h": 8669,
+      "title": "Recipe importing, public version refused, no way on (mobile, Android 384)"
     },
     "ImportPublicReviewStatesAndroid384.dc.html": {
       "x": 928,
-      "y": 68210,
+      "y": 113337,
       "w": 384,
-      "h": 4888,
-      "title": "Recipe importing, public version: check unavailable, no-slot review and flags (mobile, Android 384)"
+      "h": 28554,
+      "title": "Recipe importing, public version review, other states (mobile, Android 384)"
     },
-    "ImportPublicPrivateOnlyReasonsAndroid384.dc.html": {
+    "ImportPublicUnreadAndroid384.dc.html": {
       "x": 1392,
-      "y": 68210,
+      "y": 32835,
       "w": 384,
-      "h": 2888,
-      "title": "Recipe importing, public version: private only, by reason (mobile, Android 384)"
+      "h": 1017,
+      "title": "Recipe importing, public version, lines we can’t read (mobile, Android 384)"
     },
-    "ImportPublicOutcomesAndroid384.dc.html": {
+    "ImportPublicUnreadIpad834.dc.html": {
+      "x": 4570,
+      "y": 52394,
+      "w": 834,
+      "h": 1339,
+      "title": "Recipe importing, public version, lines we can’t read (mobile, iPad 834)"
+    },
+    "ImportPublicUnreadIphone390.dc.html": {
+      "x": 4700,
+      "y": 13660,
+      "w": 390,
+      "h": 1029,
+      "title": "Recipe importing, public version, lines we can’t read (mobile, iPhone 390)"
+    },
+    "ImportPublicEndedAndroid384.dc.html": {
       "x": 1856,
-      "y": 68210,
+      "y": 32835,
       "w": 384,
-      "h": 5708,
-      "title": "Recipe importing, public version: Pro outcomes and success (mobile, Android 384)"
+      "h": 3547,
+      "title": "Recipe importing, public version, ended (mobile, Android 384)"
+    },
+    "ImportPublicEndedIphone390.dc.html": {
+      "x": 5170,
+      "y": 13660,
+      "w": 390,
+      "h": 3475,
+      "title": "Recipe importing, public version, ended (mobile, iPhone 390)"
+    },
+    "ImportPublicEndedLargeTextIphone390.dc.html": {
+      "x": 5640,
+      "y": 13660,
+      "w": 390,
+      "h": 2665,
+      "title": "Recipe importing, public version, ended (mobile, iPhone 390, largest text)"
+    },
+    "ImportPublicFoodsIphone390.dc.html": {
+      "x": 6110,
+      "y": 13660,
+      "w": 390,
+      "h": 2951,
+      "title": "Recipe importing, public version, a private food (mobile, iPhone 390)"
+    },
+    "ImportPublicFoodsLargeTextIphone390.dc.html": {
+      "x": 6580,
+      "y": 13660,
+      "w": 390,
+      "h": 1389,
+      "title": "Recipe importing, public version, a private food (mobile, iPhone 390, largest text)"
     }
   },
   "order": [
@@ -1133,13 +1161,17 @@
     "ImportPublicDiscardIphone390.dc.html",
     "ImportPublicRefusedFinalIphone390.dc.html",
     "ImportPublicReviewStatesIphone390.dc.html",
-    "ImportPublicPrivateOnlyReasonsIphone390.dc.html",
-    "ImportPublicOutcomesIphone390.dc.html",
     "ImportPublicDiscardAndroid384.dc.html",
     "ImportPublicRefusedFinalAndroid384.dc.html",
     "ImportPublicReviewStatesAndroid384.dc.html",
-    "ImportPublicPrivateOnlyReasonsAndroid384.dc.html",
-    "ImportPublicOutcomesAndroid384.dc.html"
+    "ImportPublicUnreadAndroid384.dc.html",
+    "ImportPublicUnreadIpad834.dc.html",
+    "ImportPublicUnreadIphone390.dc.html",
+    "ImportPublicEndedAndroid384.dc.html",
+    "ImportPublicEndedIphone390.dc.html",
+    "ImportPublicEndedLargeTextIphone390.dc.html",
+    "ImportPublicFoodsIphone390.dc.html",
+    "ImportPublicFoodsLargeTextIphone390.dc.html"
   ],
   "notes": {
     "rowPublic0": {
@@ -1151,21 +1183,21 @@
     },
     "rowPublic1": {
       "x": 0,
-      "y": 24632,
+      "y": 32575,
       "text": "Recipe importing, public version: mobile, Android 384",
       "kind": "title1",
       "maxW": 2400
     },
     "rowPublic2": {
       "x": 0,
-      "y": 36050,
+      "y": 52134,
       "text": "Recipe importing, public version: mobile, iPad 834",
       "kind": "title1",
       "maxW": 2400
     },
     "rowPublic3": {
       "x": 0,
-      "y": 45193,
+      "y": 69464,
       "text": "Recipe importing, public version: mobile, iPad 1194",
       "kind": "title1",
       "maxW": 2400
@@ -1207,14 +1239,14 @@
     },
     "rowFollow0": {
       "x": 0,
-      "y": 57130,
+      "y": 84687,
       "text": "Recipe importing, public version follow-ups: mobile, iPhone 390",
       "kind": "title1",
       "maxW": 2400
     },
     "rowFollow1": {
       "x": 0,
-      "y": 67950,
+      "y": 113077,
       "text": "Recipe importing, public version follow-ups: mobile, Android 384",
       "kind": "title1",
       "maxW": 2400

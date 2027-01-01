@@ -387,22 +387,22 @@ export const recipeStatementSchema = publicWebStatementSchema.strict().refine(..
  * @param versions - The wording keys this place accepts.
  * @returns A strict `{ version, locale }` object.
  */
-const wordingOf = <const Versions extends readonly [string, ...string[]]>(versions: Versions) =>
+export const wordingOf = <const Versions extends readonly [string, ...string[]]>(versions: Versions) =>
     z.strictObject({
         version: z.enum(versions),
         locale: z.string().min(WORDING_LOCALE_MIN_LENGTH).max(WORDING_LOCALE_MAX_LENGTH),
     });
 
 /**
- * "Copied from a public web page" as a recipe's OWN statement carries it: the web member, an OPTIONAL wording, and the same
- * refinement as {@link recipeStatementSchema} (the one reading of "a usable source"). Extended BEFORE the refinement, because
- * a refined schema cannot be extended.
+ * "Copied from a public web page" as a recipe's own statement and the bulk import's both carry it: the web member, an
+ * OPTIONAL wording, and the same refinement as {@link recipeStatementSchema} (the one reading of "a usable source").
+ * Extended BEFORE the refinement, because a refined schema cannot be extended.
  *
  * The wording is optional because the editor's Source row states this member without asking the cook anything: it shows no
  * wording, so it sends none and no attestation is recorded (the source and its evidence still are). The sheet's "From a web
  * page" answer shows its words and sends the wording, which is recorded.
  */
-const ownWebStatementSchema = publicWebStatementSchema
+export const ownWebStatementSchema = publicWebStatementSchema
     .extend({ wording: wordingOf(STATEMENT_WORDINGS_BY_CHOICE.publicWeb).optional() })
     .strict()
     .refine(...USABLE_SOURCE_LINK);
@@ -418,8 +418,8 @@ const ownWebStatementSchema = publicWebStatementSchema
  *
  * ⚠️ A DISCRIMINATED UNION of strict members, so "I wrote this" with a citation is a state the wire cannot say. Every member
  * carries the `wording` the cook was shown (the attestation record), except that the web member may omit it: the editor's
- * Source row shows no wording. They are this union's own members, NOT the shared ones the bulk import composes: the import
- * states no wording yet (it is the paste team's), so its wire is unchanged.
+ * Source row shows no wording. The bulk import composes the same members into its own union with the wording optional,
+ * because only its paste shows one.
  *
  * `fromPerson` ("another person's recipe") has no source kind and no label today: it records the cook's word and keeps the
  * recipe private. A cookbook (`book`) is `imported_physical` and a paid website (`paid_site`) is `imported_paid`: both are private only.

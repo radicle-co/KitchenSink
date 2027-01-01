@@ -23,7 +23,6 @@ import { FoodResolutionStatus } from '@kitchensink/recipe-core';
 
 import { makeIngredientView, makeRecipeDetail, idleUnreachableRetry } from '../../__fixtures__/index.js';
 import { RecipeDetailView } from '../RecipeDetailView.js';
-import { resetServingScale } from '../servingScale.js';
 import { recipeMessages } from '../../messages.js';
 import type { ReactElement } from 'react';
 import { DetailTestScope } from '../../__fixtures__/detailScope.js';
@@ -36,7 +35,6 @@ const en = recipeMessages.en.detail;
 
 afterEach(() => {
     cleanup();
-    resetServingScale();
 });
 
 const removedLine = (id: string, name = 'Gran’s pie filling') =>

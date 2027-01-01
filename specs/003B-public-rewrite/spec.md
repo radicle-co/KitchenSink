@@ -169,7 +169,7 @@ The cook edits the public version later. Each save is checked so the source's wo
 wrote the steps, where the recipe is based, and can report a problem.
 
 **Independent Test**: On a Both recipe, paste the private copy's steps into the public version and save. The save is
-refused with `blocked.bodyBoth`. A reader of the public page sees the credit, the licence and "Report a problem".
+refused with the sheet of FR-050. A reader of the public page sees the credit, the licence and "Report a problem".
 
 **Acceptance Scenarios**:
 
@@ -296,27 +296,38 @@ confirmation, make it public, and read it signed out. Revoke it as staff and rea
   T084, slice B2).
 - **FR-012c**: A public version is written in the language of the source recipe's steps, for every language the
   platform's language detector supports. There is no list of languages and no per-language reviewer: the cook's review
-  before publishing is the language check, beyond the output check of `027-FR-040`. Two reasons keep a recipe Private only. `languageUnsupported`: the detector
-  or the platform's Unicode and locale data cannot handle the language. `languageUncertain`: the language cannot be
-  decided with confidence. The server finds the language in this order:
-    1. It takes the steps text and removes the ingredient-name spans, digits and units.
+  before publishing is the language check, beyond the output check of `027-FR-040`. Two reasons keep a recipe Private
+  only. `languageUnsupported`: the platform's Unicode and locale data cannot handle a language that was decided.
+  `languageUncertain`: the language cannot be decided with confidence, or the page declares a language that the detector
+  does not know. When the page declares none, a recipe in such a language can be read as another one. The server finds
+  the language in this order:
+    1. It takes the steps text and removes links, hashtags and @names, the ingredient-name spans, and numbers with their
+       unit symbols. Unit words stay. When the page declares a language that the detector does not know, the language is
+       uncertain: the detector would name its nearest neighbor with confidence.
     2. It detects the language of each sentence and skips a sentence too short to judge.
-    3. A sentence is confidently detected when the detector's confidence is at least a stated threshold. Among the
-       confidently detected sentences, the language with the most letters wins. There is no share threshold, so a recipe
-       that mixes languages keeps its leading language, and a mix is never a refusal and never unsure. A tie in letters
-       goes to the declared tag (step 4) when it is among the tied languages, and otherwise to the language of the first
-       confident sentence. The one threshold is calibrated on the golden fixtures, mixed-language ones included (T183).
-    4. With no confidently detected sentence, it uses the page's declared language (the page `lang` or JSON-LD
+    3. A sentence is confidently detected when the detector's confidence is at least a stated threshold. Among them the
+       language with the most text leads, counted in letters and marks, where one Chinese, Japanese or Korean letter
+       counts as two, because it says more. A recipe that mixes two languages keeps its leading language. Nothing leads
+       in two cases. The sentences that are long enough but not confident could turn the result: if those that read best
+       as another language all belonged to the strongest other language, it would hold more text than the leader. Or
+       three or more languages are confident and none has half of the confident text. Then step 4 decides. A tie in
+       letters goes to the declared tag (step 4) when it is among the tied languages, and otherwise to the language of
+       the first confident sentence. The one threshold is calibrated on the golden fixtures, mixed-language ones
+       included (T183).
+    4. With no leading language, it uses the page's declared language (the page `lang` or JSON-LD
        `inLanguage`, carried on the import evidence as `evidence.page.language`), but only when that tag equals the
        detector's top candidate for the whole text.
     5. Otherwise the language is uncertain and the recipe stays Private only (`languageUncertain`). A recipe is
-       **unsure** when it has no confidently detected sentence and its declared tag does not equal the top candidate.
+       **unsure** when these steps decide no language. Two answers are also uncertain: Malay, unless the page declares
+       it, because Indonesian reads the same to the detector; and Croatian, when the page declares Serbian.
     6. When the language is decided, the server stores it, then checks that the platform can handle it: a language
        profile can be derived for it (027). If not, the recipe stays Private only (`languageUnsupported`).
 
-    A declared tag is cut to its lower-case primary subtag, and a tag with no primary subtag of 2 or 3 letters, and
-    `und`, read as no language. The result is stored on the source record (`recipe_source_records.language`, a BCP 47
-    primary subtag of 2 or 3 lower-case letters, set at the import save). Ingredient names pass through into the public version exactly as the cook wrote them, in any script.
+    A declared tag is brought to the platform's short form (`iw` is `he`, `cmn` is `zh`), then cut to its lower-case
+    primary subtag, and `nb` is `no`. A tag with no primary subtag of 2 or 3 letters, `und`, `mul`, `mis`, `zxx`, and
+    one that the platform has no name for, read as no language. The result is stored on the source record
+    (`recipe_source_records.language`, a BCP 47 primary subtag of 2 or 3 lower-case letters, set at the import save).
+    Ingredient names pass through into the public version exactly as the cook wrote them, in any script.
 
 - **FR-013**: The classification MUST be one pure rule that reads the detected evidence, the cook's statement, the live
   site claim, the honoured-licence list, the federal-publisher list and the paid-site list. A missing or unreadable
@@ -419,9 +430,11 @@ confirmation, make it public, and read it signed out. Revoke it as staff and rea
 - **FR-032**: The public version MUST hold these parts, and no photo from the source:
     - the written steps.
     - a descriptive title built by code from the facts sheet (the main foods), with no model call. It
-      is never the site's title, headnote or description. (C-8)
+      is never the site's title, headnote or description. (C-8) When no title passes the check, FR-043 says what shows.
     - servings and times from the facts.
     - ingredient lines rebuilt from the matched facts (quantity, unit, food, preparation), not the source's line text.
+
+- **FR-032a**: A pasted ingredient line that could not be read MUST NOT reach the public version and MUST NOT go missing without a word. Before the writing starts, the cook corrects each such line or leaves it out, and nothing is chosen for them. Start refuses while one is open (`409 linesUnread`), and when no line would be left. The reading page names each line that was left out. A line that an import kept whole counts as unread on the later route too.
 
     It MUST NOT carry the
     source's notes, tips or description. (C-8)
@@ -464,9 +477,9 @@ confirmation, make it public, and read it signed out. Revoke it as staff and rea
 #### E. The review step
 
 - **FR-040**: The cook MUST see and confirm the public version before it publishes: `review.title`, `review.body`, the
-  steps, `review.titleNote`, `review.photoNote`, `credit.written`, `credit.basedOn` (free site), `review.licence`, and the actions "Publish", "Edit
+  ingredient lines, servings and times exactly as Publish will write them, the lines the cook left out, the steps, `review.titleNote`, `review.photoNote`, `credit.written`, `credit.basedOn` (free site), `review.licence`, and the actions "Publish", "Edit
   steps" and the path's not-now key (`review.notNow` on the public path, `review.notNowBoth` on the Both path). Nothing publishes without "Publish".
-- **FR-041**: "Show my copy" MUST show the cook's copy beside the written steps, during the review on both paths. On the
+- **FR-041**: "Show my copy" MUST show the cook's copy beside the written steps and the public ingredient lines, each line with the cook's own line for it, during the review on both paths. On the
   Both path it is also reachable later from the public version (owner only, "See my copy").
 - **FR-042**: When the cook edits the written steps in the review, the two-way fact check MUST re-run on the server at
   "Publish", against the facts snapshot taken at import (the job's own copy, which also serves the "For everyone" path
@@ -474,11 +487,11 @@ confirmation, make it public, and read it signed out. Revoke it as staff and rea
   `flag.added`). The `flag.allergen` flag keeps its key and checks the ingredient name only. Publish
   waits until each flag is resolved by an edit or by "Write it again", which calls the retry route and returns the
   job to `pending` (data-model "State transitions"). (C-9)
-- **FR-043**: The cook can change the title. The title then goes through the title check of FR-050.
+- **FR-043**: The cook can change the title. The title then goes through the title check of FR-050. When the code can build no title that passes that check, the field is empty and says so (`review.titleMissing`). Publish with an empty title sends nothing and shows `review.titleRequired`. A title that is refused alone as too close shows `review.titleTooClose` at the field, not the blocked screen.
 - **FR-044**: On the public-only path Back calls no route, as the paste design does (D32 and S39 in
   `docs/design/pasteImport/spec.md`). Back calls neither keepPrivate nor cancel, with or without a free slot, and the job
   rests. Back from the writing screen leaves the flow: the import stays in To review in My recipes, nothing is spent, and
-  `importMessages.leave.saved` shows. Back from the review returns to the choice page with no message. The exits that keep the cook's recipe are
+  `importMessages.leave.saved` shows. Back from the review returns to the choice page with no message. If the cook edited the version, Back, "Write it again" and the path's not-now key ask first, and confirming drops the edits. On web the browser's own Back leaves the whole flow, from every page of it, calls no route, asks first when there are edits, and shows `importMessages.leave.saved` when the import is not saved. The exits that keep the cook's recipe are
   "Not now" (`review.notNow`), the same key on the failed and budget screens, and the private exits of the failed and
   blocked-final screens at 3 attempts. All of them call keepPrivate, which saves the private copy and charges the unit
   (FR-016a). The screen offers that exit only when a private slot is free now. With no free slot the screen never offers it and shows the no-slot set instead:
@@ -487,8 +500,7 @@ confirmation, make it public, and read it signed out. Revoke it as staff and rea
   `403 PRIVATE_SLOTS_FULL` answer can happen only in a race, when the last slot fills after the screen rendered: the screen then swaps to the
   no-slot set in place and moves focus to the alert. Stop on the public-only path is an explicit discard: it uses the same action and wording as `review.discard`
   ("Discard this import"), calls cancel, asks no confirmation, and cancel deletes the import (the contract). Cancel saves nothing and
-  spends nothing. On the Both path, and on any saved item, every exit (Stop, Back from the writing screen or from the review, "Not now" (`review.notNowBoth`), `failed.done` and the blocked and final exits) calls cancel and goes to the private copy (P6) with focus on the menu button: the job ends and the copy stays. Nothing returns to the choice page (P5). Start on an item whose `saved_at` is set answers `409 itemSaved` for either choice, and the client opens P6. On the later route, where the copy is already a saved recipe, the exits are, for each screen: P7 Stop (`writing.stop`),
-  where Back acts as Stop (cancel); P8 and the blocked screens `review.notNowBoth`; failed and the Final variants `failed.done`. Each calls cancel and returns to the recipe (P6) with focus on the menu button. Cancel on the later route stops only the public-version job and never touches the cook's saved private recipe.
+  spends nothing. On the Both path, and on any saved item, Back from any page of the flow calls no route and opens the private copy (P6). If the cook edited the version, Back asks first, and confirming drops the edits. The job stays until its own end (FR-033). While it is `pending`, `writing` or `ready`, the line on the recipe (FR-044a) leads back to it. A resting job has no line: "Share a public version" starts a new one, and its attempts stay counted (FR-031). Every other exit (Stop, "Not now" (`review.notNowBoth`), `failed.done` and the blocked and final exits) calls cancel and goes to P6: the job ends and the copy stays. After each of them, Back included, the focus is on the menu button. Nothing returns to the choice page (P5). Start on an item whose `saved_at` is set answers `409 itemSaved` for either choice, and the client opens P6. On the later route, where the copy is already a saved recipe, the exits are, for each screen: P7 Stop (`writing.stop`); P8 and the blocked screens `review.notNowBoth`; failed and the Final variants `failed.done`. Each calls cancel and returns to the recipe (P6) with focus on the menu button. Back calls no route there either, as on the Both path. Cancel on the later route stops only the public-version job and never touches the cook's saved private recipe.
   Their bodies are `blocked.bodyBoth`, `failed.bodyBoth`, `checkUnavailable.bodyBoth` and `writing.bothSaved`. A `409 itemNotReady` shows `itemNotReady.line` ("We’re still getting this recipe ready. Try again in a moment.") as an inline retryable alert next to the tapped button: both buttons stay enabled, with no spinner and no countdown. With no free slot the failed screen below 3 attempts shows `failed.bodyFull` (with `wizard.retry` and `review.discard`), the blocked screen below 3 attempts shows `blocked.bodyFull` (with `flag.rewrite` and `review.discard`), and the budget screen shows `budget.bodyFull` (`review.discard` only). The bodies of the failed Final and blocked Final screens (3 attempts) and of the check-unavailable screen are the no-slot variants (`failed.bodyFinalFull`, `blocked.bodyFinalFull` and `checkUnavailable.bodyFull`), each with `review.discard` as the only exit (Publish stays where the base state has it); with no job live, `review.discard` calls the existing import delete, `DELETE /api/v1/import/{importId}`. Every one of these says the import will not count as one of the cook's imports, which is true because the unit is spent only at a save that ends in a recipe (FR-016a): a discard spends none in any of these cases. When the allowance refuses the unit at save (FR-016a), the screen shows
   `allowanceRefused.line` and nothing is saved. After the discard the cook lands on My recipes, which announces `discard.done` ("Import discarded.") as a polite status, on both platforms.
 - **FR-044a**: Reopening an import from To review in My recipes MUST route by the import's saved state and then by the state of its latest job:
@@ -520,7 +532,7 @@ confirmation, make it public, and read it signed out. Revoke it as staff and rea
 - **FR-050**: The wording check MUST run before any write that leaves a recipe with `source_record_id` set (a public version) published and public, when
   the steps or title changed or when the write is the move into published and public: an update, a version restore, `setVisibility` and the publish of a draft. One pure function,
   `wordingCheckDue(before, after, sourceRecordId)` in `visibilityPolicy`, decides, so private, then edit, then public cannot skip the check. A write that leaves the recipe private runs no check. The check runs against the source's stored fingerprint (FR-080). A save over the threshold MUST be refused, with
-  `blocked.body` (`blocked.bodyBoth` on the Both path). The steps use 027's measure and threshold (`027-FR-042`, 027 research R3). This feature sets none. A
+  the ADR-0105 D5 sheet in the editor, and with `blocked.body` (`blocked.bodyBoth` on the Both path) at the job's Publish. The steps use 027's measure and threshold (`027-FR-042`, 027 research R3). This feature sets none. A
   title is too short for that measure, so a title MUST NOT equal the source's title once both are normalised, and its
   check uses 2-word shingles. The check runs inside the recipe write, so it covers an edit and a version restore
   alike. (C-10)
@@ -529,7 +541,7 @@ confirmation, make it public, and read it signed out. Revoke it as staff and rea
   not the current one, the save runs the check with the stored version's key. Keys are never deleted, so a missing key
   version is an operator fault. On a later edit, a version restore, `setVisibility` or the publish of a draft that leaves the recipe public, that write answers a retryable
   `503 { code: 'checkUnavailable' }` and raises an alarm. The editor keeps the cook's edit in its device draft (DD26), so
-  nothing is lost, and saves it once the check works again. The cook can still make the version private when a slot is free (Free cooks), or save and hide it. A `503` writes nothing.
+  nothing is lost, and saves it once the check works again. The cook can still make the version private when a slot is free (Free cooks), or save and hide it. A `503` writes nothing. With `heldSave: 'hide'` and no free slot the write is saved and held instead, because it leaves every reader. The editor tells the cook after three quick tries, and sends the edit again by itself every 60 seconds while it is open.
   That save does not run the wording check, so it always works. At Publish, a key version the service
   cannot read answers the same retryable `503 { code: 'checkUnavailable' }` and raises the same alarm. The job stays
   `ready` and no attempt is spent, because a new writer call cannot repair a missing key. The cook sees
@@ -747,9 +759,10 @@ is never charged to a cook's uses (FR-081).
 
 ### Measurable Outcomes
 
-- **SC-001**: In a human audit of 200 public versions, 0 drop or change an amount, time, temperature or ingredient
-  from the cook's copy. The audit also counts the safety lines (`027-FR-041` categories 2 to 7) in each version and finds
-  each one kept.
+- **SC-001**: In 200 public versions read by an agent, and never called checked by a person, 0 drop, change or add an
+  amount, time, temperature or ingredient of the cook's copy. The reading also finds each safety line (`027-FR-041`
+  categories 2 to 7) kept. Every result that passes the checks is read, with ten planted faults among them, and a
+  reading that misses one does not count. The owner reads the thirty hardest himself.
 - **SC-002**: 0 public versions are published whose wording check against their source exceeds the threshold, at any
   save (measured from the source records).
 - **SC-003**: 0 public versions exist from an opted-out publisher, paid content

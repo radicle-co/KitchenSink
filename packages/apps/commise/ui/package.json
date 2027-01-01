@@ -27,6 +27,8 @@
         "./clerk": "./src/clerk.ts",
         "./scale": "./src/tokens/scale.ts",
         "./native": "./src/tokens/native.ts",
+        "./typography": "./src/tokens/typography.ts",
+        "./gap": "./src/tokens/gapFor.ts",
         "./tokens/*": {
             "types": "./dist/tokens/*.d.ts",
             "import": "./dist/tokens/*.js",

@@ -12,6 +12,7 @@ import { buildFactsSheet, type FactsSheet } from '@kitchensink/recipe-core/step-
 import { sentenceDetector } from '@kitchensink/recipe-core/step-writing/sentence-detector';
 import { parseStepAnswer, type StepAnswer } from '@kitchensink/recipe-core/step-writing/step-answer';
 import { buildStepPrompt, type StepPrompt } from '@kitchensink/recipe-core/step-writing/step-prompt';
+import { rewriteSteps } from '@kitchensink/recipe-core/step-writing/rewrite-steps';
 
 /** A writer that answers with the text it was given to say. */
 const stubWriter = (...steps: readonly string[]): string =>
@@ -87,6 +88,29 @@ describe('a recipe through the sheet, the prompt, a stub writer and the answer r
             ok: true,
             steps: recipe.steps.map((text, index) => ({ text, covers: [index] })),
         });
+    });
+
+    it('goes through the one call, which sends the writer none of the rest and the same prompt on a retry', async () => {
+        const sent: StepPrompt[] = [];
+        const written = ['Put 250 g flour through a sieve.', 'Give it 25 min in an oven at 180 °C.'];
+        const call = () =>
+            rewriteSteps({
+                sheet: sheetOf(recipe.steps),
+                sourceSteps: recipe.steps,
+                readTimes: digitTimesOf,
+                writer: (prompt) => {
+                    sent.push(prompt);
+
+                    return Promise.resolve(stubWriter(...written));
+                },
+                wording: () => 'passes',
+            });
+        const expected = { kind: 'ok', steps: written.map((text, index) => ({ text, covers: [index] })) };
+
+        await expect(call()).resolves.toEqual(expected);
+        await expect(call()).resolves.toEqual(expected);
+        expect(sent).toEqual([promptOf(), promptOf()]);
+        expect(JSON.stringify(sent)).not.toContain('sentinel');
     });
 
     // The reason for the prompt's sentence on ties: both sentences obey every other rule.

@@ -12,7 +12,7 @@
         "implementationsWithComponentDoc": 140,
         "documentedProps": 209,
         "implementationsWithKind": 140,
-        "componentsWithPatternTag": 46,
+        "componentsWithPatternTag": 45,
         "crossPlatformComponents": 66
     },
     "components": [
@@ -2257,7 +2257,7 @@
                             "text": "page/CookingDockFoot (web) — the place of the buttons in the dock."
                         }
                     ],
-                    "description": "The place of the buttons in `DockBody`: upright with the dock's pads; in a one-row dock it is no box at all.",
+                    "description": "The place of the buttons in `DockBody`: upright with the dock's pads. In a sideways row it holds the buttons' least width, also\nfor the question, whose long words would take the timer section's place. On a desktop it is no box at all.",
                     "tags": [
                         {
                             "name": "componentKind",
@@ -2297,7 +2297,7 @@
                             "text": "Policy — the page's layout rule places the parts"
                         }
                     ],
-                    "description": "The place of the buttons in `DockBody`: upright with the dock's pads; in a one-row dock it is no box at all.",
+                    "description": "The place of the buttons in `DockBody`: upright with the dock's pads. In a one-row dock it holds the buttons' place, also for\nthe question, whose long words would take the timer section's place.",
                     "tags": [
                         {
                             "name": "pattern",
@@ -6280,9 +6280,7 @@
             "packageName": "@commise/features-cooking",
             "layer": "feature",
             "dir": "packages/apps/commise/features/cooking/src/timerSection",
-            "patterns": [
-                "Policy — `pageLayout` says whether the dock is one row"
-            ],
+            "patterns": [],
             "platforms": [
                 "web",
                 "native"
@@ -6356,15 +6354,11 @@
                     "dir": "packages/apps/commise/features/cooking/src/timerSection",
                     "moduleDoc": "",
                     "moduleTags": [],
-                    "description": "What Finish asks while timers of this recipe are not stopped: the words, then Back, stop and keep. In a sideways\none-row dock it takes the buttons' least width, so that its words leave the timer section its place.",
+                    "description": "What Finish asks while timers of this recipe are not stopped: the words, then Back, stop and keep.",
                     "tags": [
                         {
-                            "name": "pattern",
-                            "text": "Policy — `pageLayout` says whether the dock is one row"
-                        },
-                        {
                             "name": "componentKind",
-                            "text": "orchestration"
+                            "text": "render"
                         }
                     ],
                     "detectedBy": "react-docgen-typescript",
@@ -6409,7 +6403,7 @@
                     ],
                     "usesRefApi": [],
                     "booleanPropsSelectingSubtree": [],
-                    "kind": "orchestration"
+                    "kind": "render"
                 }
             ]
         },

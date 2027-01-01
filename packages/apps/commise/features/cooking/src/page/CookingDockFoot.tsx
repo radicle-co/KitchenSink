@@ -7,7 +7,8 @@ import type { CookingDockFootProps } from './dockProps.js';
 import { PAGE_CLASS } from './pageLayout.js';
 
 /**
- * The place of the buttons in `DockBody`: upright with the dock's pads; in a one-row dock it is no box at all.
+ * The place of the buttons in `DockBody`: upright with the dock's pads. In a sideways row it holds the buttons' least width, also
+ * for the question, whose long words would take the timer section's place. On a desktop it is no box at all.
  *
  * @componentKind render
  */

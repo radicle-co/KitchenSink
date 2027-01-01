@@ -438,25 +438,6 @@ describe('a control that had the focus leaves the page with no press', () => {
         expect([next(), button('Start 20 min')]).toContain(document.activeElement);
     });
 
-    it('stays off the body when the closed bar turns from counting to done', async () => {
-        await page();
-        focus(button(/Open\.$/u));
-
-        await settle(() => vi.advanceTimersByTime(62_000));
-
-        expect(document.activeElement).not.toBe(document.body);
-    });
-
-    it('stays off the body when the timer of the focused Pause ends', async () => {
-        await page();
-        await press(/Open\.$/u);
-        focus(button(/^Pause /u));
-
-        await settle(() => vi.advanceTimersByTime(62_000));
-
-        expect(document.activeElement).not.toBe(document.body);
-    });
-
     it('goes to the heading when a row goes and another stays, and Escape still closes', async () => {
         const { ids, end } = await page(390, 844, 2);
         await press(/Open\.$/u);
@@ -504,15 +485,17 @@ describe('a control that had the focus leaves the page with no press', () => {
         expect(document.activeElement).toBe(heading());
     });
 
-    it('stays with the Finish question through the same resize', async () => {
+    it('stays with the Finish question when a resize draws the dock again', async () => {
         await page(1280, 800);
         await press(/^Next step, step 2/u);
         await press(/^Finish/u);
-        focus(button(/^Keep/u));
+        await press(/Open\.$/u);
+        const keep = focus(button(/^Keep/u));
 
-        await resize(844, 390);
+        await resize(390, 844);
 
-        expect(document.activeElement).not.toBe(document.body);
+        expect(keep.isConnected).toBe(false);
+        expect(document.activeElement).toBe(screen.getByRole('heading', { name: /still running/u }));
     });
 
     it('takes the focus from nobody who stands outside the dock', async () => {

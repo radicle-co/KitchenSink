@@ -131,7 +131,7 @@ export const PAGE_CLASS = {
         'flex min-h-0 flex-col [@media(min-width:640px)_and_(max-height:416px)]:flex-row [@media(min-width:640px)_and_(max-height:416px)]:items-center [@media(min-width:640px)_and_(max-height:416px)]:gap-[32px] [@media(min-width:640px)_and_(max-height:416px)]:px-[24px] [@media(min-width:640px)_and_(max-height:416px)]:pt-[24px] [@media(min-width:640px)_and_(max-height:416px)]:pb-[12px] min-[1024px]:min-[62rem]:grid min-[1024px]:min-[62rem]:grid-cols-[640px_1fr] min-[1024px]:min-[62rem]:items-center min-[1024px]:min-[62rem]:gap-x-[64px]! min-[1024px]:min-[62rem]:px-[32px]! min-[1024px]:min-[62rem]:py-[24px]!',
     /** The place of the buttons in it: the dock's pads upright, and no box where the dock is one row. */
     dockFoot:
-        'flex flex-col p-[16px] [@media(min-width:640px)_and_(min-height:416.02px)]:px-[max(24px,50%-320px)] [@media(min-width:640px)_and_(max-height:416px)]:contents min-[1024px]:min-[62rem]:contents!',
+        'flex flex-col p-[16px] [@media(min-width:640px)_and_(min-height:416.02px)]:px-[max(24px,50%-320px)] [@media(min-width:640px)_and_(max-height:416px)]:min-w-[340px] [@media(min-width:640px)_and_(max-height:416px)]:grow [@media(min-width:640px)_and_(max-height:416px)]:basis-[340px] [@media(min-width:640px)_and_(max-height:416px)]:p-0 min-[1024px]:min-[62rem]:contents!',
     /** The open section beside the buttons. */
     dockOpenRow:
         'flex min-h-0 items-stretch gap-[32px] pe-[24px] min-[1024px]:min-[62rem]:gap-[64px] min-[1024px]:min-[62rem]:pe-[32px]',
@@ -157,11 +157,9 @@ export const PAGE_CLASS = {
     /** The coming steps under the step: everywhere else. */
     below: 'flex grow flex-col [@media(min-width:640px)_and_(min-width:40rem)_and_(max-height:416px)]:hidden min-[1024px]:min-[62rem]:flex!',
     /** The dock's two buttons: a sideways row keeps their least width, a desktop's second column does not. */
-    // A sideways one-row dock: the bar’s place is what is left beside the buttons, or beside the question in their place.
+    // A sideways one-row dock: the bar’s place is what the buttons’ place leaves.
     barPlace:
         'contents [@media(min-width:640px)_and_(max-height:416px)]:block [@media(min-width:640px)_and_(max-height:416px)]:w-full [@media(min-width:640px)_and_(max-height:416px)]:min-w-0 min-[1024px]:min-[62rem]:contents!',
-    question:
-        'flex flex-col gap-[8px] [@media(min-width:640px)_and_(max-height:416px)]:w-[340px] [@media(min-width:640px)_and_(max-height:416px)]:shrink-0 min-[1024px]:min-[62rem]:col-start-2 min-[1024px]:min-[62rem]:w-auto!',
     pair: 'flex min-w-0 flex-auto flex-wrap gap-[12px] [@media(min-width:640px)_and_(max-height:416px)]:min-w-[340px] min-[1024px]:min-[62rem]:col-start-2 min-[1024px]:min-[62rem]:min-w-0!',
     phoneOnlyAside: 'min-[1024px]:min-[62rem]:hidden',
     /** The step before: a desktop alone shows it (R2). */

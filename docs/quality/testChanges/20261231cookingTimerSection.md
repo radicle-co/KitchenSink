@@ -98,7 +98,7 @@ TEST-CHANGE: `packages/apps/commise/features/cooking/tests/__integration__/useCo
 - coverage: every row lives on in `useCookingSectionScreen.integration.test`: no focus on opening, the step’s words after a move, the title on Done and the step’s words after Cook it again, and one alarm sound across leaving and coming back.
 - reviewer: qse
 
-TEST-CHANGE: `packages/apps/commise/features/cooking/src/__tests__/CookingScreen.dock.yoga.native.test.tsx` blob=1526d740c92aa052f23ca0a6fdb07023787c4d43
+TEST-CHANGE: `packages/apps/commise/features/cooking/src/__tests__/CookingScreen.dock.yoga.native.test.tsx` blob=8c075879a3fc0ce8ff2aa168533c1214526db942
 
 - kind: fixtureEdit
 - reason: the dock is made by `cookingDockElement`, and a box stands for the bar, which the Yoga helper cannot lay out. One row is added: the open section beside the buttons is no higher than the dock. Two more rows hold the width of the closed bar beside the buttons, and one the edge with no timer.
@@ -273,9 +273,9 @@ TEST-CHANGE: `packages/apps/commise/features/cooking/tests/__integration__/useCo
 - coverage: these files.
 - reviewer: qse
 
-TEST-CHANGE: `packages/tools/repoGuards/__tests__/patternRegister.test.ts` blob=21ebcc3d8c2a618ee6c0c4655389e9bf762814ab
+TEST-CHANGE: `packages/tools/repoGuards/__tests__/patternRegister.test.ts` blob=7782ea472f9d0cecada8cc9f31b772773dd2653c
 
 - kind: specialCase
-- reason: six parts of the dock and the Finish question are orchestration on a phone, where they read the room, and render on the web, where styles read the window.
+- reason: six parts of the dock are orchestration on a phone, where they read the room, and render on the web, where they only place their children.
 - coverage: the row still compares the list with the catalogue, so a part that joins or leaves turns it red.
 - reviewer: qse

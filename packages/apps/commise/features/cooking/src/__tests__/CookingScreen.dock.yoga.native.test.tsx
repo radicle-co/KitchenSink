@@ -162,15 +162,18 @@ describe('the dock in the Yoga engine', () => {
         expect(boxOf(screen.getByRole('navigation')).width).toBe(pair);
     });
 
-    it('gives the Finish question the pair’s least width beside the bar on a phone sideways', () => {
+    it.each([
+        [844, 390, 424, 340],
+        [1280, 800, 640, 512],
+    ])('leaves the bar its width beside the Finish question at %i by %i', (width, height, bar, question) => {
         const words = 'One timer still running: the roast in the oven, with twelve minutes left on it';
         const answer = (label: string) => ({ label, onPress: vi.fn() });
         asked = { words, back: answer('Back'), stop: answer('Stop it'), keep: answer('Keep it running') };
-        const boxOf = layOutDock({ width: 844, height: 390, fontScale: 1 });
+        const boxOf = layOutDock({ width, height, fontScale: 1 });
         asked = undefined;
 
-        expect(boxOf(screen.getByTestId('bar-row')).width).toBe(424);
-        expect(boxOf(screen.getByTestId('finish-question')).width).toBe(340);
+        expect(boxOf(screen.getByTestId('bar-row')).width).toBe(bar);
+        expect(boxOf(screen.getByTestId('finish-question')).width).toBe(question);
     });
 
     it('keeps both buttons whole inside a 320 phone at 125% text', () => {

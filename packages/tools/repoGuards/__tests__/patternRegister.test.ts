@@ -483,7 +483,6 @@ const MIXED_KIND_IDS: readonly string[] = [
     'featuresCooking/page/DockOpenFoot',
     'featuresCooking/page/DockOpenRow',
     'featuresCooking/page/DockOpenStack',
-    'featuresCooking/timerSection/FinishChoice',
     'featuresCooking/timerSection/GrabBar',
     'featuresCooking/timerSection/LiveRowLayout',
     'featuresCooking/timerSection/TimerBar',

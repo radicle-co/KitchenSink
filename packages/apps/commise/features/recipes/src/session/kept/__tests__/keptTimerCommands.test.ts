@@ -436,3 +436,36 @@ describe('a timer action of the cook touches the session of that timer only', ()
         expect(next.rev).toBe(doc.rev + 1);
     });
 });
+
+describe('alerted and alertMissed, in the record', () => {
+    const command = (kind: 'alerted' | 'alertMissed') =>
+        ({ type: 'timer', command: { kind, id: timerId(1), run: 1, nowMs: NOW }, undo: [] }) as const;
+    // The store tells `onEnded` before it writes `ring`, so `alerted` meets a record that still says running.
+    const due = makeDoc({
+        entries: { r1: makeCooking() },
+        timers: [makeTimer({ endsAt: iso(NOW - 1000) })],
+    });
+
+    it('ends a due timer silently, and the late ring writes nothing over it', () => {
+        const heard = applied(run(due, command('alerted')));
+
+        expect(heard.timers).toEqual([expect.objectContaining({ state: 'endedAway' })]);
+        expect(heard.timers[0]).not.toHaveProperty('announcedAt');
+        expect(run(heard, { type: 'timer', command: { kind: 'ring', nowMs: NOW + 1 }, undo: [] }).kind).toBe(
+            'unchanged',
+        );
+    });
+
+    it('is no act of the cook: the session is not touched', () => {
+        const heard = applied(run(due, command('alerted')));
+
+        expect(heard.entries).toEqual(due.entries);
+        expect(applied(run(heard, command('alertMissed'))).entries).toEqual(due.entries);
+    });
+
+    it('rings again after a missed alert', () => {
+        const back = applied(run(applied(run(due, command('alerted'))), command('alertMissed')));
+
+        expect(back.timers).toEqual([expect.objectContaining({ state: 'ringing' })]);
+    });
+});

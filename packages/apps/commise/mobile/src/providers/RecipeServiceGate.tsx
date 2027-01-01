@@ -25,11 +25,12 @@
  */
 import { useAuth, useClerk } from '@clerk/expo';
 import { recipeSender } from '@commise/query/recipe-sender';
-import { createAlarmSound, TimerProvider } from '@commise/features-cooking/mobile';
+import { createAlarmSound, TimerAlerts, TimerProvider } from '@commise/features-cooking/mobile';
 import { RecipeServicesTree, useRecipeServiceClients } from '@commise/features-recipes/session';
 import { useQuerySessionScope } from '@commise/query/session-scope';
 import { RecipeWriteCacheObserver } from '@commise/query/recipe-write-cache';
 import { SyncProvider, useSyncQueue } from '@commise/query/sync';
+import { recipeQueries, type RecipeDetail } from '@kitchensink/recipe-service-client';
 import { useQueryClient } from '@tanstack/react-query';
 import type { JSX, ReactNode } from 'react';
 import { useCallback, useMemo } from 'react';
@@ -37,6 +38,7 @@ import { useCallback, useMemo } from 'react';
 import alarmFile from '../../assets/sounds/cookingAlarm.wav';
 import { NATIVE_JWT_TEMPLATE } from '../auth/nativeToken.js';
 import { env } from '../config/env.js';
+import { nativeTimerAlerts } from '../notifications/timerAlerts.js';
 import { reportErrorToSentry } from '../observability/sentryErrorReporter.js';
 import { nativeDeviceStore } from '../storage/deviceSession.js';
 import { nativeKeptSessionStore } from '../storage/keptSessionStore.js';
@@ -79,6 +81,12 @@ export function RecipeServiceGate({ children }: { readonly children: ReactNode }
         recipeBaseUrl: env.EXPO_PUBLIC_RECIPE_API_URL,
         foodBaseUrl: env.EXPO_PUBLIC_FOOD_API_URL,
     });
+    // An alert's words come from the recipe as the app already holds it: no read, so a phone offline still sets it.
+    const recipeOf = useCallback(
+        (recipeId: string): RecipeDetail | undefined =>
+            queryClient.getQueryData(recipeQueries(clients.recipe).detail(recipeId).queryKey),
+        [queryClient, clients.recipe],
+    );
 
     // The sender reads the client per call, so a new cook's sender sends with the new cook's client. A drain already
     // running holds the previous sender, whose client refuses to mint for the new cook (ADR-0054).
@@ -114,7 +122,10 @@ export function RecipeServiceGate({ children }: { readonly children: ReactNode }
                 {/* S3a.U3: the cook's timers outlive every screen and end with the cook, so they are mounted here,
                     fed the same raw `userId` as the device session scope. */}
                 <TimerProvider subject={userId} kept={nativeKeptSessionStore} sound={alarmSound}>
-                    {children}
+                    {/* S5.U1: the phone's alerts follow the same timers, so they connect directly inside them. */}
+                    <TimerAlerts alerts={nativeTimerAlerts} recipeOf={recipeOf}>
+                        {children}
+                    </TimerAlerts>
                 </TimerProvider>
             </RecipeServicesTree>
         </SyncProvider>

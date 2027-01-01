@@ -1,0 +1,63 @@
+appId: ${APP_ID}
+---
+# The alert of a timer that ends with the app away (S5.U1, plan 0020). Only a phone can show it: does the alert arrive
+# with the app in the background and with the app closed, and does its tap open the timer's step. Step 1 of the
+# signer's cooking recipe has a 1 minute timer. In a selector, `.` stands for the no-break space.
+#
+# ⛔ On Android never `stopApp`: a forced stop cancels every alarm of the app.
+
+# ── THE PHONE IS ASKED, FROM PROFILE (an iPhone shows no alert before its question) ──
+- runFlow: ../auth/signinHome.yaml
+- tapOn: 'You'
+- runFlow:
+      file: ../recipes/common/scrollIntoTapView.yaml
+      env:
+          TARGET: 'Food data sources'
+          DIRECTION: DOWN
+- takeScreenshot: cookingAlert_rowOff
+- tapOn: 'Timer alerts'
+- tapOn:
+      text: 'Allow'
+      optional: true
+# Already asked, the press opened the phone's settings: come back.
+- launchApp:
+      stopApp: false
+      permissions: {}
+# The row says what the phone allows: a refused question shows here, not as a timeout later.
+# An iPhone shows no hint to a test, and "On" is the row's hint.
+- runFlow:
+      when:
+          platform: Android
+      commands:
+          - assertVisible: 'On(\. An alert.*)?'
+# The picture is taken only once the app is back in front, not straight after the launch.
+- assertVisible: 'Food data sources'
+- takeScreenshot: cookingAlert_rowOn
+- tapOn: 'Home'
+
+- runFlow: common/openCookingRecipe.yaml
+
+# ── 1. IN THE BACKGROUND ──
+- tapOn: 'Time 1 min'
+- tapOn: 'Next step, step 2'
+- tapOn: 'Next step, step 3'
+- pressKey: Home
+- runFlow: common/tapTimerAlert.yaml
+- assertVisible: 'Step.1 of 3'
+- tapOn: 'Stop .* timer'
+
+# ── 2. CLOSED ──
+- tapOn: 'Time 1 min'
+- tapOn: 'Next step, step 2'
+- tapOn: 'Next step, step 3'
+- pressKey: Home
+- killApp
+- runFlow: common/tapTimerAlert.yaml
+- assertVisible: 'Step.1 of 3'
+- tapOn: 'Stop .* timer'
+
+# ── FINISH: a flow that leaves a session would open the next one mid-recipe ──
+- tapOn: 'Next step, step 2'
+- tapOn: 'Next step, step 3'
+- tapOn: 'Finish'
+- assertVisible: 'All 3 steps done'

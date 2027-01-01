@@ -12,8 +12,9 @@ appId: ${APP_ID}
 - runFlow:
       file: ../recipes/common/scrollIntoTapView.yaml
       env:
-          TARGET: 'Timer alerts'
+          TARGET: 'Food data sources'
           DIRECTION: DOWN
+- takeScreenshot: cookingAlert/rowOff
 - tapOn: 'Timer alerts'
 - tapOn:
       text: 'Allow'
@@ -21,6 +22,7 @@ appId: ${APP_ID}
 # Already asked, the press opened the phone's settings: come back.
 - launchApp:
       stopApp: false
+- takeScreenshot: cookingAlert/rowOn
 # The row says what the phone allows: a refused question shows here, not as a timeout later.
 # An iPhone shows no hint to a test, and "On" is the row's hint.
 - runFlow:

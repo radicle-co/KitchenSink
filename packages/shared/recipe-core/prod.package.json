@@ -10,6 +10,14 @@
             "types": "./dist/index.d.ts",
             "default": "./dist/index.js"
         },
+        "./units": {
+            "types": "./dist/units.d.ts",
+            "default": "./dist/units.js"
+        },
+        "./step-writing/invisible-characters": {
+            "types": "./dist/stepWriting/invisibleCharacters.d.ts",
+            "default": "./dist/stepWriting/invisibleCharacters.js"
+        },
         "./database-name": {
             "types": "./dist/recipeDatabaseName.d.ts",
             "default": "./dist/recipeDatabaseName.js"

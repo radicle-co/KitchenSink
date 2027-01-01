@@ -193,6 +193,29 @@ describe('RecipesService.clone — test-principal containment (ADR-0040)', () =>
 });
 
 describe('RecipesService.clone', () => {
+    it('answers 404 for a source with an unknown origin, and writes nothing', async () => {
+        const source = sourceAggregate({ visibility: 'public', ownerId: SOURCE_OWNER });
+        // The column is text: the word is put on after the factory, which decodes what it is given.
+        Object.assign(source.recipe, { origin: 'noSuchOrigin' });
+        const { dal, create } = fakeDal(source);
+
+        const error = await catchError(service(dal).clone(CLONER_PRINCIPAL, 'src-1', undefined));
+
+        expect(isRecipeDomainError(error) && error.code).toBe(RecipeErrorCode.RECIPE_NOT_FOUND);
+        expect(create).not.toHaveBeenCalled();
+    });
+
+    it('copies a source stored as commiseWritten as a recipe with no stated source', async () => {
+        const { dal, create } = fakeDal(sourceAggregate({ origin: 'commiseWritten' }));
+
+        await service(dal).clone(CLONER_PRINCIPAL, 'src-1', undefined);
+
+        const input = create.mock.calls[0]?.[0] as { sourceKind?: unknown; statementKind?: unknown };
+        expect(input).toMatchObject({ sourceType: 'user_created' });
+        expect(input.sourceKind ?? null).toBeNull();
+        expect(input.statementKind ?? null).toBeNull();
+    });
+
     it('throws RECIPE_NOT_FOUND when the source does not exist', async () => {
         const { dal } = fakeDal(undefined);
         const error = await catchError(service(dal).clone(CLONER_PRINCIPAL, 'src-1', undefined));

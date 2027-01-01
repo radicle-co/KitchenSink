@@ -233,6 +233,8 @@ const PACKAGE_INTERNALS_PATTERN = {
         // corpus, and the state model is not a wire shape. `recipe-state/planned` is read only by the doc generator.
         '!@kitchensink/*/recipe-state',
         '!@kitchensink/*/recipe-state/planned',
+        // `recipe-core`'s unit words. A subpath, so that a new reader of one does not widen the barrel.
+        '!@kitchensink/*/units',
         // `copy/banned-words` (003B-FR-064): read by the copy guard. Off the barrel, so no app bundles it.
         '!@kitchensink/*/copy',
         '!@kitchensink/*/copy/banned-words',
@@ -253,6 +255,7 @@ const PACKAGE_INTERNALS_PATTERN = {
         // `wording-fingerprint` publishes its entry points and no barrel.
         '!@kitchensink/*/comparison-words',
         '!@kitchensink/*/script-mix',
+        '!@kitchensink/*/stand-ins',
         '!@kitchensink/*/golden-set',
         '!@kitchensink/*/word-shingles',
         '!@kitchensink/*/keyed-shingle-hash',

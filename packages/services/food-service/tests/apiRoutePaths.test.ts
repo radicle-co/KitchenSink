@@ -21,6 +21,7 @@ import { describe, expect, it } from 'vitest';
 import { FoodsAdminController } from '../src/foods/admin/foodsAdmin.controller.js';
 import { FoodsController } from '../src/foods/foods.controller.js';
 import { PUBLIC_FOOD_ROUTES } from '../src/foods/publicFoodRoutes.js';
+import { PublicReadController } from '../src/foods/publicRead.controller.js';
 import { ServiceErasureController } from '../src/foods/serviceErasure.controller.js';
 import { HealthController } from '../src/health/health.controller.js';
 
@@ -50,6 +51,12 @@ describe('food service route paths', () => {
 
         it('lists the canonical path first, so generated links/logs prefer it', () => {
             expect(controllerPaths(controller)[0]).toBe(`api/${legacyPath}`);
+        });
+    });
+
+    describe('PublicReadController', () => {
+        it('serves the canonical path alone: its routes are newer than the alias', () => {
+            expect(controllerPaths(PublicReadController)).toStrictEqual(['api/v1/internal/foods']);
         });
     });
 

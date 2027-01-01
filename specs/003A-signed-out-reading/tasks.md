@@ -56,6 +56,7 @@ and needs every other unit.
 - [ ] T002 Write the owed ADR "Signed-out recipe reads" in `docs/architecture/decisions/`, from plan.md's "The ADR owed".
     - It takes the next free number at merge. #511 reserves 0101 and 0102.
     - It amends ADR-0020 and ADR-0040 and does not edit them (`adrHygiene`).
+    - U2 ships the first amendment to ADR-0040 ahead of this ADR: the public reads hold no root. No reader calls those routes before U4.
     - Run `staff-architect` on Opus on it, because it records one-way doors.
     - It lands with U4, the first unit that ships what it decides.
 - [ ] T003 Check the closure plan's U3b (016) status. The column U4 reads (`author_erased`) is on main (`0104`), so U4 does not wait for U3b. U13 ships the one snapshot of `getById` itself, and reads its in-app `publicId` inside it.
@@ -200,9 +201,9 @@ Previews that share buckets keep their objects when a preview's database is drop
     - `RS/infra/lib/RecipeServiceStack.ts` (signing key secret), with a failing row first in the existing `RS/infra/__tests__/RecipeServiceStack.test.ts`
     - The signer-to-verifier round trip is an integration row in U2 (T029), because the verifier is built there.
 
-### U2: Food internal routes and the `publicReader` audience
+### U2: Food internal routes for a reader with no account
 
-- [ ] T028 {U2} [P] Unit tests in `FS/src/auth/__tests__/publicReaderAuth.service.test.ts` and `FS/src/foods/domain/__tests__/testPickedRootPolicy.test.ts`.
+- [x] T028 {U2} [P] Unit tests in `FS/src/auth/__tests__/publicReaderAuth.service.test.ts` and `FS/src/foods/__tests__/publicRead.controller.test.ts`.
     - The verifier refuses a wrong `iss`, `aud` or `sub`. Each row uses a token that is right in all else and signed with a trusted key, or the signature refuses it and the row proves nothing. Red, one at a time: leave the option out of `jwtVerify`.
     - It refuses `alg: none`, and an `HS256` token made with the public key as its secret.
     - With `exp` far ahead, an age of 125 s is accepted and 126 s is refused.
@@ -212,14 +213,15 @@ Previews that share buckets keep their objects when a preview's database is drop
     - It accepts each key of a set of two.
     - A key set that is empty, holds a `d` or names a `kid` twice refuses every token.
     - An expired token, a wrongly signed one and one with an unknown `kid` get the same `401`, compared whole.
-    - `marksRealHold(publicReader)` is `false`.
+    - The public-read controller takes the food service alone, so it has no hold to call.
     - An unknown `kid` is refused.
-- [ ] T029 {U2} [P] Integration test (mocked): a private food is `absent`, no hold is written, `no-store`, no `/v1` alias, in `FS/tests/publicRead.integration.test.ts`.
-    - A token that U1's real signer makes with the provisioner's real JWK passes food's verifier. For each of `iss`, `aud` and `sub`, a token with that one claim wrong, signed again with the same key, is refused.
-- [ ] T030 {U2} [P] LOCAL e2e: against Postgres, a test-picked root stays unheld after a public read, in `FS/tests/e2e/publicRead.e2e.test.ts`.
-- [ ] T031 {U2} Implement the food side:
+- [x] T029 {U2} [P] Integration test (mocked): a private food is `absent`, no hold is written, `no-store`, no `/v1` alias, in `FS/tests/publicRead.integration.test.ts`.
+    - One known key and token (`recipe-core/src/testing/publicReaderTokenVector.ts`) tie the services: recipe's signer makes exactly it, the key's provisioner publishes exactly its public key, and food accepts exactly it and refuses it changed or 121 s old. T028 covers each claim.
+    - Red, one at a time: the signer drops `kid`; the key's kind drops `alg`; one letter of the audience changes; food's verifier takes another issuer.
+- [x] T030 {U2} [P] LOCAL e2e: against Postgres, a test-picked root stays unheld after a public read, in `FS/tests/e2e/publicRead.e2e.test.ts`.
+- [x] T031 {U2} Implement the food side:
     - `FS/src/foods/publicRead.controller.ts`, `FS/src/auth/publicReader.guard.ts` and `FS/src/auth/publicReaderAuth.service.ts`
-    - changes to `testPickedRootPolicy.ts` and `foods.module.ts`
+    - `foods.module.ts`
     - `FS/src/config/env.schema.ts` and `FS/infra/lib/FoodServiceStack.ts` (public key set from SSM), with failing rows first in the existing `FS/src/config/__tests__/env.schema.test.ts` and `FS/infra/__tests__/FoodServiceStack.test.ts`
     - A key set that is missing, empty, not JSON, holds a `d` or names a `kid` twice never stops food: rows in `env.schema.test.ts`, and one integration row in `FS/tests/publicRead.integration.test.ts` where the app boots, `/health` answers `200`, both internal routes answer `401`, and one error is logged without the value. Red: parse the set strictly in the env schema
     - `packages/clients/food-service/src/client.ts` (`apiPrefix`), with a failing unit row first in `packages/clients/food-service/src/__tests__/client.test.ts`: the public read path has no `/v1` alias
@@ -231,7 +233,7 @@ Previews that share buckets keep their objects when a preview's database is drop
     - The test asserts that its list of scanned files is not empty. An empty scan fails.
     - The hold is written once (ADR-0074). The check that no SQL in `RS/src/publicRead/**` reads the source-check outcome table lands with 020, which makes that table.
 - [ ] T033 {U4} [P] Change `RS/src/__tests__/app.module.test.ts`: the exact `AuthMiddleware` exclusion set gains the public GET, and its doc comment says why.
-- [ ] T034 {U2} [P] New guard in `RG/internalRouteGuards.test.ts`.
+- [x] T034 {U2} [P] New guard in `RG/internalRouteGuards.test.ts`.
     - Every `api/v1/internal/*` controller in recipe and food carries one of the accepted guards: `ServiceErasureGuard` (recipe), `FoodServiceErasureGuard` (food), or `PublicReaderGuard` (food, this unit). Both existing `ServiceErasureController`s must pass. The list is an allowlist of class names.
     - One fixture with an internal controller and no guard must be flagged.
     - The test asserts the scanned controllers by name. An empty scan fails. In U2 the list holds food's controllers.

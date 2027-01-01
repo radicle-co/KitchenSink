@@ -9,6 +9,8 @@ import type { CloudFormationCustomResourceEvent } from 'aws-lambda';
 import { calculateJwkThumbprint } from 'jose';
 import { describe, expect, it } from 'vitest';
 
+import { makePublicReaderTokenVector } from '@kitchensink/recipe-core/testing/public-reader-token';
+
 import { ed25519JwkKind } from '../src/publicReaderSigningKey/ed25519JwkKind.js';
 import { rsa2048PemKind } from '../src/remoteSearchSigningKey/rsa2048PemKind.js';
 import {
@@ -139,6 +141,16 @@ describe.each(KINDS)('the life of a $label signing key', ({ kind, unusable }) =>
 });
 
 describe('ed25519Jwk', () => {
+    // food-service reads this text and accepts the known token under it (its `publicRead.integration.test.ts`).
+    it('publishes exactly the known public key for the known stored key', async () => {
+        const { storedKey, publicJwk } = makePublicReaderTokenVector();
+
+        await expect(ed25519JwkKind.read(storedKey)).resolves.toStrictEqual({
+            state: 'usable',
+            data: { PublicJwk: publicJwk },
+        });
+    });
+
     it('stores a private JWK that names its thumbprint, and answers the public members only', async () => {
         const { value, data } = await ed25519JwkKind.generate();
         const stored = JSON.parse(value) as Record<string, string>;

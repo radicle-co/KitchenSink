@@ -103,8 +103,8 @@ gateways parse them unchanged.
   fails the build for an internal controller with no token guard.
 - The requester is `svc_public-reader`. Food's existing authorship gate already answers a private food as `absent` to a
   requester that is not its author.
-- The answer audience is `{ kind: 'publicReader' }`, and `marksRealHold` returns `false` for it (ADR-0040, amended by
-  this feature's ADR). A public read holds no root. That is safe because any real cook who bound a root already holds
+- A public read holds no root. This is an exception to ADR-0040, which lists `POST /refs/resolve` among the routes
+  that hold; the ADR of T002 records it. The controller of these routes has no hold to call. That is safe because any real cook who bound a root already holds
   it through their own signed-in answers.
 - `@kitchensink/food-service-client` takes `apiPrefix: '/api/v1/foods' | '/api/v1/internal/foods'`. Today its paths
   are fixed in the code.

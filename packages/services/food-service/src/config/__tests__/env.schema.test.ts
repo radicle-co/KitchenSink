@@ -26,6 +26,14 @@ import {
 import type * as SourceRegisterModule from '../../sources/sourceRegister.js';
 import { FOOD_LEASE_FLOOR_SECONDS, PRODUCTION_BUDGET, worstCaseClaimSeconds } from '../../worker/leaseWindow.js';
 
+describe('FOOD_PUBLIC_READER_JWKS', () => {
+    it.each([[''], ['{"keys":[']])('never stops the boot, also as %j: the verifier parses it', (stored) => {
+        const parsed = EnvironmentSchema.safeParse({ ...VALID_ENV, FOOD_PUBLIC_READER_JWKS: stored });
+
+        expect(parsed.data?.FOOD_PUBLIC_READER_JWKS).toBe(stored);
+    });
+});
+
 const VALID_ENV = {
     STAGE: 'test',
     NODE_ENV: 'test',

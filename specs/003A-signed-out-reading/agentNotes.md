@@ -18,6 +18,6 @@ that are easy to get wrong:
 - **The web page is the only cache, and the CDN holds it.** The server renders the page with no ISR, and
   `Vercel-CDN-Cache-Control` caches it at the CDN (owner 2026-11-20, plan D1). The API is always `no-store`. Do not
   turn on `cacheComponents` for it: its default `expire` is a year.
-- **A public read holds no catalog root** (ADR-0040's `publicReader` audience). The food call uses a recipe-signed
+- **A public read holds no catalog root** (an exception to ADR-0040, for the ADR of T002): do not give its food controller the hold. The food call uses a recipe-signed
   token with one audience, food's, on `/api/v1/internal/*`, never a credential on the web tier. A public read makes no
   identity call.

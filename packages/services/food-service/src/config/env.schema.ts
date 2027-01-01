@@ -130,6 +130,9 @@ const AuthConfigSchema = z.object({
     // erasure route. NON-secret and OPTIONAL at the schema level: FoodServiceErasureAuthService reads it
     // from process.env and FAILS CLOSED (401 on every service token) when absent, exactly like CLERK_JWT_KEY.
     FOOD_SERVICE_PRINCIPAL_JWT_KEY: z.string().min(1).optional(),
+    // The public keys of the public-reader token (003A), a JWK Set as JSON. A plain string on purpose: a missing or
+    // damaged set must never stop food, so `PublicReaderAuthService` parses it and then refuses every token.
+    FOOD_PUBLIC_READER_JWKS: z.string().optional(),
     // Preview-subdomain base domain (pattern mode). Mutually exclusive with the list; forbidden on prod.
     // Like the list, optional at the schema level — the guard fails closed at runtime when the key is absent.
     CLERK_AZP_PATTERN: z.string().optional(),

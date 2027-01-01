@@ -75,7 +75,7 @@ show (FR-013). The rule runs at request time, so 020's "last approved version" w
 **Decision**: recipe-service signs a short-lived EdDSA token, and food answers it on a new internal route,
 two new internal routes that copy the contracts of their public twins, `POST /api/v1/internal/foods/refs/resolve` and
 `GET /api/v1/internal/foods/nutrition`. Food reads the token as the `svc_public-reader` principal, which sees catalog
-and promoted foods only. recipe's gateways parse the answers unchanged. A new answer audience, `publicReader`, places no hold. The route sits under `/api/v1/internal/*`,
+and promoted foods only. recipe's gateways parse the answers unchanged. A public read places no hold. The route sits under `/api/v1/internal/*`,
 so the edge passes it through with no change.
 
 **Rationale**: The capability is small: names and nutrition of foods that are not private. A leaked key reveals nothing
@@ -86,7 +86,7 @@ because it puts broad read power next to the browser. This credential sits in re
 so that rejection does not reach it.
 
 **The hold**: suppose a public read held the roots it names. Then any stranger who reads a test principal's public
-recipe makes that root impossible to purge, which defeats ADR-0040. `publicReader` therefore places no hold. That is safe, because
+recipe makes that root impossible to purge, which defeats ADR-0040. A public read therefore places no hold. That is safe, because
 any real cook who bound the root already holds it through their own signed-in answers.
 
 **Alternatives rejected**:

@@ -494,8 +494,8 @@ const MIXED_KIND_IDS: readonly string[] = [
 // is orchestration; the web leaf is CSS alone and stays render, so the id joined MIXED_KIND_IDS.
 // TEST-CHANGE (573-T1): the native AccountEraseDialog is `@componentKind orchestration` (it nests `DialogFrame` and
 // `Parts`), so its key left TRIGGER4_PENDING. Its web leaf stays `render`, so the id joined MIXED_KIND_IDS.
-// TEST-CHANGE (0006-U3): six parts of the Home card joined MIXED_KIND_IDS. One platform nests a component of ours
-// and is orchestration; the other draws only its host's elements and is render.
+// TEST-CHANGE (0006-U3): six parts of the Home card joined MIXED_KIND_IDS. One platform puts elements inside a
+// component of ours and is orchestration; the other does not and is render.
 // TEST-CHANGE (KINDS): AuthScreenFrame joined DECLARED_ORCHESTRATION. Its module-local `AuthFrame` provides the field
 // reveal context and chooses the footer slot from keyboard state, and the export's kind covers the acts of the
 // module-local components it renders.

@@ -26,37 +26,47 @@ import { createAppQueryClient } from '../queryClient.js';
 const JOB_ID = '00000000-0000-4000-8000-00000000e001';
 const SHOWN = { kind: 'choice', credit: 'free' } as const;
 
+function useStartCommand() {
+    const start = useStartPublicVersion();
+
+    return () => start.mutate({ target: 'recipe', recipeId: 'recipe', request: { shownOffer: SHOWN } });
+}
+
+function usePublishCommand() {
+    const publish = usePublishPublicVersion();
+
+    return () =>
+        publish.mutate({
+            jobId: JOB_ID,
+            request: { title: 'Soup', steps: [{ text: 'Boil it.' }], shownOffer: SHOWN, shownVersion: 'v1' },
+        });
+}
+
+function useKeepCommand() {
+    const keep = useKeepPrivatePublicVersion();
+
+    return () => keep.mutate(JOB_ID);
+}
+
+function useRetryCommand() {
+    const retry = useRetryPublicVersion();
+
+    return () => retry.mutate(JOB_ID);
+}
+
+function useCancelCommand() {
+    const cancel = useCancelPublicVersionJob();
+
+    return () => cancel.mutate({ jobId: JOB_ID });
+}
+
 /** Each command, as its page presses it. */
 const COMMANDS = {
-    Start: () => {
-        const start = useStartPublicVersion();
-
-        return () => start.mutate({ target: 'recipe', recipeId: 'recipe', request: { shownOffer: SHOWN } });
-    },
-    Publish: () => {
-        const publish = usePublishPublicVersion();
-
-        return () =>
-            publish.mutate({
-                jobId: JOB_ID,
-                request: { title: 'Soup', steps: [{ text: 'Boil it.' }], shownOffer: SHOWN, shownVersion: 'v1' },
-            });
-    },
-    'Keep private': () => {
-        const keep = useKeepPrivatePublicVersion();
-
-        return () => keep.mutate(JOB_ID);
-    },
-    Retry: () => {
-        const retry = useRetryPublicVersion();
-
-        return () => retry.mutate(JOB_ID);
-    },
-    Cancel: () => {
-        const cancel = useCancelPublicVersionJob();
-
-        return () => cancel.mutate({ jobId: JOB_ID });
-    },
+    Start: useStartCommand,
+    Publish: usePublishCommand,
+    'Keep private': useKeepCommand,
+    Retry: useRetryCommand,
+    Cancel: useCancelCommand,
 };
 
 beforeEach(() => {

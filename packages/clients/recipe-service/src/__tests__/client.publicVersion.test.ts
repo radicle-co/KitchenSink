@@ -3,6 +3,13 @@
  * `specs/003B-public-rewrite/contracts/publicVersion.api.md`. A body that breaks its request schema sends nothing.
  */
 import { describe, expect, it } from 'vitest';
+import type { z } from 'zod';
+
+import {
+    publishPublicVersionRequestSchema,
+    startLaterPublicVersionRequestSchema,
+    startPublicVersionRequestSchema,
+} from '@kitchensink/schema-recipe';
 
 import { InvalidRequestError, RecipeServiceClient } from '../index.js';
 import {
@@ -25,12 +32,12 @@ function makeClient(fetchMock: typeof fetch): RecipeServiceClient {
     return new RecipeServiceClient({ baseUrl: BASE, token: 'tok', fetch: fetchMock });
 }
 
-/** The one request the double received: method, URL and parsed body. */
-function sent(fetchMock: typeof fetch): { method: string; url: string; body: unknown } {
+/** The one request the double received: method, URL, and its body read with the route's published schema. */
+function sent(fetchMock: typeof fetch, schema?: z.ZodType): { method: string; url: string; body: unknown } {
     expect(callsOf(fetchMock)).toHaveLength(1);
-    const request = requestAt(fetchMock);
+    const { method, url, body } = requestAt(fetchMock);
 
-    return { method: request.method, url: request.url, body: request.body && JSON.parse(request.body) };
+    return { method, url, body: schema === undefined || body === undefined ? body : schema.parse(JSON.parse(body)) };
 }
 
 describe('RecipeServiceClient — public versions', () => {
@@ -46,7 +53,7 @@ describe('RecipeServiceClient — public versions', () => {
         });
 
         expect(job).toEqual(STARTED);
-        expect(sent(fetchMock)).toEqual({
+        expect(sent(fetchMock, startPublicVersionRequestSchema)).toEqual({
             method: 'POST',
             url: `${BASE}/api/v1/import/${FIXTURE_IMPORT_UUID}/items/3/public-version`,
             body: request,
@@ -62,7 +69,7 @@ describe('RecipeServiceClient — public versions', () => {
             request: { shownOffer: SHOWN },
         });
 
-        expect(sent(fetchMock)).toEqual({
+        expect(sent(fetchMock, startLaterPublicVersionRequestSchema)).toEqual({
             method: 'POST',
             url: `${BASE}/api/v1/recipes/${FIXTURE_PRIVATE_RECIPE_UUID}/public-version`,
             body: { shownOffer: SHOWN },
@@ -86,7 +93,11 @@ describe('RecipeServiceClient — public versions', () => {
         const result = await makeClient(fetchMock).publishPublicVersion(FIXTURE_JOB_UUID, PUBLISH_BODY);
 
         expect(result).toEqual({ recipeId: FIXTURE_PUBLIC_RECIPE_UUID, replayed });
-        expect(sent(fetchMock)).toEqual({ method: 'POST', url: `${JOB}/publish`, body: PUBLISH_BODY });
+        expect(sent(fetchMock, publishPublicVersionRequestSchema)).toEqual({
+            method: 'POST',
+            url: `${JOB}/publish`,
+            body: PUBLISH_BODY,
+        });
     });
 
     it.each([201, 200])('keeps a private copy (%i)', async (status) => {

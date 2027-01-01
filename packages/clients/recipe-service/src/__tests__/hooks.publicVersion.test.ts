@@ -70,8 +70,9 @@ afterEach(() => {
 const COMMANDS = [
     {
         name: 'Start from an item, public only',
-        method: 'startPublicVersion',
-        answer: STARTED,
+        answers: (client: RecipeServiceClient) => vi.spyOn(client, 'startPublicVersion').mockResolvedValue(STARTED),
+        fails: (client: RecipeServiceClient) =>
+            vi.spyOn(client, 'startPublicVersion').mockRejectedValue(new ServiceUnreachableError()),
         use: () => {
             const start = useStartPublicVersion();
 
@@ -88,8 +89,9 @@ const COMMANDS = [
     },
     {
         name: 'Start from an item, both',
-        method: 'startPublicVersion',
-        answer: STARTED,
+        answers: (client: RecipeServiceClient) => vi.spyOn(client, 'startPublicVersion').mockResolvedValue(STARTED),
+        fails: (client: RecipeServiceClient) =>
+            vi.spyOn(client, 'startPublicVersion').mockRejectedValue(new ServiceUnreachableError()),
         use: () => {
             const start = useStartPublicVersion();
 
@@ -106,8 +108,9 @@ const COMMANDS = [
     },
     {
         name: 'Start from a saved recipe',
-        method: 'startPublicVersion',
-        answer: STARTED,
+        answers: (client: RecipeServiceClient) => vi.spyOn(client, 'startPublicVersion').mockResolvedValue(STARTED),
+        fails: (client: RecipeServiceClient) =>
+            vi.spyOn(client, 'startPublicVersion').mockRejectedValue(new ServiceUnreachableError()),
         use: () => {
             const start = useStartPublicVersion();
 
@@ -118,8 +121,10 @@ const COMMANDS = [
     },
     {
         name: 'Publish',
-        method: 'publishPublicVersion',
-        answer: { recipeId: 'rec_pub', replayed: false },
+        answers: (client: RecipeServiceClient) =>
+            vi.spyOn(client, 'publishPublicVersion').mockResolvedValue({ recipeId: 'rec_pub', replayed: false }),
+        fails: (client: RecipeServiceClient) =>
+            vi.spyOn(client, 'publishPublicVersion').mockRejectedValue(new ServiceUnreachableError()),
         use: () => {
             const publish = usePublishPublicVersion();
 
@@ -130,8 +135,10 @@ const COMMANDS = [
     },
     {
         name: 'Keep private',
-        method: 'keepPrivatePublicVersion',
-        answer: { recipeId: 'rec_new' },
+        answers: (client: RecipeServiceClient) =>
+            vi.spyOn(client, 'keepPrivatePublicVersion').mockResolvedValue({ recipeId: 'rec_new' }),
+        fails: (client: RecipeServiceClient) =>
+            vi.spyOn(client, 'keepPrivatePublicVersion').mockRejectedValue(new ServiceUnreachableError()),
         use: () => {
             const keep = useKeepPrivatePublicVersion();
 
@@ -142,8 +149,10 @@ const COMMANDS = [
     },
     {
         name: 'Retry',
-        method: 'retryPublicVersion',
-        answer: { state: 'pending' },
+        answers: (client: RecipeServiceClient) =>
+            vi.spyOn(client, 'retryPublicVersion').mockResolvedValue({ state: 'pending' }),
+        fails: (client: RecipeServiceClient) =>
+            vi.spyOn(client, 'retryPublicVersion').mockRejectedValue(new ServiceUnreachableError()),
         use: () => {
             const retry = useRetryPublicVersion();
 
@@ -154,8 +163,10 @@ const COMMANDS = [
     },
     {
         name: 'Cancel with a private copy',
-        method: 'cancelPublicVersionJob',
-        answer: { state: 'cancelled' },
+        answers: (client: RecipeServiceClient) =>
+            vi.spyOn(client, 'cancelPublicVersionJob').mockResolvedValue({ state: 'cancelled' }),
+        fails: (client: RecipeServiceClient) =>
+            vi.spyOn(client, 'cancelPublicVersionJob').mockRejectedValue(new ServiceUnreachableError()),
         use: () => {
             const cancel = useCancelPublicVersionJob();
 
@@ -166,8 +177,10 @@ const COMMANDS = [
     },
     {
         name: 'Cancel without one',
-        method: 'cancelPublicVersionJob',
-        answer: { state: 'cancelled' },
+        answers: (client: RecipeServiceClient) =>
+            vi.spyOn(client, 'cancelPublicVersionJob').mockResolvedValue({ state: 'cancelled' }),
+        fails: (client: RecipeServiceClient) =>
+            vi.spyOn(client, 'cancelPublicVersionJob').mockRejectedValue(new ServiceUnreachableError()),
         use: () => {
             const cancel = useCancelPublicVersionJob();
 
@@ -178,10 +191,10 @@ const COMMANDS = [
     },
 ] as const;
 
-describe.each(COMMANDS)('$name', ({ method, answer, use, sent, readAgain }) => {
+describe.each(COMMANDS)('$name', ({ answers, fails, use, sent, readAgain }) => {
     it('drives the client and reads again exactly what it changed', async () => {
         const client = makeGuardedClient();
-        const call = vi.spyOn(client, method).mockResolvedValue(answer as never);
+        const call = answers(client);
         const { result, queryClient } = render(use, client);
 
         act(() => result.current());
@@ -193,7 +206,7 @@ describe.each(COMMANDS)('$name', ({ method, answer, use, sent, readAgain }) => {
 
     it('is attempted at the press without a connection, and never later', async () => {
         const client = makeGuardedClient();
-        const call = vi.spyOn(client, method).mockRejectedValue(new ServiceUnreachableError());
+        const call = fails(client);
         const { result } = render(use, client);
         onlineManager.setOnline(false);
 
@@ -208,16 +221,24 @@ describe.each(COMMANDS)('$name', ({ method, answer, use, sent, readAgain }) => {
 });
 
 describe('usePublicVersionJob', () => {
-    /** A read that answers each call in turn, the last one for good. */
+    /** A client whose job read gives each answer in turn, the last one for good. */
     function readsInTurn(...answers: readonly (PublicVersionJobResponse | Error)[]) {
         const client = makeGuardedClient();
-        let count = 0;
-        const read = vi.spyOn(client, 'getPublicVersionJob').mockImplementation(() => {
-            const answer = answers.at(Math.min(count, answers.length - 1))!;
-            count += 1;
+        const read = vi.spyOn(client, 'getPublicVersionJob');
 
-            return answer instanceof Error ? Promise.reject(answer) : Promise.resolve(answer);
-        });
+        for (const answer of answers) {
+            read.mockImplementationOnce(() =>
+                answer instanceof Error ? Promise.reject(answer) : Promise.resolve(answer),
+            );
+        }
+
+        const last = answers.at(-1);
+
+        if (last !== undefined && !(last instanceof Error)) {
+            read.mockResolvedValue(last);
+        } else {
+            read.mockRejectedValue(last);
+        }
 
         return { client, read };
     }

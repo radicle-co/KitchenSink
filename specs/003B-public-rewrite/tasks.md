@@ -55,7 +55,7 @@ quickstart.md, agentNotes.md) and `specs/027-rewritten-steps/` (agentNotes.md, p
 - [ ] T214 {D0} Owed 004 text change, for the squad that owns `specs/004-recipe-importing` (this feature does not edit it): replace 004-FR-061's interim rule (a paste spends its unit when extraction succeeds) with the rule of 003B FR-016a (a paste spends its unit only when it ends in a saved recipe, charged in the save transaction and guarded by `recipe_import_items.allowance_spent_at`), and align every 004 restatement of it.
 - [ ] T409 {D0} Run `staff-ux-engineer` SPECIFY (opus) to redraw the boards that `docs/design/publicVersion/spec.md` names: M7 with the new `review.body`; the 3-attempt states (`blocked.bodyFinal`, `blocked.bodyFinalBoth` and the failed Final variants); `languageUnsupported` and `languageUncertain` on B2 and M2; and the rewrite-needed state of B8 and M8 as check unavailable, at the sizes the board tables list. Done when the boards are redrawn and the design spec's board tables and §12.2 carry no redraw note.
 - [x] T005 {D0} Confirm with 027 owners that 003B builds the engine first, and make the edits to 027 that the plan lists (FR-045 wording, shingle SETS API, FR-032 no gate, FR-044 one banned-word module, FR-043 no credit key of its own) in `specs/027-rewritten-steps/`.
-- [ ] T006 {A6} Assemble the private evaluation set for the bake-off (200 or more recipes, never committed) outside the repo.
+- [x] T006 {A6} Assemble the private evaluation set for the bake-off (200 or more recipes, never committed) outside the repo.
 
 ## Phase 1: Engine core and fingerprint (027's engine, built once)
 

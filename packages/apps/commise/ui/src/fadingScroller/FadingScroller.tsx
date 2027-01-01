@@ -4,9 +4,10 @@
  * @module @commise/ui/fading-scroller — the web vertical scroller: an edge fades while more content lies past it, and
  * no line shows less than half. Both are layers over the content, in the colour of the area under that edge.
  */
-import type { FC } from 'react';
+import type { CSSProperties, FC } from 'react';
 
 import { FOCUS_RING_CLASS } from '../focusRing/focusRingClass.js';
+import { fadeLengthCss } from './edges.js';
 import type { FadingScrollerProps } from './props.js';
 import { ScrollerEdge } from './ScrollerEdge.js';
 import { useLineRects } from './useLineRects.js';
@@ -28,7 +29,8 @@ export const FadingScroller: FC<FadingScrollerProps> = ({ children, label }) => 
                 {...(edges.scrolls ? { role: 'region', 'aria-label': label, tabIndex: 0 } : {})}
                 // The ring is drawn outside the box, so no edge layer covers it. The padding keeps a control the
                 // browser scrolls to clear of the fade. `relative`: text for screen readers only scrolls with the content.
-                className={`relative min-h-0 flex-1 overflow-y-auto scroll-py-[max(28px,1.25rem)] ${FOCUS_RING_CLASS.offset}`}
+                style={{ '--fade': fadeLengthCss(0) } as CSSProperties}
+                className={`relative min-h-0 flex-1 overflow-y-auto scroll-py-[var(--fade)] ${FOCUS_RING_CLASS.offset}`}
             >
                 <div ref={setContent}>{children}</div>
             </div>

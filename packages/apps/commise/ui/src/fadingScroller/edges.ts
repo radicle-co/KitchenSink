@@ -8,6 +8,17 @@ import { scrollExtentOf } from '../horizontalScroller/scrollHint.js';
 import { hiddenSliver, type LineSpan } from './hiddenSliver.js';
 import type { ScrollerGround } from './props.js';
 
+/**
+ * The fade's length (spec sections 4 and 15): 28px or 1.25rem, whichever is more, and 12px after a covered line, or the
+ * last whole line turns pale.
+ */
+export const FADE = { minPx: 28, rem: 1.25, afterCoverPx: 12 } as const;
+
+/** The fade's length as CSS. */
+export function fadeLengthCss(cover: number): string {
+    return cover > 0 ? `${String(FADE.afterCoverPx)}px` : `max(${String(FADE.minPx)}px, ${String(FADE.rem)}rem)`;
+}
+
 /** An area's box in the content, and the colour role of its ground. */
 export interface AreaSpan extends LineSpan {
     readonly ground: ScrollerGround;

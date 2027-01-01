@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { edgesOf, type AreaSpan } from '../edges.js';
+import { edgesOf, FADE, fadeLengthCss, type AreaSpan } from '../edges.js';
 
 const AREAS: readonly AreaSpan[] = [
     { top: 0, bottom: 150, ground: 'paper' },
@@ -60,5 +60,13 @@ describe('edgesOf: what each edge of a scroller draws', () => {
 
     it('draws nothing at an edge with no area under it, because it has no colour', () => {
         expect(edgesOf(view(100), [], []).top).toBeNull();
+    });
+});
+
+describe('the fade length (spec sections 4 and 15), one source for web and native', () => {
+    it('is 28px or 1.25rem, whichever is more, and 12px after a covered line', () => {
+        expect(FADE).toEqual({ minPx: 28, rem: 1.25, afterCoverPx: 12 });
+        expect(fadeLengthCss(0)).toBe('max(28px, 1.25rem)');
+        expect(fadeLengthCss(1)).toBe('12px');
     });
 });

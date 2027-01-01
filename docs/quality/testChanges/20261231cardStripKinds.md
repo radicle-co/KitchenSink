@@ -1,6 +1,6 @@
 # Test change: CardStrip and six Home card parts have mixed kinds (0006-U0, 0006-U3)
 
-TEST-CHANGE: `packages/tools/repoGuards/__tests__/patternRegister.test.ts` blob=11a66c87d81e934d79d2bf203e7d28e21cc86286
+TEST-CHANGE: `packages/tools/repoGuards/__tests__/patternRegister.test.ts` blob=27aff73364e871b1903f0e44f9fd3d8d4e294496
 
 - kind: loosen
 - reason: the native `CardStrip` reads the window and the safe area and gives its cards the layout through providers, so it is `@componentKind orchestration`. The web leaf is CSS alone and stays `render`. The id joins `MIXED_KIND_IDS`, as `AccountEraseDialog` did. In 0006-U3 six parts of the Home card join it (`ResumeCardGone`, `ResumeCardName`,

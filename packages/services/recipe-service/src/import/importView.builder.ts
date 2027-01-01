@@ -85,8 +85,11 @@ export class ImportViewBuilder {
         const last = shown.at(-1);
         const nextAfter = rows.length > page.limit && last !== undefined ? last.ordinal : null;
         const allowanceSpent = allowance.used >= allowance.limit;
-        const outOfSlots = !hasSlot && (await this.imports.countUnsavedPrivate(header.id)) > 0;
-        const offers = await this.offers.offersFor(principal.userId, shown, hasSlot);
+        // Out of slots is derived, never stored (ADR-0073 §8): no free slot, and something unsaved would use one.
+        const [outOfSlots, offers] = await Promise.all([
+            hasSlot ? false : this.imports.countUnsavedPrivate(header.id).then((unsaved) => unsaved > 0),
+            this.offers.offersFor(principal.userId, shown, hasSlot),
+        ]);
         const pause = outOfSlots ? { reason: 'outOfSlots' } : null;
         const items = shown.map((item) => ({
             ...this.itemOf(principal, header, item, { allowanceSpent, outOfSlots }),

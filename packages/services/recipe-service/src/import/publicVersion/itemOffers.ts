@@ -31,7 +31,6 @@ interface Candidate {
 }
 
 const NO_LISTS: SourceLists = { paidSite: new Set(), federalPublisher: new Set(), honouredLicence: new Set() };
-const CLOCK = { now: Date.now };
 
 @Injectable()
 export class ItemOffers {
@@ -63,9 +62,13 @@ export class ItemOffers {
             return new Map();
         }
 
-        const keys = this.switchOpen ? candidates.flatMap((candidate) => candidate.pageKey ?? []) : [];
-        const undated = candidates.flatMap(({ facts, pageKey }) =>
-            pageKey !== undefined && lacksHoldStart(facts.source, CLOCK) ? [pageKey] : [],
+        // One instant for all items of the view.
+        const now = Date.now();
+        const clock = { now: () => now };
+        const looked = this.switchOpen ? candidates : [];
+        const keys = looked.flatMap((candidate) => candidate.pageKey ?? []);
+        const undated = looked.flatMap(({ facts, pageKey }) =>
+            pageKey !== undefined && lacksHoldStart(facts.source, clock) ? [pageKey] : [],
         );
         const [lists, holders, firstDays] = await Promise.all([
             this.switchOpen ? readSourceLists(this.db) : NO_LISTS,
@@ -73,18 +76,22 @@ export class ItemOffers {
                 userId,
                 ownItems: candidates.map(({ item }) => ({ importId: item.importId, ordinal: item.ordinal })),
             }),
-            firstRecordedOn(this.db, this.switchOpen ? undated : []),
+            firstRecordedOn(this.db, undated),
         ]);
 
         return new Map(
             candidates.map((candidate) => [
                 candidate.item.ordinal,
-                this.offerFor(candidate, { lists, holders, firstDays, hasSlot }),
+                this.offerFor(candidate, { lists, holders, firstDays, hasSlot, clock }),
             ]),
         );
     }
 
-    /** The item with its page's facts, or nothing when it gets no offer. */
+    /**
+     * The item with its page's facts, or nothing when it gets no offer.
+     *
+     * @sideEffect Logs evidence that does not read.
+     */
     private candidateOf(item: ListedImportItem): Candidate[] {
         if (item.channel !== 'paste' || item.statementKind === 'authored') {
             return [];
@@ -116,6 +123,7 @@ export class ItemOffers {
             readonly holders: ReadonlyMap<string, PageHolder>;
             readonly firstDays: ReadonlyMap<string, string>;
             readonly hasSlot: boolean;
+            readonly clock: { readonly now: () => number };
         },
     ): ItemOffer {
         const firstImportedOn = pageKey === undefined ? undefined : read.firstDays.get(pageKey);
@@ -123,7 +131,7 @@ export class ItemOffers {
             { ...facts.source, firstImportedOn },
             read.lists,
             listCovers,
-            CLOCK,
+            read.clock,
         );
         const offer = offerOf({
             switchOpen: this.switchOpen,
@@ -131,7 +139,7 @@ export class ItemOffers {
             hasSourceAddress: pageKey !== undefined,
             credit,
             eligibility,
-            // The item holds no language yet.
+            // No language is judged yet.
             language: 'notRead',
             hasSteps: item.saveFacts.stepCount > 0,
             budgetSpent: false,

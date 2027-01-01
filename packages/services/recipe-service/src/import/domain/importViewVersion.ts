@@ -110,7 +110,6 @@ export function importViewVersionOf(facts: ImportVersionFacts, sha256Hex: (text:
             item.visibility,
             item.recipeId,
             item.issue === null ? null : item.issue.reason,
-            // Only a pasted item has these, so another item digests as it did.
             ...offerTupleOf(item),
         ]),
         facts.nextAfter,

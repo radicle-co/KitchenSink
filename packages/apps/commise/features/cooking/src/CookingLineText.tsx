@@ -2,7 +2,7 @@
  * @module CookingLineText — the words of a cooking line on web. A word that could be wider than its row is set apart
  * with its break points: it moves to the next line whole, and breaks only when it is wider than the line (CL-651).
  */
-import { lineSegments, readingBodyEms } from '@commise/ui/line-fit/web';
+import { lineEms, lineSegments } from '@commise/ui/line-fit/web';
 import type { FC } from 'react';
 
 import { WEB_LINE_GUTTER } from './cookingLayout.js';
@@ -17,7 +17,7 @@ const TEXT_SCALE = 2;
 const LINE_PADDING_PX = 2 * 2 * WEB_LINE_GUTTER.px * TEXT_SCALE;
 
 /** The widest word, in em, that the narrowest row always holds. A word no wider never has to break. */
-const WIDE_WORD_EM = readingBodyEms(NARROWEST_PAGE_PX - LINE_PADDING_PX, TEXT_SCALE);
+const WIDE_WORD_EM = lineEms(NARROWEST_PAGE_PX - LINE_PADDING_PX, TEXT_SCALE, 'readingBody');
 
 /**
  * The words of a line.
@@ -25,7 +25,7 @@ const WIDE_WORD_EM = readingBodyEms(NARROWEST_PAGE_PX - LINE_PADDING_PX, TEXT_SC
  * @componentKind render
  */
 export const CookingLineText: FC<{ readonly text: string }> = ({ text }) =>
-    lineSegments(text, WIDE_WORD_EM).map((segment) =>
+    lineSegments(text, WIDE_WORD_EM, 'readingBody').map((segment) =>
         segment.wide ? (
             <span key={segment.start} className="inline-block max-w-full hyphens-manual">
                 {segment.text}

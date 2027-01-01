@@ -51,6 +51,10 @@ type Entry =
 
 /** Keyed `<file>#<dictionary>.<path>`, without the locale. */
 const REGISTER: Readonly<Record<string, Entry>> = {
+    'packages/apps/commise/features/cooking/src/page/pageMessages.ts#pageMessages.placeShort': {
+        // Filled with figures when drawn, so the template's width says nothing: the cooking header's fit holds it.
+        name: 'placeShortName',
+    },
     'packages/apps/commise/features/recipes/src/editor/messages.ts#editorMessages.index.photosShort': {
         // A link in the section index, not a Button: its width is the index's to hold.
         name: 'index.sections.photos',

@@ -2,13 +2,13 @@
     "schemaVersion": 2,
     "counts": {
         "boolean-prop-selects-subtree": 8,
-        "cross-platform-props-diverge": 34,
+        "cross-platform-props-diverge": 35,
         "missing-component-doc": 161,
         "missing-module-doc": 24,
-        "platform-singleton": 127,
+        "platform-singleton": 129,
         "ref-api": 26,
         "undeclared-kind": 176,
-        "undocumented-prop": 257
+        "undocumented-prop": 265
     },
     "findings": [
         {
@@ -675,6 +675,116 @@
                 "onTouchStartCapture",
                 "ref",
                 "target"
+            ]
+        },
+        {
+            "rule": "platform-singleton",
+            "severity": "review",
+            "component": "designSystem/fadingScroller/GroundView",
+            "sourcePath": "packages/apps/commise/ui/src/fadingScroller/GroundView.native.tsx",
+            "message": "a package that ships to both platforms has only one leaf of this component",
+            "evidence": [
+                "native"
+            ]
+        },
+        {
+            "rule": "undocumented-prop",
+            "severity": "gap",
+            "component": "designSystem/fadingScroller/GroundView",
+            "sourcePath": "packages/apps/commise/ui/src/fadingScroller/GroundView.native.tsx",
+            "message": "props carry no JSDoc description",
+            "evidence": [
+                "accessibilityValue",
+                "aria-checked",
+                "aria-disabled",
+                "aria-expanded",
+                "aria-selected",
+                "aria-valuemin",
+                "aria-valuenow",
+                "aria-valuetext",
+                "dangerouslySetInnerHTML",
+                "debug",
+                "disabled",
+                "htmlFor",
+                "nativeBackgroundAndroid",
+                "nativeForegroundAndroid",
+                "onBlurCapture",
+                "onClickCapture",
+                "onFocusCapture",
+                "onGotPointerCapture",
+                "onGotPointerCaptureCapture",
+                "onKeyDownCapture",
+                "onKeyUpCapture",
+                "onLostPointerCapture",
+                "onLostPointerCaptureCapture",
+                "onPointerCancelCapture",
+                "onPointerDownCapture",
+                "onPointerEnter",
+                "onPointerEnterCapture",
+                "onPointerLeave",
+                "onPointerLeaveCapture",
+                "onPointerMoveCapture",
+                "onPointerOut",
+                "onPointerOutCapture",
+                "onPointerOver",
+                "onPointerOverCapture",
+                "onPointerUpCapture",
+                "onResponderEnd",
+                "onResponderStart",
+                "onTouchCancel",
+                "onTouchCancelCapture",
+                "onTouchEnd",
+                "onTouchEndCapture",
+                "onTouchMove",
+                "onTouchMoveCapture",
+                "onTouchStart",
+                "onTouchStartCapture",
+                "ref",
+                "target"
+            ]
+        },
+        {
+            "rule": "undocumented-prop",
+            "severity": "gap",
+            "component": "designSystem/fadingScroller/ScrollerEdge",
+            "sourcePath": "packages/apps/commise/ui/src/fadingScroller/ScrollerEdge.native.tsx",
+            "message": "props carry no JSDoc description",
+            "evidence": [
+                "edge",
+                "side"
+            ]
+        },
+        {
+            "rule": "undocumented-prop",
+            "severity": "gap",
+            "component": "designSystem/fadingScroller/ScrollerEdge",
+            "sourcePath": "packages/apps/commise/ui/src/fadingScroller/ScrollerEdge.tsx",
+            "message": "props carry no JSDoc description",
+            "evidence": [
+                "edge",
+                "side"
+            ]
+        },
+        {
+            "rule": "platform-singleton",
+            "severity": "review",
+            "component": "designSystem/fadingScroller/ScrollerText",
+            "sourcePath": "packages/apps/commise/ui/src/fadingScroller/ScrollerText.native.tsx",
+            "message": "a package that ships to both platforms has only one leaf of this component",
+            "evidence": [
+                "native"
+            ]
+        },
+        {
+            "rule": "undocumented-prop",
+            "severity": "gap",
+            "component": "designSystem/fadingScroller/ScrollerText",
+            "sourcePath": "packages/apps/commise/ui/src/fadingScroller/ScrollerText.native.tsx",
+            "message": "props carry no JSDoc description",
+            "evidence": [
+                "onLayout",
+                "onTextLayout",
+                "ref"
             ]
         },
         {
@@ -7039,6 +7149,37 @@
             ]
         },
         {
+            "rule": "undocumented-prop",
+            "severity": "gap",
+            "component": "featuresCooking/page/CookingAside",
+            "sourcePath": "packages/apps/commise/features/cooking/src/page/CookingAside.native.tsx",
+            "message": "props carry no JSDoc description",
+            "evidence": [
+                "scrollerLabel"
+            ]
+        },
+        {
+            "rule": "undocumented-prop",
+            "severity": "gap",
+            "component": "featuresCooking/page/CookingAside",
+            "sourcePath": "packages/apps/commise/features/cooking/src/page/CookingAside.tsx",
+            "message": "props carry no JSDoc description",
+            "evidence": [
+                "scrollerLabel"
+            ]
+        },
+        {
+            "rule": "cross-platform-props-diverge",
+            "severity": "review",
+            "component": "featuresCooking/page/StepWords",
+            "sourcePath": "packages/apps/commise/features/cooking/src/page/StepWords.tsx",
+            "message": "the web and native leaves declare different prop names",
+            "evidence": [
+                "web: rowPx text time typeRole",
+                "native: drawn text time typeRole"
+            ]
+        },
+        {
             "rule": "platform-singleton",
             "severity": "review",
             "component": "featuresCooking/timer/TimerProvider",
@@ -7046,6 +7187,26 @@
             "message": "a package that ships to both platforms has only one leaf of this component",
             "evidence": [
                 "web"
+            ]
+        },
+        {
+            "rule": "undocumented-prop",
+            "severity": "gap",
+            "component": "featuresCooking/timerSection/ringing/DoneStepWords",
+            "sourcePath": "packages/apps/commise/features/cooking/src/timerSection/ringing/DoneStepWords.native.tsx",
+            "message": "props carry no JSDoc description",
+            "evidence": [
+                "range"
+            ]
+        },
+        {
+            "rule": "undocumented-prop",
+            "severity": "gap",
+            "component": "featuresCooking/timerSection/ringing/DoneStepWords",
+            "sourcePath": "packages/apps/commise/features/cooking/src/timerSection/ringing/DoneStepWords.tsx",
+            "message": "props carry no JSDoc description",
+            "evidence": [
+                "range"
             ]
         },
         {

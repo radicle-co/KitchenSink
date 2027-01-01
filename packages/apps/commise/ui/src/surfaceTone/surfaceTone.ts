@@ -26,7 +26,7 @@ import { mixOver, type Role } from '../tokens/colors.js';
 import { kebab } from '../tokens/emit.js';
 
 /** The surfaces a control can sit on. `canvas` is the page, and what a control reads outside every surface. */
-export type SurfaceTone = 'canvas' | 'paper' | 'paperRaised' | 'paperOverlay' | 'muted' | 'inverse';
+export type SurfaceTone = 'canvas' | 'paper' | 'paperRaised' | 'paperOverlay' | 'muted' | 'inverse' | 'ringing';
 
 /** What one surface paints, and the roles a control on it reads. */
 export interface SurfaceToneRow {
@@ -66,6 +66,9 @@ export const SURFACE_TONES: Readonly<Record<SurfaceTone, SurfaceToneRow>> = {
     // `inverse` presses with `inverseInk`: the page ink is the same colour as the fill there and would show nothing
     // (`componentFixes.md` §10b). Nothing rests a chip on it; the entry keeps the table total.
     inverse: { fill: 'inverse', ring: 'inverseAction', ink: 'inverseInk', chipFill: REST_ON_MUTED },
+    // D191: a done or ringing timer. Amber is light in both themes, so words, ring and press take the charcoal made for
+    // it. Nothing rests a chip on it; the entry keeps the table total.
+    ringing: { fill: 'ringing', ring: 'onRinging', ink: 'onRinging', chipFill: REST_ON_MUTED },
 };
 
 /** The tones, in table order. */
@@ -76,6 +79,7 @@ export const SURFACE_TONE_NAMES: readonly SurfaceTone[] = [
     'paperOverlay',
     'muted',
     'inverse',
+    'ringing',
 ];
 
 /** The inheriting custom property a web surface sets to its own fill; the focus-ring gap reads it. */

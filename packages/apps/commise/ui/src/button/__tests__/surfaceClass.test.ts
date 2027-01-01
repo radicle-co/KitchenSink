@@ -24,7 +24,13 @@ import { kebab } from '../../tokens/emit.js';
 import { webTypeRoles } from '../../tokens/typography.js';
 import { BUSY_CONTROL_CLASS } from '../busyControlProps.js';
 import type { ButtonSize } from '../props.js';
-import { GHOST_EDGE_CLASS, buttonGlyphClass, buttonSurfaceClass, buttonToggleSurfaceClass } from '../surfaceClass.js';
+import {
+    GHOST_EDGE_CLASS,
+    buttonGlyphClass,
+    buttonSquareClass,
+    buttonSurfaceClass,
+    buttonToggleSurfaceClass,
+} from '../surfaceClass.js';
 
 /** Every colour a utility can name: the palette, and the roles under their emitted kebab names (`ink-muted`). */
 const COLOURS: Readonly<Record<string, string>> = {
@@ -418,6 +424,30 @@ describe('the surfaceMuted press fill keeps every pressable label readable (SC 1
     });
 });
 
+// The cooking page's two filled tiers of the soft action colour. Mutation lens: swap their fills, take the shadow off
+// `raised`, or pick a label under 4.5:1 in either theme, and a row fails.
+describe('buttonSurfaceClass — the soft and raised tiers', () => {
+    it.each([
+        ['soft', 'bg-chip-fill', 'chipFill'],
+        ['raised', 'bg-back-fill', 'backFill'],
+    ] as const)('%s wears its own fill and the soft action label, readable in both themes', (variant, fill, name) => {
+        const tokens = tokensOf(buttonSurfaceClass(variant));
+
+        expect(tokens).toEqual(expect.arrayContaining([fill, 'text-on-action-soft']));
+        expect(tokens).toEqual(expect.arrayContaining(PRESS_FILL_CLASS.pointer.split(' ')));
+
+        for (const theme of [role, roleDark]) {
+            expect(wcagContrast(theme.onActionSoft, theme[name])).toBeGreaterThanOrEqual(AA_TEXT);
+            expect(wcagContrast(theme.onActionSoft, theme.surfaceMuted)).toBeGreaterThanOrEqual(AA_TEXT);
+        }
+    });
+
+    it('casts a shadow only where it is raised', () => {
+        expect(tokensOf(buttonSurfaceClass('raised'))).toContain('shadow-sm');
+        expect(tokensOf(buttonSurfaceClass('soft'))).not.toContain('shadow-sm');
+    });
+});
+
 describe('buttonToggleSurfaceClass — a switch that wears the secondary button (`componentFixes` issue 6)', () => {
     it('is the secondary surface exactly while unselected, at every size', () => {
         for (const size of SIZES) {
@@ -521,5 +551,23 @@ describe('buttonSurfaceClass — the press fill is the surface’s', () => {
         expect(tokensOf(buttonSurfaceClass('destructive', { tone: 'confirm' }))).not.toEqual(
             expect.arrayContaining(POINTER),
         );
+    });
+});
+
+describe('the cooking page’s button size', () => {
+    it('pads 12 by 8 at every width, with half its height as the radius', () => {
+        const tokens = tokensOf(buttonSurfaceClass('soft', { size: 'lgSnug' }));
+
+        expect(tokens).toEqual(expect.arrayContaining(['px-[12px]', 'py-[8px]', 'gap-[8px]', 'rounded-full']));
+        expect(tokens.filter((token) => /(?:^|:)px-/u.test(token))).toEqual(['px-[12px]']);
+    });
+
+    it.each([
+        ['lg', 'w-13'],
+        ['md', 'w-11'],
+        ['sm', 'w-9'],
+        ['lgSnug', 'w-[max(52px,1.5rem+16px)]'],
+    ] as const)('makes a sign-only %s button as wide as it is high', (size, width) => {
+        expect(tokensOf(buttonSquareClass(size))).toEqual(expect.arrayContaining([width, 'px-0!']));
     });
 });

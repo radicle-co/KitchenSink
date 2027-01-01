@@ -4,11 +4,11 @@
  * ring gaps in canvas around a control on paper, and a press shows nothing on a muted card.
  *
  * The rule, read with the TypeScript parser (never by component name; a control is found by its ATTRIBUTES):
- *  - WEB: a JSX element whose `className` carries a bare `bg-paper`, `bg-paper-raised`, `bg-paper-overlay`, `bg-surface-muted` or `bg-inverse` token, and
+ *  - WEB: a JSX element whose `className` carries a bare `bg-paper`, `bg-paper-raised`, `bg-paper-overlay`, `bg-surface-muted`, `bg-inverse` or `bg-ringing` token, and
  *    which has a descendant JSX element in the same file with `onClick`, `onPress`, `href` or `onValueChange` (the
  *    attributes of a control that wears our press and focus recipes), is a violation. A `bg-*` behind a variant (`hover:bg-surface-muted`, a press) is not a surface.
  *  - NATIVE: a JSX element whose `style` paints `backgroundColor` from `colors.paper`, `colors.paperRaised`,
- *    `colors.paperOverlay`, `colors.surfaceMuted` or `colors.inverse`, with such a descendant, is a violation.
+ *    `colors.paperOverlay`, `colors.surfaceMuted`, `colors.inverse` or `colors.ringing`, with such a descendant, is a violation.
  *
  * A `className` that names a same-file `const` (`className={CARD}`, `${BASE}`, `ROWS[kind]`) is followed to the constant's
  * strings, to a fixed depth, because this codebase holds its class lists in constants.
@@ -37,10 +37,17 @@ const EXEMPT_DIRECTORY = 'packages/apps/commise/ui/src/surfaceTone/';
 const CONTROL_ATTRIBUTES = new Set(['onClick', 'onPress', 'href', 'onValueChange']);
 
 /** The web background tokens that paint a surface. */
-const SURFACE_CLASSES = new Set(['bg-paper', 'bg-paper-raised', 'bg-paper-overlay', 'bg-surface-muted', 'bg-inverse']);
+const SURFACE_CLASSES = new Set([
+    'bg-paper',
+    'bg-paper-raised',
+    'bg-paper-overlay',
+    'bg-surface-muted',
+    'bg-inverse',
+    'bg-ringing',
+]);
 
 /** The native colour roles that paint a surface. */
-const SURFACE_ROLES = new Set(['paper', 'paperRaised', 'paperOverlay', 'surfaceMuted', 'inverse']);
+const SURFACE_ROLES = new Set(['paper', 'paperRaised', 'paperOverlay', 'surfaceMuted', 'inverse', 'ringing']);
 
 /** The same-file `const` initialisers by name: where a `className={CARD}` finds the string it names. */
 function constantsOf(file: ts.SourceFile): ReadonlyMap<string, ts.Expression> {

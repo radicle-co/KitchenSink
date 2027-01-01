@@ -293,6 +293,10 @@ const UNSANCTIONED_CEILING = 0;
  * exactly as one does for a component.
  */
 const REF_MODULES: Readonly<Record<string, RefSite>> = {
+    'packages/apps/commise/features/cooking/src/page/useStepFocus.native.ts': {
+        verdict: 'sanctioned',
+        why: "ONE `useRef`, the node of the current step's words, handed back for the caller to spread onto its box. Its sole use is `moveScreenReaderFocus` when the screen's focus store asks for that node's id, the imperative screen-reader API with no declarative form. It moves the reading cursor only, and nothing renders from it.",
+    },
     'packages/apps/commise/ui/src/screenReaderFocus/useScreenReaderFocusOnMount.native.ts': {
         verdict: 'sanctioned',
         why: "ONE `useRef` over a mounted native host node whose sole use is `AccessibilityInfo.sendAccessibilityEvent(node, 'focus')` — the imperative screen-reader API React Native requires, with no declarative form. It moves the READING cursor only (no keyboard), runs once per mount, and the node never leaves the module except through the ref the caller attaches.",

@@ -62,6 +62,7 @@ export {
     isWaitingForCook,
     reduceTimer,
     timeLeftMs,
+    timeLeftFraction,
     timerOrder,
 } from './timer.js';
 export type {

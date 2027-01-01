@@ -167,21 +167,21 @@ async function openCooking(page: Page, options: OpenOptions = {}): Promise<strin
     return viewerId;
 }
 
-/** A second tab of the same signed-in cook, at `path`. */
-async function openTab(first: Page, viewerId: string, path: string): Promise<Page> {
+/** A second tab of the same signed-in cook, on no page yet. */
+async function openTab(first: Page, viewerId: string): Promise<Page> {
     const page = await first.context().newPage();
 
     await preparePage(page);
     await mockRoast(page, viewerId);
-    await page.goto(route(path));
 
     return page;
 }
 
 /** A second tab in cooking mode on the same timer, tapped once with a key that does nothing. */
 async function openCookingTab(first: Page, viewerId: string): Promise<Page> {
-    const page = await openTab(first, viewerId, `/recipes/${RECIPE_ID}/cook`);
+    const page = await openTab(first, viewerId);
 
+    await page.goto(route(`/recipes/${RECIPE_ID}/cook`));
     await expect(page.getByRole('button', { name: /step \d/u }).first()).toBeVisible();
     await page.keyboard.press('Shift');
 
@@ -746,7 +746,9 @@ test.describe('the alarm with two tabs', () => {
         await expect(ringSurface(page)).toBeVisible();
         await expect.poll(() => storedStates(page)).toEqual(['ringing']);
 
-        const recipe = await openTab(page, viewerId, `/recipes/${RECIPE_ID}`);
+        const recipe = await openTab(page, viewerId);
+
+        await recipe.goto(route(`/recipes/${RECIPE_ID}`));
 
         await expect(recipe.getByRole('heading', { name: 'Roast', level: 1 })).toBeVisible();
         // Both tabs are in, and the new one has let go of the record: it has read it and decided.

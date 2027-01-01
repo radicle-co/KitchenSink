@@ -50,6 +50,9 @@ const CENSUS_CLAIM =
     'except a `styled()` binding, which is render by construction. Undeclared components on main are counted by the ' +
     'census, which only falls';
 
+/** The owner's added sentence on named places (2026-12-31). */
+const NAMED_PLACE = 'A named place that is filled by nesting a part inside it is allowed, and is the required form.';
+
 const STATUS = 'Owner law 2026-12-06. Enforced in review until the NOPROPS guard lands.';
 
 const EXCEPTION =
@@ -80,6 +83,7 @@ describe('CODING_STANDARDS §11.1', () => {
 
     it.each([
         ['the law sentence', LAW],
+        ['the named-place sentence', NAMED_PLACE],
         ['the kind sentence', KIND],
         ['the status line', STATUS],
         ['the exception procedure', EXCEPTION],
@@ -234,7 +238,9 @@ describe('CLAUDE.md rule 3', () => {
 
 describe('the constitution', () => {
     it.each([
-        ['the 3.0.0 version', '**Version**: 3.0.0'],
+        ['the current version', '**Version**: 3.1.0'],
+        ['the named-place sentence', NAMED_PLACE],
+        ['the MINOR sync entry', 'Version change: 3.0.0 → 3.1.0 (MINOR'],
         ['the migration issue', 'Migration plan: issue #623.'],
         ['the review-only status', 'Enforced in review until the NOPROPS guard lands.'],
         ['the MAJOR sync entry', 'Version change: 2.2.0 → 3.0.0 (MAJOR'],

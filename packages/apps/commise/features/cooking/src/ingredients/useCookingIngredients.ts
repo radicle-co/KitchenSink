@@ -12,6 +12,7 @@
  * @pattern Command: `clearTicks` returns its inverse, which the session guard wraps.
  */
 import { useCookMarks, useServingScale } from '@commise/features-recipes/cook';
+import { useKeptSession } from '@commise/features-recipes/session';
 import type { RecipeIngredientView } from '@kitchensink/recipe-core';
 import { useCallback, useMemo, useState } from 'react';
 
@@ -49,6 +50,9 @@ export interface CookingIngredientsBinding {
     readonly clearTicks: () => () => void;
 }
 
+/** This list reads ticks only, never the step mark. */
+const NO_STEPS: readonly never[] = [];
+
 /**
  * Bind cooking mode's ingredients list.
  *
@@ -59,24 +63,44 @@ export interface CookingIngredientsBinding {
 export function useCookingIngredients(input: UseCookingIngredientsInput): CookingIngredientsBinding {
     const { recipe, copy, locale } = input;
     const [snapshot] = useState(() => ({ ingredients: recipe.ingredients, baseServings: recipe.servings }));
-    const marks = useCookMarks(recipe.id, snapshot.ingredients);
+    const marks = useCookMarks(recipe.id, snapshot.ingredients, NO_STEPS);
     const scale = useServingScale(recipe.id, snapshot.baseServings);
     const { checkedLines, toggleLine, clearIngredientTicks, restoreIngredientTicks } = marks;
+    const { doc } = useKeptSession();
+    const live = doc?.entries[recipe.id]?.kind === 'cooking';
+    // Another tab may end the session: the list keeps the amounts and ticks it showed, and its presses write nothing
+    // (0003 contract point 8). A record that stops being readable belongs to a cook who left, so they go with it.
+    const [held, setHeld] = useState<{ readonly servings: number; readonly ticked: ReadonlySet<number> }>();
+
+    if (live && (held?.servings !== scale.servings || held.ticked !== checkedLines)) {
+        setHeld({ servings: scale.servings, ticked: checkedLines });
+    } else if (doc === undefined && held !== undefined) {
+        setHeld(undefined);
+    }
+
+    const ended = live ? undefined : held;
+    const servings = ended?.servings ?? scale.servings;
+    const ticked = ended?.ticked ?? checkedLines;
+    const over = ended !== undefined;
 
     const view = useMemo(
         () =>
             cookingIngredientsView({
                 ingredients: snapshot.ingredients,
                 baseServings: snapshot.baseServings,
-                servings: scale.servings,
-                ticked: checkedLines,
+                servings,
+                ticked,
                 copy,
                 locale,
             }),
-        [snapshot, scale.servings, checkedLines, copy, locale],
+        [snapshot, servings, ticked, copy, locale],
     );
 
     const clearTicks = useCallback((): (() => void) => {
+        if (over) {
+            return () => undefined;
+        }
+
         const cleared = [...checkedLines];
 
         clearIngredientTicks();
@@ -84,7 +108,20 @@ export function useCookingIngredients(input: UseCookingIngredientsInput): Cookin
         return () => {
             restoreIngredientTicks(cleared);
         };
-    }, [checkedLines, clearIngredientTicks, restoreIngredientTicks]);
+    }, [over, checkedLines, clearIngredientTicks, restoreIngredientTicks]);
 
-    return { view, toggle: toggleLine, setServings: scale.setServings, clearTicks };
+    return {
+        view,
+        toggle: (position) => {
+            if (!over) {
+                toggleLine(position);
+            }
+        },
+        setServings: (count) => {
+            if (!over) {
+                scale.setServings(count);
+            }
+        },
+        clearTicks,
+    };
 }

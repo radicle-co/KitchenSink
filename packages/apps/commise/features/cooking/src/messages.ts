@@ -72,6 +72,7 @@ interface CookingDoneMessages {
     readonly backToRecipeShort: string;
     /** The quiet action. */
     readonly cookAgain: string;
+    readonly titleShort: string;
 }
 
 /** Loading. */
@@ -275,6 +276,8 @@ export const cookingMessages: LocalizedMessages<CookingMessages> = {
         },
         done: {
             title: { one: 'All done', other: 'All {count} steps done' },
+            /** Where the title with the count needs a third line (D215). */
+            titleShort: 'All done',
             enjoy: '{recipe}. Enjoy it.',
             screenOff: 'The screen can turn off again.',
             screenOnTimer: 'The screen stays on until your {label} timer ends.',

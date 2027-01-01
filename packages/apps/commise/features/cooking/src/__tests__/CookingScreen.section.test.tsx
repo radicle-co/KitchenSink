@@ -574,3 +574,26 @@ describe('a control that had the focus leaves the page with no press', () => {
         expect([next(), button('Start 20 min')]).toContain(document.activeElement);
     });
 });
+
+describe('the end title on a small page (D215)', () => {
+    afterEach(() => {
+        vi.unstubAllGlobals();
+        document.documentElement.style.fontSize = '';
+    });
+
+    it('says the short words where the title with the count needs a third line', async () => {
+        vi.stubGlobal('innerWidth', 320);
+        vi.stubGlobal('innerHeight', 568);
+        document.documentElement.style.fontSize = '32px';
+        const steps = Array.from({ length: 12 }, (_, n) => ({ stepNumber: n + 1, instruction: 'Serve.' }));
+        await setup(steps);
+
+        for (let step = 1; step < 12; step += 1) {
+            await press(/^Next step/u);
+        }
+
+        await press(/^Finish/u);
+
+        expect(screen.queryByRole('heading', { name: 'All done' })).not.toBeNull();
+    });
+});

@@ -21,7 +21,7 @@ import { CookingScreen } from '../CookingScreen.native.js';
 
 const backs = vi.hoisted((): (() => boolean)[] => []);
 /** Empty: the window the test environment gives, which measures nothing. */
-const viewport = vi.hoisted((): { width?: number; height?: number } => ({}));
+const viewport = vi.hoisted((): { width?: number; height?: number; fontScale?: number } => ({}));
 
 vi.mock('react-native', async (importOriginal) => {
     const actual = await importOriginal<typeof import('react-native')>();
@@ -46,11 +46,11 @@ const STEPS = [
     { stepNumber: 2, instruction: 'Butter the dish. Serve.' },
 ];
 
-async function setup(onLeave = vi.fn()) {
+async function setup(onLeave = vi.fn(), steps: typeof STEPS = STEPS) {
     const { Wrapper, store } = makeCookingWrapper();
     const read = {
         kind: 'ready' as const,
-        recipe: makeCookingRecipe({ id: 'r1', status: RecipeStatus.PUBLISHED, steps: STEPS }),
+        recipe: makeCookingRecipe({ id: 'r1', status: RecipeStatus.PUBLISHED, steps }),
         viewerIsOwner: true,
     };
 
@@ -236,5 +236,27 @@ describe('a timer that rings while the session loads (D101)', () => {
         expect(button('Stop alarm')).not.toBeNull();
         expect(sound.play).toHaveBeenCalledOnce();
         disconnect();
+    });
+});
+
+describe('the end title on a small phone (D215)', () => {
+    afterEach(() => {
+        delete viewport.width;
+        delete viewport.height;
+        delete viewport.fontScale;
+    });
+
+    it('says the short words where the title with the count needs a third line', async () => {
+        Object.assign(viewport, { width: 320, height: 568, fontScale: 2 });
+        const steps = Array.from({ length: 12 }, (_, n) => ({ stepNumber: n + 1, instruction: 'Serve.' }));
+        await setup(vi.fn(), steps);
+
+        for (let step = 1; step < 12; step += 1) {
+            await press(/^Next step/u);
+        }
+
+        await press(/^Finish/u);
+
+        expect(screen.queryByRole('heading', { name: 'All done' })).not.toBeNull();
     });
 });

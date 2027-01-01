@@ -23,6 +23,8 @@ import { cookingMessages, type CookingMessages } from './messages.js';
 import { timerNameOf } from './timer/timerCopy.js';
 import { timerStepOf } from './timer/timerStep.js';
 import { useTimerRematch } from './timer/useTimerRematch.js';
+import { endTitleFit } from './page/endTitleFit.js';
+import { useCookingRoom } from './room/useCookingRoom.js';
 import { useCookingKeepAwake } from './useCookingKeepAwake.js';
 import { useCookingSession, type UseCookingSessionResult } from './useCookingSession.js';
 
@@ -73,6 +75,7 @@ export function useCookingSessionScreen({
     const copy = useMessages(cookingMessages);
     const pageCopy = useMessages(pageMessages);
     const locale = useLocale();
+    const room = useCookingRoom();
     const session = useCookingSession({ recipeId: recipe.id, steps: recipe.steps });
     useTimerRematch(recipe, session.loading);
     const { keepAwakeAvailable } = useCookingKeepAwake(session.status, holding.length > 0);
@@ -154,7 +157,7 @@ export function useCookingSessionScreen({
         hasNext: where.next !== null,
         done: finished
             ? {
-                  title: pluralOf(copy.done.title, where.total, locale),
+                  title: endTitleFit(pluralOf(copy.done.title, where.total, locale), copy.done.titleShort, room),
                   enjoy: fillTemplate(copy.done.enjoy, { recipe: recipe.title }),
                   ...(keepAwakeAvailable ? screenLineOf(holding, recipe, copy) : {}),
                   actions: {

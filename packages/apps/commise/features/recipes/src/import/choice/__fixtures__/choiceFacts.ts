@@ -98,12 +98,12 @@ export function makeJob(
 
 /** A read with no answer: still on its way unless `extra` says otherwise. */
 export function makeUnread(extra: Partial<Omit<Read<never>, 'data'>> = {}): Read<never> {
-    return { data: undefined, gone: false, failed: false, fetching: false, ...extra };
+    return { data: undefined, gone: false, failed: false, fetching: false, lastFailed: false, ...extra };
 }
 
 /** A read that has its answer. */
 export function makeRead<TData>(data: TData, extra: Partial<Omit<Read<TData>, 'data'>> = {}): Read<TData> {
-    return { data, gone: false, failed: false, fetching: false, ...extra };
+    return { data, gone: false, failed: false, fetching: false, lastFailed: false, ...extra };
 }
 
 /** An item entry whose item is read and offers a choice. */

@@ -16,8 +16,10 @@ import {
     OFFERS,
     RECIPE_ID,
 } from '../__fixtures__/choiceFacts.js';
+import type { PublicVersionOffer } from '@kitchensink/schema-recipe';
+
 import { importChoiceReducer, INITIAL_IMPORT_CHOICE, noticeFor, screenOf } from '../importChoiceMachine.js';
-import type { ImportChoiceEvent } from '../importChoiceMachine.js';
+import type { ImportChoiceEvent, Notice } from '../importChoiceMachine.js';
 
 const kind = (screen: ReturnType<typeof screenOf>) => screen.kind;
 
@@ -140,12 +142,15 @@ describe('screenOf — this visit’s job', () => {
         expect(screenOf(facts, makeLocal({ started }))).toEqual({ kind: 'saved', recipeId: RECIPE_ID });
     });
 
-    it('shows done with the item’s recipe when a publish answer was lost', () => {
+    it.each([
+        ['public', RECIPE_ID],
+        ['both', null],
+    ] as const)('shows done after a lost publish on %s with the recipe %s', (path, recipeId) => {
         const facts = makeItemFacts(savedItem, { job: makeRead(makeJob('published')) });
 
-        expect(screenOf(facts, makeLocal({ started }))).toEqual({
+        expect(screenOf(facts, makeLocal({ started: { ...started, path } }))).toEqual({
             kind: 'done',
-            recipeId: RECIPE_ID,
+            recipeId,
             replayed: false,
         });
     });
@@ -163,7 +168,7 @@ describe('screenOf — reads that have no answer', () => {
     it.each([
         ['on its way', {}, 'loading'],
         ['failed', { failed: true }, 'notLoaded'],
-        ['not found', { gone: true }, 'gone'],
+        ['not found', { gone: true }, 'saved'],
     ])('the job read that is %s shows %s', (_name, extra, page) => {
         expect(kind(screenOf(makeRecipeFacts(JOB_ID, { job: makeUnread(extra) }), makeLocal()))).toBe(page);
     });
@@ -233,23 +238,25 @@ describe('screenOf — refusals that are pages', () => {
     it('shows too close as the blocked page, for that version only', () => {
         const notice = { kind: 'tooSimilar', of: version } as const;
 
-        expect(kind(screenOf(ready, makeLocal({ notice })))).toBe('blocked');
-        expect(kind(screenOf({ ...ready, job: makeRead(makeJob('ready', 2)) }, makeLocal({ notice })))).toBe('review');
+        const local = makeLocal({ standing: notice });
+
+        expect(kind(screenOf(ready, local))).toBe('blocked');
+        expect(kind(screenOf({ ...ready, job: makeRead(makeJob('ready', 2)) }, local))).toBe('review');
     });
 
     it('shows the public version that exists, and the unread lines', () => {
         const exists = { kind: 'publicExists', recipeId: null } as const;
         const unread = { kind: 'unreadLines' as const, lines: [{ place: 1, text: 'a pinch' }] };
 
-        expect(screenOf(ready, makeLocal({ notice: exists }))).toMatchObject({
+        expect(screenOf(ready, makeLocal({ standing: exists }))).toMatchObject({
             kind: 'oneWay',
             offer: { kind: 'publicExists', recipeId: null },
         });
-        expect(screenOf(ready, makeLocal({ notice: unread }))).toEqual({ kind: 'unreadLines', lines: unread.lines });
+        expect(screenOf(ready, makeLocal({ standing: unread }))).toEqual({ kind: 'unreadLines', lines: unread.lines });
     });
 
     it('shows failed for good when a start finds no attempts left and no finished version', () => {
-        const local = makeLocal({ notice: { kind: 'attemptsUsed' } });
+        const local = makeLocal({ standing: { kind: 'attemptsUsed' } });
 
         expect(screenOf(makeItemFacts(), local)).toEqual({ kind: 'failed', version: null, final: true });
         expect(kind(screenOf(ready, local))).toBe('review');
@@ -343,5 +350,106 @@ describe('a Start that finds the attempts used', () => {
         const facts = makeItemFacts(makeItemRead({ jobState: 'ready' }), { job: makeRead(makeJob('ready', 3)) });
 
         expect(kind(screenOf(facts, local))).toBe('review');
+    });
+});
+
+const standing: readonly Notice[] = [
+    { kind: 'tooSimilar', of: { jobId: JOB_ID, attempts: 1 } },
+    { kind: 'copyChanged', of: { jobId: JOB_ID, attempts: 1 } },
+    { kind: 'unreadLines', lines: [{ place: 2, text: 'a pinch' }] },
+    { kind: 'publicExists', recipeId: null },
+    { kind: 'attemptsUsed' },
+];
+
+const apply = (events: readonly ImportChoiceEvent[], local = makeLocal()) => events.reduce(importChoiceReducer, local);
+
+describe('a refusal that stands', () => {
+    const job = (state: 'ready' | 'failed') => ({ job: makeRead(makeJob(state)) });
+
+    it.each(standing)('$kind keeps its page through a passing message', (notice) => {
+        const facts = makeItemFacts(makeItemRead({ jobState: 'ready' }), job('ready'));
+        const local = apply([{ type: 'noticed', notice }]);
+        const later = apply(
+            [
+                { type: 'noticed', notice: { kind: 'offline' } },
+                { type: 'slotsFull', at: 1 },
+            ],
+            local,
+        );
+
+        expect(screenOf(facts, later)).toEqual(screenOf(facts, local));
+    });
+
+    it.each<ImportChoiceEvent>([
+        { type: 'wentToChoice' },
+        { type: 'shared' },
+        { type: 'started', jobId: 'next', path: 'public' },
+    ])('is cleared by $type', (event) => {
+        const local = apply([{ type: 'noticed', notice: standing[0]! }, event]);
+
+        expect(local.standing).toBeNull();
+    });
+
+    it('shows the public version with the status the offer read again states', () => {
+        const offer = { kind: 'publicExists', status: 'inReview', recipeId: RECIPE_ID } as const;
+        const local = apply([{ type: 'noticed', notice: standing[3]! }]);
+
+        expect(screenOf(makeItemFacts(makeItemRead({ offer })), local)).toMatchObject({ offer });
+    });
+
+    it('keeps only the lines left out that are still unread', () => {
+        const local = apply([{ type: 'noticed', notice: standing[2]! }], makeLocal({ leaveOut: [0, 2] }));
+
+        expect(local.leaveOut).toEqual([2]);
+    });
+});
+
+describe('screenOf — whether she can publish', () => {
+    const ready = (offer: PublicVersionOffer) =>
+        makeItemFacts(makeItemRead({ jobState: 'ready', offer }), { job: makeRead(makeJob('ready')) });
+
+    it.each([
+        ['choice', OFFERS.choice, true],
+        ['publicOnly', OFFERS.publicOnly, true],
+        ['deadEnd', OFFERS.deadEnd, false],
+        ['privateOnly', OFFERS.privateOnly, false],
+    ])('a %s offer answers %s', (_name, offer, canPublish) => {
+        expect(screenOf(ready(offer), makeLocal())).toMatchObject({ kind: 'review', canPublish });
+    });
+
+    it('says no once the private copy has changed', () => {
+        const local = apply([{ type: 'noticed', notice: standing[1]! }]);
+
+        expect(screenOf(ready(OFFERS.choice), local)).toMatchObject({ canPublish: false });
+    });
+});
+
+describe('screenOf — a job another device cancelled', () => {
+    const item = makeItemRead({ jobState: 'writing' });
+    const job = makeRead(makeJob('cancelled'));
+
+    it.each([
+        ['is read again', {}, 'loading'],
+        ['failed to be read again', { lastFailed: true }, 'notLoaded'],
+    ])('never offers the choice while an item that names it %s', (_name, extra, page) => {
+        const facts = makeItemFacts(item, { job, item: makeRead(item, extra) });
+
+        expect(kind(screenOf(facts, makeLocal()))).toBe(page);
+    });
+});
+
+describe('a Start that got no answer', () => {
+    it('lets go of the job it may have replaced', () => {
+        const local = apply([{ type: 'startLost' }], makeLocal({ started: { jobId: JOB_ID, path: 'public' } }));
+
+        expect(local.started).toBeNull();
+    });
+});
+
+describe('share again', () => {
+    it('forgets where the visit ended', () => {
+        const local = apply([{ type: 'shared' }], makeLocal({ leftFor: RECIPE_ID }));
+
+        expect(local).toEqual({ ...makeLocal(), shared: true });
     });
 });

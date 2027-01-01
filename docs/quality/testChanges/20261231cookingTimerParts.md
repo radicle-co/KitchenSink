@@ -21,13 +21,6 @@ TEST-CHANGE: `packages/apps/commise/ui/src/theme/__tests__/tamaguiThemes.test.ts
 - coverage: this file. Red when a ringing theme takes the page ink.
 - reviewer: qse
 
-TEST-CHANGE: `packages/apps/commise/ui/src/tokens/__tests__/webTokens.snapshot.test.ts` blob=4a44af0d1672c82f0476e9cc54a11262887aa51b
-
-- kind: assertionEdit
-- reason: three new variables for the ringing tone in each theme block, only added lines.
-- coverage: this file. Red when any theme line changes.
-- reviewer: qse
-
 TEST-CHANGE: `packages/apps/commise/ui/src/surfaceTone/__tests__/pressFill.native.test.tsx` blob=048933f222d537d4f6c57106a51f0d359ce1497f
 
 - kind: assertionEdit
@@ -35,14 +28,14 @@ TEST-CHANGE: `packages/apps/commise/ui/src/surfaceTone/__tests__/pressFill.nativ
 - coverage: this file. Red when a secondary pill on amber takes the amber wash.
 - reviewer: qse
 
-TEST-CHANGE: `packages/apps/commise/ui/src/fadingScroller/__tests__/FadingScroller.test.tsx` blob=8cb27b17c7426446acc14cd0dcb655cde6f633c8
+TEST-CHANGE: `packages/apps/commise/ui/src/fadingScroller/__tests__/FadingScroller.test.tsx` blob=3c40d54ce80881a781a68595d9788736ceae0693
 
 - kind: assertionEdit
 - reason: one new case for the ringing ground.
 - coverage: this file. Red when the area or its fade is not amber.
 - reviewer: qse
 
-TEST-CHANGE: `packages/apps/commise/ui/src/fadingScroller/__tests__/FadingScroller.native.test.tsx` blob=d3e3b9decf55dce534f8bf468ea087c51734163c
+TEST-CHANGE: `packages/apps/commise/ui/src/fadingScroller/__tests__/FadingScroller.native.test.tsx` blob=fb96bfb313696092b360234f2d7f111748bb5d1d
 
 - kind: assertionEdit
 - reason: one new case for the ringing ground, in both themes.
@@ -56,10 +49,10 @@ TEST-CHANGE: `packages/tools/repoGuards/__tests__/surfaceContainer.test.ts` blob
 - coverage: this file. Red when a file under apps paints amber round a control without Surface.
 - reviewer: qse
 
-TEST-CHANGE: `packages/apps/commise/features/cooking/src/page/__tests__/pageLayout.test.ts` blob=96ea2c8c7c5538209339b2adf24412dbca3106f8
+TEST-CHANGE: `packages/apps/commise/features/cooking/src/page/__tests__/pageLayout.test.ts` blob=6233380fb97f36e86d5fcd3a3a6253c7b37da6f5
 
 - kind: assertionEdit
-- reason: the frame also gives the side pads of the timer section, as a typed number in each row.
+- reason: the frame also gives the pads of the timer section (side, above, under) and the width of the open section, typed in each row.
 - coverage: this file, and the row of `timerSectionElement.native.test.tsx` that reads the pad of a tray row at 390 upright and sideways. Red when `section` equals `dock.side` in every room.
 - reviewer: qse
 
@@ -94,6 +87,13 @@ TEST-CHANGE: `packages/apps/commise/ui/src/tokens/__tests__/typeScale.test.ts` b
 TEST-CHANGE: `packages/apps/commise/ui/src/tokens/__tests__/webTokens.snapshot.test.ts` blob=458e9b3b374c4bd6ad01152a6eb7965b9e7699db
 
 - kind: assertionEdit
-- reason: staff C11, the generated theme.css holds the six lines of the two new roles.
-- coverage: this file, the inline snapshot.
+- reason: staff C11, the generated theme.css holds the six lines of the two new roles, and three new variables for the ringing tone in each theme block. Only added lines.
+- coverage: this file, the inline snapshot. Red when any theme line changes.
+- reviewer: qse
+
+TEST-CHANGE: `packages/apps/commise/features/cooking/src/page/__tests__/pageClassTable.test.ts` blob=f3f0dc85d8599eb9590a5c44f4d1281543e730c5
+
+- kind: assertionEdit
+- reason: three new classes for the closed timer bar and its grab bar. Only added rows.
+- coverage: this file. Red when a class of the bar loses its value in a window.
 - reviewer: qse

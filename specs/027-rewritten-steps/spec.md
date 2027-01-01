@@ -175,9 +175,9 @@ can always cook from the original steps.
   `008-FR-034a` note.
 - A step that says only "Enjoy!" or similar: carries no facts. The writer may drop it (FR-040 does not count it).
 - A recipe in a language other than the cook's app language: Flow Steps are written in the recipe's own language, with no
-  translation. The writer works for every language the platform's language detector supports (C-12). A recipe in a
-  language the detector or the platform's locale data cannot handle, or whose language cannot be decided with
-  confidence, is not offered.
+  translation. The writer works for every language the platform's language detector supports (C-12). A recipe whose
+  language cannot be decided with confidence, or that the platform's locale data cannot handle, is not offered. A
+  language that the detector does not know can be read as another one (`003B-FR-012c`).
 - The recipe is under a takedown or a content hold: not offered while the hold stands (FR-003).
 - The model returns more steps, fewer steps, merged or split steps: allowed, as long as FR-040 passes.
 
@@ -269,16 +269,15 @@ can always cook from the original steps.
       null: any other shape ties to nothing.
       Every ingredient name in the result matches the recipe's ingredient list exactly, in any script. The check works in
       any language, because it reads digits, fractions, unit symbols and digit times and temperatures only.
-      The result must be in the recipe's language, by the rule of `003B-FR-012c`: among the sentences the detector reads
-      confidently, the language with the most letters must be the recipe's language. Otherwise the result is refused
-      (log category `wrongLanguage`, wire `unreadable`). With no confidently read sentence the check passes, and so does
-      a tie that includes the recipe's language: the cook's review covers those. A few sentences in another language pass, and a result written
-      mostly in another language is refused. Verbs,
-      equipment, safety words and number words are not machine-checked. A safety instruction with no number, or an
-      amount written as a word, is checked only by the cook's review.
-      Steps may be merged, split or reordered. The step count of the result is within a range, from ⌈n/2⌉ to 2n+1
-      for n source steps, calibrated on the golden fixtures, and the sentence count is within a set range. A result that fails is never
-      shown, stored or charged.
+      The result must be in the recipe's language, by the rule of `003B-FR-012c`: the leading language, if there is one,
+      must be the recipe's language. Otherwise the result is refused (log category `wrongLanguage`, wire `unreadable`).
+      With no leading language the check passes, and so does a tie that includes the recipe's language: the cook's
+      review covers those. A few sentences in another language pass, and a result written mostly in another language is
+      refused. Verbs, equipment, safety words and number words are not machine-checked. A safety instruction with no
+      number, or an amount written as a word, is checked only by the cook's review. Steps may be merged, split or
+      reordered. The step count of the result is within a range, from ⌈n/2⌉ to 2n+1 for n source steps, calibrated on
+      the golden fixtures, and the sentence count is within a set range. A result that fails is never shown, stored or
+      charged.
 - **FR-041**: A safety line is a statement in the steps in one of these seven categories. Code checks only the part of
   a safety line that carries a number (an internal or doneness temperature, a time). The rest of a safety line, such
   as a "do not" warning or a named allergen with no number, is checked by the cook's review. (C-13)

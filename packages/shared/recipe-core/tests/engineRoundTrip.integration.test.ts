@@ -4,7 +4,9 @@
 import { describe, expect, it } from 'vitest';
 
 import { languageProfile } from '@kitchensink/recipe-core/step-writing/language-profile';
+import { decideLanguage } from '@kitchensink/recipe-core/step-writing/language-vote';
 import { parseOutputLanguage } from '@kitchensink/recipe-core/step-writing/output-language';
+import { sentenceDetector } from '@kitchensink/recipe-core/step-writing/sentence-detector';
 import { parseStepAnswer, type StepAnswer } from '@kitchensink/recipe-core/step-writing/step-answer';
 
 /** A writer that answers with the text it was given to say. */
@@ -38,5 +40,13 @@ describe('a language profile from the platform', () => {
 
         expect(profile?.script).toBe(script);
         expect(profile?.sentencesOf(text)).toHaveLength(2);
+    });
+});
+
+describe('the language of a recipe with the real detector', () => {
+    it('is Spanish for Spanish steps on a page that says English', () => {
+        const steps = ['Hierve el agua en una olla grande.', 'Añade la pasta y cuece durante diez minutos.'];
+
+        expect(decideLanguage({ steps, ingredientNames: ['pasta'], pageLanguage: 'en' }, sentenceDetector)).toBe('es');
     });
 });

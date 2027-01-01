@@ -8,6 +8,7 @@ import { createFocusRequestStore, FocusRequestProvider } from '@commise/ui/focus
 import { render, resolvedStyle } from '@commise/ui/testing/tamagui';
 import { act, cleanup, fireEvent, screen } from '@testing-library/react';
 import { type FC, type ReactElement } from 'react';
+import type { PanResponderCallbacks } from 'react-native';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { makeCookingWrapper } from '../../__fixtures__/makeCookingWrapper.native.js';
@@ -17,6 +18,7 @@ import { useTimerSection } from '../useTimerSection.js';
 
 const focused = vi.hoisted(() => vi.fn<(node: Element, type: string) => void>());
 const backs = vi.hoisted((): { press: (() => boolean) | undefined } => ({ press: undefined }));
+const pans = vi.hoisted((): { config: PanResponderCallbacks | undefined } => ({ config: undefined }));
 
 vi.mock('react-native', async (importOriginal) => {
     const actual = await importOriginal<typeof import('react-native')>();
@@ -24,6 +26,14 @@ vi.mock('react-native', async (importOriginal) => {
     return {
         ...actual,
         AccessibilityInfo: { ...actual.AccessibilityInfo, sendAccessibilityEvent: focused },
+        // jsdom delivers no touch gestures, so the config the leaf gives `PanResponder` is read and called.
+        PanResponder: {
+            create: (config: PanResponderCallbacks) => {
+                pans.config = config;
+
+                return { panHandlers: {} };
+            },
+        },
         BackHandler: {
             addEventListener: (_name: string, listener: () => boolean) => {
                 backs.press = listener;
@@ -97,6 +107,26 @@ describe('timerSectionElement on native', () => {
         expect(screen.getByRole('button', { name: /Open\.$/u })).toBeTruthy();
         // With the section closed, Back is not the tray's.
         expect(backs.press?.()).toBe(false);
+    });
+
+    it('opens on a pull up on the closed bar', () => {
+        const { Wrapper } = makeCookingWrapper(createTimerStore(NO_TIMER));
+        render(
+            <Wrapper>
+                <FocusRequestProvider store={focus}>
+                    <Section />
+                </FocusRequestProvider>
+            </Wrapper>,
+        );
+        press('begin');
+        // The release handler reads only the gesture state, and a real responder event cannot be built here.
+        const release = pans.config?.onPanResponderRelease as (event: unknown, gesture: unknown) => void;
+
+        act(() => {
+            release(undefined, { dx: 0, dy: -120, vy: -1 });
+        });
+
+        expect(screen.getByRole('heading', { name: '1 timer' })).toBeTruthy();
     });
 
     it.each([

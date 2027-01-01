@@ -113,6 +113,15 @@ describe('TimerTray', () => {
         expect(onPress).toHaveBeenCalledTimes(1);
     });
 
+    it('does not close on a press that began on the step and ended on the heading', () => {
+        const { onPress } = draw();
+
+        pointer(screen.getByText('A row'), 'pointerdown', 1, 0);
+        pointer(heading(), 'pointerup', 1, 120, 1400);
+
+        expect(onPress).not.toHaveBeenCalled();
+    });
+
     it('forgets a press the system took over', () => {
         const { onPress } = draw();
 

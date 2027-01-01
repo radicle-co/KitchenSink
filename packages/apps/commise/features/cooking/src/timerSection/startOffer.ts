@@ -30,7 +30,12 @@ export type StartOffer =
           /** What the screen reader says of the line, which the focus reads. */
           readonly spoken: string;
       }
-    | { readonly kind: 'done'; readonly lineIndex: number | undefined; readonly words: Labels };
+    | {
+          readonly kind: 'done';
+          readonly lineIndex: number | undefined;
+          readonly words: Labels;
+          readonly spoken: string;
+      };
 
 /** What the offer is made from. */
 export interface StartOfferInput {
@@ -86,8 +91,10 @@ export function startOffer(input: StartOfferInput): StartOffer {
         };
     }
 
+    const done = fillTemplate(copy.start.done, { duration });
+
     return isWaitingForCook(own)
-        ? { kind: 'done', lineIndex, words: [fillTemplate(copy.start.done, { duration }), copy.start.doneShort] }
+        ? { kind: 'done', lineIndex, words: [done, copy.start.doneShort], spoken: done }
         : {
               kind: 'started',
               lineIndex,

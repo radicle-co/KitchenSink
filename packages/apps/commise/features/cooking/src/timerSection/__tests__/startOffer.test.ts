@@ -61,6 +61,7 @@ describe('startOffer (R46, R47, R56)', () => {
         expect(offer({ timers: [makeEndedAway()] })).toMatchObject({
             kind: 'done',
             words: ['5 min timer done', 'Timer done'],
+            spoken: '5 min timer done',
         });
     });
 

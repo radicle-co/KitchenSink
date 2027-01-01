@@ -4,7 +4,7 @@
  * Mutation lens: forget the frozen order, keep an Undo after the section closed, press without priming the sound, send
  * focus elsewhere, or let a refused Start pass in silence, and a row fails.
  */
-import { NO_TIMER, type TimerState } from '@kitchensink/cooking-core';
+import { NO_TIMER, reduceTimer, type TimerState } from '@kitchensink/cooking-core';
 import { makeSectionFocus } from '../__fixtures__/makeSectionFocus.js';
 import { makeEndedAway, makeRunning } from '../__fixtures__/makeSectionTimers.js';
 import { act, cleanup, renderHook } from '@testing-library/react';
@@ -12,7 +12,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { makeCookingWrapper } from '../../__fixtures__/makeCookingWrapper.js';
 import { COOKING_FORWARD_FOCUS_ID, timerPrimaryFocusId } from '../../cookingFocusIds.js';
-import { createTimerStore } from '../../timer/timerStore.js';
+import { createTimerStore, type TimerStore } from '../../timer/timerStore.js';
 import { TIMER_SECTION_FOCUS_ID, TIMER_STARTED_FOCUS_ID, TIMER_TRAY_HEADING_FOCUS_ID } from '../timerFocusIds.js';
 import { useTimerSection } from '../useTimerSection.js';
 
@@ -37,9 +37,15 @@ const makeHint = (shown = false) => ({
     markShown: vi.fn(async () => Promise.resolve()),
 });
 
-const draw = ({ scale = 1, shown = false, state = NO_TIMER } = {}) => {
+const draw = ({
+    scale = 1,
+    shown = false,
+    state = NO_TIMER,
+    press = 'tap' as 'tap' | 'click',
+    store: given = undefined as TimerStore | undefined,
+} = {}) => {
     const hint = makeHint(shown);
-    const store = createTimerStore(state);
+    const store = given ?? createTimerStore(state);
     const { Wrapper } = makeCookingWrapper(store);
     const focus = makeSectionFocus();
     const page = { step: STEP };
@@ -50,7 +56,7 @@ const draw = ({ scale = 1, shown = false, state = NO_TIMER } = {}) => {
                 recipeOf: () => undefined,
                 language: 'en',
                 locale: 'en-US',
-                press: 'tap',
+                press,
                 room: { width: 390, height: 844, scale },
                 width: 358,
                 focus,
@@ -402,5 +408,87 @@ describe('the clock, Close and leaving', () => {
         drawn.hook.unmount();
 
         expect(drawn.store.getSnapshot().undo).toHaveLength(0);
+    });
+
+    it('gives a timer that appears while open the last place, which a pause does not move', () => {
+        // The limit holds the commands to one timer, so a second one is put into the list, as a kept record can.
+        let snapshot: TimerState = { timers: [running('b')], undo: [] };
+        const listeners = new Set<() => void>();
+
+        const publish = (next: TimerState): void => {
+            snapshot = next;
+            listeners.forEach((listener) => {
+                listener();
+            });
+        };
+
+        const drawn = draw({
+            store: {
+                ...createTimerStore(),
+                getSnapshot: () => snapshot,
+                subscribe: (listener) => {
+                    listeners.add(listener);
+
+                    return () => listeners.delete(listener);
+                },
+                command: (call) => {
+                    if (call.kind === 'pause') {
+                        publish(reduceTimer(snapshot, { ...call, nowMs: Date.now() }).state);
+                    }
+                },
+            },
+        });
+
+        const ids = () => {
+            const { view } = drawn.hook.result.current;
+
+            return view.kind === 'open' ? view.rows.map(({ id }) => id) : [];
+        };
+
+        act(() => {
+            drawn.hook.result.current.open();
+        });
+
+        act(() => {
+            // Rings first, yet takes the last place.
+            publish({ timers: [...snapshot.timers, makeRunning({ id: 'a', endsAt: Date.now() + 1000 })], undo: [] });
+        });
+        expect(ids()).toEqual(['b', 'a']);
+        act(() => {
+            drawn.hook.result.current.pause(row(drawn, 1));
+        });
+        expect(row(drawn, 1).kind).toBe('paused');
+        expect(ids()).toEqual(['b', 'a']);
+    });
+
+    it('leaves the timer of another recipe be on "Stop all"', () => {
+        const drawn = openWith({ timers: [{ ...running('a'), recipeId: 'other' }], undo: [] });
+
+        act(() => {
+            drawn.hook.result.current.stopAll();
+        });
+
+        expect(drawn.store.getSnapshot().timers.map(({ id }) => id)).toEqual(['a']);
+    });
+
+    it('primes the sound for an Undo and goes to the row’s pause button', () => {
+        const drawn = openWith({ timers: [], undo: [running('a')] });
+
+        act(() => {
+            drawn.hook.result.current.undo(row(drawn));
+        });
+
+        expect(prime).toHaveBeenCalledTimes(1);
+        expect(drawn.focus.request).toHaveBeenLastCalledWith(timerPrimaryFocusId('a'));
+    });
+});
+
+describe('the first timer’s hint by how the cook presses', () => {
+    it('is shown to a mouse cook at 200%, who has no tap target problem', async () => {
+        const drawn = draw({ scale: 2, press: 'click' });
+        await settle();
+        start(drawn);
+
+        expect(drawn.hook.result.current.hint).toBeDefined();
     });
 });

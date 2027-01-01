@@ -215,6 +215,17 @@ describe('the page', () => {
         expect(within(screen.getByRole('navigation')).getByRole('button', { name: 'Finish' })).toBeTruthy();
     });
 
+    it('lays the calm ground over the whole width behind the Done dock', async () => {
+        await open();
+        await press(/^Next step/u);
+        await press(/^Next step/u);
+        await press('Finish');
+
+        const behind = screen.getByRole('navigation').closest('[data-cooking-foot]')?.parentElement;
+
+        expect(behind?.style.getPropertyValue('--behind-beyond')).toBe('var(--color-paper-calm)');
+    });
+
     it('ends with Cook it again, quiet, before a filled Back to the recipe', async () => {
         await open();
         await press(/^Next step/u);

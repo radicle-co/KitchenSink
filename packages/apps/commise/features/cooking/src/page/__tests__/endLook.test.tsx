@@ -35,7 +35,7 @@ describe('the ground behind the dock', () => {
 
 describe('the end page', () => {
     it('takes no top pad beyond the space above a step', () => {
-        expect(PAGE_CLASS.end).not.toMatch(/(^| )(py|pt)-/u);
+        expect(PAGE_CLASS.end).not.toMatch(/(?:^|[ :])(?:py|pt)-/u);
     });
 
     it('stands in a column of its own, as wide as the page', () => {

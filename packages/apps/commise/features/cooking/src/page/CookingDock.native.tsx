@@ -50,6 +50,7 @@ export const CookingDock: FC<CookingDockProps> = ({ ground, beyond = 'readingGro
             <FootArea onLayout={onLayout}>
                 {/* The ground behind the round corners (D202). */}
                 <YStack
+                    testID="cooking-behind-dock"
                     position="absolute"
                     top={0}
                     bottom={0}
@@ -59,6 +60,7 @@ export const CookingDock: FC<CookingDockProps> = ({ ground, beyond = 'readingGro
                 />
                 {behind.split === undefined ? null : (
                     <YStack
+                        testID="cooking-beyond-dock"
                         position="absolute"
                         top={0}
                         bottom={0}

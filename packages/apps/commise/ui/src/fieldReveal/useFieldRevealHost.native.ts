@@ -377,7 +377,7 @@ export function useFieldRevealHost(scroller: RefObject<RevealScroller | null>): 
             coverNow(view),
         ]).then(([measure, endMeasure, cover]) => {
             if (released || measure === null) {
-                return;
+                return undefined;
             }
 
             const viewportNow = currentViewport() - cover;
@@ -398,7 +398,7 @@ export function useFieldRevealHost(scroller: RefObject<RevealScroller | null>): 
                 !coveredSince({ edge: bottomEdge, viewport: viewportNow, tallest }) &&
                 !coveredSince({ edge: bottom, viewport: viewportNow, tallest })
             ) {
-                return;
+                return undefined;
             }
 
             const place = spanTarget({
@@ -412,6 +412,8 @@ export function useFieldRevealHost(scroller: RefObject<RevealScroller | null>): 
             if (place !== null) {
                 scrollTo(view, place);
             }
+
+            return undefined;
         });
 
         return () => {

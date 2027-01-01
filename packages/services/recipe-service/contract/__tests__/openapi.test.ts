@@ -299,7 +299,9 @@ describe('the recipe OpenAPI document', () => {
                 .map((operation) => operation.operationId),
         );
 
-        expect(publicOperations.sort()).toEqual([
+        publicOperations.sort((left, right) => String(left).localeCompare(String(right)));
+
+        expect(publicOperations).toEqual([
             'getHealth',
             'getPublicRecipeAddress',
             'getPublicRecipeRetired',

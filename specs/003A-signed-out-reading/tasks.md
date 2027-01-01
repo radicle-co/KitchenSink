@@ -266,7 +266,7 @@ the full recipe, with no cookie set. While dark, the page shows not available, a
 - [ ] T040 {U4} [US1] Implement `RS/src/publicRead/domain/publicRecipeProjection.ts`, `dal/publicRecipes.dal.ts` (one snapshot. `RecipesDal.readConflict` is the house REPEATABLE READ read), `publicRecipes.service.ts`, `publicRecipes.controller.ts`, `publicRecipes.schema.ts` and `publicRead.module.ts`. `RS/src/ingredients/foodCredential.ts` (Strategy) and the changes to `FoodServiceClients.factory.ts`, `foodRefs.gateway.ts` and `foodNutrition.gateway.ts`. The module and the one exclusion in `RS/src/app.module.ts`.
     - While dark, the hold reading is `pendingReadings`' `unknown`. When 020 builds ADR-0074's `holdSpecification.ts` and `SOURCE_CHECK_ALLOWS_SQL`, the hold reading comes only from them. No SQL in `publicRead/**` reads the outcome table (020's guard).
     - The lookups of a public recipe's address have their own reads, in `publicRead/dal/publicAddress.dal.ts` (U13).
-- [ ] T041 {U4} [US1] Regenerate `packages/schemas/recipe` (`contract:generate`) and add `packages/clients/recipe-service/src/publicRecipes.ts`, with `queries.ts` and `hooks.ts`. `publicRecipes.ts` maps `410 {code:'GONE'}` to a typed gone result, for web and native.
+- [ ] T041 {U4} [US1] Regenerate `packages/schemas/recipe` (`contract:generate`) and add the public read to `RecipeServiceClient` (`packages/clients/recipe-service/src/client.ts`), as a method that sends no credential, with `queries.ts` and `hooks.ts`. The method maps `410 {code:'GONE'}` to a typed gone result, for web and native.
     - Failing rows first: `packages/clients/recipe-service/src/__tests__/publicRecipes.test.ts` (the path, no credential, the `404` and `410` mapping) and the existing `hooks.keys.test.ts` (the new query key).
 - [ ] T042 {U4} [P] [US1] DEPLOYED e2e: every seeded recipe answers `404`, a forged or missing internal token answers `401`, and `/v1/public/…` answers `404`, in `RS/tests/deployed/publicRecipe.e2e.test.ts`.
     - recipe-service has no DEPLOYED suite yet: add `RS/vitest.deployed.config.ts`, the `test:deployed` package script and its CI step (§7, the DEPLOYED row). If the PR has no live sandbox, the suite skips. A skip is never reported as a pass.
@@ -299,7 +299,7 @@ the full recipe, with no cookie set. While dark, the page shows not available, a
     - `publicId` on every in-app recipe response, inside one read snapshot of `getById`, which U13 ships itself
     - the same field joined into the one statement at `RS/src/search/dal/search.dal.ts:445-457`
     - the shared `FR/publicRecipePath.ts` (Value Object, web and native), its `./public` entry in `packages/apps/commise/features/recipes/package.json` (a package-export barrel, `src/public/index.ts`), and `WEB/src/lib/appLinks.ts`. The public web origin lives beside the Value Object, so native never keeps its own copy. Native builds its links from `FR/publicRecipePath.ts` and needs no file of its own. If T056 finds a native file is needed, it names it there.
-    - the two lookups' functions in `packages/clients/recipe-service/src/publicRecipes.ts`, which send no credential
+    - the two lookup methods of `RecipeServiceClient` in `packages/clients/recipe-service/src/client.ts`, which send no credential
     - regenerate `packages/schemas/recipe` (`contract:generate`) for `publicId` and the two routes, and update `packages/clients/recipe-service` for the in-app `publicId` (DD15). No client redeclares the shape.
 
 ### U6: Web public page, redirects, association files, middleware
@@ -371,7 +371,7 @@ normal screen. Without the app, the link opens the web page.
     - `RootNavigator.tsx` (signed-in linking, pending-link hand-off)
     - `MOB/src/screens/publicRecipe/PublicRecipeScreen.tsx` (orchestration)
     - `FR/PublicRecipeBody.native.tsx` and `FR/PublicNotAvailable.native.tsx`
-    - the native use of the `410` mapping T041 builds in `publicRecipes.ts`
+    - the native use of the `410` mapping T041 builds in `client.ts`
     - `MOB/app.config.ts` (applinks and intent filter, production builds only)
 
 ---

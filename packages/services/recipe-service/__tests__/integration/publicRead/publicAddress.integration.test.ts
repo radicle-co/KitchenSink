@@ -139,7 +139,7 @@ describe('the public address lookups', () => {
             },
         );
 
-        it('answers an address with no recipe with the one body', async () => {
+        it('answers an address with no recipe with the one body', () => {
             expect([notAvailable.status, notAvailable.body]).toEqual([404, '{"code":"NOT_AVAILABLE"}']);
             expect(notAvailable.headers['cache-control']).toBe('no-store');
         });

@@ -20,7 +20,7 @@ export interface PublicRecipeAddress {
     readonly locale: RouteLocale;
     /** The public id. */
     readonly id: string;
-    readonly slug?: string | undefined;
+    readonly slug?: string;
 }
 
 /**
@@ -59,7 +59,7 @@ function decoded(segment: string): string {
  * @returns Its parts, or `undefined` when it is no public recipe address. Pure.
  */
 export function parsePublicRecipePath(pathname: string): PublicRecipeAddress | undefined {
-    const [root, locale = '', section, id = '', slug, ...rest] = pathname.split('/');
+    const [root, locale = '', section, id = '', slug = '', ...rest] = pathname.split('/');
 
     if (
         root !== '' ||
@@ -71,5 +71,7 @@ export function parsePublicRecipePath(pathname: string): PublicRecipeAddress | u
         return undefined;
     }
 
-    return { locale, id, slug: slug === undefined ? undefined : usableSlug(decoded(slug)) };
+    const name = usableSlug(decoded(slug));
+
+    return name === undefined ? { locale, id } : { locale, id, slug: name };
 }

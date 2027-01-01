@@ -1,0 +1,105 @@
+import type { ResumeSectionProps } from '@commise/features-cooking/home';
+import { act, cleanup, render, screen } from '@testing-library/react';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+
+const section = vi.hoisted(() => ({ props: null as ResumeSectionProps | null }));
+const push = vi.hoisted(() => vi.fn());
+
+vi.mock('@commise/features-cooking/home', () => ({
+    ResumeSection: (props: ResumeSectionProps) => {
+        section.props = props;
+
+        return <h2>open dishes</h2>;
+    },
+}));
+vi.mock('next/navigation', () => ({ useRouter: () => ({ push }) }));
+vi.mock('@commise/i18n/react', () => ({ useRouteLocale: () => 'en-US' }));
+vi.mock('@clerk/nextjs', () => ({ useAuth: () => ({ sessionClaims: { appUserId: 'usr_1' } }) }));
+vi.mock('@/hooks/useUserProfile', () => ({
+    useUserProfile: () => ({ data: { user: { id: 'usr_1' } }, isLoading: false }),
+}));
+
+const { ResumeCookingHost } = await import('../ResumeCookingHost');
+const { HOME_WIDGETS_ID } = await import('../homeIds');
+
+const drawn = (): ResumeSectionProps => {
+    if (section.props === null) {
+        throw new Error('the section was not drawn');
+    }
+
+    return section.props;
+};
+
+const visibility = (state: DocumentVisibilityState): void => {
+    vi.spyOn(document, 'visibilityState', 'get').mockReturnValue(state);
+    act(() => {
+        document.dispatchEvent(new Event('visibilitychange'));
+    });
+};
+
+describe('ResumeCookingHost (web)', () => {
+    afterEach(() => {
+        cleanup();
+        vi.restoreAllMocks();
+        push.mockClear();
+    });
+
+    it('gives the section the routes of a dish, and goes there on a press', () => {
+        render(<ResumeCookingHost />);
+
+        expect(drawn().viewer).toEqual({ id: 'usr_1', known: true });
+        expect(drawn().recipeHref?.('r 1')).toBe('/en-US/recipes/r%201');
+        expect(drawn().cookHref?.('r1')).toBe('/en-US/recipes/r1/cook');
+
+        drawn().onOpenRecipe('r1');
+        drawn().onContinue('r1');
+
+        expect(push.mock.calls).toEqual([['/en-US/recipes/r1'], ['/en-US/recipes/r1/cook']]);
+    });
+
+    it('counts a new visit each time the page is shown again, and not when it is hidden', () => {
+        render(<ResumeCookingHost />);
+
+        const first = drawn().visit;
+
+        visibility('hidden');
+        expect(drawn().visit).toBe(first);
+
+        visibility('visible');
+        expect(drawn().visit).toBe(first + 1);
+    });
+
+    it('moves the focus to the next widget’s heading after the last card, never to its own', () => {
+        render(
+            <section id={HOME_WIDGETS_ID}>
+                <ResumeCookingHost />
+                <h2>Recent recipes</h2>
+            </section>,
+        );
+
+        act(() => {
+            drawn().focusAfterSection();
+        });
+
+        expect(document.activeElement).toBe(screen.getByRole('heading', { name: 'Recent recipes' }));
+    });
+
+    it('moves the focus to Home’s title when no widget has a heading', () => {
+        render(
+            <>
+                <h1 id="home-title" tabIndex={-1}>
+                    Good evening
+                </h1>
+                <section id={HOME_WIDGETS_ID}>
+                    <ResumeCookingHost />
+                </section>
+            </>,
+        );
+
+        act(() => {
+            drawn().focusAfterSection();
+        });
+
+        expect(document.activeElement).toBe(screen.getByRole('heading', { level: 1 }));
+    });
+});

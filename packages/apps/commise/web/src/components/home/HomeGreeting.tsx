@@ -41,6 +41,8 @@ import type { JSX, ReactNode } from 'react';
 
 import { useIsHydrated } from '@/hooks/useIsHydrated';
 
+import { HOME_TITLE_ID } from './homeIds';
+
 /**
  * The greeting line's typography, stated ONCE so the real line and the reserved placeholder cannot drift into
  * different heights (which is what would reintroduce a layout shift at hydration).
@@ -51,7 +53,6 @@ const GREETING_LINE = 'break-words text-card-title text-ink focus:outline-none';
 const DATE_LINE = 'text-body text-ink-muted';
 
 /** The id of Home's H1. */
-const HOME_TITLE_ID = 'home-title';
 
 /** Props for {@link HomeGreeting}. */
 export interface HomeGreetingProps {

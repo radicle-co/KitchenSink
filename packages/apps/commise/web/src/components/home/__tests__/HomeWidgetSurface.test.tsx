@@ -22,6 +22,7 @@ import {
 } from '@commise/features-core';
 import { useHomeNudge } from '@commise/features-core/home';
 import { RECIPE_HOME_WIDGET_ID } from '@commise/features-recipes';
+import { RESUME_COOKING_WIDGET_ID } from '@commise/features-cooking/home';
 import { RECENT_RECIPE_LIMIT } from '@commise/features-recipes/widget';
 import { renderWithProviders } from '@commise/test-utils';
 import { recipeServiceKeys } from '@kitchensink/recipe-service-client';
@@ -53,6 +54,9 @@ vi.mock('@/hooks/useUserSettings', () => ({ useUserSettings: () => ({ data: { se
 // `homeContainer` binds `errorReporterToken` to a real Sentry-backed reporter; mocked (never loaded for real)
 // so importing it here doesn't require a live Sentry client under test.
 vi.mock('@sentry/nextjs', () => ({ captureException: vi.fn() }));
+
+// The host's own suite proves what it draws; here only the place it takes matters.
+vi.mock('../ResumeCookingHost', () => ({ ResumeCookingHost: () => <div>open-dishes-host</div> }));
 
 const { HomeWidgetSurface } = await import('../HomeWidgetSurface');
 const { homeContainer } = await import('../homeContainer');
@@ -553,7 +557,19 @@ describe('homeContainer (web) — v1 registration', () => {
             expect(descriptor && isPlaceholderHomeWidget(descriptor)).toBe(true);
         }
 
-        const recipe = byId.get(RECIPE_HOME_WIDGET_ID);
-        expect(recipe && isPlaceholderHomeWidget(recipe)).toBe(false);
+        for (const liveId of [RECIPE_HOME_WIDGET_ID, RESUME_COOKING_WIDGET_ID]) {
+            const live = byId.get(liveId);
+            expect(live && isPlaceholderHomeWidget(live)).toBe(false);
+        }
+    });
+
+    it('draws the open dishes through their host, above two “Coming soon” cards', async () => {
+        renderSurface({}, warmClient(3));
+
+        const group = screen.getByRole('region', { name: 'Coming soon' });
+
+        expect(await screen.findByText('open-dishes-host')).toBeTruthy();
+        expect(within(group).queryByText('open-dishes-host')).toBeNull();
+        expect(await within(group).findAllByRole('region')).toHaveLength(2);
     });
 });

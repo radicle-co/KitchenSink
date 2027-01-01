@@ -22,7 +22,7 @@
  * host holds it until the field blurs and keeps it inside the visible area by the same smallest scroll, with no blank
  * space. It re-checks each time the visible area gets SHORTER (the keyboard rising, then the pinned footer) and never
  * on a taller area or a change of the content, so the cook's own scrolling is not undone. A host that reports the cook's
- * own scroll (`onCookScroll`) narrows the re-check: it then scrolls only when the field's bottom edge is below the area
+ * own scroll (`scrollerEvents`) narrows the re-check: it then scrolls only when the field's bottom edge is below the area
  * now and was inside the tallest area since that scroll, so something covered it. The end's bottom
  * counts the same way when the span to it fits. In every other case the page stays
  * where the cook left it (a header that grows is not a keyboard). A new focus request ends that record, and so does
@@ -71,8 +71,9 @@ import { coveredSince, focusSpanBottom, spanTarget, startSpanTarget } from './sp
 import { useBarReveal } from './useBarReveal.native.js';
 
 /**
- * The scroller's events of the cook's own scroll, for the scroller to spread: a scroller that misses one of them never
- * ends the scroll, and then no new snackbar moves anything.
+ * The scroller's events of the cook's own scroll. Spread all of them or none: without `onScrollEndDrag` or
+ * `onMomentumScrollEnd` the scroll does not end, and a new snackbar moves nothing. A scroller that spreads none never
+ * counts as scrolled by the cook.
  */
 export interface RevealScrollerEvents {
     /** From here a shorter area brings back only a field it covered. A new focus or typing (`typed`) ends that. */

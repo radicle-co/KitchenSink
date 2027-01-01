@@ -462,6 +462,22 @@ describe('a look while the cook scrolls', () => {
         expect(seam.scrolls).toHaveLength(1);
     });
 
+    it('looks at a new bar once the coast has ended', async () => {
+        const { ask, setBar, result } = await host(null);
+        await ask({ kind: 'clear', field: fieldAt(500) });
+        act(() => {
+            result.current.scrollerEvents.onScrollBeginDrag();
+            result.current.scrollerEvents.onScrollEndDrag();
+            result.current.scrollerEvents.onMomentumScrollBegin();
+            result.current.scrollerEvents.onMomentumScrollEnd();
+        });
+        await settle();
+
+        await setBar(BAR);
+
+        expect(seam.scrolls).toHaveLength(1);
+    });
+
     it('moves nothing for a bar that comes during a drag, until the drag ends', async () => {
         const { ask, setBar, result } = await host(null);
         await ask({ kind: 'clear', field: fieldAt(500) });

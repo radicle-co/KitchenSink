@@ -40,6 +40,7 @@ export interface ScrollEndHost {
     readonly onScroll: (event: ScrollReport) => void;
     /** The reveal host's events of the cook's own scroll. */
     readonly scrollerEvents: RevealScrollerEvents;
+    /** A different scroller attached: it starts at the top. Stable. */
     readonly reset: () => void;
 }
 

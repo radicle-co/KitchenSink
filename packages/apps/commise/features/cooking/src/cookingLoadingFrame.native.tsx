@@ -2,13 +2,17 @@
  * @module cookingLoadingFrame — the loading frame of cooking mode, drawn while the recipe is read and while the kept
  * session answers the start.
  */
-import { exitOf } from './cookingCopy.js';
-import { CookingFrame } from './CookingFrame.native.js';
+import { ScrollerArea } from '@commise/ui/fading-scroller';
+
 import { CookingLoading } from './CookingLoading.native.js';
-import { CookingNav } from './CookingNav.native.js';
-import { CookingTopBar } from './CookingTopBar.native.js';
 import type { LoadingPhase } from './loadingPhase.js';
 import type { CookingMessages } from './messages.js';
+import { CookingBody } from './page/CookingBody.native.js';
+import { CookingDock } from './page/CookingDock.native.js';
+import { CookingDockActions } from './page/CookingDockActions.native.js';
+import { CookingHeading } from './page/CookingHeading.native.js';
+import { CookingPage } from './page/CookingPage.native.js';
+import { CookingReading } from './page/CookingReading.native.js';
 
 /** The disabled pair's handler while loading: a disabled control is never pressed. */
 const noop = (): void => undefined;
@@ -17,31 +21,29 @@ const noop = (): void => undefined;
 interface LoadingFrameInput {
     readonly copy: CookingMessages;
     readonly phase: Exclude<LoadingPhase, 'slow'>;
-    readonly narrow: boolean;
     readonly onLeave: () => void;
 }
 
-/** The loading frame: Exit live, the place muted, Back and Next drawn and disabled, the skeleton in the body. Pure. */
-export const loadingFrame = ({ copy, phase, narrow, onLeave }: LoadingFrameInput) => (
-    <CookingFrame
-        busy
-        topBar={
-            <CookingTopBar
-                exit={exitOf(copy.top, onLeave)}
-                place={{ text: copy.loading.place, tone: 'muted' }}
-                narrow={narrow}
+/** The loading frame: Exit live, Back and Next drawn and disabled, the skeleton in the body. Pure. */
+export const loadingFrame = ({ copy, phase, onLeave }: LoadingFrameInput) => (
+    <CookingPage busy>
+        <CookingHeading
+            exit={{ label: copy.top.exit, name: copy.top.exitA11y, onPress: onLeave }}
+            place={[copy.loading.place]}
+        />
+        <CookingBody>
+            <CookingReading label={copy.loading.label}>
+                <ScrollerArea ground="readingGround">
+                    <CookingLoading phase={phase} label={copy.loading.label} />
+                </ScrollerArea>
+            </CookingReading>
+        </CookingBody>
+        <CookingDock ground="paperRaised">
+            <CookingDockActions
+                disabled
+                quiet={{ label: copy.nav.back, icon: 'chevronLeft', onPress: noop }}
+                primary={{ label: copy.nav.next, icon: 'chevronRight', onPress: noop }}
             />
-        }
-        body={<CookingLoading phase={phase} label={copy.loading.label} />}
-        foot={{
-            actions: (
-                <CookingNav
-                    disabled
-                    narrow={narrow}
-                    back={{ label: copy.nav.back, onPress: noop }}
-                    forward={{ label: copy.nav.next, onPress: noop, tone: 'quiet' }}
-                />
-            ),
-        }}
-    />
+        </CookingDock>
+    </CookingPage>
 );

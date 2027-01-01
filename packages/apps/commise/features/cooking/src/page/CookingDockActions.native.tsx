@@ -29,6 +29,8 @@ export const CookingDockActions: FC<CookingDockActionsProps> = ({ quiet, primary
 
     return (
         <XStack
+            role="navigation"
+            collapsable={false}
             gap="$3"
             flexWrap="wrap"
             flexShrink={1}

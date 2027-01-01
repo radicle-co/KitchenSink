@@ -11,25 +11,54 @@
 import { commonMessages } from '@commise/features-core/common';
 import { useMessages } from '@commise/i18n/react';
 import { useBackIntercept } from '@commise/ui/back-intercept';
+import { Button } from '@commise/ui/button';
+import { ScrollerArea } from '@commise/ui/fading-scroller';
 import type { StateNoticeProps } from '@commise/ui/state-notice';
 import type { FC } from 'react';
 import { useWindowDimensions } from 'react-native';
 
-import { NARROW_ROW, PREVIEW_IN_BODY, SHORT_SCREEN } from './cookingLayout.js';
-import { CookingFrame } from './CookingFrame.native.js';
 import { CookingSessionScreen } from './CookingSessionScreen.native.js';
 import { CookingStateNotice } from './CookingStateNotice.native.js';
 import type { CookingScreenProps } from './cookingViewProps.js';
+import { CookingBody } from './page/CookingBody.native.js';
+import { CookingDock } from './page/CookingDock.native.js';
+import { CookingDockActions } from './page/CookingDockActions.native.js';
+import { CookingPage } from './page/CookingPage.native.js';
+import { CookingReading } from './page/CookingReading.native.js';
 import { cookingMessages } from './messages.js';
 import { useCookingEntry } from './cookingEntry.js';
 import { loadingFrame } from './cookingLoadingFrame.native.js';
 import { cookingEntryViewOf } from './cookingEntryView.js';
 import { useExitMessageWays } from './timer/useExitMessageWays.js';
 
-/** A full-screen notice: no top bar, no foot. */
-const noticeFrame = (notice: StateNoticeProps) => (
-    <CookingFrame topBar={null} busy={false} body={<CookingStateNotice {...notice} />} />
+/** A full-screen notice: its words where the step stands, its ways out where Back and Next step stand (R33). */
+const noticeFrame = ({ title, body, primary, secondary }: StateNoticeProps) => (
+    <CookingPage>
+        <CookingBody>
+            <CookingReading label={title}>
+                <ScrollerArea ground="readingGround">
+                    <CookingStateNotice title={title} {...(body === undefined ? {} : { body })} />
+                </ScrollerArea>
+            </CookingReading>
+        </CookingBody>
+        <CookingDock ground="paperRaised">{noticeActions(primary, secondary)}</CookingDock>
+    </CookingPage>
 );
+
+/** The dock's buttons for a notice: the pair, or the one way out alone. */
+const noticeActions = (primary: StateNoticeProps['primary'], secondary: StateNoticeProps['secondary']) => {
+    if (primary !== undefined && secondary !== undefined) {
+        return <CookingDockActions quiet={secondary} primary={primary} />;
+    }
+
+    const only = primary ?? secondary;
+
+    return only === undefined ? null : (
+        <Button size="lgSnug" width="fill" icon={only.icon} onPress={only.onPress}>
+            {only.label}
+        </Button>
+    );
+};
 
 /**
  * The native cooking screen.
@@ -53,32 +82,16 @@ export const CookingScreen: FC<CookingScreenProps> = ({ read, recipeId, ...route
         return true;
     });
     const entry = useCookingEntry(read, onEdit);
-    // The window is read once, here, because a leaf never reads the device. Both rules are measured in text, like web's
-    // rem container queries: the width and height are divided by the cook's text size, so the largest text on a wide phone
-    // still takes the narrow layout.
-    const { width, height, fontScale } = useWindowDimensions();
-    const narrow = width / fontScale < NARROW_ROW.maxPx;
-    const short = height / fontScale < SHORT_SCREEN.maxHeightPx;
-    const previewInBody = height / fontScale < PREVIEW_IN_BODY.maxHeightPx;
+    const { width } = useWindowDimensions();
 
     const view = cookingEntryViewOf({ ...entry, read, copy, unavailable, onLeave, onEdit, onHome });
 
     switch (view.kind) {
         case 'loading':
-            return loadingFrame({ copy, phase: view.phase, narrow, onLeave });
+            return loadingFrame({ copy, phase: view.phase, onLeave });
         case 'notice':
             return noticeFrame(view.notice);
         case 'session':
-            return (
-                <CookingSessionScreen
-                    key={view.recipe.id}
-                    recipe={view.recipe}
-                    onLeave={onLeave}
-                    narrow={narrow}
-                    short={short}
-                    previewInBody={previewInBody}
-                    width={width}
-                />
-            );
+            return <CookingSessionScreen key={view.recipe.id} recipe={view.recipe} onLeave={onLeave} width={width} />;
     }
 };

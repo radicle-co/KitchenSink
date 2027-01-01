@@ -71,11 +71,14 @@ const press = async (name: string | RegExp) => {
     });
 };
 
+/** Words without the break marks the native fit adds. */
+const plain = (words: string): string => words.replaceAll('\u00ad', '');
+
 /** The words of each node the screen reader was sent to since the last clear. */
 const spoken = () =>
     vi
         .mocked(AccessibilityInfo.sendAccessibilityEvent)
-        .mock.calls.map(([node]) => (node as unknown as HTMLElement).textContent);
+        .mock.calls.map(([node]) => plain((node as unknown as HTMLElement).textContent ?? ''));
 
 afterEach(() => {
     cleanup();
@@ -143,7 +146,9 @@ describe('the page', () => {
         await open();
 
         expect(screen.getAllByText(/Then step\s2/u).length).toBeGreaterThan(0);
-        expect(screen.getByRole('region', { name: 'Step\u00a01 of 3' }).textContent).toContain('Chop the onion.');
+        expect(plain(screen.getByRole('region', { name: 'Step\u00a01 of 3' }).textContent ?? '')).toContain(
+            'Chop the onion.',
+        );
     });
 
     it('keeps the name Next step when every line of the step is ticked', async () => {

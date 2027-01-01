@@ -106,7 +106,7 @@ describe('a test call judged again', () => {
         const ledger = () => readFileSync(join(folder, 'ledger.jsonl'), 'utf8');
 
         await probeModels({ ...options, newLedger: true, alreadySpentDollars: '0' }, contextOf(send));
-        // The line that a reader which refused the fence wrote.
+        // A later line wins, so the second call has a refusal to overturn.
         appendFileSync(
             join(folder, PROBES_FILE),
             `${JSON.stringify({ model: fenced, usable: false, serviceTier: true })}\n`,

@@ -339,11 +339,11 @@ const REF_MODULES: Readonly<Record<string, RefSite>> = {
     },
     'packages/apps/commise/ui/src/fieldReveal/useBarReveal.native.ts': {
         verdict: 'sanctioned-adjacent',
-        why: "Refs over what two outside systems report, layout and scroll: what each held control was at its last look, the content's height, the bar's cover, and a count that makes an answer measured before the cook's scroll stale. Nothing renders from them; in state, a list that measures its rows would draw the whole screen at each report, and a mark made at a scroll's start must be visible to a measure that answers before any render.",
+        why: "Refs over what two outside systems report, layout and scroll: what each held control was at its last look (`looks`), which `clear` met a bar (`met`), the content's height, the phase of the scroll of the cook, and a count that makes an answer measured before the cook's scroll stale. Nothing renders from them; in state, a list that measures its rows would draw the whole screen at each report, and a mark made at a scroll's start must be visible to a measure that answers before any render.",
     },
     'packages/apps/commise/ui/src/scrollHost/useScrollEnd.native.ts': {
         verdict: 'sanctioned-adjacent',
-        why: '`geometry` holds the scroller as last measured (offset, viewport, content height), written only in event handlers and effects and never read in render: state would draw the screen at scroll speed. `ends` counts the mounted `ScrollEnd`s, read when the request of a field arrives, before any render could publish it.',
+        why: '`geometry` holds the scroller as last measured (offset, viewport, content height), written only in event handlers and effects and never read in render: state would draw the screen at scroll speed. `ends` counts the mounted `ScrollEnd`s, read when the request of a field arrives, before any render could publish it. `reset` clears the offset and the scroll phase, and runs in the ref callback of the scroller.',
     },
     'packages/apps/commise/ui/src/screenReaderFocus/useMoveFocus.native.ts': {
         verdict: 'sanctioned',

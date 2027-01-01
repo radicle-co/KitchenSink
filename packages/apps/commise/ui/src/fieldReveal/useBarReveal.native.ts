@@ -73,17 +73,21 @@ export interface BarReveal {
     readonly holdClear: (request: BarRequest) => () => void;
     /** Ends the held `clear`: a newer request names another place. */
     readonly dropClear: () => void;
-    /** The cook began to scroll: what is held is out of sight until the scroll ends. */
+    /** The cook began to scroll: what is held is out of sight, and no look moves or records, until the scroll ends. */
     readonly onCookScroll: () => void;
+    /** The cook's finger left the page: look again. */
+    readonly onDragEnd: () => void;
+    /** A momentum began; after the cook's drag the page coasts, and the scroll has not ended. */
+    readonly onMomentumBegin: () => void;
+    /** A different scroller replaced this one: no scroll of the cook's is under way. Stable. */
+    readonly endScroll: () => void;
     /** The scroller's content changed height. */
     readonly onContentSizeChange: (height: number) => void;
-    /** How much of the scroller the bar took at the last look; 0 without a bar. Not for render. */
-    readonly lastCover: () => number;
     /** A held control waits for room the content does not have. */
     readonly needsRoom: boolean;
     /** Counts the looks that found the held focus due to move: the host's focus check runs on each. */
     readonly focusDue: number;
-    /** The cook's scroll ended: look again at what is held. */
+    /** A momentum ended: look again at what is held. While the finger is down it is our own scroll's end, not the cook's. */
     readonly onScrollSettled: () => void;
 }
 
@@ -101,11 +105,12 @@ export function useBarReveal({ bar, focus, scroller, height, animated }: BarReve
     // Per request, so a new one starts from nothing.
     const looks = useRef(new WeakMap<BarRequest, Look>());
     const met = useRef(new WeakSet<BarRequest>());
-    // The content's height, 0 until the host is told it, and then a scroll waits for nothing. State only says it changed,
+    // The content's height, 0 until the host is told it, and then a scroll waits for nothing. `relooks` only says to look again,
     // and only while something can move, so a list that measures its rows renders nothing.
     const contentRef = useRef(0);
-    const [contentChanges, setContentChanges] = useState(0);
-    const coverRef = useRef(0);
+    const [relooks, setRelooks] = useState(0);
+    // The cook's scroll: under the finger, just let go, or coasting. No render reads it.
+    const phase = useRef<'none' | 'finger' | 'ended' | 'coasting'>('none');
     // Counts the cook's scrolls and the bars that left: an answer measured before either is stale.
     const epoch = useRef(0);
 
@@ -120,8 +125,16 @@ export function useBarReveal({ bar, focus, scroller, height, animated }: BarReve
     const dropClear = useCallback(() => {
         setClear(null);
     }, []);
-    const lastCover = useCallback(() => coverRef.current, []);
+    const endScroll = useCallback(() => {
+        phase.current = 'none';
+    }, []);
+    const cookScrolls = (): boolean => phase.current === 'finger' || phase.current === 'coasting';
     const showing = bar !== null;
+
+    // Nothing waits for room without a bar: a held focus would count as due at the next one.
+    if (!showing && waiting.size > 0) {
+        setWaiting(new Set());
+    }
 
     useEffect(() => {
         if (clear === null) {
@@ -170,7 +183,7 @@ export function useBarReveal({ bar, focus, scroller, height, animated }: BarReve
     const look = useEffectEvent(async (request: BarRequest, resized: boolean, released: () => boolean) => {
         const view = scroller.current;
 
-        if (bar === null || view === null || height <= 0) {
+        if (bar === null || view === null || height <= 0 || cookScrolls()) {
             return;
         }
 
@@ -180,8 +193,6 @@ export function useBarReveal({ bar, focus, scroller, height, animated }: BarReve
         if (released() || asked !== epoch.current || measure === null) {
             return;
         }
-
-        coverRef.current = cover;
 
         const covered = needsClearance(measure.rect, bar);
         const hidden = isHidden(measure, bar, height);
@@ -219,6 +230,9 @@ export function useBarReveal({ bar, focus, scroller, height, animated }: BarReve
             return;
         }
 
+        // A momentum that begins now is our own.
+        phase.current = 'none';
+
         if (request.kind === 'focus') {
             setFocusDue((count) => count + 1);
         } else {
@@ -241,7 +255,6 @@ export function useBarReveal({ bar, focus, scroller, height, animated }: BarReve
         if (!showing) {
             // The next bar is a first show again.
             epoch.current += 1;
-            coverRef.current = 0;
             [clear, focus].forEach((request) => request !== null && looks.current.delete(request));
 
             return undefined;
@@ -250,39 +263,68 @@ export function useBarReveal({ bar, focus, scroller, height, animated }: BarReve
         return lookAtHeld(true);
     }, [bar, showing, focus, clear, height]);
 
-    useEffect(() => lookAtHeld(false), [contentChanges]);
+    useEffect(() => lookAtHeld(false), [relooks]);
 
     const onContentSizeChange = (next: number): void => {
         contentRef.current = next;
 
         if (bar !== null && (focus !== null || clear !== null)) {
-            setContentChanges((count) => count + 1);
+            setRelooks((count) => count + 1);
         }
     };
 
     const onCookScroll = (): void => {
         epoch.current += 1;
+        phase.current = 'finger';
 
         if (bar === null) {
             return;
         }
 
         [focus, clear].forEach((request) => {
-            if (request !== null) {
+            // One that never met this bar gets its first look when the scroll ends.
+            if (request !== null && (looks.current.has(request) || waiting.has(request))) {
                 looks.current.set(request, { sawBar: true, inSight: false });
                 wait(request, false);
             }
         });
     };
 
-    const onScrollSettled = (): void => {
+    const settle = (): void => {
         [focus, clear].forEach((request) => request !== null && void settled(request));
+    };
+
+    const onDragEnd = (): void => {
+        phase.current = 'ended';
+        settle();
+    };
+
+    const onMomentumBegin = (): void => {
+        if (phase.current === 'ended') {
+            // The measure from the drag's end is stale.
+            epoch.current += 1;
+            phase.current = 'coasting';
+        }
+    };
+
+    const onScrollSettled = (): void => {
+        if (phase.current !== 'finger') {
+            phase.current = 'none';
+            settle();
+        }
     };
 
     const settled = async (request: BarRequest): Promise<void> => {
         const view = scroller.current;
 
         if (bar === null || view === null) {
+            return;
+        }
+
+        // It never met this bar: the next run of the looks is its first.
+        if (!looks.current.has(request)) {
+            setRelooks((count) => count + 1);
+
             return;
         }
 
@@ -296,5 +338,16 @@ export function useBarReveal({ bar, focus, scroller, height, animated }: BarReve
 
     const needsRoom = showing && [focus, clear].some((request) => request !== null && waiting.has(request));
 
-    return { holdClear, dropClear, needsRoom, focusDue, onScrollSettled, onCookScroll, onContentSizeChange, lastCover };
+    return {
+        holdClear,
+        dropClear,
+        needsRoom,
+        focusDue,
+        onScrollSettled,
+        onCookScroll,
+        onDragEnd,
+        onMomentumBegin,
+        endScroll,
+        onContentSizeChange,
+    };
 }

@@ -87,6 +87,12 @@ export interface FieldRevealHost {
     readonly onContentSizeChange: (width: number, height: number) => void;
     /** The cook's scroll ended (a drag or its momentum). */
     readonly onScrollSettled: () => void;
+    /** For the scroller's `onScrollEndDrag`, after `onCookScroll`: without it the cook's scroll never ends. */
+    readonly onDragEnd: () => void;
+    /** For the scroller's `onMomentumScrollBegin`. */
+    readonly onMomentumBegin: () => void;
+    /** A different scroller replaced this one. Stable. */
+    readonly endScroll: () => void;
     /** A control waits for room above the bar that the content does not have. */
     readonly needsRoom: boolean;
 }
@@ -110,10 +116,17 @@ export function useFieldRevealHost(scroller: RefObject<RevealScroller | null>): 
     // The visible area, and how many times it has got SHORTER: a held focus re-checks on each of those and on nothing
     // else, and counting them in state spares a ref to remember the last height. `tallestSinceCookScroll` is `null` until the
     // cook scrolls.
-    const [area, setArea] = useState<{ height: number; shrinks: number; tallestSinceCookScroll: number | null }>({
+    const [area, setArea] = useState<{
+        height: number;
+        shrinks: number;
+        tallestSinceCookScroll: number | null;
+        /** How much of the scroller the bar takes, as last measured; 0 without a bar. */
+        cover: number;
+    }>({
         height: 0,
         shrinks: 0,
         tallestSinceCookScroll: null,
+        cover: 0,
     });
 
     const forgetCookScroll = (): void => {
@@ -148,6 +161,35 @@ export function useFieldRevealHost(scroller: RefObject<RevealScroller | null>): 
     const coverNow = useEffectEvent((view: RevealScroller): Promise<number> | number =>
         bar === null ? 0 : measureCover(view, bar),
     );
+
+    // The cover is measured at each change of the bar or of the height, whatever is held: the record of the cook's
+    // scroll is the height the cook can see, and it rises when the bar takes less of it.
+    useEffect(() => {
+        const view = currentScroller();
+        let released = false;
+
+        void Promise.resolve(view === null ? 0 : coverNow(view)).then((cover) => {
+            if (released) {
+                return undefined;
+            }
+
+            setArea((previous) => {
+                const seen = previous.height - cover;
+                const tallest =
+                    previous.tallestSinceCookScroll === null ? null : Math.max(previous.tallestSinceCookScroll, seen);
+
+                return previous.cover === cover && previous.tallestSinceCookScroll === tallest
+                    ? previous
+                    : { ...previous, cover, tallestSinceCookScroll: tallest };
+            });
+
+            return undefined;
+        });
+
+        return () => {
+            released = true;
+        };
+    }, [bar, viewport]);
     const focus = pending?.kind === 'focus' ? pending : null;
     // A list that is open shows its own rows by its own rule, and a focus waits for it to close.
     const listOpen = state.kind !== 'closed';
@@ -482,6 +524,9 @@ export function useFieldRevealHost(scroller: RefObject<RevealScroller | null>): 
         revealer,
         needsRoom,
         onScrollSettled,
+        onDragEnd: barReveal.onDragEnd,
+        onMomentumBegin: barReveal.onMomentumBegin,
+        endScroll: barReveal.endScroll,
         onContentSizeChange: (_width, height) => {
             barReveal.onContentSizeChange(height);
         },
@@ -492,24 +537,24 @@ export function useFieldRevealHost(scroller: RefObject<RevealScroller | null>): 
                 previous.height === height
                     ? previous
                     : {
+                          ...previous,
+                          // With a bar, the record rises when its cover at this height is measured.
                           tallestSinceCookScroll:
-                              previous.tallestSinceCookScroll === null
-                                  ? null
-                                  : Math.max(previous.tallestSinceCookScroll, height - barReveal.lastCover()),
+                              previous.tallestSinceCookScroll === null || bar !== null
+                                  ? previous.tallestSinceCookScroll
+                                  : Math.max(previous.tallestSinceCookScroll, height),
                           height,
                           shrinks: previous.shrinks + (previous.height > 0 && height < previous.height ? 1 : 0),
                       },
             );
         },
         onCookScroll: () => {
-            // What the cook can see: the area less the bar. A bar that comes later covers some of it.
-            const inView = (height: number): number => height - barReveal.lastCover();
-
             barReveal.onCookScroll();
+            // What the cook can see: the area less the bar. A bar that comes later covers some of it.
             setArea((previous) =>
-                previous.tallestSinceCookScroll === inView(previous.height)
+                previous.tallestSinceCookScroll === previous.height - previous.cover
                     ? previous
-                    : { ...previous, tallestSinceCookScroll: inView(previous.height) },
+                    : { ...previous, tallestSinceCookScroll: previous.height - previous.cover },
             );
         },
         spacer:

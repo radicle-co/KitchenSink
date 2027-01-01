@@ -39,6 +39,8 @@ export interface ScrollEndHost {
     readonly onContentSizeChange: (width: number, height: number) => void;
     readonly onScroll: (event: ScrollReport) => void;
     readonly onScrollSettled: () => void;
+    readonly onDragEnd: () => void;
+    readonly onMomentumBegin: () => void;
     /** The cook scrolled the page. */
     readonly onCookScroll: () => void;
     /** A different scroller attached: it starts at the top. Stable. */
@@ -58,7 +60,7 @@ export function useScrollEnd(scroller: ScrollTarget | null): ScrollEndHost {
     const bar = useContext(SnackbarBarContext);
     const [room, setRoom] = useState(0);
     const geometry = useRef<Geometry>({ offset: 0, viewport: 0, natural: 0, room: 0, top: 0, cover: 0 });
-    const { needsRoom, revealer: own, onScrollSettled } = reveal;
+    const { needsRoom, revealer: own, onScrollSettled, endScroll } = reveal;
 
     const evaluate = useCallback((): void => {
         const { top, natural, offset, viewport, cover, room: drawn } = geometry.current;
@@ -132,7 +134,8 @@ export function useScrollEnd(scroller: ScrollTarget | null): ScrollEndHost {
     );
     const reset = useCallback(() => {
         geometry.current.offset = 0;
-    }, []);
+        endScroll();
+    }, [endScroll]);
 
     return {
         end: { room, spacer: reveal.spacer, join },
@@ -152,6 +155,8 @@ export function useScrollEnd(scroller: ScrollTarget | null): ScrollEndHost {
             evaluate();
         },
         onScrollSettled,
+        onDragEnd: reveal.onDragEnd,
+        onMomentumBegin: reveal.onMomentumBegin,
         onCookScroll: reveal.onCookScroll,
         reset,
     };

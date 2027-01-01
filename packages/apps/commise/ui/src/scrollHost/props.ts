@@ -47,6 +47,8 @@ export interface ScrollBind {
     readonly onScrollToTop?: () => void;
     /** The cook's drag ended: a drag with no momentum reports nothing else. */
     readonly onScrollEndDrag: () => void;
+    /** A momentum began: after a drag, the page coasts. Native only. */
+    readonly onMomentumScrollBegin?: () => void;
     /**
      * A scroll's momentum ended. It never releases a held section by itself (Android reports one for the jump's own
      * `scrollTo`); it arms the release, which the next scroll performs.

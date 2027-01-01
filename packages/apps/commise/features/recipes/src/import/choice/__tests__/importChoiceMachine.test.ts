@@ -4,6 +4,8 @@
  */
 import { describe, expect, it } from 'vitest';
 
+import type { PublicVersionOffer } from '@kitchensink/schema-recipe';
+
 import {
     JOB_ID,
     makeItemFacts,
@@ -16,8 +18,6 @@ import {
     OFFERS,
     RECIPE_ID,
 } from '../__fixtures__/choiceFacts.js';
-import type { PublicVersionOffer } from '@kitchensink/schema-recipe';
-
 import { importChoiceReducer, INITIAL_IMPORT_CHOICE, noticeFor, screenOf } from '../importChoiceMachine.js';
 import type { ImportChoiceEvent, Notice } from '../importChoiceMachine.js';
 

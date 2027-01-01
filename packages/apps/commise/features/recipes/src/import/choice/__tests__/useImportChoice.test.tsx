@@ -1032,6 +1032,35 @@ describe('useImportChoice — after a command', () => {
         await start();
 
         expect(kind(setup)).toBe('writing');
+
+        setup.spies.job.mockImplementation(() => Promise.resolve(makeJob('ready')));
+        await pass(5000);
+
+        expect(kind(setup)).toBe('review');
+    });
+
+    it('stays on the choice, with "not sent", when a second Start did not go through', async () => {
+        const setup = await opened(ITEM);
+        const start = async () => {
+            act(() => {
+                setup.result.current.actions.select('public');
+            });
+            await press(setup, (choice) => {
+                choice.actions.continueChoice();
+            });
+        };
+        await start();
+        setup.state.job = makeJob('ready');
+        await pass(5000);
+        await press(setup, (choice) => {
+            choice.actions.press('back');
+        });
+        setup.spies.start.mockRejectedValue(new ServiceUnreachableError('lost'));
+
+        await start();
+
+        expect(kind(setup)).toBe('choice');
+        expect(setup.result.current.notice).toMatchObject({ kind: 'notSent' });
     });
 
     it('reads the item again when a poll finds the job cancelled', async () => {

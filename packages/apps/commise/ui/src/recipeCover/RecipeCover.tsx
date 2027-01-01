@@ -25,6 +25,7 @@ const ASPECT: Readonly<Record<CoverAspect, string>> = {
     '4:3': 'aspect-[4/3] w-full',
     '1:1': 'aspect-square',
     band: 'h-24 w-full',
+    card: 'h-32 w-full',
 };
 
 /**

@@ -28,7 +28,7 @@ import { Text } from '../text/Text.native.js';
 import { nativeTokens } from '../tokens/native.js';
 import type { CoverTintName } from '../tokens/covers.js';
 import { coverTintOf, monogramOf } from './coverTint.js';
-import { LETTER_SHARE, CUISINE_FROM, type CoverAspect, type RecipeCoverProps } from './props.js';
+import { CARD_COVER_HEIGHT, CUISINE_FROM, LETTER_SHARE, type CoverAspect, type RecipeCoverProps } from './props.js';
 
 const Cover = styled(YStack, {
     name: 'RecipeCover',
@@ -40,6 +40,7 @@ const Cover = styled(YStack, {
             '4:3': { width: '100%', aspectRatio: 4 / 3 },
             '1:1': { aspectRatio: 1 },
             band: { width: '100%', height: CUISINE_FROM },
+            card: { width: '100%', height: CARD_COVER_HEIGHT },
         } as const satisfies Record<CoverAspect, object>,
         tint: {
             steel: { backgroundColor: '$coverSteel' },

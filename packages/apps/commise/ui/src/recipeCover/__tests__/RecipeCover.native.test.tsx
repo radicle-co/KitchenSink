@@ -152,6 +152,12 @@ describe('RecipeCover (native) — a monogram', () => {
 
         expect(resolvedStyle(cover, 'height')).toBe('96px');
     });
+
+    it('draws the card cover 128pt tall across its width', () => {
+        const cover = renderCover(<RecipeCover recipeId="rec_1" title="Tart" aspect="card" />);
+
+        expect(resolvedStyle(cover, 'height')).toBe('128px');
+    });
 });
 
 describe('RecipeCover (native) — the letter is centred in the whole cover', () => {

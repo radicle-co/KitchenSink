@@ -1,17 +1,15 @@
 import type { FC } from 'react';
 
 import type { CookingDockFootProps } from './dockProps.js';
+import { PAGE_CLASS } from './pageLayout.js';
 
 /**
- * What stands beside or under the timer section in a bare dock, with the pads the dock gave up.
+ * The place of the buttons in `DockBody`: upright with the dock's pads; in a one-row dock it is no box at all.
  *
  * @componentKind render
  */
-export const CookingDockFoot: FC<CookingDockFootProps> = ({ start, end, top, flow = 'column', children }) => (
-    <div
-        className={flow === 'row' ? 'flex items-center gap-[32px] pb-[12px]' : 'flex min-w-0 flex-col pb-[16px]'}
-        style={{ paddingInlineStart: start, paddingInlineEnd: end, paddingTop: top }}
-    >
+export const CookingDockFoot: FC<CookingDockFootProps> = ({ top, children }) => (
+    <div className={PAGE_CLASS.dockFoot} style={{ paddingTop: top }}>
         {children}
     </div>
 );

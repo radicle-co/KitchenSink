@@ -4,6 +4,7 @@
  * @pattern Specification — one pure choice from the room and the section's view
  */
 import type { CookingRoom } from '../room/cookingRoom.js';
+import { footPadsOf } from '../timerSection/openLayout.js';
 import type { SectionBar } from '../timerSection/sectionView.js';
 import { frameEdges, pageLayout } from './pageLayout.js';
 
@@ -15,11 +16,15 @@ export interface DockSectionView {
 
 export interface DockArrangement {
     readonly ground: 'paperRaised' | 'ringing';
-    /** `padded`: the dock as without a timer. */
-    readonly edges: 'padded' | 'bare';
-    readonly flow: 'column' | 'row';
-    /** The pads and the space above of what stands with the section in a bare dock. */
-    readonly foot: { readonly start: number; readonly end: number; readonly top: number };
+    /**
+     * `openRow`: the open section stands beside the buttons. `openStack`: it stands over the heading and the buttons.
+     * `body`: everything else, which arranges itself from the page.
+     */
+    readonly body: 'body' | 'openRow' | 'openStack';
+    /** The width of the open section where it stands beside the buttons (px). */
+    readonly sectionWidth: number;
+    /** The space above the buttons, where the section stands over them (px). */
+    readonly footTop: number | undefined;
 }
 
 /**
@@ -28,21 +33,24 @@ export interface DockArrangement {
  * @param room - The window less its safe areas, and the cook's text size.
  * @param view - The section's view.
  * @param headingBeside - The open section's heading stands beside the buttons.
- * @returns The dock's ground, edges and direction, and the pads of what stands with the section. Pure.
+ * @returns The dock's ground and body, and the two measures its parts take. Pure.
  */
 export function dockArrangement(room: CookingRoom, view: DockSectionView, headingBeside: boolean): DockArrangement {
-    const { dockIsOneRow } = pageLayout(room);
-    const { side } = frameEdges(room).dock;
-    const oneRow = dockIsOneRow && !headingBeside;
-    const bare = view.kind === 'open' || (view.kind === 'closed' && !dockIsOneRow);
+    const { dockIsOneRow, openSectionWidth } = pageLayout(room);
+    const open = view.kind === 'open';
     const ringing = dockIsOneRow && view.kind === 'closed' && view.bar !== undefined && view.bar.kind !== 'counting';
-    // The space above the buttons grows with the text (spec 17).
-    const top = Math.ceil(Math.max(16, 18 * room.scale) / 4) * 4;
+    let body: DockArrangement['body'] = 'body';
+
+    if (open && headingBeside) {
+        body = 'openStack';
+    } else if (open && dockIsOneRow) {
+        body = 'openRow';
+    }
 
     return {
         ground: ringing ? 'ringing' : 'paperRaised',
-        edges: bare ? 'bare' : 'padded',
-        flow: view.kind === 'open' && oneRow ? 'row' : 'column',
-        foot: dockIsOneRow ? { start: headingBeside ? side : 0, end: side, top: 0 } : { start: side, end: side, top },
+        body,
+        sectionWidth: frameEdges(room).openSection.start + openSectionWidth,
+        footTop: view.kind !== 'none' && (headingBeside || !dockIsOneRow) ? footPadsOf(room).top : undefined,
     };
 }

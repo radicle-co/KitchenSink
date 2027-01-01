@@ -1,0 +1,14 @@
+import type { FC } from 'react';
+
+import type { CookingDockFootProps } from './dockProps.js';
+
+/**
+ * On a narrow sideways page: the heading and the buttons in one row under the open section.
+ *
+ * @componentKind render
+ */
+export const DockOpenStack: FC<CookingDockFootProps> = ({ top, children }) => (
+    <div className="flex items-center gap-[32px] px-[24px] pb-[12px]" style={{ paddingTop: top }}>
+        {children}
+    </div>
+);

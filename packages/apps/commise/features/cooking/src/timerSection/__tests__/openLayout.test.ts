@@ -3,6 +3,7 @@ import { typeRole } from '@commise/ui/typography';
 import { describe, expect, it } from 'vitest';
 
 import {
+    footPadsOf,
     doneLinkPadOf,
     doneNameHeight,
     doneRowForm,
@@ -119,6 +120,19 @@ describe('openLayout, the fullest done row as measured (spec 17, D176)', () => {
     it('ends at the last row when that is at most 13 px further', () => {
         // Two lines and the fade would end at 376; the only row ends at 360.
         expect(open(320, 568, 1, 132, { rows: 1, doneWordsLines: 2 }).maxHeight).toBe(380 - 20);
+    });
+});
+
+describe('footPadsOf, the pads around the buttons (spec 17)', () => {
+    it.each([
+        ['upright', 390, 844, 1, { top: 20, bottom: 16, gap: 16 }],
+        ['upright at 200%', 390, 844, 2, { top: 24, bottom: 16, gap: 16 }],
+        ['a page of at most 240 rem wide at 200%', 320, 568, 2, { top: 24, bottom: 16, gap: 16 }],
+        ['a sideways phone under 832', 667, 375, 1, { top: 8, bottom: 12, gap: 32 }],
+        ['a sideways phone from 832', 844, 390, 1, { top: 0, bottom: 12, gap: 32 }],
+        ['a desktop', 1280, 800, 1, { top: 0, bottom: 24, gap: 64 }],
+    ])('%s', (_name, width, height, scale, pads) => {
+        expect(footPadsOf({ width, height, scale })).toEqual(pads);
     });
 });
 

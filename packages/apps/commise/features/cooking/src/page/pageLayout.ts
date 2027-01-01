@@ -128,6 +128,16 @@ export const PAGE_CLASS = {
     header: 'px-[16px] pt-[16px] [@media(max-width:15rem)]:pt-[8px] [@media(min-width:640px)_and_(min-height:416.02px)]:px-[max(24px,50%-320px)] [@media(min-width:640px)_and_(min-height:416.02px)]:pt-[24px] [@media(min-width:640px)_and_(max-height:416px)]:px-[24px] [@media(min-width:640px)_and_(min-width:40rem)_and_(max-height:416px)]:pt-[12px] min-[1024px]:min-[62rem]:w-full min-[1024px]:min-[62rem]:max-w-[704px] min-[1024px]:min-[62rem]:px-[32px]! min-[1024px]:min-[62rem]:pt-[24px]!',
     /** The dock: its direction and edges. */
     dock: 'flex flex-col gap-[16px] p-[16px] [@media(min-width:640px)_and_(min-height:416.02px)]:px-[max(24px,50%-320px)] [@media(min-width:640px)_and_(max-height:416px)]:flex-row [@media(min-width:640px)_and_(max-height:416px)]:items-center [@media(min-width:640px)_and_(max-height:416px)]:gap-[32px] [@media(min-width:640px)_and_(max-height:416px)]:px-[24px] [@media(min-width:640px)_and_(max-height:416px)]:pt-[24px] [@media(min-width:640px)_and_(max-height:416px)]:pb-[12px] min-[1024px]:min-[62rem]:grid min-[1024px]:min-[62rem]:grid-cols-[640px_1fr] min-[1024px]:min-[62rem]:items-center min-[1024px]:min-[62rem]:gap-x-[64px]! min-[1024px]:min-[62rem]:px-[32px]! min-[1024px]:min-[62rem]:py-[24px]!',
+    /** The dock with a timer section: upright it has no pads of its own; one row, it is the dock of `dock`. */
+    dockBody:
+        'flex min-h-0 flex-col [@media(min-width:640px)_and_(max-height:416px)]:flex-row [@media(min-width:640px)_and_(max-height:416px)]:items-center [@media(min-width:640px)_and_(max-height:416px)]:gap-[32px] [@media(min-width:640px)_and_(max-height:416px)]:px-[24px] [@media(min-width:640px)_and_(max-height:416px)]:pt-[24px] [@media(min-width:640px)_and_(max-height:416px)]:pb-[12px] min-[1024px]:min-[62rem]:grid min-[1024px]:min-[62rem]:grid-cols-[640px_1fr] min-[1024px]:min-[62rem]:items-center min-[1024px]:min-[62rem]:gap-x-[64px]! min-[1024px]:min-[62rem]:px-[32px]! min-[1024px]:min-[62rem]:py-[24px]!',
+    /** The place of the buttons in it: the dock's pads upright, and no box where the dock is one row. */
+    dockFoot:
+        'flex flex-col p-[16px] [@media(min-width:640px)_and_(min-height:416.02px)]:px-[max(24px,50%-320px)] [@media(min-width:640px)_and_(max-height:416px)]:contents min-[1024px]:min-[62rem]:contents!',
+    /** The open section beside the buttons. */
+    dockOpenRow:
+        'flex min-h-0 items-stretch gap-[32px] pe-[24px] min-[1024px]:min-[62rem]:gap-[64px] min-[1024px]:min-[62rem]:pe-[32px]',
+    dockOpenFoot: 'flex min-w-0 flex-1 flex-col self-end pb-[12px] min-[1024px]:min-[62rem]:pb-[24px]',
     /**
      * Behind the dock's round corners the calm ground goes on; white beside the recipe column's ground on a
      * desktop, and beside the step sideways (D202, D203).

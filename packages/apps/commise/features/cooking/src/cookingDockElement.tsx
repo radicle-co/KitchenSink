@@ -5,13 +5,18 @@
  * @pattern Factory — one choice over the arrangement; a function and not a component, so a step and Done share the tree
  *   and Finish does not mount the section anew
  */
-import type { ReactElement } from 'react';
+import type { ReactElement, ReactNode } from 'react';
 
-import { CookingDock } from './page/CookingDock.js';
 import { CookingDockActions } from './page/CookingDockActions.js';
 import { CookingDockFoot } from './page/CookingDockFoot.js';
 import { CookingDockSection } from './page/CookingDockSection.js';
+import { DockBody } from './page/DockBody.js';
 import { dockArrangement } from './page/dockArrangement.js';
+import { DockOpenFoot } from './page/DockOpenFoot.js';
+import { DockOpenRow } from './page/DockOpenRow.js';
+import { DockOpenSection } from './page/DockOpenSection.js';
+import { DockOpenStack } from './page/DockOpenStack.js';
+import { DockSurface } from './page/DockSurface.js';
 import type { CookingDockActionsProps } from './page/dockProps.js';
 import { FinishBack } from './timerSection/FinishBack.js';
 import { FinishChoice } from './timerSection/FinishChoice.js';
@@ -36,7 +41,7 @@ export function cookingDockElement(
     done: CookingDockActionsProps | undefined,
 ): ReactElement {
     const headingBeside = layout?.heading === 'withActions';
-    const { ground, edges, flow, foot } = dockArrangement(space.room, section.view, headingBeside);
+    const arrangement = dockArrangement(space.room, section.view, headingBeside);
     const buttons =
         question === undefined ? (
             <CookingDockActions {...(done ?? actions)} />
@@ -45,25 +50,39 @@ export function cookingDockElement(
                 <FinishChoice {...question} />
             </FinishBack>
         );
+    const timers = timerSectionElement(section, space);
+    const bodies: Record<typeof arrangement.body, () => ReactNode> = {
+        openRow: () => (
+            <DockOpenRow>
+                <DockOpenSection width={arrangement.sectionWidth}>{timers}</DockOpenSection>
+                <DockOpenFoot>{buttons}</DockOpenFoot>
+            </DockOpenRow>
+        ),
+        openStack: () => (
+            <>
+                <CookingDockSection>{timers}</CookingDockSection>
+                <DockOpenStack top={arrangement.footTop}>
+                    {trayHeadingElement(section, space)}
+                    {buttons}
+                </DockOpenStack>
+            </>
+        ),
+        body: () => (
+            <DockBody>
+                <CookingDockSection>{timers}</CookingDockSection>
+                <CookingDockFoot top={arrangement.footTop}>{buttons}</CookingDockFoot>
+            </DockBody>
+        ),
+    };
 
     return (
-        <CookingDock
-            ground={ground}
+        <DockSurface
+            ground={arrangement.ground}
             // The end page is calm to both edges (D202).
             beyond={done === undefined ? 'readingGround' : 'paperCalm'}
-            edges={edges}
-            flow={flow}
             maxHeight={layout?.maxHeight}
         >
-            <CookingDockSection fill={flow === 'row'}>{timerSectionElement(section, space)}</CookingDockSection>
-            {edges === 'padded' ? (
-                buttons
-            ) : (
-                <CookingDockFoot {...foot} flow={headingBeside ? 'row' : 'column'}>
-                    {headingBeside ? trayHeadingElement(section, space) : null}
-                    {buttons}
-                </CookingDockFoot>
-            )}
-        </CookingDock>
+            {bodies[arrangement.body]()}
+        </DockSurface>
     );
 }

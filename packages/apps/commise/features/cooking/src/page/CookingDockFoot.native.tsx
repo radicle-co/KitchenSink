@@ -1,26 +1,25 @@
 import type { FC } from 'react';
-import { XStack, YStack } from 'tamagui';
+import { YStack } from 'tamagui';
 
+import { useCookingRoom } from '../room/useCookingRoom.native.js';
 import type { CookingDockFootProps } from './dockProps.js';
+import { frameEdges, pageLayout } from './pageLayout.js';
 
 /**
- * What stands beside or under the timer section in a bare dock, with the pads the dock gave up.
+ * The place of the buttons in `DockBody`: upright with the dock's pads; in a one-row dock it is no box at all.
  *
- * @componentKind render
+ * @pattern Policy — `pageLayout` says whether the dock is one row
+ * @componentKind orchestration
  */
-export const CookingDockFoot: FC<CookingDockFootProps> = ({ start, end, top, flow = 'column', children }) => {
-    const Stack = flow === 'row' ? XStack : YStack;
+export const CookingDockFoot: FC<CookingDockFootProps> = ({ top, children }) => {
+    const room = useCookingRoom();
+    const edges = frameEdges(room).dock;
 
-    return (
-        <Stack
-            paddingStart={start}
-            paddingEnd={end}
-            paddingTop={top}
-            paddingBottom={flow === 'row' ? 12 : 16}
-            gap={flow === 'row' ? 32 : 0}
-            alignItems={flow === 'row' ? 'center' : 'stretch'}
-        >
+    return pageLayout(room).dockIsOneRow ? (
+        <>{children}</>
+    ) : (
+        <YStack paddingTop={top ?? edges.top} paddingHorizontal={edges.side} paddingBottom={edges.bottom}>
             {children}
-        </Stack>
+        </YStack>
     );
 };

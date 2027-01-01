@@ -32,28 +32,23 @@ export interface CookingDockProps {
     readonly ground: Extract<SurfaceTone, 'paperRaised' | 'ringing'>;
     /** The ground behind its round corners beyond a desktop's recipe column: the page's white unless given. */
     readonly beyond?: 'paperCalm' | 'readingGround';
-    /** `bare` where the timer section pads itself and reaches the edges. */
-    readonly edges?: 'padded' | 'bare';
-    /** A bare dock's direction. A padded dock takes its own from the page. */
-    readonly flow?: 'column' | 'row';
     /** The most the dock takes while the section is open. */
     readonly maxHeight?: number | undefined;
     readonly children: ReactNode;
 }
 
-export interface CookingDockFootProps {
-    readonly start: number;
-    readonly end: number;
-    /** The space between the section's rows and what stands here (px). */
-    readonly top: number;
-    readonly flow?: 'column' | 'row';
+/** A part of the dock that only places what its parent nests. */
+export interface DockPartProps {
     readonly children: ReactNode;
 }
 
-export interface CookingDockSectionProps {
-    /** It takes the room beside the buttons. */
-    readonly fill: boolean;
-    readonly children: ReactNode;
+export interface CookingDockFootProps extends DockPartProps {
+    /** The space above the buttons, where the section stands over them (px). */
+    readonly top?: number | undefined;
+}
+
+export interface DockOpenSectionProps extends DockPartProps {
+    readonly width: number;
 }
 
 /** A notice's words, as `CookingStateNotice` says them. */

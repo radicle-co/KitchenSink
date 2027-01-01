@@ -12,7 +12,7 @@ import { labelWidth } from '@commise/ui/label-fit';
 import { ROOT_FONT_PX } from '@commise/ui/scaled-type';
 import { typeRole } from '@commise/ui/typography';
 
-import { pageLayout } from '../page/pageLayout.js';
+import { frameEdges, pageLayout } from '../page/pageLayout.js';
 import { isNarrowSideways, isSideways, type CookingRoom } from '../room/cookingRoom.js';
 import type { DoneWords } from './doneRow.js';
 import type { TrayRow } from './trayRows.js';
@@ -299,9 +299,8 @@ function topRowOf({ width, scale }: CookingRoom, side: Side): number {
 // The open section around its rows, as spec 17 gives it.
 /** The heading row at normal text, and on the narrowest page at any size. */
 const HEADING_PX = 48;
-/** Upright: above the heading row, and under the buttons. */
+/** Upright: above the heading row. */
 const ABOVE_HEADING_PX = 12;
-const UNDER_BUTTONS_PX = 16;
 /** Upright, between the rows and the buttons: at least this, or so many px for each step of the text size. */
 const FOOT_GAP_PX = 16;
 const FOOT_GAP_PER_SCALE = 18;
@@ -321,20 +320,46 @@ const NARROW_SPACE_PER_SCALE = 18;
 const NARROW_STEP_PER_SCALE = 108;
 const NARROW_LEAST_PX = 380;
 
+/** The pads around the buttons of the dock, and the gap beside them. */
+export interface FootPads {
+    readonly top: number;
+    readonly bottom: number;
+    readonly gap: number;
+}
+
+/**
+ * The one rule for the pads around the buttons while a timer section stands with them (spec 17).
+ *
+ * @param room - The room.
+ * @returns The space above the buttons (0 where they stand beside a section that has its own heading row), under them,
+ *   and beside them in a one-row dock. Pure.
+ */
+export function footPadsOf(room: CookingRoom): FootPads {
+    const { bottom, gap } = frameEdges(room).dock;
+    const side = sideOf(room);
+
+    if (side !== 'upright') {
+        return { top: side === 'narrowSideways' ? ROWS_TO_BUTTONS_PX : 0, bottom, gap };
+    }
+
+    const perScale = isNarrowPage(room.width, room.scale) ? NARROW_FOOT_GAP_PER_SCALE : FOOT_GAP_PER_SCALE;
+
+    return { top: ceil4(Math.max(FOOT_GAP_PX, perScale * room.scale)), bottom, gap };
+}
+
 /** What the dock takes around the rows. Sideways the heading and, from 832 px, the foot stand beside the section. */
-function chromeOf({ width, scale }: CookingRoom, side: Side, footHeight: number): number {
+function chromeOf(room: CookingRoom, side: Side, footHeight: number): number {
+    const { top, bottom } = footPadsOf(room);
+
     if (side !== 'upright') {
         return side === 'narrowSideways'
-            ? ABOVE_ROWS_NARROW_PX + ROWS_TO_BUTTONS_PX + footHeight + UNDER_ROWS_PX
+            ? ABOVE_ROWS_NARROW_PX + top + footHeight + bottom
             : ABOVE_ROWS_WIDE_PX + HEADING_PX + UNDER_ROWS_PX;
     }
 
-    const narrow = isNarrowPage(width, scale);
-    const heading = narrow ? HEADING_PX : button(scale);
-    const perScale = narrow ? NARROW_FOOT_GAP_PER_SCALE : FOOT_GAP_PER_SCALE;
-    const gap = ceil4(Math.max(FOOT_GAP_PX, perScale * scale));
+    const heading = isNarrowPage(room.width, room.scale) ? HEADING_PX : button(room.scale);
 
-    return ABOVE_HEADING_PX + heading + gap + footHeight + UNDER_BUTTONS_PX;
+    return ABOVE_HEADING_PX + heading + top + footHeight + bottom;
 }
 
 /** How high the dock may stand when the rows do not ask for more. */

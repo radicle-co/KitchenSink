@@ -172,3 +172,119 @@ describe('Finish with a timer running', () => {
         expect(button('Cook it again')).not.toBeNull();
     });
 });
+
+describe('the focus and the Undo across the end of the recipe', () => {
+    /** The question stands on the last step, and the open section holds the Undo of a second timer. */
+    const askWithUndo = async () => {
+        const made = await setup();
+        await startAndNext();
+        act(() => {
+            made.store.start({
+                recipeId: 'r1',
+                stepIndex: 1,
+                stepDigest: 'd',
+                label: undefined,
+                origin: { kind: 'added' },
+                durationMs: 60_000,
+            });
+        });
+        await press(/^Finish/u);
+        await press(/Open\.$/u);
+        await press(screen.getAllByRole('button', { name: /^Cancel .* timer$/u })[0]!.getAttribute('aria-label')!);
+
+        return made;
+    };
+
+    it.each(['Keep it', 'Stop it'])('%s closes the section, and the focus goes to the end title', async (answer) => {
+        const { store } = await askWithUndo();
+
+        await press(answer);
+        await settle(() => {
+            vi.advanceTimersByTime(DONE_SETTLE_MS);
+        });
+
+        expect(button('Close')).toBeNull();
+        expect(store.getSnapshot().undo).toEqual([]);
+        expect(document.activeElement).toBe(screen.getByRole('heading', { name: /done/u }));
+    });
+
+    it('Cook it again leaves no open section and no Undo behind', async () => {
+        const { store } = await setup();
+        await startAndNext();
+        await press(/^Finish/u);
+        await press('Keep it');
+        await press(/Open\.$/u);
+        await press(/^Cancel .* timer$/u);
+        await settle(() => {
+            vi.advanceTimersByTime(DONE_SETTLE_MS);
+        });
+
+        await press('Cook it again');
+
+        expect(button('Close')).toBeNull();
+        expect(store.getSnapshot().undo).toEqual([]);
+    });
+});
+
+describe('the buttons while a timer comes and goes', () => {
+    const ADDED = {
+        recipeId: 'r1',
+        stepIndex: 1,
+        stepDigest: 'd',
+        label: undefined,
+        origin: { kind: 'added' },
+        durationMs: 60_000,
+    } as const;
+    const room = (width: number, height: number): void => {
+        vi.stubGlobal('innerWidth', width);
+        vi.stubGlobal('innerHeight', height);
+    };
+
+    afterEach(() => {
+        vi.unstubAllGlobals();
+    });
+
+    it.each([
+        [390, 844],
+        [844, 390],
+        [1280, 800],
+    ])('keeps Next step and its focus from another tab’s timer to its end, at %i by %i', async (width, height) => {
+        room(width, height);
+        const { store } = await setup();
+        const next = screen.getByRole('button', { name: /^Next step/u });
+        next.focus();
+        let id: string | undefined;
+
+        await settle(() => {
+            id = store.start(ADDED);
+        });
+
+        expect(button(/Open\.$/u)).not.toBeNull();
+        expect(screen.getByRole('button', { name: /^Next step/u })).toBe(next);
+        expect(document.activeElement).toBe(next);
+
+        await settle(() => store.command({ kind: 'stop', id: id!, run: 1 }));
+        await settle(() => store.command({ kind: 'cancel', id: id!, run: 1 }));
+
+        expect(screen.getByRole('button', { name: /^Next step/u })).toBe(next);
+    });
+
+    it.each([
+        [844, 390],
+        [667, 375],
+    ])('leaves the focus where each press that opens or closes sends it, at %i by %i', async (width, height) => {
+        room(width, height);
+        await setup();
+        await press('Start 20 min');
+
+        await press(/Open\.$/u);
+        expect(document.activeElement).not.toBe(document.body);
+
+        await press('Close');
+        expect(document.activeElement).toBe(button(/Open\.$/u));
+
+        await press(/Open\.$/u);
+        await press(/^Next step, step 2/u);
+        expect(document.activeElement?.id).toBe(COOKING_STEP_FOCUS_ID);
+    });
+});

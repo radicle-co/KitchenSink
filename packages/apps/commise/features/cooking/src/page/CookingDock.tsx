@@ -1,45 +1,22 @@
 'use client';
 
 /**
- * @module page/CookingDock — the foot of the cooking page (web): the timer section, where there is one, and the two
- * buttons, which its parent nests. It is the measured foot the snackbar draws above.
+ * @module page/CookingDock — the foot of a cooking page that has no timer section (web): the loading page and the
+ * message pages. The buttons, which its parent nests, on the dock's surface with the page's pads.
  */
-import { surfaceToneClass } from '@commise/ui/surface-tone';
 import type { FC } from 'react';
 
-import { COOKING_FOOT_ID, useFootRef } from '../CookingFootInsets.js';
+import { DockSurface } from './DockSurface.js';
 import type { CookingDockProps } from './dockProps.js';
-import { BEHIND_DOCK_BEYOND_CLASS, PAGE_CLASS } from './pageLayout.js';
-
-/** A bare dock has no pads and no gap: what stands in it pads itself. */
-const BARE_CLASS = { column: 'flex flex-col', row: 'flex flex-row items-end' } as const;
+import { PAGE_CLASS } from './pageLayout.js';
 
 /**
  * The dock.
  *
- * @componentKind orchestration
+ * @componentKind render
  */
-export const CookingDock: FC<CookingDockProps> = ({
-    ground,
-    beyond = 'readingGround',
-    edges = 'padded',
-    flow = 'column',
-    maxHeight,
-    children,
-}) => {
-    const footRef = useFootRef();
-
-    return (
-        <div className={`${PAGE_CLASS.behindDock} ${BEHIND_DOCK_BEYOND_CLASS[beyond]}`}>
-            <div
-                ref={footRef}
-                id={COOKING_FOOT_ID}
-                data-cooking-foot
-                className={`relative rounded-t-xl border-t border-raised-edge shadow-up ${edges === 'padded' ? PAGE_CLASS.dock : BARE_CLASS[flow]} ${surfaceToneClass(ground)}`}
-                style={{ maxHeight }}
-            >
-                {children}
-            </div>
-        </div>
-    );
-};
+export const CookingDock: FC<CookingDockProps> = ({ children, ...surface }) => (
+    <DockSurface {...surface}>
+        <div className={PAGE_CLASS.dock}>{children}</div>
+    </DockSurface>
+);

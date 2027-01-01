@@ -1,94 +1,40 @@
 /**
- * @module page/CookingDock (native) — the foot of the cooking page: the timer section, where there is one, and the two
- * buttons, which its parent nests. It reports its layout, so the one snackbar host draws above it.
+ * @module page/CookingDock (native) — the foot of a cooking page that has no timer section: the loading page and the
+ * message pages. The buttons, which its parent nests, on the dock's surface with the page's pads.
  *
  * @pattern Policy — `pageLayout` says whether the dock is one row
  */
-import { shadows } from '@commise/ui/shadows';
-import { ToneScope } from '@commise/ui/tone-scope';
 import type { FC } from 'react';
-import { View } from 'react-native';
-import { styled, YStack } from 'tamagui';
+import { XStack, YStack } from 'tamagui';
 
 import { useCookingRoom } from '../room/useCookingRoom.native.js';
-import { useReportDockHeight } from '../useReportDockHeight.native.js';
+import { DockSurface } from './DockSurface.native.js';
 import type { CookingDockProps } from './dockProps.js';
-import { behindDock, frameEdges, pageLayout } from './pageLayout.js';
-
-// The measured foot is React Native's View: Tamagui's stacks measure by their own loop.
-const FootArea = styled(View, { name: 'CookingDockFoot' });
-
-const Ground = styled(YStack, {
-    name: 'CookingDock',
-    borderTopLeftRadius: '$xl',
-    borderTopRightRadius: '$xl',
-    borderTopWidth: 1,
-    borderTopColor: '$raisedEdge',
-    boxShadow: shadows.up,
-    variants: {
-        ground: {
-            paperRaised: { backgroundColor: '$paperRaised' },
-            ringing: { backgroundColor: '$ringing' },
-        } satisfies Record<CookingDockProps['ground'], object>,
-        oneRow: { true: { flexDirection: 'row', alignItems: 'center' } },
-    } as const,
-});
+import { frameEdges, pageLayout } from './pageLayout.js';
 
 /**
  * The dock.
  *
  * @componentKind orchestration
  */
-export const CookingDock: FC<CookingDockProps> = ({
-    ground,
-    beyond = 'readingGround',
-    edges = 'padded',
-    flow = 'column',
-    maxHeight,
-    children,
-}) => {
-    const onLayout = useReportDockHeight();
+export const CookingDock: FC<CookingDockProps> = ({ children, ...surface }) => {
     const room = useCookingRoom();
-    const { dockIsOneRow } = pageLayout(room);
+    const oneRow = pageLayout(room).dockIsOneRow;
     const { top, side, bottom, gap } = frameEdges(room).dock;
-    const split = behindDock(room);
+    const Box = oneRow ? XStack : YStack;
 
     return (
-        <ToneScope tone={ground}>
-            <FootArea onLayout={onLayout}>
-                {/* The ground behind the round corners (D202). */}
-                <YStack
-                    testID="cooking-behind-dock"
-                    position="absolute"
-                    top={0}
-                    bottom={0}
-                    left={0}
-                    right={0}
-                    backgroundColor="$paperCalm"
-                />
-                {split === undefined ? null : (
-                    <YStack
-                        testID="cooking-beyond-dock"
-                        position="absolute"
-                        top={0}
-                        bottom={0}
-                        left={split}
-                        right={0}
-                        backgroundColor={beyond === 'readingGround' ? '$readingGround' : '$paperCalm'}
-                    />
-                )}
-                <Ground
-                    testID="cooking-foot"
-                    ground={ground}
-                    oneRow={edges === 'padded' ? dockIsOneRow : flow === 'row'}
-                    {...(edges === 'padded'
-                        ? { paddingTop: top, paddingHorizontal: side, paddingBottom: bottom, gap }
-                        : {})}
-                    maxHeight={maxHeight}
-                >
-                    {children}
-                </Ground>
-            </FootArea>
-        </ToneScope>
+        <DockSurface {...surface}>
+            <Box
+                testID="cooking-dock-pads"
+                paddingTop={top}
+                paddingHorizontal={side}
+                paddingBottom={bottom}
+                gap={gap}
+                alignItems={oneRow ? 'center' : 'stretch'}
+            >
+                {children}
+            </Box>
+        </DockSurface>
     );
 };

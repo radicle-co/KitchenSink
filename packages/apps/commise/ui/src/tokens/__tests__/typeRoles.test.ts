@@ -42,7 +42,6 @@ describe('typeRole — the §1.5 table', () => {
             caption: { face: 'body', size: 14, weight: 'medium', lineHeight: 20 },
             figureInline: { face: 'body', size: 'inherit', weight: 'semibold', lineHeight: 'inherit', figure: true },
             figureStat: { face: 'body', size: 18, weight: 'semibold', lineHeight: 24, figure: true },
-            figureLarge: { face: 'body', size: 28, weight: 'semibold', lineHeight: 32, figure: true },
             stepText: { face: 'display', size: 28, weight: 'semibold', lineHeight: 36 },
             timerFigure: { face: 'display', size: 28, weight: 'semibold', lineHeight: 36, figure: true },
             timerName: { face: 'display', size: 18, weight: 'semibold', lineHeight: 24 },
@@ -242,7 +241,6 @@ describe('nativeTokens.type — a face per weight, a pixel leading', () => {
     it('sets figures in tabular, lining digits', () => {
         expect(nativeTokens.type.figureStat.fontVariant).toEqual(['tabular-nums', 'lining-nums']);
         expect(nativeTokens.type.figureInline.fontVariant).toEqual(['tabular-nums', 'lining-nums']);
-        expect(nativeTokens.type.figureLarge.fontVariant).toEqual(['tabular-nums', 'lining-nums']);
         expect(nativeTokens.type.timerFigure.fontVariant).toEqual(['tabular-nums', 'lining-nums']);
     });
 

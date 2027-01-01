@@ -9,9 +9,6 @@ export const COOKING_FORWARD_FOCUS_ID = 'cooking-forward';
 /** The step's words after a move: a one-line step's text, or the first line of a longer one. */
 export const COOKING_STEP_FOCUS_ID = 'cooking-step';
 
-/** The "Time 20 min" offer under a step. */
-export const TIMER_OFFER_FOCUS_ID = 'cooking-timer-offer';
-
 /**
  * A timer row's first control: Pause, Resume or Stop. One id for all three, because each state is its own component and
  * the focus has to reach whichever one mounts.

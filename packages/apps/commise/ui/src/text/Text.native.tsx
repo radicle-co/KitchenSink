@@ -80,10 +80,6 @@ const TextFrame = styled(TamaguiText, {
                 fontFamily: type.figureStat.fontFamily,
                 fontVariant: ['tabular-nums', 'lining-nums'],
             },
-            figureLarge: {
-                fontFamily: type.figureLarge.fontFamily,
-                fontVariant: ['tabular-nums', 'lining-nums'],
-            },
             stepText: {
                 fontFamily: type.stepText.fontFamily,
             },

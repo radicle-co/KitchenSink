@@ -113,7 +113,6 @@ export const TYPE_ROLE_DOC: Readonly<Record<TypeRole, TypeRoleDoc>> = {
     caption: { group: 'Text', usage: 'Caption.' },
     figureInline: { group: 'Text', usage: 'A number inside a line, set in tabular figures.' },
     figureStat: { group: 'Text', usage: 'Statistic figure.' },
-    figureLarge: { group: 'Text', usage: 'The time in a timer row, set in tabular figures.' },
     stepText: { group: 'Display', usage: "Cooking mode's current step, read at arm's length." },
     timerFigure: { group: 'Display', usage: "Cooking mode's countdown, set in tabular figures." },
     timerName: { group: 'Display', usage: "A timer's name in cooking mode." },

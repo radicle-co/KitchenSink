@@ -26,7 +26,13 @@ import type { CookingSectionScreen } from './useCookingSectionScreen.js';
  * @returns The dock. Pure.
  */
 export function cookingDockElement(
-    { section, space, layout, actions, question }: CookingSectionScreen,
+    {
+        section,
+        space,
+        layout,
+        actions,
+        question,
+    }: Pick<CookingSectionScreen, 'section' | 'space' | 'layout' | 'actions' | 'question'>,
     done: CookingDockActionsProps | undefined,
 ): ReactElement {
     const headingBeside = layout?.heading === 'withActions';

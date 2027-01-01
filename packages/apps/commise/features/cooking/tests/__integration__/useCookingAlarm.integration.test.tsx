@@ -1,5 +1,5 @@
 /**
- * The alarm over the REAL timer provider, store, focus store and dock, with a spy sound. Mutation lens: a play with no
+ * The alarm over the REAL timer provider, store, focus store and the screen's timer section, with a spy sound. Mutation lens: a play with no
  * alarm on screen (D101), a second play for one ring, no stop on Stop, +time that primes before it stops (the prime is
  * then a no-op), a ring that survives a change of cook, and a close that sends focus to the wrong control each fail a
  * row here.
@@ -7,6 +7,7 @@
 import { stepDigestsOf } from '@kitchensink/cooking-core';
 import type { RingingTimer } from '@kitchensink/cooking-core';
 import { LocaleProvider } from '@commise/i18n/react';
+import { KeptSessionContext, type KeptSessionStore } from '@commise/features-recipes/session';
 import { SnackbarHost } from '@commise/ui/snackbar';
 import { act, cleanup, render, renderHook } from '@testing-library/react';
 import type { FC, ReactNode } from 'react';
@@ -14,20 +15,19 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { makeCookingRecipe } from '../../src/__fixtures__/makeCookingRecipe.js';
 import { makeKeptStore } from '../../src/__fixtures__/makeKeptStore.js';
+import { settle } from '../../src/__fixtures__/settleKept.js';
 import type { CookingAlarmProps } from '../../src/alarm/cookingAlarmProps.js';
 import { useCookingAlarm } from '../../src/alarm/useCookingAlarm.js';
-import {
-    ALARM_FOCUS_ID,
-    COOKING_SHEET_TITLE_FOCUS_ID,
-    TIMER_OFFER_FOCUS_ID,
-    timerPrimaryFocusId,
-} from '../../src/cookingFocusIds.js';
+import { ALARM_FOCUS_ID, COOKING_SHEET_TITLE_FOCUS_ID, timerPrimaryFocusId } from '../../src/cookingFocusIds.js';
 import { AlarmSoundContext, type AlarmSound } from '../../src/timer/alarmSound.js';
 import { NULL_COOKING_HINT } from '../../src/timerSection/hintContext.js';
 import { TimerProvider } from '../../src/timer/TimerProvider.js';
 import { TimerStoreContext } from '../../src/timer/timerContext.js';
 import { createTimerStore } from '../../src/timer/timerStore.js';
-import { useCookingSessionDock } from '../../src/useCookingSessionDock.js';
+import { useTimerStore } from '../../src/timer/useTimerStore.js';
+import { TIMER_SECTION_FOCUS_ID, TIMER_START_FOCUS_ID } from '../../src/timerSection/timerFocusIds.js';
+import { useCookingSectionScreen } from '../../src/useCookingSectionScreen.js';
+import { useCookingSessionScreen } from '../../src/useCookingSessionScreen.js';
 
 const RECIPE = makeCookingRecipe({
     id: 'rec_1',
@@ -58,25 +58,40 @@ const stop = vi.fn<AlarmSound['stop']>(() => {
 const sound: AlarmSound = { prime, play, stop };
 
 let subject: string | null = 'user_1';
-const { kept } = makeKeptStore();
+let kept: KeptSessionStore;
 const wrapper = ({ children }: { readonly children: ReactNode }) => (
     <LocaleProvider locale="en">
-        <TimerProvider subject={subject} kept={kept} sound={sound} hint={NULL_COOKING_HINT}>
-            <SnackbarHost>{children}</SnackbarHost>
-        </TimerProvider>
+        <KeptSessionContext value={kept}>
+            <TimerProvider subject={subject} kept={kept} sound={sound} hint={NULL_COOKING_HINT}>
+                <SnackbarHost>{children}</SnackbarHost>
+            </TimerProvider>
+        </KeptSessionContext>
     </LocaleProvider>
 );
 
-const mount = (sheetOpen = false, recipe = RECIPE) =>
-    renderHook(
+/** The focus store and the timer section, made as the session screen makes them. */
+function useDock(recipe: typeof RECIPE) {
+    const model = useCookingSessionScreen({ recipe, onLeave: () => undefined });
+
+    return { ...useCookingSectionScreen(recipe, model), store: useTimerStore() };
+}
+
+/** Goes from step 1, where a session opens, to the timed step. */
+const toTimedStep = async (forward: () => void): Promise<void> => {
+    await settle();
+    await settle(forward);
+};
+
+const mount = async (sheetOpen = false, recipe = RECIPE, sectionOpen = true) => {
+    const view = renderHook(
         ({ open }: { open: boolean }) => {
-            const dock = useCookingSessionDock({ recipe, position: 2, finished: false, moves: 0 });
+            const dock = useDock(recipe);
             const alarm = useCookingAlarm({
                 recipe,
                 sheetOpen: open,
-                sectionOpen: true,
+                sectionOpen,
                 focus: dock.focusStore,
-                focusAfterGone: dock.timerDock.focusAfterGone,
+                focusAfterGone: dock.focusAfterGone,
             });
 
             alarmShown = alarm !== undefined;
@@ -85,11 +100,15 @@ const mount = (sheetOpen = false, recipe = RECIPE) =>
         },
         { wrapper, initialProps: { open: sheetOpen } },
     );
+    await toTimedStep(() => view.result.current.dock.goForward());
+
+    return view;
+};
 
 /** Start the step's 20 minute timer and let it run out. */
-const ring = (view: ReturnType<typeof mount>): void => {
+const ring = (view: Awaited<ReturnType<typeof mount>>): void => {
     act(() => {
-        view.result.current.dock.timerDock.offer?.onPress();
+        view.result.current.dock.section.start();
     });
     act(() => {
         vi.advanceTimersByTime(20 * MINUTE + 1000);
@@ -104,6 +123,8 @@ beforeEach(() => {
     play.mockClear();
     stop.mockClear();
     subject = 'user_1';
+    kept = makeKeptStore().kept;
+    void kept.scope('user_1');
 });
 
 afterEach(() => {
@@ -112,25 +133,25 @@ afterEach(() => {
 });
 
 describe('useCookingAlarm over the real timer store', () => {
-    it('shows no alarm and makes no sound while a timer only runs', () => {
-        const view = mount();
+    it('shows no alarm and makes no sound while a timer only runs', async () => {
+        const view = await mount();
 
         act(() => {
-            view.result.current.dock.timerDock.offer?.onPress();
+            view.result.current.dock.section.start();
         });
 
         expect(view.result.current.alarm).toBeUndefined();
         expect(play).not.toHaveBeenCalled();
     });
 
-    it('keeps no clock running while nothing rings and no timer is started', () => {
-        mount();
+    it('keeps no clock running while nothing rings and no timer is started', async () => {
+        await mount();
 
         expect(vi.getTimerCount()).toBe(0);
     });
 
-    it('rings once, with the alarm on screen when the sound starts (D101)', () => {
-        const view = mount();
+    it('rings once, with the alarm on screen when the sound starts (D101)', async () => {
+        const view = await mount();
 
         ring(view);
 
@@ -139,9 +160,9 @@ describe('useCookingAlarm over the real timer store', () => {
         expect(playedWithNoAlarm).toEqual([]);
     });
 
-    it('quotes the doneness sentence of the step that started the timer', () => {
+    it('quotes the doneness sentence of the step that started the timer', async () => {
         const sentence = 'Roast for 20 minutes, until golden.';
-        const view = mount(
+        const view = await mount(
             false,
             makeCookingRecipe({
                 id: 'rec_1',
@@ -159,8 +180,8 @@ describe('useCookingAlarm over the real timer store', () => {
         expect(view.result.current.alarm?.groupLabel).toContain(`From the step: \u201c${sentence}\u201d`);
     });
 
-    it('moves the overline on from "just now" as the ring ages, with no other event', () => {
-        const view = mount();
+    it('moves the overline on from "just now" as the ring ages, with no other event', async () => {
+        const view = await mount();
 
         ring(view);
         const first = view.result.current.alarm?.overline;
@@ -173,8 +194,8 @@ describe('useCookingAlarm over the real timer store', () => {
         expect(view.result.current.alarm?.overline).toContain('rang 1 min ago');
     });
 
-    it('Stop ends the ring and the sound, and itself asks for no focus (the dialog closing does)', () => {
-        const view = mount();
+    it('Stop ends the ring and the sound, and itself asks for no focus (the dialog closing does)', async () => {
+        const view = await mount();
 
         ring(view);
         const request = vi.spyOn(view.result.current.dock.focusStore, 'request');
@@ -204,27 +225,29 @@ describe('useCookingAlarm over the real timer store', () => {
                 endedAt,
             }) as const;
 
-        const mountTwo = (second: RingingTimer = ringing('b', 2), recipe = RECIPE) => {
+        const mountTwo = async (second: RingingTimer = ringing('b', 2), recipe = RECIPE) => {
             const store = createTimerStore({ timers: [ringing('a', 1), second], undo: [] });
             const twoWrapper = ({ children }: { readonly children: ReactNode }) => (
                 <LocaleProvider locale="en">
-                    <AlarmSoundContext value={sound}>
-                        <TimerStoreContext value={store}>
-                            <SnackbarHost>{children}</SnackbarHost>
-                        </TimerStoreContext>
-                    </AlarmSoundContext>
+                    <KeptSessionContext value={kept}>
+                        <AlarmSoundContext value={sound}>
+                            <TimerStoreContext value={store}>
+                                <SnackbarHost>{children}</SnackbarHost>
+                            </TimerStoreContext>
+                        </AlarmSoundContext>
+                    </KeptSessionContext>
                 </LocaleProvider>
             );
 
-            return renderHook(
+            const view = renderHook(
                 () => {
-                    const dock = useCookingSessionDock({ recipe, position: 2, finished: false, moves: 0 });
+                    const dock = useDock(recipe);
                     const alarm = useCookingAlarm({
                         recipe,
                         sheetOpen: false,
                         sectionOpen: true,
                         focus: dock.focusStore,
-                        focusAfterGone: dock.timerDock.focusAfterGone,
+                        focusAfterGone: dock.focusAfterGone,
                     });
 
                     alarmShown = alarm !== undefined;
@@ -233,14 +256,17 @@ describe('useCookingAlarm over the real timer store', () => {
                 },
                 { wrapper: twoWrapper },
             );
+            await toTimedStep(() => view.result.current.dock.goForward());
+
+            return view;
         };
 
         it.each([
             { name: '+ 5 min', call: 'onAddFive' },
             { name: '+ 10 min', call: 'onAddTen' },
             { name: 'Stop alarm', call: 'onStop' },
-        ] as const)('$name on the first keeps the second ringing aloud', ({ call }) => {
-            const view = mountTwo();
+        ] as const)('$name on the first keeps the second ringing aloud', async ({ call }) => {
+            const view = await mountTwo();
 
             expect(play).toHaveBeenCalledTimes(1);
 
@@ -253,8 +279,9 @@ describe('useCookingAlarm over the real timer store', () => {
             expect(order.at(-1)).toBe('play');
         });
 
-        it('says nothing extra for the first ring, and the next ring in full, once per ring', () => {
-            const view = mountTwo();
+        it('says nothing extra for the first ring, and the next ring in full, once per ring', async () => {
+            // A timer of another recipe: the open recipe has no step for it, and the screen's rematch leaves it alone.
+            const view = await mountTwo({ ...ringing('b', 2), recipeId: 'rec_2' });
             const first = view.result.current.alarm;
 
             expect(first?.announcement).toBe('');
@@ -267,12 +294,12 @@ describe('useCookingAlarm over the real timer store', () => {
             const next = view.result.current.alarm;
 
             expect(next?.occurrence).toBe(1);
-            // No body: the second timer's step is not in the recipe.
+            // No body: the second timer's step is not in the open recipe.
             expect(next?.announcement).toBe([next?.headline, next?.overline].join('. '));
         });
 
-        it("adds the body to the next ring's announcement when it has one", () => {
-            const view = mountTwo(ringing('b', 2, stepDigestsOf(RECIPE.steps)[1]));
+        it("adds the body to the next ring's announcement when it has one", async () => {
+            const view = await mountTwo(ringing('b', 2, stepDigestsOf(RECIPE.steps)[1]));
 
             act(() => {
                 view.result.current.alarm?.onStop();
@@ -284,7 +311,7 @@ describe('useCookingAlarm over the real timer store', () => {
             expect(next?.announcement).toBe([next?.headline, next?.overline, next?.body].join('. '));
         });
 
-        it("says the next ring's quoted sentence in its announcement", () => {
+        it("says the next ring's quoted sentence in its announcement", async () => {
             const sentence = 'Roast for 20 minutes, until golden.';
             const recipe = makeCookingRecipe({
                 id: 'rec_1',
@@ -297,7 +324,7 @@ describe('useCookingAlarm over the real timer store', () => {
                 ...ringing('b', 2, stepDigestsOf(recipe.steps)[1]),
                 origin: { kind: 'offer', lineIndex: null },
             } as const;
-            const view = mountTwo(second, recipe);
+            const view = await mountTwo(second, recipe);
 
             act(() => {
                 view.result.current.alarm?.onStop();
@@ -310,8 +337,8 @@ describe('useCookingAlarm over the real timer store', () => {
             );
         });
 
-        it('asks for no focus while another timer still rings', () => {
-            const view = mountTwo();
+        it('asks for no focus while another timer still rings', async () => {
+            const view = await mountTwo();
             const request = vi.spyOn(view.result.current.dock.focusStore, 'request');
 
             act(() => {
@@ -321,8 +348,8 @@ describe('useCookingAlarm over the real timer store', () => {
             expect(request).not.toHaveBeenCalled();
         });
 
-        it("asks what follows the stopped timer's own row, though another timer is still on the list", () => {
-            const view = mountTwo();
+        it("asks what follows the stopped timer's own row, though another timer is still on the list", async () => {
+            const view = await mountTwo();
             const lost = view.result.current.alarm?.onFocusLost;
             const request = vi.spyOn(view.result.current.dock.focusStore, 'request');
 
@@ -338,8 +365,8 @@ describe('useCookingAlarm over the real timer store', () => {
         });
     });
 
-    it("after Stop, the focus the dialog's closing asks for is what follows the gone row", () => {
-        const view = mount();
+    it("after Stop, the focus the dialog's closing asks for is what follows the gone row", async () => {
+        const view = await mount();
 
         ring(view);
         const lost = view.result.current.alarm?.onFocusLost;
@@ -354,14 +381,14 @@ describe('useCookingAlarm over the real timer store', () => {
             lost?.();
         });
 
-        expect(request).toHaveBeenCalledWith(TIMER_OFFER_FOCUS_ID);
+        expect(request).toHaveBeenCalledWith(TIMER_START_FOCUS_ID);
     });
 
     it.each([
         { name: '+ 5 min', call: 'onAddFive', ms: 5 * MINUTE },
         { name: '+ 10 min', call: 'onAddTen', ms: 10 * MINUTE },
-    ] as const)('$name stops, then primes inside the press, then adds the time', ({ call, ms }) => {
-        const view = mount();
+    ] as const)('$name stops, then primes inside the press, then adds the time', async ({ call, ms }) => {
+        const view = await mount();
 
         ring(view);
         order.length = 0;
@@ -373,10 +400,8 @@ describe('useCookingAlarm over the real timer store', () => {
         expect(order.slice(0, 2)).toEqual(['stop', 'prime']);
         expect(view.result.current.alarm).toBeUndefined();
 
-        const row = view.result.current.dock.timerDock.rows[0];
-
-        expect(row.kind).toBe('running');
-        expect(row.summary.figure).toBeTruthy();
+        expect(view.result.current.dock.store.getSnapshot().timers).toMatchObject([{ kind: 'running' }]);
+        expect(view.result.current.dock.section.view).toMatchObject({ kind: 'closed', bar: { kind: 'counting' } });
         act(() => {
             vi.advanceTimersByTime(ms - 1000);
         });
@@ -387,8 +412,8 @@ describe('useCookingAlarm over the real timer store', () => {
         expect(view.result.current.alarm).toBeDefined();
     });
 
-    it('asks for focus on Stop when it opens', () => {
-        const view = mount();
+    it('asks for focus on Stop when it opens', async () => {
+        const view = await mount();
 
         ring(view);
         const request = vi.spyOn(view.result.current.dock.focusStore, 'request');
@@ -401,8 +426,8 @@ describe('useCookingAlarm over the real timer store', () => {
     });
 
     describe('where focus goes when the alarm closes with the cook nowhere', () => {
-        it('after Stop: to what follows the row that is gone, never the dock', () => {
-            const view = mount();
+        it('after Stop: to what follows the row that is gone, never the dock', async () => {
+            const view = await mount();
 
             ring(view);
             const request = vi.spyOn(view.result.current.dock.focusStore, 'request');
@@ -415,12 +440,12 @@ describe('useCookingAlarm over the real timer store', () => {
                 lost?.();
             });
 
-            expect(request).toHaveBeenCalledWith(TIMER_OFFER_FOCUS_ID);
+            expect(request).toHaveBeenCalledWith(TIMER_START_FOCUS_ID);
             expect(request).not.toHaveBeenCalledWith(expect.stringContaining('cooking-timer-primary'));
         });
 
-        it('after + time: to the row Pause', () => {
-            const view = mount();
+        it('after + time: to the row Pause', async () => {
+            const view = await mount();
 
             ring(view);
             const request = vi.spyOn(view.result.current.dock.focusStore, 'request');
@@ -437,8 +462,25 @@ describe('useCookingAlarm over the real timer store', () => {
             expect(request).toHaveBeenCalledWith(timerPrimaryFocusId(id));
         });
 
-        it('with a sheet open: to the sheet title, never the dock behind it', () => {
-            const view = mount(true);
+        it('after + time with the section closed: to the closed bar', async () => {
+            const view = await mount(false, RECIPE, false);
+
+            ring(view);
+            const request = vi.spyOn(view.result.current.dock.focusStore, 'request');
+            const lost = view.result.current.alarm?.onFocusLost;
+
+            act(() => {
+                view.result.current.alarm?.onAddFive();
+            });
+            act(() => {
+                lost?.();
+            });
+
+            expect(request).toHaveBeenCalledWith(TIMER_SECTION_FOCUS_ID);
+        });
+
+        it('with a sheet open: to the sheet title, never the dock behind it', async () => {
+            const view = await mount(true);
 
             ring(view);
             const request = vi.spyOn(view.result.current.dock.focusStore, 'request');
@@ -456,8 +498,8 @@ describe('useCookingAlarm over the real timer store', () => {
         });
     });
 
-    it('stops the sound when the cook changes while it rings', () => {
-        const view = mount();
+    it('stops the sound when the cook changes while it rings', async () => {
+        const view = await mount();
 
         ring(view);
         order.length = 0;
@@ -468,19 +510,18 @@ describe('useCookingAlarm over the real timer store', () => {
         expect(order).toContain('stop');
     });
 
-    it('stops when cooking mode is left, and rings again when it is entered with the timer still ringing', () => {
+    it('stops when cooking mode is left, and rings again when it is entered with the timer still ringing', async () => {
         // The provider stays: the timer outlives the screen. Only the cooking screen comes and goes.
-        let latest:
-            { dock: ReturnType<typeof useCookingSessionDock>; alarm: CookingAlarmProps | undefined } | undefined;
+        let latest: { dock: ReturnType<typeof useDock>; alarm: CookingAlarmProps | undefined } | undefined;
 
         const Screen: FC = () => {
-            const dock = useCookingSessionDock({ recipe: RECIPE, position: 2, finished: false, moves: 0 });
+            const dock = useDock(RECIPE);
             const alarm = useCookingAlarm({
                 recipe: RECIPE,
                 sheetOpen: false,
                 sectionOpen: true,
                 focus: dock.focusStore,
-                focusAfterGone: dock.timerDock.focusAfterGone,
+                focusAfterGone: dock.focusAfterGone,
             });
 
             alarmShown = alarm !== undefined;
@@ -491,9 +532,10 @@ describe('useCookingAlarm over the real timer store', () => {
 
         const Root: FC<{ readonly inCooking: boolean }> = ({ inCooking }) => (inCooking ? <Screen /> : null);
         const view = render(<Root inCooking />, { wrapper });
+        await toTimedStep(() => latest?.dock.goForward());
 
         act(() => {
-            latest?.dock.timerDock.offer?.onPress();
+            latest?.dock.section.start();
         });
         act(() => {
             vi.advanceTimersByTime(20 * MINUTE + 1000);
@@ -514,7 +556,7 @@ describe('useCookingAlarm over the real timer store', () => {
     });
 });
 
-/** The id of the one timer in the dock. */
-function timerIdOf(view: ReturnType<typeof mount>): string {
-    return view.result.current.dock.timerDock.rows[0]?.id ?? '';
+/** The id of the one timer. */
+function timerIdOf(view: Awaited<ReturnType<typeof mount>>): string {
+    return view.result.current.dock.store.getSnapshot().timers[0]?.id ?? '';
 }

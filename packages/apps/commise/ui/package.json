@@ -70,7 +70,6 @@
         "./testing/axe-setup": "./src/testing/axeSetup.ts",
         "./button": "./src/button/index.ts",
         "./icon-button": "./src/iconButton/index.ts",
-        "./cooking-timer-row": "./src/cookingTimerRow/index.ts",
         "./check-box-glyph": "./src/checkBoxGlyph/index.ts",
         "./combobox": "./src/combobox/index.ts",
         "./confirm-dialog": "./src/confirmDialog/index.ts",

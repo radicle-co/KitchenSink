@@ -29,7 +29,6 @@ const ROLE_NAMES = [
     'caption',
     'figureInline',
     'figureStat',
-    'figureLarge',
     'stepText',
     'timerFigure',
     'timerName',

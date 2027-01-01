@@ -8,12 +8,15 @@
 import { renderWithTamagui } from '@commise/ui/testing/tamagui';
 import { layOutPage } from '@commise/ui/testing/yoga-page-layout';
 import { cleanup, screen, within } from '@testing-library/react';
-import { View } from 'tamagui';
+import type { FC } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
-import { CookingTimerDock } from '../CookingTimerDock.native.js';
-import { CookingDock } from '../page/CookingDock.native.js';
-import { CookingDockActions } from '../page/CookingDockActions.native.js';
+import { makeCookingWrapper } from '../__fixtures__/makeCookingWrapper.native.js';
+import { cookingDockElement } from '../cookingDockElement.js';
+import { makeRunning } from '../timerSection/__fixtures__/makeSectionTimers.js';
+import { createFocusRequestStore } from '@commise/ui/focus-request';
+import { useTimerSection } from '../timerSection/useTimerSection.js';
+import { createTimerStore } from '../timer/timerStore.js';
 
 const env = vi.hoisted(() => ({ width: 390, height: 844, fontScale: 1 }));
 
@@ -26,25 +29,62 @@ vi.mock('react-native', async (importOriginal) => {
     };
 });
 
+// The Yoga helper cannot lay out the real bar (an absolute line, `alignContent`), so a box stands for it. It takes the
+// side space the section gives the bar, so the place of the bar on the page is still the section's and the dock's.
+vi.mock('../timerSection/TimerBar.native.js', async () => {
+    const { View } = await import('tamagui');
+
+    return {
+        TimerBar: ({ edges }: { readonly edges: { readonly side: number } }) => (
+            <View testID="bar-row" height={48} marginHorizontal={edges.side} />
+        ),
+    };
+});
+
 afterEach(() => {
     cleanup();
     Object.assign(env, { width: 390, height: 844, fontScale: 1 });
 });
 
-/** The dock with a timer section, its one row a plain box: a real row clamps its figure, which the helper lacks. */
+const focus = createFocusRequestStore();
+
+/** The session screen's dock, with the real closed section over one running timer. */
+const Dock: FC = () => {
+    const room = { width: env.width, height: env.height, scale: env.fontScale };
+    const section = useTimerSection({
+        recipeId: 'r1',
+        recipeOf: () => undefined,
+        language: 'en',
+        locale: 'en-US',
+        press: 'tap',
+        room,
+        focus,
+        focusAfterGone: () => undefined,
+        step: { stepIndex: 0, lines: [], timerSeconds: undefined, stepDigest: 'd' },
+    });
+
+    return cookingDockElement(
+        {
+            section,
+            space: { room },
+            layout: undefined,
+            question: undefined,
+            actions: {
+                quiet: { label: 'Back', accessibilityLabel: 'Back to step 1', icon: 'chevronLeft', onPress: vi.fn() },
+                primary: { label: 'Next step', accessibilityLabel: 'Next step, step 3', onPress: vi.fn() },
+            },
+        },
+        undefined,
+    );
+};
+
 const layOutDock = (window: typeof env) => {
     Object.assign(env, window);
+    const { Wrapper } = makeCookingWrapper(createTimerStore({ timers: [makeRunning()], undo: [] }));
     renderWithTamagui(
-        <CookingDock ground="paperRaised">
-            <CookingTimerDock>
-                <View testID="row" height={48} />
-            </CookingTimerDock>
-            <CookingDockActions
-                quiet={{ label: 'Back', accessibilityLabel: 'Back to step 1', icon: 'chevronLeft', onPress: vi.fn() }}
-                primary={{ label: 'Next step', accessibilityLabel: 'Next step, step 3', onPress: vi.fn() }}
-                disabled={false}
-            />
-        </CookingDock>,
+        <Wrapper>
+            <Dock />
+        </Wrapper>,
         'light',
         window.fontScale,
     );
@@ -53,15 +93,15 @@ const layOutDock = (window: typeof env) => {
 };
 
 describe('the dock in the Yoga engine', () => {
-    it('starts a timer row 16 from each edge of a phone upright', () => {
-        const row = layOutDock({ width: 390, height: 844, fontScale: 1 })(screen.getByTestId('row'));
+    it('starts the timer row 16 from each edge of a phone upright', () => {
+        const row = layOutDock({ width: 390, height: 844, fontScale: 1 })(screen.getByTestId('bar-row'));
 
         expect({ left: row.left, right: row.left + row.width }).toEqual({ left: 16, right: 374 });
     });
 
     it('stands the timer section beside Back and Next step on a phone sideways', () => {
         const boxOf = layOutDock({ width: 844, height: 390, fontScale: 1 });
-        const row = boxOf(screen.getByTestId('row'));
+        const row = boxOf(screen.getByTestId('bar-row'));
         const pair = boxOf(screen.getByRole('navigation'));
 
         expect(pair.left).toBeGreaterThanOrEqual(row.left + row.width);

@@ -50,7 +50,6 @@ import type { RevealSpacer } from '@commise/ui/field-reveal';
 import type { FullScreenSheet } from '@commise/ui/full-screen-sheet';
 import type { HeroButton, HeroButtonProps } from '@commise/ui/hero-button';
 import type { HorizontalScroller } from '@commise/ui/horizontal-scroller';
-import type { CookingTimerSummary, DoneTimerRow, PausedTimerRow, RunningTimerRow } from '@commise/ui/cooking-timer-row';
 import type { Icon } from '@commise/ui/icon';
 import type { IconButton } from '@commise/ui/icon-button';
 import type { FieldLabel, Input, Stepper, TextArea } from '@commise/ui/input';
@@ -152,10 +151,6 @@ export interface CardComponents {
     readonly HomeSidebar: typeof HomeSidebar;
     readonly HomeTabBar: typeof HomeTabBar;
     readonly HorizontalScroller: typeof HorizontalScroller;
-    readonly RunningTimerRow: typeof RunningTimerRow;
-    readonly PausedTimerRow: typeof PausedTimerRow;
-    readonly DoneTimerRow: typeof DoneTimerRow;
-    readonly CookingTimerSummary: typeof CookingTimerSummary;
     readonly Icon: typeof Icon;
     readonly IconButton: typeof IconButton;
     readonly IngredientRow: typeof IngredientRow;

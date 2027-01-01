@@ -15,10 +15,11 @@ import path from 'node:path';
 import { stateRoot } from '@kitchensink/e2e-plan/stampRun';
 
 import { emptyUsage, recordSample, summarizeUsage, type Usage } from '../src/maestroLanes/laneUsage.js';
-import { ANDROID_LANE_SERIALS, consolePort } from '../src/maestroLanes/androidSerials.js';
+import { consolePort } from '../src/maestroLanes/androidSerials.js';
 import { androidLaneProcesses, iosLaneProcesses, parseMacPs, usageTargetOf } from '../src/maestroLanes/macUsage.js';
 import { IOS_MAX_LANES, macHostFromEnv } from '../src/maestroLanes/iosLane.js';
 import { macPathsOf } from '../src/maestroLanes/macSession.js';
+import { ANDROID_LANE_SERIALS, slotPlanOf } from '../src/maestroLanes/slotPlan.js';
 
 const INTERVAL_MS = 15_000;
 // `android` watches the Mac's Android lane emulators; the default is the iOS Simulators, and a class word of
@@ -32,6 +33,9 @@ const ssh = (command: string): string =>
 
 mkdirSync(stateDir, { recursive: true });
 
+// shortcut: this process takes no turn, so it reads the slot from the platform. B1 lets either slot serve either
+// platform; give it a slot argument then.
+const slot = slotPlanOf(platform);
 const macHome = ssh('printenv HOME').trim();
 const usages = new Map<number, Usage>();
 const udids = new Map<number, string>();
@@ -42,7 +46,7 @@ function sample(): void {
     let machine = 0;
 
     for (let lane = 1; lane <= (platform === 'android' ? ANDROID_LANE_SERIALS.length : IOS_MAX_LANES); lane += 1) {
-        const laneHome = macPathsOf(macHome).laneHome(lane);
+        const laneHome = macPathsOf(slot, macHome).laneHome(lane);
         let mine;
 
         if (platform === 'android') {
@@ -56,7 +60,8 @@ function sample(): void {
             udids.set(lane, port);
         } else {
             const udid =
-                udids.get(lane) ?? ssh(`bash ${macPathsOf().laneHostScript} udid ${String(lane)} ${iosDevice}`).trim();
+                udids.get(lane) ??
+                ssh(`bash ${macPathsOf(slot).laneHostScript} udid ${String(lane)} ${iosDevice}`).trim();
 
             if (udid === '') {
                 continue;

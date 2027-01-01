@@ -37,7 +37,7 @@ import { PressScale } from '../pressScale/index.js';
 import { Spinner } from '../spinner/Spinner.js';
 import { busyControlProps } from './busyControlProps.js';
 import { BUTTON_GLYPH_SIZE, BUTTON_LABEL_ROLE, glyphToneOf, surfaceOf, type ButtonProps } from './props.js';
-import { buttonGlyphClass, buttonSurfaceClass } from './surfaceClass.js';
+import { buttonGlyphClass, buttonSquareClass, buttonSurfaceClass } from './surfaceClass.js';
 
 /**
  * The Commise design-system button — the meaning's glyph + label, one surface per tier and size.
@@ -64,8 +64,9 @@ export const Button: FC<ButtonProps> = (props) => {
         focusId,
     } = props;
     const { variant, tone } = surfaceOf(props);
-    const surface =
+    const drawn =
         variant === 'destructive' ? buttonSurfaceClass(variant, { size, tone }) : buttonSurfaceClass(variant, { size });
+    const surface = children === null ? `${drawn} ${buttonSquareClass(size)}` : drawn;
     const node = useRef<HTMLButtonElement>(null);
     const descriptionId = useId();
     useFocusRequest(focusRequested, () => node.current?.focus(), onFocusRequestHandled);
@@ -77,9 +78,9 @@ export const Button: FC<ButtonProps> = (props) => {
 
     const glyphClass = buttonGlyphClass(variant, glyphToneOf(props));
     const glyph =
-        busy || icon !== undefined ? (
+        busy || (icon !== undefined && icon !== null) ? (
             <span aria-hidden="true" className={`inline-flex shrink-0 items-center ${glyphClass}`.trimEnd()}>
-                {busy || icon === undefined ? (
+                {busy || icon === undefined || icon === null ? (
                     <Spinner className="animate-spin" scaleWith={{ role: BUTTON_LABEL_ROLE }} />
                 ) : (
                     <Icon name={icon} size={BUTTON_GLYPH_SIZE} scaleWith={{ role: BUTTON_LABEL_ROLE }} />
@@ -104,7 +105,7 @@ export const Button: FC<ButtonProps> = (props) => {
                     className={width === 'fill' ? `${surface} w-full` : surface}
                 >
                     {iconPlacement === 'start' ? glyph : null}
-                    <span>{children}</span>
+                    {children === null ? null : <span>{children}</span>}
                     {iconPlacement === 'end' ? glyph : null}
                 </button>
             </PressScale>

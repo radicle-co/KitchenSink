@@ -1,9 +1,9 @@
 /**
  * @module @commise/features-recipes/editor — the editor's device draft: a Memento of the form, kept on the device.
  *
- * The editor writes it on every trigger (`checkpointPolicy.ts`), for every recipe, and seeds from it on reopen. It is
- * behind the key/value port (`OutboxStore`, `@kitchensink/sync`) with one adapter per platform, chosen by the app:
- * AsyncStorage on mobile, `sessionStorage` on web (owner ruling D7, through `createWebStorageStore`).
+ * The editor sends it on every trigger (`checkpointPolicy.ts`), for every recipe, and seeds from it on reopen. The store
+ * writes only a changed draft. It is behind the key/value port (`OutboxStore`, `@kitchensink/sync`) with one adapter per
+ * platform, chosen by the app: AsyncStorage on mobile, `sessionStorage` on web (owner ruling D7, through `createWebStorageStore`).
  *
  * ⛔ THE PERSISTED FORMAT IS A ONE-WAY DOOR (ADR-0057). A release that cannot read what an older one wrote must neither
  * lose it nor trust it, so:
@@ -15,12 +15,13 @@
  *   keys — could not do over a key per recipe;
  * - **unreadable bytes are quarantined** under `editor.draft.quarantine.{subject}` the first time they are read, and
  *   the main key starts empty. Nothing but a clear removes the quarantine;
- * - **at most {@link MAX_KEPT_DRAFTS}**, the least recently saved going first, so an abandoned draft cannot grow the key
+ * - **at most {@link MAX_KEPT_DRAFTS}**, the one with the oldest real change going first, so an abandoned draft cannot grow the key
  *   until a write fails for quota — which would lose the draft being typed instead.
  *
  * @pattern Memento — the form's state, captured and restored by the editor, opaque to everyone else · Repository over
  *     the key/value Port, its read-modify-writes serialized by `createSerialQueue`
  */
+import { hashKey } from '@tanstack/react-query';
 import { z } from 'zod';
 
 import {
@@ -198,11 +199,24 @@ export interface DraftAnswer {
     readonly version: number;
 }
 
+/**
+ * Whether two entries hold the same draft, whenever each was written. Compared as stored (no `undefined`, `NaN` as
+ * `null`) and in any key order: a read answers in the schema's order, the editor builds in the form's.
+ *
+ * @returns Whether only `savedAt` may differ. Pure.
+ */
+export function isSameDraft(a: DraftMemento, b: DraftMemento): boolean {
+    return hashKey([{ ...a, savedAt: '' }]) === hashKey([{ ...b, savedAt: '' }]);
+}
+
 /** One user's drafts on one device. */
 export interface DraftStore {
     /** The draft for a recipe, or `undefined` when there is none or it could not be read. */
     readonly load: (recipeRef: string) => Promise<DraftMemento | undefined>;
-    /** Write a draft, replacing the recipe's previous one. Rejects when the store cannot write. */
+    /**
+     * Write a draft, replacing the recipe's previous one. An entry the device already holds is not written again, so
+     * `savedAt` is the time of the last real change. Rejects when the store cannot write.
+     */
     readonly save: (memento: DraftMemento) => Promise<void>;
     /** Remove a recipe's draft. */
     readonly discard: (recipeRef: string) => Promise<void>;
@@ -216,6 +230,11 @@ export interface DraftStore {
     readonly adopt: (recipeRef: string, answer: DraftAnswer) => Promise<void>;
     /** Remove every draft and the quarantine — the session-end clear (ADR-0054). */
     readonly clear: () => Promise<void>;
+}
+
+/** The draft under a ref, if any: the record's type does not say a ref can be missing (DD19). Pure. */
+function draftAt(drafts: Drafts, recipeRef: string): DraftMemento | undefined {
+    return drafts[recipeRef];
 }
 
 /** One store per port and user, so every caller shares one serial queue over the key. */
@@ -280,9 +299,15 @@ export function createDraftStore(store: OutboxStore, subject: string): DraftStor
         await store.setItem(key, JSON.stringify({ formatVersion: DRAFT_FORMAT_VERSION, drafts }));
     };
 
+    /** An edit that answers the drafts it was given writes nothing. */
     const change = (edit: (drafts: Drafts) => Drafts): Promise<void> =>
         serialized(async () => {
-            await write(edit(await read()));
+            const drafts = await read();
+            const next = edit(drafts);
+
+            if (next !== drafts) {
+                await write(next);
+            }
         });
 
     return {
@@ -290,15 +315,18 @@ export function createDraftStore(store: OutboxStore, subject: string): DraftStor
         // ⛔ Never lowers the version an answer already recorded: the editor and the outbox observer both write, and
         // whichever writes last must not regress the token.
         save: (memento) =>
-            change((drafts) =>
-                newest({
-                    ...drafts,
-                    [memento.recipeRef]: {
-                        ...memento,
-                        baseVersion: higherVersion(drafts[memento.recipeRef]?.baseVersion ?? null, memento.baseVersion),
-                    },
-                }),
-            ),
+            change((drafts) => {
+                const stored = draftAt(drafts, memento.recipeRef);
+                const entry = {
+                    ...memento,
+                    baseVersion: higherVersion(stored?.baseVersion ?? null, memento.baseVersion),
+                };
+
+                // Compared with what is really stored, so a discarded or evicted draft is always written again.
+                return stored !== undefined && isSameDraft(stored, entry)
+                    ? drafts
+                    : newest({ ...drafts, [memento.recipeRef]: entry });
+            }),
         discard: (recipeRef) => change((drafts) => without(drafts, recipeRef)),
         adopt: (recipeRef, { serverId, version }) =>
             serialized(async () => {

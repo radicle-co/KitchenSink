@@ -14,3 +14,4 @@ export type {
 export { buttonSurfaceClass, GHOST_EDGE_CLASS } from './surfaceClass.js';
 export { BUTTON_VISUAL_HEIGHT } from './props.js';
 export type { ButtonProps, ButtonSize, ButtonVariant } from './props.js';
+export { snugButtonHeight, snugButtonWidth } from './snugSize.js';

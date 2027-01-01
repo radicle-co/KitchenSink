@@ -17,9 +17,10 @@ import { sha256Hex } from './digest.js';
 import { loadSet, readNames, recipeOf, type EvaluationSet, type SetPart } from './evaluationSet.js';
 import { markFacts } from './markFacts.js';
 import { OWNER_ANSWERS, ownerPage, pageDigestOf, type PageRecipe } from './ownerPage.js';
-import { assertPrivateFolder, requireJson, writeJson, writePrivate } from './privateFolder.js';
+import { assertPrivateFolder, requireJson, writeJson, jsonLinesOf, writePrivate } from './privateFolder.js';
 import {
     BUILT_FILE,
+    HAND_FILE,
     JUDGED_FILE,
     KEY_FILE,
     keySchema,
@@ -32,10 +33,11 @@ import {
     PLANTS_FILE,
     readJudged,
     readPairs,
+    requireReadingName,
     readPlants,
 } from './readingFiles.js';
 import { buildPack, type PackItem } from './readingPack.js';
-import { BakeOffRefusal } from './refusal.js';
+import { BakeOffRefusal, required } from './refusal.js';
 import { score } from './scoreCommands.js';
 import type { ReadingKind } from './scoreReading.js';
 
@@ -58,14 +60,6 @@ interface Command {
     readonly name: string | undefined;
     readonly options: Options;
     readonly print: Print;
-}
-
-function required<T>(value: T | undefined, what: string): T {
-    if (value === undefined) {
-        throw new BakeOffRefusal(`${what} is missing`);
-    }
-
-    return value;
 }
 
 const idsIn = (set: EvaluationSet, parts: readonly SetPart[]): ReadonlySet<string> =>
@@ -219,15 +213,8 @@ function packItems(command: Command, kind: ReadingKind): readonly PackItem[] {
     ];
 }
 
-/** The name becomes a folder and a file name, so it can lead nowhere else. */
 function readingName({ name }: Command): string {
-    const given = required(name, 'the name of the reading');
-
-    if (!/^[A-Za-z0-9-]+$/u.test(given)) {
-        throw new BakeOffRefusal('the name of the reading takes letters, digits and hyphens');
-    }
-
-    return given;
+    return requireReadingName(required(name, 'the name of the reading'));
 }
 
 const readingFolder = (command: Command): string => join(command.folder, 'readings', readingName(command));
@@ -252,7 +239,7 @@ function pack(command: Command): void {
     );
 
     mkdirSync(join(target, 'reader'), { recursive: true, mode: 0o700 });
-    writePrivate(join(target, 'reader', 'pack.jsonl'), built.pack.map((item) => `${JSON.stringify(item)}\n`).join(''));
+    writePrivate(join(target, 'reader', 'pack.jsonl'), jsonLinesOf(built.pack));
     writeJson(join(target, KEY_FILE), { kind, items: built.key });
     command.print(`${String(built.pack.length)} results to read`);
 }
@@ -303,6 +290,7 @@ function remove(command: Command): void {
         ANSWERS_FILE,
         JUDGED_FILE,
         PAIRS_FILE,
+        HAND_FILE,
         PAGE_FILE,
         ...readdirSync(folder).filter((file) => PLANTS_FILE.test(file)),
         ...(existsSync(readings) ? readdirSync(readings).map((name) => join('readings', name, 'reader')) : []),

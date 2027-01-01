@@ -534,13 +534,18 @@ describe('recipe provenance hardening (migration 0090)', () => {
 
             expect(await heldOf(CLONE_ID)).toBe(true);
         });
-        it('copies nothing when the clone already states "from another person" itself', async () => {
+        // The copy's statement row decides who may confirm the giver's agreement (migration 0122), so a clone that states
+        // "from another person" takes a row too, and another account's before its own.
+        it('copies one row when the clone states "from another person" itself, another account\'s first', async () => {
             await insertRecipe('fromPerson');
+            await attest(FROM_PERSON, 'another-account');
             await attest(FROM_PERSON);
 
             await cloneRecipe('fromPerson');
 
-            expect(await cloneRows()).toEqual([]);
+            expect(await cloneRows()).toEqual([
+                { recipe_id: CLONE_ID, recipe_ref: CLONE_ID, account_id: 'another-account', choice: 'fromPerson' },
+            ]);
         });
     });
 });

@@ -11,10 +11,15 @@ import { sha256Hex } from './digest.js';
 import { readJsonFile, readJsonLines } from './privateFolder.js';
 import { BakeOffRefusal } from './refusal.js';
 
-const GROUPS = ['choosing', 'judging', 'planting', 'reserve'] as const;
+export const GROUPS = ['choosing', 'judging', 'planting', 'reserve'] as const;
+
+export const NAMES_FILE = 'names.jsonl';
 
 /** A part of the cut, or the invented recipes, which run beside the choosing part and are counted apart. */
 export type SetPart = (typeof GROUPS)[number] | 'written';
+
+/** Every part a run can name; the held recipes are no part. */
+export const SET_PARTS: readonly SetPart[] = [...GROUPS, 'written'];
 
 const writtenSchema = z.strictObject({
     id: z.string().min(1),
@@ -36,14 +41,8 @@ const recipeSchema = writtenSchema.extend({ steps: z.array(z.string().min(1)).mi
 type SetRecipe = z.infer<typeof writtenSchema>;
 
 const ids = z.array(z.string());
-const cutSchema = z.strictObject({
-    setDigest: z.string(),
-    choosing: ids,
-    judging: ids,
-    planting: ids,
-    reserve: ids,
-    held: ids,
-});
+export const groupsSchema = z.strictObject({ choosing: ids, judging: ids, planting: ids, reserve: ids, held: ids });
+const cutSchema = groupsSchema.extend({ setDigest: z.string() });
 
 const namesSchema = z.strictObject({
     id: z.string(),
@@ -223,11 +222,11 @@ export function readNames(
     folder: string,
     set: EvaluationSet,
 ): { readonly byId: ReadonlyMap<string, NamesEntry>; readonly digest: string } {
-    const entries = everyLine(folder, 'names.jsonl', namesSchema);
+    const entries = everyLine(folder, NAMES_FILE, namesSchema);
     const all = entries.map((entry) => entry.id);
 
     requireNotHeld(set, all);
-    requireOnce(all, 'names.jsonl');
+    requireOnce(all, NAMES_FILE);
 
-    return { byId: new Map(entries.map((entry) => [entry.id, entry])), digest: digestOf(folder, 'names.jsonl') };
+    return { byId: new Map(entries.map((entry) => [entry.id, entry])), digest: digestOf(folder, NAMES_FILE) };
 }

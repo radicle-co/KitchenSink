@@ -124,6 +124,7 @@
         "./sheet": "./src/sheet/index.ts",
         "./full-screen-sheet": "./src/sheet/FullScreenSheet.native.tsx",
         "./elevation": "./src/elevation/Elevated.native.tsx",
+        "./shadows": "./src/tokens/shadows.ts",
         "./modal": "./src/modal/Modal.native.tsx",
         "./photo": "./src/photo/Photo.native.tsx",
         "./overlay": "./src/overlay/index.ts",

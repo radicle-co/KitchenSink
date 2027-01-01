@@ -20,13 +20,11 @@ import {
 import { DEFAULT_IOS_DEVICE, IOS_DEVICES, IOS_SIZED, isIosDevice, type IosDevice } from './iosLane.js';
 import type { LanePlatform, LaneSpec } from './laneTypes.js';
 import { DEVICE_LOCALES, isDeviceLocale, type DeviceLocale } from './localeValues.js';
+import { DRIVER_PORT_BASE } from './slotPlan.js';
 import { isTextSize, type TextSize } from './textSizeValues.js';
 
 /** The emulator the owner runs by hand. A lane never drives it. */
 const FOREIGN_EMULATOR = 'emulator-5554';
-
-/** Below the kernel's ephemeral range on Linux and macOS, one per lane (the runner's driver-port note). */
-const DRIVER_PORT_BASE = 7000;
 
 export interface LaneSpecsInput {
     readonly platform: LanePlatform;

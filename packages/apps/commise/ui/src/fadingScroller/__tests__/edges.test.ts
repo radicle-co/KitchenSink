@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { edgesOf, FADE, fadeLength, fadeLengthCss, type AreaSpan } from '../edges.js';
 
 const AREAS: readonly AreaSpan[] = [
-    { top: 0, bottom: 150, ground: 'paper' },
+    { top: 0, bottom: 150, ground: 'readingGround' },
     { top: 150, bottom: 300, ground: 'paperRaised' },
 ];
 
@@ -22,7 +22,7 @@ describe('edgesOf: what each edge of a scroller draws', () => {
         expect(edgesOf(view(0), [], AREAS)).toEqual({
             scrolls: true,
             top: null,
-            bottom: { ground: 'paper', cover: 0 },
+            bottom: { ground: 'readingGround', cover: 0 },
         });
         expect(edgesOf(view(200), [], AREAS)).toEqual({
             scrolls: true,
@@ -34,32 +34,46 @@ describe('edgesOf: what each edge of a scroller draws', () => {
     it('gives each edge the ground of the area under it', () => {
         const edges = edgesOf(view(100), [], AREAS);
 
-        expect(edges.top?.ground).toBe('paper');
+        expect(edges.top?.ground).toBe('readingGround');
         expect(edges.bottom?.ground).toBe('paperRaised');
     });
 
     it('changes an edge’s ground when a scroll moves the border past it, and keeps the other', () => {
-        expect(edgesOf(view(40), [], AREAS).bottom?.ground).toBe('paper');
+        expect(edgesOf(view(40), [], AREAS).bottom?.ground).toBe('readingGround');
 
         const moved = edgesOf(view(60), [], AREAS);
 
         expect(moved.bottom?.ground).toBe('paperRaised');
-        expect(moved.top?.ground).toBe('paper');
+        expect(moved.top?.ground).toBe('readingGround');
     });
 
     it('takes the area on the viewport’s side of a border that lies on an edge', () => {
-        expect(edgesOf(view(50), [], AREAS).bottom?.ground).toBe('paper');
+        expect(edgesOf(view(50), [], AREAS).bottom?.ground).toBe('readingGround');
         expect(edgesOf(view(150), [], AREAS).top?.ground).toBe('paperRaised');
     });
 
     it('carries the cover of the line that shows less than half', () => {
         const edges = edgesOf(view(50), [{ top: 30, bottom: 60 }], AREAS);
 
-        expect(edges.top).toEqual({ ground: 'paper', cover: 10 });
+        expect(edges.top).toEqual({ ground: 'readingGround', cover: 10 });
     });
 
     it('draws nothing at an edge with no area under it, because it has no colour', () => {
         expect(edgesOf(view(100), [], []).top).toBeNull();
+    });
+});
+
+describe('edgesOf: a control in an area', () => {
+    const controlled: readonly AreaSpan[] = [...AREAS, { top: 80, bottom: 120, ground: null }];
+
+    it('draws no fade and no cover at an edge that lies inside it (D189)', () => {
+        expect(edgesOf(view(0), [{ top: 90, bottom: 110 }], controlled).bottom).toBeNull();
+        expect(edgesOf(view(100), [], controlled).top).toBeNull();
+    });
+
+    it('draws as before at an edge outside it', () => {
+        expect(edgesOf(view(0), [], controlled).top).toBeNull();
+        expect(edgesOf(view(130), [], controlled).top).toEqual({ ground: 'readingGround', cover: 0 });
     });
 });
 

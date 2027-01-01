@@ -3,7 +3,7 @@
 - **Status:** Accepted
 - **Date:** 2026-11-15
 - **Amended 2026-12-29:** §1, what `source_key` holds.
-- **Superseded in part by:** [ADR-0109](0109-a-recipe-from-another-person-is-public-with-an-open-grant.md): the rule that a recipe stated as from another person stays out of Public. It can be public with an open grant. The rest stands.
+- **Superseded in part by:** [ADR-0109](0109-a-recipe-from-another-person-is-public-with-an-open-grant.md): the rule that a recipe stated as from another person stays out of Public. It can be public with an open grant. Also the clone rule, in part: a clone whose own origin is `person` takes a statement row too, and another account's row goes before the owner's. The rest stands.
 - **Amended by:** [ADR-0104](0104-a-recipe-stores-its-origin-in-one-column.md): its `statement_kind` and `source_kind` are now `recipes.origin` (`own`, `person`, `webPage`, `book`, `paidSite`). The rule stands.
 - **Amends:** [ADR-0089](0089-a-pasted-web-link-sets-the-source-and-a-web-copy-stays-private.md) §6. Removing a source
   still leaves visibility alone. But the removed source stays on record and keeps the recipe out of Public.
@@ -154,7 +154,7 @@ copies no attestations, with one exception: the "from another person" fact (see 
       the cook makes an explicit statement that replaces it: "I wrote this" or a source. Saying "I wrote this", then
       clearing the statement, holds the recipe as another person's again. This is the cautious choice, and it is on purpose.
     - **A clone carries the fact.** When a recipe is held as "from another person" and its clone starts with no statement,
-      migration `0090` copies the source's latest `fromPerson` row to the clone. The account, mode, choice, wording, locale,
+      migration `0090` copies the source's latest `fromPerson` row to the clone (which row: see ADR-0109). The account, mode, choice, wording, locale,
       action and time are kept, and the row names the clone. So the clone is held at every route to Public, and erasure does not donate
       it. We chose the copy over reading the `cloned_from_id` chain because the clone then stands alone: deleting the source
       later changes nothing, and the one SQL rule stays one rule. No other attestation is copied.

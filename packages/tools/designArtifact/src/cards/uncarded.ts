@@ -18,6 +18,8 @@ export const UNCARDED: Readonly<Record<string, string>> = {
         "Native-only view painted in one of the FadingScroller's grounds. A part of ScrollerArea and ScrollerEdge, never placed on its own.",
     ScrollerArea:
         'An area of a FadingScroller with its own ground. It paints one token behind its content and is never placed for its own sake.',
+    ScrollerControl:
+        'A named box around a control inside a FadingScroller, so that no edge layer covers it. It draws nothing of its own.',
     ScrollerEdge:
         'One edge layer of the FadingScroller: the fade and the cover. A part of FadingScroller, never placed on its own.',
     ScrollerText:

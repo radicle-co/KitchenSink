@@ -7,7 +7,17 @@
  * `maestro` and `aws` binaries first on `PATH`. Nothing here touches a device, a network or AWS.
  */
 import { spawn, spawnSync } from 'node:child_process';
-import { chmodSync, existsSync, mkdirSync, mkdtempSync, readFileSync, statSync, writeFileSync } from 'node:fs';
+import {
+    chmodSync,
+    existsSync,
+    linkSync,
+    mkdirSync,
+    mkdtempSync,
+    readdirSync,
+    readFileSync,
+    statSync,
+    writeFileSync,
+} from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -265,6 +275,45 @@ describe('local_maestro_load_clerk_keys — the one read of real AWS', () => {
         }
 
         expect(readFileSync(path.join(dir, 'clerkSecretKey'), 'utf8').trim()).toBe(FAKE_SECRET);
+    });
+
+    it.each(['clerkSecretKey', 'clerkPublishableKey'])(
+        'writes %s by a rename, so a second run never reads a half-written file',
+        (file) => {
+            // mutant: the key written straight onto its own name, which truncates it under a concurrent reader
+            const sandbox = makeSandbox();
+            const dir = path.join(sandbox.state, 'secrets');
+            const witness = path.join(sandbox.state, 'witness');
+            mkdirSync(dir, { recursive: true });
+            writeFileSync(path.join(dir, file), '');
+            linkSync(path.join(dir, file), witness);
+
+            run(sandbox, 'local_maestro_load_clerk_keys');
+
+            expect(readFileSync(witness, 'utf8')).toBe('');
+            expect(readdirSync(dir).sort((a, b) => a.localeCompare(b))).toEqual([
+                'clerkPublishableKey',
+                'clerkSecretKey',
+            ]);
+        },
+    );
+
+    it.each([
+        ['writing the secret key', `printf() { builtin printf "$@"; [ "$2" != '${FAKE_SECRET}' ]; }`],
+        ['writing the publishable key', `printf() { builtin printf "$@"; [ "$2" != '${FAKE_PUBLISHABLE}' ]; }`],
+        ['renaming the secret key', 'mv() { case "$3" in */clerkSecretKey) return 1 ;; esac; command mv "$@"; }'],
+        [
+            'renaming the publishable key',
+            'mv() { case "$3" in */clerkPublishableKey) return 1 ;; esac; command mv "$@"; }',
+        ],
+    ])('fails and leaves no half-made key file when %s fails', (_step, sabotage) => {
+        // mutant: no clean-up on the failure path, which leaves a key in a file named after a dead process
+        const sandbox = makeSandbox();
+
+        const result = run(sandbox, `${sabotage}; local_maestro_load_clerk_keys`);
+
+        expect(result.status).not.toBe(0);
+        expect(readdirSync(path.join(sandbox.state, 'secrets')).filter((name) => name.startsWith('.'))).toEqual([]);
     });
 
     it('reads AWS once — a second load uses the files it wrote', () => {

@@ -84,11 +84,12 @@ export function envReads(text, fileName) {
  * The specifier `file` wrote for the dependency a dependency-cruiser violation is about; null when the violation is
  * about the whole module (an orphan) or when `file` holds no import for it. Paths are as depcruise prints them.
  * A cycle is reported once but every member takes part: a member's edge is the one to its successor round the cycle.
+ * An edge from a file to itself is an edge like any other, so it gets the line of its import.
  */
 export function depcruiseEdgeSpecifier(violation, modules, file) {
     const specifierOf = (source, resolved) =>
         modules.find((m) => m.source === source)?.dependencies.find((d) => d.resolved === resolved)?.module ?? null;
-    if (violation.type === 'module' || violation.from === violation.to) {
+    if (violation.type === 'module') {
         return null;
     }
     if (file === violation.from) {

@@ -220,6 +220,11 @@ export interface Wait {
     readonly offers: boolean;
     /** Set when the time is for each repeat ("10 minutes each side"): the step takes it more than once. */
     readonly perRepeat?: true;
+    /**
+     * The index in the step's `lines` of the line that says the time. Absent for a stored time that not exactly one line
+     * says.
+     */
+    readonly lineIndex?: number;
 }
 
 /**
@@ -239,7 +244,7 @@ export interface StepWaitsInput {
 }
 
 /** The wait a reading states, or `undefined` when it states none or is under the shortest timer. */
-function waitOf(reading: DurationReading): Wait | undefined {
+export function waitOf(reading: DurationReading, lineIndex: number): Wait | undefined {
     if (reading.kind !== 'one' || reading.seconds * 1_000 < MIN_TIMER_MS) {
         return undefined;
     }
@@ -248,8 +253,8 @@ function waitOf(reading: DurationReading): Wait | undefined {
     const mark = reading.perRepeat === true ? ({ perRepeat: true } as const) : {};
 
     return reading.highSeconds === undefined
-        ? { seconds: reading.seconds, offers, ...mark }
-        : { seconds: reading.seconds, highSeconds: reading.highSeconds, offers, ...mark };
+        ? { seconds: reading.seconds, offers, lineIndex, ...mark }
+        : { seconds: reading.seconds, highSeconds: reading.highSeconds, offers, lineIndex, ...mark };
 }
 
 /**
@@ -271,7 +276,7 @@ export function stepWaitsOf(input: StepWaitsInput): StepWaits {
 
     return {
         kind: 'lines',
-        waits: readings.flatMap((reading) => waitOf(reading) ?? []),
+        waits: readings.flatMap((reading, index) => waitOf(reading, index) ?? []),
         unread: readings.some((reading) => reading.kind === 'many'),
     };
 }

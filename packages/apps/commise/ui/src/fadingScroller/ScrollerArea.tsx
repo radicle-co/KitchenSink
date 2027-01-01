@@ -15,7 +15,12 @@ import type { ScrollerAreaProps } from './props.js';
  * @componentKind render
  */
 export const ScrollerArea: FC<ScrollerAreaProps> = ({ children, ground }) => (
-    <div data-ground={ground} style={{ backgroundColor: `var(--color-${kebab(ground)})` }}>
+    <div
+        data-ground={ground}
+        // The calm ground ends the content, so it reaches the bottom where the content is short.
+        className={ground === 'paperCalm' ? 'grow' : undefined}
+        style={{ backgroundColor: `var(--color-${kebab(ground)})` }}
+    >
         {children}
     </div>
 );

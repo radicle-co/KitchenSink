@@ -24,9 +24,9 @@ export function fadeLengthCss(cover: number): string {
     return cover > 0 ? `${String(FADE.afterCoverPx)}px` : `max(${String(FADE.minPx)}px, ${String(FADE.rem)}rem)`;
 }
 
-/** An area's box in the content, and the colour role of its ground. */
+/** An area's box in the content and the colour role of its ground, or a control's box, which has none. */
 export interface AreaSpan extends LineSpan {
-    readonly ground: ScrollerGround;
+    readonly ground: ScrollerGround | null;
 }
 
 export interface Edges {
@@ -48,9 +48,10 @@ export interface Resting {
 const HAIR = 0.5;
 
 function edgeOf(areas: readonly AreaSpan[], at: number, cover: number): Edge | null {
-    const area = areas.find(({ top, bottom }) => top <= at && at < bottom);
+    const here = areas.filter(({ top, bottom }) => top <= at && at < bottom);
+    const ground = here.some((area) => area.ground === null) ? null : (here[0]?.ground ?? null);
 
-    return area === undefined ? null : { ground: area.ground, cover };
+    return ground === null ? null : { ground, cover };
 }
 
 /**

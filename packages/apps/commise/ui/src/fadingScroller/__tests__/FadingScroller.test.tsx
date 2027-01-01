@@ -12,6 +12,7 @@ import { stubBoundingRects } from '../../testing/boundingRects.js';
 import { reportResize, reportResizeOf, resizeObserver } from '../../testing/resizeObserver.js';
 import { FadingScroller } from '../FadingScroller.js';
 import { ScrollerArea } from '../ScrollerArea.js';
+import { ScrollerControl } from '../ScrollerControl.js';
 
 interface Box {
     viewport: number;
@@ -26,10 +27,11 @@ let restoreRects: () => void;
 
 /** The two areas: the first ends at 150 of the content. */
 const AREA_BOXES: Readonly<Partial<Record<string, readonly [number, number]>>> = {
-    paper: [0, 150],
+    readingGround: [0, 150],
     paperRaised: [150, 300],
 };
 let areaBoxes = AREA_BOXES;
+let controlBox: readonly [number, number] = [0, 0];
 const originals = {
     clientHeight: Object.getOwnPropertyDescriptor(Element.prototype, 'clientHeight'),
     scrollHeight: Object.getOwnPropertyDescriptor(Element.prototype, 'scrollHeight'),
@@ -52,7 +54,9 @@ beforeEach(() => {
     };
 
     restoreRects = stubBoundingRects((element) => {
-        const found = areaBoxes[element.getAttribute('data-ground') ?? ''];
+        const found = element.hasAttribute('data-control')
+            ? controlBox
+            : areaBoxes[element.getAttribute('data-ground') ?? ''];
 
         if (found !== undefined) {
             return { width: 10, top: found[0] - box.scrollTop, height: found[1] - found[0] };
@@ -85,7 +89,7 @@ afterEach(() => {
 function mount(onPress: () => void = () => undefined) {
     return render(
         <FadingScroller label="Step">
-            <ScrollerArea ground="paper">
+            <ScrollerArea ground="readingGround">
                 <p>
                     Simmer <span>5 min</span>
                 </p>
@@ -137,7 +141,7 @@ describe('FadingScroller (web)', () => {
         const { container } = mount();
 
         expect(edgeOf(container, 'top')).toBeNull();
-        expect(groundOf(container, 'bottom')).toBe('linear-gradient(to top, var(--color-paper), transparent)');
+        expect(groundOf(container, 'bottom')).toBe('linear-gradient(to top, var(--color-reading-ground), transparent)');
 
         scrollTo(container, 200);
         expect(edgeOf(container, 'bottom')).toBeNull();
@@ -148,10 +152,10 @@ describe('FadingScroller (web)', () => {
         const { container } = mount();
 
         scrollTo(container, 40);
-        expect(groundOf(container, 'bottom')).toBe('linear-gradient(to top, var(--color-paper), transparent)');
+        expect(groundOf(container, 'bottom')).toBe('linear-gradient(to top, var(--color-reading-ground), transparent)');
 
         scrollTo(container, 100);
-        expect(groundOf(container, 'top')).toBe('linear-gradient(to bottom, var(--color-paper), transparent)');
+        expect(groundOf(container, 'top')).toBe('linear-gradient(to bottom, var(--color-reading-ground), transparent)');
         expect(groundOf(container, 'bottom')).toBe('linear-gradient(to top, var(--color-paper-raised), transparent)');
     });
 
@@ -247,7 +251,7 @@ describe('FadingScroller (web)', () => {
         box.rects = { Simmer: [[40, 70]], Drain: [[90, 120]] };
         const view = (text: string) => (
             <FadingScroller label="Step">
-                <ScrollerArea ground="paper">
+                <ScrollerArea ground="readingGround">
                     <p>{text}</p>
                 </ScrollerArea>
             </FadingScroller>
@@ -264,8 +268,8 @@ describe('FadingScroller (web)', () => {
     it('paints the ground of an area with the role', () => {
         const { container } = mount();
 
-        expect(container.querySelector<HTMLElement>('[data-ground="paper"]')?.style.backgroundColor).toBe(
-            'var(--color-paper)',
+        expect(container.querySelector<HTMLElement>('[data-ground="readingGround"]')?.style.backgroundColor).toBe(
+            'var(--color-reading-ground)',
         );
     });
 
@@ -273,19 +277,61 @@ describe('FadingScroller (web)', () => {
         const { container } = mount();
 
         // `offset` is `focus-visible:`, the element itself; a ring on the box would answer to the button too.
-        expect(scrollerOf(container).className).toContain(FOCUS_RING_CLASS.offset);
+        const ring = container.firstElementChild?.lastElementChild as HTMLElement;
+
+        // The ring is a layer of its own after the edges, shown by the scroller's own focus: an edge covers a ring
+        // drawn on the scroller's box.
+        expect(scrollerOf(container).classList.contains('peer')).toBe(true);
+        expect(ring.className).toContain(FOCUS_RING_CLASS.peer);
+        expect(ring.getAttribute('aria-hidden')).toBe('true');
         expect(container.firstElementChild?.className).not.toContain('ring');
+    });
+
+    it('draws no fade or cover at an edge inside a control, and counts none of its text as a line', () => {
+        const mountControl = () =>
+            render(
+                <FadingScroller label="Step">
+                    <ScrollerArea ground="readingGround">
+                        <ScrollerControl>
+                            <button type="button">Start</button>
+                        </ScrollerControl>
+                    </ScrollerArea>
+                </FadingScroller>,
+            );
+        areaBoxes = { readingGround: [0, 300] };
+        box.rects = { Start: [[90, 130]] };
+
+        controlBox = [80, 120];
+        const inside = mountControl();
+
+        expect(edgeOf(inside.container, 'bottom')).toBeNull();
+        cleanup();
+
+        controlBox = [0, 50];
+        const outside = mountControl();
+
+        expect(coverOf(outside.container, 'bottom')).toBe('0px');
     });
 
     it('keeps a control the browser scrolls to clear of the fade', () => {
         const { container } = mount();
 
         // jsdom scrolls nothing: the padding is the fact; the browser case is the consumer's Playwright.
-        expect(scrollerOf(container).style.getPropertyValue('scroll-padding-block')).toBe('max(28px, 1.25rem)');
+        expect(scrollerOf(container).style.getPropertyValue('scroll-padding-top')).toBe('max(28px, 1.25rem)');
+    });
+
+    it('is a region the snackbar makes room in, and keeps a control above the bar', () => {
+        const { container } = mount();
+        const scroller = scrollerOf(container);
+
+        expect(scroller.hasAttribute('data-snackbar-region')).toBe(true);
+        expect(scroller.style.getPropertyValue('scroll-padding-bottom')).toBe(
+            'max(max(28px, 1.25rem), var(--snackbar-block, 0px))',
+        );
     });
 
     it('takes the new colour when an area changes its ground', async () => {
-        const view = (ground: 'paper' | 'paperRaised') => (
+        const view = (ground: 'readingGround' | 'paperRaised') => (
             <FadingScroller label="Step">
                 <ScrollerArea ground={ground}>
                     <p>Simmer</p>
@@ -293,8 +339,8 @@ describe('FadingScroller (web)', () => {
             </FadingScroller>
         );
         // One area, at the same box in either colour: only the ground changes.
-        areaBoxes = { paper: [0, 300], paperRaised: [0, 300] };
-        const { container, rerender } = render(view('paper'));
+        areaBoxes = { readingGround: [0, 300], paperRaised: [0, 300] };
+        const { container, rerender } = render(view('readingGround'));
 
         rerender(view('paperRaised'));
 
@@ -305,7 +351,7 @@ describe('FadingScroller (web)', () => {
 
     const inOneArea = (content: ReactNode) => (
         <FadingScroller label="Step">
-            <ScrollerArea ground="paper">{content}</ScrollerArea>
+            <ScrollerArea ground="readingGround">{content}</ScrollerArea>
         </FadingScroller>
     );
 
@@ -417,5 +463,21 @@ describe('FadingScroller (web)', () => {
         scrollTo(container, 110);
 
         expect(edgeOf(container, 'top')?.querySelector<HTMLElement>(':scope > :first-child')?.style.top).toBe('10px');
+    });
+});
+
+describe('FadingScroller (web): the content box', () => {
+    it('is a column of at least the frame, and only the calm ground grows into its rest', () => {
+        const { container } = render(
+            <FadingScroller label="Recipe">
+                <ScrollerArea ground="readingGround">one</ScrollerArea>
+                <ScrollerArea ground="paperCalm">two</ScrollerArea>
+            </FadingScroller>,
+        );
+        const [first, calm] = [...container.querySelectorAll('[data-ground]')];
+
+        expect(calm.parentElement?.className).toBe('flex min-h-full flex-col');
+        expect(calm.className).toBe('grow');
+        expect(first.getAttribute('class')).toBeNull();
     });
 });

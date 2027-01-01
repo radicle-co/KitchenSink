@@ -9577,7 +9577,7 @@
                         },
                         {
                             "name": "onLayout",
-                            "type": "(event: LayoutChangeEvent) => void",
+                            "type": "(event: LayoutReport) => void",
                             "typeDetail": null,
                             "required": true,
                             "defaultValue": null,

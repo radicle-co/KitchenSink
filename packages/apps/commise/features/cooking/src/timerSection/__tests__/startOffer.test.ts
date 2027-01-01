@@ -80,9 +80,7 @@ describe('startOffer (R46, R47, R56)', () => {
     });
 
     it('says the limit after a refused Start', () => {
-        const other = makeRunning({ recipeId: 'other' });
-
-        expect(offer({ refused: true, timers: [other] })).toHaveProperty(
+        expect(offer({ refused: true })).toHaveProperty(
             'refusal',
             'You can run 1 timers at once. Stop one to add another.',
         );

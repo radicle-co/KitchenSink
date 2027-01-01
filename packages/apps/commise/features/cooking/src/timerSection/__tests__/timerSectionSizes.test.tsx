@@ -92,11 +92,11 @@ describe('a closed bar whose name takes its own row', () => {
             label: { kind: 'typed', text: 'Slow-roasted shoulder of lamb' },
             endsAt: Date.now() + 60_000,
         });
-        const paused = makeRunning({ id: 'b', endsAt: Date.now() + 90_000 });
-        draw({ timers: [long, paused], undo: [] }, { width: 320, height: 568, scale: 1 });
+        const other = makeRunning({ id: 'b', endsAt: Date.now() + 90_000 });
+        draw({ timers: [long, other], undo: [] }, { width: 320, height: 568, scale: 1 });
         const text = screen.getByRole('button', { name: /Open\.$/u }).textContent;
 
-        expect(text.indexOf('2')).toBeLessThan(text.indexOf('Slow-roasted'));
+        expect(text).toMatch(/2 timers.*Slow-roasted/u);
     });
 });
 

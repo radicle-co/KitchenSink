@@ -250,3 +250,16 @@ describe('"paused" in the closed bar', () => {
         expect(resolvedStyle(word, 'color')).toBe(role.inkSoft);
     });
 });
+
+describe('the count of a closed bar, on native', () => {
+    it.each([
+        ['words', <BarCountWords key="words" text="2 timers" ink="inkMuted" />, '2 timers'],
+        ['clock', <BarCountClock key="clock" n={2} ink="inkMuted" />, '2'],
+    ])('is a label in the muted ink, as %s', (_, count, text) => {
+        render(count);
+        const word = screen.getByText(text);
+
+        expect(resolvedStyle(word, 'fontSize')).toBe(`${String(typeRole.label.size)}px`);
+        expect(resolvedStyle(word, 'color')).toBe(role.inkMuted);
+    });
+});

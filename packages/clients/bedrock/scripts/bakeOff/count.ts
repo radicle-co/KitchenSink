@@ -134,15 +134,16 @@ export const listOf = (tally: Tally): string =>
         .map(([word, count]) => `${word} ${String(count)}`)
         .join(', ') || 'none';
 
-/** @returns The counts of one model. Pure. */
+/** @returns The counts of one model. A recipe without a try was never asked. Pure. */
 export function countModel(runs: readonly RecipeRun[]): ModelCount {
+    const asked = runs.filter((run) => run.tries.length > 0);
     const attempts = Array.from({ length: ATTEMPTS }, (_, index) => index + 1);
     const judged = runs.flatMap((run) => run.tries.map((tried) => tried.judged));
 
     return {
-        asked: runs.length,
-        shownAfter: attempts.map((within) => runs.filter((run) => shownWithin(run, within)).length),
-        timeAfter: attempts.map((within) => percentile95(runs.map((run) => timeWithin(run, within)))),
+        asked: asked.length,
+        shownAfter: attempts.map((within) => asked.filter((run) => shownWithin(run, within)).length),
+        timeAfter: attempts.map((within) => percentile95(asked.map((run) => timeWithin(run, within)))),
         refusals: tallyOf(judged.map(({ verdict }) => verdict).filter((verdict) => verdict !== 'shown')),
         lost: tallyOf(judged.flatMap(({ missing }) => missing)),
         added: tallyOf(judged.flatMap(({ added }) => added)),
@@ -158,7 +159,7 @@ export function countModel(runs: readonly RecipeRun[]): ModelCount {
                 steps.length > 0 && (sentences === undefined || characters === undefined),
         ).length,
         missing: runs.filter((run) => run.missing).map((run) => run.recipeId),
-        groups: groupsOf(runs),
+        groups: groupsOf(asked),
         floors: floorsOf(runs),
     };
 }

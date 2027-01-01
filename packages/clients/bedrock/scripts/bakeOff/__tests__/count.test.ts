@@ -86,6 +86,33 @@ describe('countModel', () => {
     });
 });
 
+describe('the groups of countModel', () => {
+    it('counts a recipe in each of its groups', () => {
+        const groups = ['language en', 'tag soup', 'tag quick'];
+
+        expect(countModel([run('a', [shown()], { groups })]).groups.map(({ group, asked }) => [group, asked])).toEqual([
+            ['language en', 1],
+            ['tag quick', 1],
+            ['tag soup', 1],
+        ]);
+    });
+
+    it('concludes from the recipes asked, also when hardly one is shown', () => {
+        const groups = countModel([run('a', [shown()]), ...many(4, [lost(), lost(), lost()], 'n')]).groups;
+
+        expect(groups).toEqual([{ group: 'language en', asked: 5, shown: 1, conclusion: true }]);
+    });
+
+    it('does not count a recipe that was never asked', () => {
+        const never = many(4, [], 'n').map((entry) => ({ ...entry, missing: true }));
+        const counted = countModel([run('a', [shown()]), ...never]);
+
+        expect(counted.asked).toBe(1);
+        expect(counted.groups).toEqual([{ group: 'language en', asked: 1, shown: 1, conclusion: false }]);
+        expect(counted.missing).toHaveLength(4);
+    });
+});
+
 describe('percentile95', () => {
     it('is the smallest value that 95 in 100 are at or under', () => {
         expect(percentile95([])).toBeUndefined();

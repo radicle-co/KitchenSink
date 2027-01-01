@@ -42,158 +42,22 @@
  * The trigger check derives its expectation from the paths-filter groups, so adding a new watched path to
  * the `food`/`recipe` filters without also adding it to the push trigger fails here.
  */
-import { spawnSync } from 'node:child_process';
-import { mkdtempSync, readFileSync, writeFileSync, rmSync } from 'node:fs';
-import { tmpdir } from 'node:os';
-import { join } from 'node:path';
-import { fileURLToPath } from 'node:url';
 
-import { parse } from 'yaml';
-import { afterAll, describe, expect, it } from 'vitest';
+import { describe, expect, it } from 'vitest';
 
-import { repoRoot } from './serviceSources.js';
+import { computeFlags, flagsStep, workflow } from './prodDeployFlags.js';
 
-/** Scratch directories this file created, removed in `afterAll` so a FAILING test still cleans up. */
-const scratchDirectories: string[] = [];
-
-afterAll(() => {
-    for (const directory of scratchDirectories) {
-        rmSync(directory, { recursive: true, force: true });
-    }
-});
-
-/**
- * A throwaway directory, registered for removal when this file's suites finish.
- *
- * @param prefix - The `mkdtemp` prefix, so a directory that does outlive a run names the suite that made it.
- * @returns The absolute path to the new directory.
- * @sideEffect Creates a directory under the OS temp directory.
- */
-function scratchDirectory(prefix: string): string {
-    const directory = mkdtempSync(join(tmpdir(), prefix));
-
-    scratchDirectories.push(directory);
-
-    return directory;
-}
-
-const WORKFLOW = fileURLToPath(new URL('../../../../.github/workflows/prod-deploy.yml', import.meta.url));
-
-interface WorkflowStep {
-    readonly name?: string;
-    readonly run?: string;
-    readonly id?: string;
-    readonly env?: Readonly<Record<string, unknown>>;
-    readonly with?: { readonly filters?: string };
-}
-
-/** An Actions expression, as it appears in an `env:` value. */
-const EXPRESSION = /\$\{\{\s*([^}]+?)\s*\}\}/g;
-
-interface Workflow {
-    readonly on: { readonly push: { readonly paths: readonly string[] } };
-    readonly jobs: Record<string, { readonly steps?: WorkflowStep[] }>;
-}
-
-function workflow(): Workflow {
-    return parse(readFileSync(WORKFLOW, 'utf8')) as Workflow;
-}
-
-/** The paths-filter groups, as `{ group: [path, ...] }`. The filter body is itself a YAML document. */
+/** The path map, as `{ group: [path, ...] }`. The script reads it with `jq`, so it must be JSON. */
 function filterGroups(): Record<string, readonly string[]> {
     const steps = Object.values(workflow().jobs)[0]?.steps ?? [];
-    const filters = steps.find((step) => step.id === 'changes')?.with?.filters;
+    const step = steps.find((candidate) => candidate.id === 'changes');
+    const filters = step?.env?.['FILTERS'];
 
-    if (filters === undefined) {
-        throw new Error('prod-deploy.yml has no `id: changes` paths-filter step — this guard is anchored on it.');
+    if (typeof filters !== 'string' || step?.with?.['filters'] !== undefined) {
+        throw new Error('prod-deploy.yml has no `id: changes` step with its path map in `env.FILTERS`.');
     }
 
-    return parse(filters) as Record<string, readonly string[]>;
-}
-
-/** The `Compute deploy flags` step. This guard is anchored on its name. */
-function flagsStep(): WorkflowStep & { readonly run: string } {
-    const steps = Object.values(workflow().jobs)[0]?.steps ?? [];
-    const step = steps.find((candidate) => candidate.name === 'Compute deploy flags');
-
-    if (step?.run === undefined) {
-        throw new Error('prod-deploy.yml has no `Compute deploy flags` step — this guard is anchored on its name.');
-    }
-
-    return { ...step, run: step.run };
-}
-
-/**
- * Run the `Compute deploy flags` step as real bash and return its `$GITHUB_OUTPUT` as a map.
- *
- * `expressions` supplies every `${{ … }}` the step's `env:` block references; an unlisted one throws rather
- * than becoming an empty string, which is how an interpolation bug would otherwise hide.
- *
- * @sideEffect Spawns bash and writes to a temp directory.
- */
-function computeFlags(expressions: Readonly<Record<string, string>>): Record<string, string> {
-    const step = flagsStep();
-
-    // The inputs must arrive as environment DATA. An expression left in the body would be substituted into
-    // the script text by Actions, which is exactly the template-injection shape this step was fixed to avoid.
-    const inlined = [...step.run.matchAll(EXPRESSION)].map(([, expression]) => expression);
-
-    expect(
-        inlined,
-        'the flags script interpolates these expressions directly into its body — route them through the ' +
-            "step's `env:` block and read them as quoted shell variables instead",
-    ).toEqual([]);
-
-    // Resolve the step's declared env: the same values Actions would compute, keyed by the real variable
-    // names the script reads.
-    const environment = Object.fromEntries(
-        Object.entries(step.env ?? {}).map(([name, value]) => [
-            name,
-            String(value).replace(EXPRESSION, (_match, expression: string) => {
-                if (!(expression in expressions)) {
-                    throw new Error(
-                        `The flags step declares ${name}: \${{ ${expression} }}, which this test does not ` +
-                            'supply. Add it to the scenario rather than letting it resolve to an empty string.',
-                    );
-                }
-
-                return expressions[expression] as string;
-            }),
-        ]),
-    );
-
-    const directory = scratchDirectory('prod-deploy-flags-');
-    const scriptPath = join(directory, 'flags.sh');
-    const outputPath = join(directory, 'github_output');
-
-    writeFileSync(scriptPath, step.run);
-    writeFileSync(outputPath, '');
-
-    // `-u` as well as `-e`: a variable the script reads but the step's `env:` block never declared must abort
-    // loudly, not default to empty and quietly turn every flag `false`.
-    //
-    // ⚠️ `cwd` is the REPOSITORY ROOT, which is what Actions gives a step. The flags script shells out to
-    // `.github/scripts/deployGate.sh` for the deploy-graph closure, so running from vitest's own cwd would
-    // fail on a path that is correct in CI — and running the real script rather than a re-implementation is
-    // the same rule `deployGate.test.ts` and `prScope.test.ts` follow.
-    const result = spawnSync('bash', ['-eu', scriptPath], {
-        cwd: repoRoot,
-        env: { ...process.env, ...environment, GITHUB_OUTPUT: outputPath },
-        encoding: 'utf8',
-    });
-
-    expect(result.status, `flags script failed: ${result.stderr}`).toBe(0);
-
-    return Object.fromEntries(
-        readFileSync(outputPath, 'utf8')
-            .split('\n')
-            .filter((line) => line.includes('='))
-            .map((line) => {
-                const separator = line.indexOf('=');
-
-                return [line.slice(0, separator), line.slice(separator + 1)];
-            }),
-    );
+    return JSON.parse(filters) as Record<string, readonly string[]>;
 }
 
 /**

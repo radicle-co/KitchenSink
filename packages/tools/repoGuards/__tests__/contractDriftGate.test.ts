@@ -40,6 +40,7 @@ import {
     formatIgnoredReport,
     hasDrift,
 } from '../../../../scripts/contractDriftGate.mjs';
+import { throwawayRepoEnv } from './throwawayRepoEnv.js';
 
 const repoRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../../..');
 const script = path.join(repoRoot, 'scripts/contractDriftGate.mjs');
@@ -48,17 +49,6 @@ const script = path.join(repoRoot, 'scripts/contractDriftGate.mjs');
 interface GateRun {
     readonly status: number;
     readonly output: string;
-}
-
-/**
- * The environment for a process that works in a throwaway repository: the caller's, without its `GIT_*` variables,
- * which would point a child `git` at the caller's repository or index. Read at call time, so a stubbed variable is
- * seen. Pure.
- *
- * @returns The environment.
- */
-function throwawayRepoEnv(): NodeJS.ProcessEnv {
-    return Object.fromEntries(Object.entries(process.env).filter(([name]) => !name.startsWith('GIT_')));
 }
 
 /** Run a command in `cwd`, throwing only on a spawn failure — a non-zero exit is DATA here. */

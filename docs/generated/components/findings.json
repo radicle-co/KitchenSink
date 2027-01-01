@@ -7081,7 +7081,7 @@
             "message": "the web and native leaves declare different prop names",
             "evidence": [
                 "web: onLeave recipe",
-                "native: narrow onLeave previewInBody recipe short width"
+                "native: onLeave recipe width"
             ]
         },
         {

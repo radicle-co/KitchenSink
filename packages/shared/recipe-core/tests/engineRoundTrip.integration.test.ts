@@ -6,7 +6,7 @@ import { z } from 'zod';
 
 import { languageProfile } from '@kitchensink/recipe-core/step-writing/language-profile';
 import { decideLanguage } from '@kitchensink/recipe-core/step-writing/language-vote';
-import { parseOutputLanguage } from '@kitchensink/recipe-core/step-writing/output-language';
+import { parseOutputLanguage, type OutputLanguage } from '@kitchensink/recipe-core/step-writing/output-language';
 import { digitTimesOf } from '@kitchensink/recipe-core/step-writing/digit-times';
 import { buildFactsSheet, type FactsSheet } from '@kitchensink/recipe-core/step-writing/facts-sheet';
 import { sentenceDetector } from '@kitchensink/recipe-core/step-writing/sentence-detector';
@@ -17,6 +17,17 @@ import { rewriteSteps } from '@kitchensink/recipe-core/step-writing/rewrite-step
 /** A writer that answers with the text it was given to say. */
 const stubWriter = (...steps: readonly string[]): string =>
     JSON.stringify({ steps: steps.map((text, index) => ({ text, covers: [index] })) });
+
+/** The tag as an output language. It throws when it is none. */
+const languageTagged = (tag: string): OutputLanguage => {
+    const language = parseOutputLanguage(tag);
+
+    if (language === undefined) {
+        throw new Error('not a language tag');
+    }
+
+    return language;
+};
 
 describe('the answer of a stub writer through the answer reader', () => {
     it('is read in Spanish and in Japanese', () => {
@@ -59,11 +70,7 @@ describe('a recipe through the sheet, the prompt, a stub writer and the answer r
         ingredientNames: ['flour', 'butter'],
         steps: ['Sift 250 g flour.', 'Bake at 180 °C for 25 min.'],
     };
-    const language = parseOutputLanguage('en');
-
-    if (language === undefined) {
-        throw new Error('not a language tag');
-    }
+    const language = languageTagged('en');
 
     const sheetOf = (steps: readonly string[]): FactsSheet =>
         buildFactsSheet({ ...recipe, language, steps }, digitTimesOf);
@@ -136,11 +143,7 @@ describe('the one call with the real detector', () => {
         'Tamiza 250 g harina en un bol grande.',
         'Hornea el pastel a 180 °C durante 25 min hasta que esté dorado.',
     ];
-    const language = parseOutputLanguage('es');
-
-    if (language === undefined) {
-        throw new Error('not a language tag');
-    }
+    const language = languageTagged('es');
 
     const callWith = (source: readonly string[], ingredientNames: readonly string[], written: readonly string[]) => {
         const writer = vi.fn(() => Promise.resolve(stubWriter(...written)));

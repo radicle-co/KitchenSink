@@ -261,7 +261,6 @@ describe('rewriteSteps, what a function of the caller throws', () => {
     });
 });
 
-// A language that the detector does not list would refuse each honest answer, after the writer was paid.
 describe('rewriteSteps, a sheet in a language that the detector does not list', () => {
     it.each(['nb', 'gl'])('throws for %s and calls neither the writer nor the detector', async (tag) => {
         const sheet = makeFactsSheet(SOURCE, NAMES, tag);
@@ -294,7 +293,6 @@ describe('rewriteSteps, the language of the answer', () => {
         const answer = answerOf(english[0], second, english[2]);
         const { writer, wording, outcome } = call({ answer, steps, sheet });
 
-        // Strict: nothing of the answer comes out with the refusal.
         await expect(outcome).resolves.toStrictEqual(wrongLanguage);
         expect(writer).toHaveBeenCalledTimes(1);
         expect(wording).not.toHaveBeenCalled();

@@ -3,7 +3,7 @@
  * the query cache only. Mutation lens: a second reconciler, a lookup that reads the network, and a wrong query key each
  * fail the row.
  */
-import { recipeQueries, RecipeServiceClient } from '@kitchensink/recipe-service-client';
+import { recipeServiceKeys } from '@kitchensink/recipe-service-client';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { cleanup } from '@testing-library/react';
 import type { ReactElement } from 'react';
@@ -14,7 +14,7 @@ import type { TimerAlerts as RealTimerAlerts } from '@commise/features-cooking/m
 
 type Props = Parameters<typeof RealTimerAlerts>[0];
 
-const { seen } = vi.hoisted(() => ({ seen: [] as unknown[] }));
+const seen = vi.hoisted(() => vi.fn());
 
 vi.mock('@clerk/expo', () => ({
     useAuth: () => ({ getToken: vi.fn().mockResolvedValue('tok'), userId: 'user_abc' }),
@@ -37,7 +37,7 @@ vi.mock('@commise/features-cooking/mobile', async (importOriginal) => {
     return {
         ...original,
         TimerAlerts: (props: Props): ReactElement => {
-            seen.push(props);
+            seen(props);
 
             return <original.TimerAlerts {...props} />;
         },
@@ -53,8 +53,7 @@ describe('RecipeServiceGate timer alerts', () => {
     it('connects the one reconciler, and looks a recipe up in the query cache only', () => {
         const queryClient = new QueryClient();
         const recipe = { id: 'rec_1', title: 'Curry', steps: [] };
-        const key = recipeQueries({} as RecipeServiceClient).detail('rec_1').queryKey;
-        queryClient.setQueryData([...key], recipe);
+        queryClient.setQueryData([...recipeServiceKeys.recipe('rec_1')], recipe);
 
         render(
             <QueryClientProvider client={queryClient}>
@@ -62,10 +61,10 @@ describe('RecipeServiceGate timer alerts', () => {
             </QueryClientProvider>,
         );
 
-        const props = seen.at(-1) as Props;
+        const props: Props | undefined = seen.mock.calls.at(-1)?.[0];
 
-        expect(props.alerts).toBe(nativeTimerAlerts);
-        expect(props.recipeOf('rec_1')).toEqual(recipe);
-        expect(props.recipeOf('rec_unknown')).toBeUndefined();
+        expect(props?.alerts).toBe(nativeTimerAlerts);
+        expect(props?.recipeOf('rec_1')).toEqual(recipe);
+        expect(props?.recipeOf('rec_unknown')).toBeUndefined();
     });
 });

@@ -40,10 +40,14 @@ export const endedAway: KeptTimer = { ...shared, state: 'endedAway', endedAt: is
 export const settled = (): Promise<void> => new Promise((resolve) => setTimeout(resolve));
 
 export function setup({
-    permission = 'on' as AlertPermission,
-    timers = [running()] as KeptTimer[],
-    /** `false`: the record is still loading, as at the start of the app. */
+    permission = 'on',
+    timers = [running()],
     loaded = true,
+}: {
+    readonly permission?: AlertPermission;
+    readonly timers?: KeptTimer[];
+    /** `false`: the record is still loading, as at the start of the app. */
+    readonly loaded?: boolean;
 } = {}) {
     const fake = makeFakeAlertPhone(permission);
     let clock = START;

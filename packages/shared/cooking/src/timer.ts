@@ -605,6 +605,7 @@ function applyCommand(state: TimerState, command: Exclude<TimerCommand, { kind: 
         }
 
         // `silence` is the cook hearing it; `alerted` is the phone's alert standing for the app's sound.
+        // ⚠️ DELIBERATE — ADR-0117: one end has one signal, and `alertMissed` takes `alerted` back.
         case 'silence':
         case 'alerted': {
             const timer = timerFor(state, command);

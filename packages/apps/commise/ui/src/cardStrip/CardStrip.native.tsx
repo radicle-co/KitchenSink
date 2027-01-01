@@ -11,6 +11,7 @@
  */
 import { Children, createContext, useContext, type FC } from 'react';
 import { useWindowDimensions } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { ScrollView, styled, XStack, YStack } from 'tamagui';
 
 import { containerClassOf, contentWidthOf } from '../layout/containerClass.js';
@@ -47,7 +48,10 @@ const Row = styled(XStack, {
  * @componentKind render
  */
 export const CardStrip: FC<CardStripProps> = ({ label, children }) => {
-    const content = contentWidthOf(useWindowDimensions().width);
+    const window = useWindowDimensions().width;
+    const insets = useSafeAreaInsets();
+    // A phone held sideways: the page loses the room beside the notch too.
+    const content = contentWidthOf(window - insets.left - insets.right);
     const containerClass = containerClassOf(content);
     const grid = containerClass === 'narrow' ? undefined : GRID[containerClass];
     const alone = Children.toArray(children).length === 1;
@@ -55,7 +59,6 @@ export const CardStrip: FC<CardStripProps> = ({ label, children }) => {
         grid === undefined
             ? content - (alone ? 0 : PEEK)
             : Math.floor((content - grid.gap * (grid.columns - 1)) / grid.columns);
-    const list = { role: 'list' as const, 'aria-label': label };
 
     return (
         <GridContext.Provider value={grid}>
@@ -68,17 +71,26 @@ export const CardStrip: FC<CardStripProps> = ({ label, children }) => {
                         marginVertical={-ROOM.edge}
                         scrollsToTop={false}
                         keyboardShouldPersistTaps="handled"
-                        showsHorizontalScrollIndicator={false}
                         scrollEnabled={!alone}
                         snapToInterval={cardWidth + STRIP_GAP}
                         snapToAlignment="start"
                         disableIntervalMomentum
                         decelerationRate="fast"
                     >
-                        <Row {...list}>{children}</Row>
+                        <Row role="list" aria-label={label} collapsable={false}>
+                            {children}
+                        </Row>
                     </ScrollView>
                 ) : (
-                    <XStack {...list} flexWrap="wrap" marginHorizontal={-grid.gap / 2} rowGap={grid.gap}>
+                    <XStack
+                        role="list"
+                        aria-label={label}
+                        // Android drops a view that only names or groups, and a screen reader then finds no list.
+                        collapsable={false}
+                        flexWrap="wrap"
+                        marginHorizontal={-grid.gap / 2}
+                        rowGap={grid.gap}
+                    >
                         {children}
                     </XStack>
                 )}
@@ -97,12 +109,12 @@ export const CardStripItem: FC<CardStripItemProps> = ({ children }) => {
     const cardWidth = useCardWidth();
 
     return grid === undefined ? (
-        <YStack role="listitem" width={cardWidth}>
+        <YStack role="listitem" collapsable={false} width={cardWidth}>
             {children}
         </YStack>
     ) : (
         // Half the gap on each side, so a column is a plain percentage of whatever width the grid has.
-        <YStack role="listitem" width={grid.column} paddingHorizontal={grid.gap / 2}>
+        <YStack role="listitem" collapsable={false} width={grid.column} paddingHorizontal={grid.gap / 2}>
             {children}
         </YStack>
     );
@@ -120,6 +132,7 @@ export const CardStripWide: FC<CardStripItemProps> = ({ children }) => {
     return (
         <YStack
             role="listitem"
+            collapsable={false}
             width={grid === undefined ? cardWidth : '100%'}
             paddingHorizontal={grid === undefined ? 0 : grid.gap / 2}
         >

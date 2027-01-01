@@ -14,6 +14,10 @@ import { useCardWidth } from '../cardStripContext.js';
  */
 const scrollProps = vi.hoisted(() => ({ current: undefined as Record<string, unknown> | undefined }));
 
+const sideInsets = vi.hoisted(() => ({ current: { top: 0, right: 0, bottom: 0, left: 0 } }));
+
+vi.mock('react-native-safe-area-context', () => ({ useSafeAreaInsets: () => sideInsets.current }));
+
 vi.mock('tamagui', async (importOriginal) => {
     const actual = await importOriginal<{ ScrollView: ComponentType<Record<string, unknown>> }>();
 
@@ -37,6 +41,7 @@ function windowWidth(width: number): void {
 afterEach(() => {
     cleanup();
     scrollProps.current = undefined;
+    sideInsets.current = { top: 0, right: 0, bottom: 0, left: 0 };
     Reflect.deleteProperty(document.documentElement, 'clientWidth');
     act(() => {
         window.dispatchEvent(new Event('resize'));
@@ -120,6 +125,14 @@ describe('CardStrip (native)', () => {
         expect(resolvedStyle(list, 'rowGap')).toBe(`${gap}px`);
         expect(resolvedStyle(list, 'marginInline')).toBe(`-${gap / 2}px`);
         expect(resolvedStyle(item, 'paddingLeft')).toBe(`${gap / 2}px`);
+    });
+
+    // A phone held sideways: the page loses the room beside the notch too. 844 - 94 = 750, less 24 at each side = 702.
+    it('takes the side insets off the window before it measures the column', () => {
+        sideInsets.current = { top: 0, right: 47, bottom: 0, left: 47 };
+        mount(844);
+
+        expect(screen.getAllByText('width 343')).toHaveLength(2);
     });
 
     it('gives the closing tile a whole row of the grid, and a card of the strip', () => {

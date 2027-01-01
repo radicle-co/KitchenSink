@@ -4,7 +4,7 @@
  * @module @commise/ui/horizontal-scroller — the web design-system {@link HorizontalScroller}
  * (`docs/design/uiOverhaul/horizontalScrollHint.md`).
  *
- * The one horizontal scroller of the app. Its scrollbar stays hidden until the reader scrolls (and, with a fine
+ * The app's scroller with the scroll hint (a strip of cards with none is `CardStrip`). Its scrollbar stays hidden until the reader scrolls (and, with a fine
  * pointer, while the pointer is over it); a decorative chevron shows at the inline-end edge only while the content
  * overflows and the scroller rests at its start; a fade over the end shows while more lies ahead.
  *

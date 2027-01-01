@@ -378,8 +378,8 @@ for (const { name, width, height } of ERASE_WINDOWS) {
         await expect(erase).toBeInViewport({ ratio: 1 });
 
         // Back to the field from the buttons by keyboard: the browser scrolls it clear of the pinned foot by the
-        // scroller's scroll padding (SC 2.4.11). Radix opens the dialog with the field focused, so a second `focus()`
-        // on it would do nothing.
+        // scroller's scroll padding (SC 2.4.11). The dialog opens with its title focused, so the field is reached by
+        // Shift+Tab from the buttons: a keyboard focus, which the scroll padding serves.
         await scrollPartlyUnderFoot(page, dialog, phrase);
         await cancel.focus();
         await page.keyboard.press('Shift+Tab');

@@ -51,6 +51,14 @@ type Entry =
 
 /** Keyed `<file>#<dictionary>.<path>`, without the locale. */
 const REGISTER: Readonly<Record<string, Entry>> = {
+    'packages/apps/commise/features/cooking/src/home/messages.ts#homeResumeMessages.continueShort': {
+        name: 'continueA11y',
+        button: { icon: true, outlined: false },
+    },
+    'packages/apps/commise/features/recipes/src/session/messages.ts#endSessionMessages.endShort': {
+        name: 'endShortWithTimers.one',
+        button: { icon: false, outlined: true },
+    },
     'packages/apps/commise/features/recipes/src/editor/messages.ts#editorMessages.index.photosShort': {
         // A link in the section index, not a Button: its width is the index's to hold.
         name: 'index.sections.photos',

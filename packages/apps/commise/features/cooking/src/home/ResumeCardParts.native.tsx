@@ -8,10 +8,10 @@
  * @pattern Compound Component — the parts nest in the frame as plain children
  */
 import { Button } from '@commise/ui/button';
+import { nativeButtonLabel } from '@commise/ui/button-chrome';
 import { useCardWidth } from '@commise/ui/card-strip';
 import { Elevated } from '@commise/ui/elevation';
 import { Icon } from '@commise/ui/icon';
-import { firstThatFits } from '@commise/ui/label-fit';
 import { PressScale } from '@commise/ui/press-scale';
 import { Text, useTextScale } from '@commise/ui/text';
 import { nativeTokens } from '@commise/ui/native';
@@ -21,10 +21,8 @@ import { styled, XStack, YStack } from 'tamagui';
 import { TimerLine } from '../timerSection/TimerLine.js';
 import type { ResumeTimerView } from './resumeTimerView.js';
 
-/** The card's padding and the action's margin, both sides, then the button's own padding, glyph and gap, in points. */
-const BESIDE_LABEL = 2 * (6 + 10) + 2 * nativeTokens.spacing[3] + nativeTokens.spacing[2];
-const GLYPH = 20;
-const LABEL = 16;
+/** What stands beside the button in the card's width: the card's border and padding and the footer's margins. */
+const BESIDE_BUTTON = 2 * (1 + 6 + 10);
 
 const Frame = styled(Elevated, {
     name: 'ResumeCardFrame',
@@ -178,8 +176,10 @@ export const ResumeCardFooter: FC<{ readonly children: ReactNode }> = ({ childre
 export const ResumeContinue: FC<
     ResumeNavigation & { readonly accessibilityLabel: string; readonly full: string; readonly short: string }
 > = ({ accessibilityLabel, full, short, onPress }) => {
-    const scale = useTextScale();
-    const room = (useCardWidth() ?? 0) - BESIDE_LABEL - GLYPH * scale;
+    const label = nativeButtonLabel([full, short], (useCardWidth() ?? 0) - BESIDE_BUTTON, useTextScale(), {
+        icon: true,
+        outlined: false,
+    });
 
     return (
         <Button
@@ -189,7 +189,7 @@ export const ResumeContinue: FC<
             accessibilityLabel={accessibilityLabel}
             onPress={onPress}
         >
-            {firstThatFits([full, short], 'interSemibold', LABEL * scale, room)}
+            {label}
         </Button>
     );
 };

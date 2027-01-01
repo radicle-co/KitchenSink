@@ -105,4 +105,15 @@ describe('useHomeSessions (plan 0006-r2, D3)', () => {
 
         expect(idsOf(result.current)).toEqual([]);
     });
+
+    it('draws nothing again while no shown fact changes (D2)', async () => {
+        const { result } = await mountWith({ r1: touched(MINUTE) });
+        const before = result.current.nowMs;
+
+        await act(async () => {
+            await vi.advanceTimersByTimeAsync(5 * MINUTE);
+        });
+
+        expect(result.current.nowMs).toBe(before);
+    });
 });

@@ -48,6 +48,22 @@ export function useHomeClock(doc: KeptDocument | undefined, visit: number): Home
         (notify: () => void) => {
             let timeout: ReturnType<typeof setTimeout> | undefined;
 
+            // Publishes only at the planned instant, or when the clock went back: an earlier wake shows nothing new.
+            const wait = (next: number): void => {
+                timeout = setTimeout(
+                    () => {
+                        const now = Date.now();
+
+                        if (now < next && now >= clock.read().nowMs) {
+                            wait(next);
+                        } else {
+                            tick();
+                        }
+                    },
+                    Math.min(MAX_WAIT_MS, Math.max(0, next - Date.now())),
+                );
+            };
+
             const tick = (): void => {
                 clock.refresh(visit);
                 notify();
@@ -60,7 +76,7 @@ export function useHomeClock(doc: KeptDocument | undefined, visit: number): Home
                 const next = nextHomeBoundary(homeSessionsOf(doc, new Date(nowMs).toISOString()), nowMs);
 
                 if (next !== undefined) {
-                    timeout = setTimeout(tick, Math.min(MAX_WAIT_MS, Math.max(0, next - nowMs)));
+                    wait(next);
                 }
             };
 

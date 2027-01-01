@@ -155,9 +155,9 @@ export const ResumeContinue: FC<
         {...(href === undefined ? {} : { href })}
         className={`${buttonSurfaceClass('primary')} w-full`}
     >
-        <span className="@[13rem]:hidden">{short}</span>
-        <span className="hidden @[13rem]:inline">{full}</span>
-        <span aria-hidden="true" className="hidden @[13rem]:inline-flex">
+        <span className="@[15rem]:hidden">{short}</span>
+        <span className="hidden @[15rem]:inline">{full}</span>
+        <span aria-hidden="true" className="hidden @[15rem]:inline-flex">
             <Icon name="chevronRight" size={20} />
         </span>
     </RouteAction>

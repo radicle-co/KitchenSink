@@ -38,6 +38,16 @@ afterEach(() => {
 });
 
 describe('CookingHeading', () => {
+    it('draws its buttons at the row size, 48 high at normal text', () => {
+        render(<CookingHeading {...view()} />);
+
+        for (const button of screen.getAllByRole('button')) {
+            const heights = [button, ...button.querySelectorAll('*')].map((node) => getComputedStyle(node).minHeight);
+
+            expect(heights).toContain('48px');
+        }
+    });
+
     it('names each button and reports its press, and draws the place as text', () => {
         sizeWindow(390, 844);
         const props = view();

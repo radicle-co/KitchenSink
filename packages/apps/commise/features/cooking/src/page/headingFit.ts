@@ -47,11 +47,11 @@ export function headingFit({ room, words }: { readonly room: CookingRoom; readon
             return 0;
         }
 
-        return ingredientsWord ? snugButtonWidth(scale, ingredients, true) : snugButtonWidth(scale);
+        return ingredientsWord ? snugButtonWidth(scale, ingredients, true, 'mdSnug') : snugButtonWidth(scale);
     };
 
     const widthOf = (arrangement: HeadingFit): number => {
-        return taken + snugButtonWidth(scale, arrangement.place) + widthBeside(arrangement);
+        return taken + snugButtonWidth(scale, arrangement.place, false, 'mdSnug') + widthBeside(arrangement);
     };
 
     return (

@@ -73,11 +73,11 @@ describe('CookingHeading', () => {
 });
 
 describe('the header’s buttons', () => {
-    it('are the large snug size', () => {
+    it('are the row size, 48 high at normal text', () => {
         render(<CookingHeading {...view()} />);
 
         for (const button of screen.getAllByRole('button')) {
-            expect(button.className).toContain('min-h-[max(52px,1.5rem+16px)]');
+            expect(button.className).toContain('min-h-[max(48px,1.5rem+16px)]');
         }
     });
 });

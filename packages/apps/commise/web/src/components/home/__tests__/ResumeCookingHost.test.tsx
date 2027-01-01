@@ -4,6 +4,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 
 const section = vi.hoisted(() => ({ props: null as ResumeSectionProps | null }));
 const push = vi.hoisted(() => vi.fn());
+const session = vi.hoisted(() => ({ claimed: 'usr_1' as string | undefined, loading: false }));
 
 vi.mock('@commise/features-cooking/home', () => ({
     ResumeSection: (props: ResumeSectionProps) => {
@@ -14,9 +15,12 @@ vi.mock('@commise/features-cooking/home', () => ({
 }));
 vi.mock('next/navigation', () => ({ useRouter: () => ({ push }) }));
 vi.mock('@commise/i18n/react', () => ({ useRouteLocale: () => 'en-US' }));
-vi.mock('@clerk/nextjs', () => ({ useAuth: () => ({ sessionClaims: { appUserId: 'usr_1' } }) }));
+vi.mock('@clerk/nextjs', () => ({ useAuth: () => ({ sessionClaims: { appUserId: session.claimed } }) }));
 vi.mock('@/hooks/useUserProfile', () => ({
-    useUserProfile: () => ({ data: { user: { id: 'usr_1' } }, isLoading: false }),
+    useUserProfile: () => ({
+        data: session.loading ? undefined : { user: { id: 'usr_1' } },
+        isLoading: session.loading,
+    }),
 }));
 
 const { ResumeCookingHost } = await import('../ResumeCookingHost');
@@ -42,6 +46,7 @@ describe('ResumeCookingHost (web)', () => {
         cleanup();
         vi.restoreAllMocks();
         push.mockClear();
+        Object.assign(session, { claimed: 'usr_1', loading: false });
     });
 
     it('gives the section the routes of a dish, and goes there on a press', () => {
@@ -55,6 +60,13 @@ describe('ResumeCookingHost (web)', () => {
         drawn().onContinue('r1');
 
         expect(push.mock.calls).toEqual([['/en-US/recipes/r1'], ['/en-US/recipes/r1/cook']]);
+    });
+
+    it('says the viewer is not known while the token has no id and the profile loads', () => {
+        Object.assign(session, { claimed: undefined, loading: true });
+        render(<ResumeCookingHost />);
+
+        expect(drawn().viewer.known).toBe(false);
     });
 
     it('counts a new visit each time the page is shown again, and not when it is hidden', () => {

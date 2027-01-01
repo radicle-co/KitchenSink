@@ -5,6 +5,7 @@ import { AppState, type AppStateStatus } from 'react-native';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 const section = vi.hoisted(() => ({ props: null as ResumeSectionProps | null, shown: true }));
+const session = vi.hoisted(() => ({ claimed: 'usr_1' as string | undefined, loading: false }));
 const navigation = vi.hoisted(() => ({ focused: true, focus: null as (() => void) | null }));
 
 vi.mock('@commise/features-cooking/home', async () => {
@@ -32,9 +33,12 @@ vi.mock('@react-navigation/native', async () => {
         },
     };
 });
-vi.mock('../../../src/hooks/useSessionClaims.js', () => ({ useSessionClaims: () => ({ appUserId: 'usr_1' }) }));
+vi.mock('../../../src/hooks/useSessionClaims.js', () => ({ useSessionClaims: () => ({ appUserId: session.claimed }) }));
 vi.mock('../../../src/hooks/useUserProfile.js', () => ({
-    useUserProfile: () => ({ data: { user: { id: 'usr_1' } }, isLoading: false }),
+    useUserProfile: () => ({
+        data: session.loading ? undefined : { user: { id: 'usr_1' } },
+        isLoading: session.loading,
+    }),
 }));
 
 const { ResumeCookingHost } = await import('../../../src/components/home/ResumeCookingHost.js');
@@ -61,6 +65,7 @@ describe('ResumeCookingHost (mobile)', () => {
         cleanup();
         vi.restoreAllMocks();
         navigation.focused = true;
+        Object.assign(session, { claimed: 'usr_1', loading: false });
     });
 
     it('gives the section the viewer and where Home’s ways out go', () => {
@@ -69,6 +74,13 @@ describe('ResumeCookingHost (mobile)', () => {
         expect(drawn().viewer).toEqual({ id: 'usr_1', known: true });
         expect(drawn()).toMatchObject(routes);
         expect(section.shown).toBe(true);
+    });
+
+    it('says the viewer is not known while the token has no id and the profile loads', () => {
+        Object.assign(session, { claimed: undefined, loading: true });
+        render(tree());
+
+        expect(drawn().viewer.known).toBe(false);
     });
 
     it('says Home is off the screen while another screen covers it', () => {

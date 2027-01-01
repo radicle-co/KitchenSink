@@ -16,7 +16,10 @@ import { applyTextScale } from './utils/textScale';
 
 const DISHES = [
     { id: 'c0000000-0000-4000-8000-0000000000b1', title: 'Weeknight roast chicken' },
-    { id: 'c0000000-0000-4000-8000-0000000000b2', title: 'Slow tomato and white bean stew' },
+    {
+        id: 'c0000000-0000-4000-8000-0000000000b2',
+        title: 'Slow tomato and white bean stew with charred lemon and garden herbs',
+    },
     { id: 'c0000000-0000-4000-8000-0000000000b3', title: 'Lemon tart' },
 ] as const;
 
@@ -97,16 +100,10 @@ test.describe('Home: pick up where you left off', () => {
         expect(first.x).toBeCloseTo(16, 0);
         expect(await pageScrollsSideways(page)).toBe(false);
 
-        // A third of a card of sideways wheel: the strip comes to rest on a whole card.
+        // Two thirds of a card of sideways wheel: the strip snaps on to the second card.
         await page.mouse.move(first.x + first.width / 2, first.y + 20);
-        await page.mouse.wheel(first.width / 3, 0);
-        await expect
-            .poll(async () => {
-                const lefts = await Promise.all([0, 1].map(async (at) => (await boxOf(cards(page).nth(at))).x));
-
-                return lefts.some((x) => Math.abs(x - 16) <= 1);
-            })
-            .toBe(true);
+        await page.mouse.wheel((first.width * 2) / 3, 0);
+        await expect.poll(async () => Math.abs((await boxOf(cards(page).nth(1))).x - 16)).toBeLessThanOrEqual(1);
 
         const { violations } = await new AxeBuilder({ page })
             .withTags([...AXE_TAGS])
@@ -144,6 +141,16 @@ test.describe('Home: pick up where you left off', () => {
         };
 
         await expect.poll(columns).toBe(3);
+
+        // One name takes two lines, and its card is still as high as its neighbours.
+        const names = await Promise.all(
+            DISHES.map(async ({ title }) => (await boxOf(page.getByRole('link', { name: title, exact: true }))).height),
+        );
+        const heights = await Promise.all([0, 1, 2].map(async (at) => (await boxOf(cards(page).nth(at))).height));
+
+        expect(new Set(names.map(Math.round)).size).toBeGreaterThan(1);
+        expect(new Set(heights.map(Math.round)).size).toBe(1);
+
         await page.getByRole('button', { name: 'Collapse' }).click();
         await expect.poll(columns).toBe(3);
 
@@ -179,8 +186,9 @@ test.describe('Home: pick up where you left off', () => {
         await page.mouse.wheel(0, 200);
         await expect(newRecipe(page)).toHaveCount(1);
 
-        await page.setViewportSize({ width: 390, height: 640 });
         await page.evaluate(() => window.scrollTo(0, 0));
+        await expect(newRecipe(page)).toHaveCount(0);
+        await page.setViewportSize({ width: 390, height: 640 });
         await expect(newRecipe(page)).toHaveCount(1);
     });
 });

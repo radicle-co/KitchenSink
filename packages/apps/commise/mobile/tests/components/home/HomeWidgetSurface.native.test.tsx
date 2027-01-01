@@ -566,9 +566,9 @@ describe('homeContainer (mobile) — v1 registration', () => {
 
         expect(onContinueCooking).toHaveBeenCalledWith('r1');
         expect(onSelectRecipe).toHaveBeenCalledWith('r1');
-        await waitFor(() =>
-            expect(focus).toHaveBeenCalledWith(screen.getByRole('heading', { name: /Jane Doe/u }), 'focus'),
-        );
+        await waitFor(() => {
+            expect(focus).toHaveBeenCalledWith(screen.getByRole('heading', { name: /Jane Doe/u }), 'focus');
+        });
         // "Coming soon" keeps its two cards, without the old third.
         expect(screen.queryByText('Resume cooking')).toBeNull();
     });

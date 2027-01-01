@@ -9,7 +9,11 @@ import { nativeExclusiveRunner, nativeKeptPort } from './deviceStorage.js';
 
 /** The phone's one kept store. A runner always exists here, so `warn` is never called. */
 export const nativeKeptSessionStore = createKeptSessionStore({
-    port: nativeKeptPort,
+    // A phone runs the app once, so no other tab is ever there.
+    port: {
+        ...nativeKeptPort,
+        joinPresence: () => Promise.resolve({ heldElsewhere: false, leave: () => undefined }),
+    },
     exclusiveOf: () => nativeExclusiveRunner,
     now: () => new Date().toISOString(),
     report: reportErrorToSentry,

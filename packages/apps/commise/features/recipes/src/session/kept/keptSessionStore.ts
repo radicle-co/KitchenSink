@@ -11,11 +11,12 @@ import type { ErrorReporter } from '@commise/features-core';
 import { chooseBase, replay, type PendingWrite, type UnsavedCommand } from './chooseBase.js';
 import { applyKeptCommand, type KeptCommand, type KeptOutcome } from './keptCommands.js';
 import { KeptTimersDroppedError } from './keptErrors.js';
-import type { ExclusiveRunner, KeptPort } from './keptPort.js';
+import type { ExclusiveRunner, KeptPresence, KeptSessionPort } from './keptPort.js';
 import {
     EMPTY_KEPT_DOCUMENT,
     KEPT_KEY_PREFIX,
     keptKeyFor,
+    keptPresenceName,
     parseKeptDocument,
     serializeKeptDocument,
     type KeptDocument,
@@ -42,7 +43,7 @@ export interface KeptSessionStore {
 }
 
 export interface KeptSessionStoreDeps {
-    readonly port: KeptPort;
+    readonly port: KeptSessionPort;
     /** Read at each call: `undefined` where no exclusion exists (web without Web Locks). */
     readonly exclusiveOf: () => ExclusiveRunner | undefined;
     readonly now: () => string;
@@ -98,6 +99,8 @@ export function createKeptSessionStore(deps: KeptSessionStoreDeps): KeptSessionS
      * reaches another record.
      */
     let unsaved: readonly UnsavedCommand[] = [];
+    /** Gives up this tab's place among the open tabs of the scoped cook. */
+    let leavePresence: KeptPresence['leave'] | undefined;
     /** The last raw string this store read or wrote, so a re-read can tell a different record from the same one. */
     let lastRaw: string | null | undefined;
 
@@ -140,6 +143,11 @@ export function createKeptSessionStore(deps: KeptSessionStoreDeps): KeptSessionS
         return run(name, () => work(true));
     };
 
+    const leave = (): void => {
+        leavePresence?.();
+        leavePresence = undefined;
+    };
+
     const persist = async (key: string, doc: KeptDocument, fromRev: number): Promise<void> => {
         const raw = serializeKeptDocument(doc);
         const outcome = await port.write(key, raw);
@@ -174,6 +182,19 @@ export function createKeptSessionStore(deps: KeptSessionStoreDeps): KeptSessionS
 
             lastRaw = read.ok ? raw : undefined;
 
+            // Asked and taken inside this exclusive section, so the next tab to load sees this one.
+            const presence = locked ? await attempt(() => port.joinPresence(keptPresenceName(subject))) : undefined;
+
+            if (state.generation !== generation) {
+                if (presence?.ok === true) {
+                    presence.value.leave();
+                }
+
+                return;
+            }
+
+            leavePresence = presence?.ok === true ? presence.value.leave : undefined;
+
             let doc = EMPTY_KEPT_DOCUMENT;
 
             if (parsed.kind === 'invalid' && writable) {
@@ -201,8 +222,7 @@ export function createKeptSessionStore(deps: KeptSessionStoreDeps): KeptSessionS
                     type: 'timer',
                     command: {
                         kind: 'settleAway',
-                        // No lock that tracks open tabs exists yet, so no tab is known to be alive: see ADR-0099.
-                        heldElsewhere: false,
+                        heldElsewhere: presence?.ok === true && presence.value.heldElsewhere,
                         nowMs: Date.parse(now),
                     },
                     undo: [],
@@ -280,6 +300,7 @@ export function createKeptSessionStore(deps: KeptSessionStoreDeps): KeptSessionS
             pending = undefined;
             unsaved = [];
             lastRaw = undefined;
+            leave();
             set({
                 subject: undefined,
                 generation: state.generation + 1,
@@ -333,6 +354,7 @@ export function createKeptSessionStore(deps: KeptSessionStoreDeps): KeptSessionS
         pending = undefined;
         unsaved = [];
         lastRaw = undefined;
+        leave();
         set({ subject, generation, snapshot: { status: 'loading' } });
         // Assigned before the first await, so a dispatch made while the cook loads waits for it.
         const load = removeKeys(keptKeyFor(subject)).then(() => hydrate(subject, generation));

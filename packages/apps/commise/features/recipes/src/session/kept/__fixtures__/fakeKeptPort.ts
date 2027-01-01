@@ -1,6 +1,7 @@
 import { createSerialQueue, type SerialQueue } from '@kitchensink/sync';
 
-import type { ExclusiveRunner, KeptPort, WriteOutcome } from '../keptPort.js';
+import type { ExclusiveRunner, KeptSessionPort, WriteOutcome } from '../keptPort.js';
+import { makeFakePresence } from './fakePresence.js';
 
 /**
  * A `Map`-backed port that counts its calls. `failWrites` makes every write report failure. `failReads` makes read,
@@ -18,7 +19,9 @@ export function makeFakePort(initial: Record<string, string> = {}) {
     };
 
     const listeners = new Set<() => void>();
-    const port: KeptPort = {
+    const presence = makeFakePresence();
+    const port: KeptSessionPort = {
+        joinPresence: presence.join,
         read: (key) => {
             blocked();
 
@@ -54,7 +57,18 @@ export function makeFakePort(initial: Record<string, string> = {}) {
         },
     };
 
-    return { port, data, calls, state, fire: () => listeners.forEach((l) => l()) };
+    return {
+        port,
+        data,
+        calls,
+        state,
+        presence,
+        fire: () => {
+            listeners.forEach((l) => {
+                l();
+            });
+        },
+    };
 }
 
 /** Real exclusion semantics: one serial queue per lock name, shared by every store given this runner. */

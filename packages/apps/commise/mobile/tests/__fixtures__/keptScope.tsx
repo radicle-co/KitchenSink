@@ -6,6 +6,7 @@ export const KeptScope: FC<{ readonly children: ReactNode }> = ({ children }) =>
     const [kept] = useState(() => {
         const store = createKeptSessionStore({
             port: {
+                joinPresence: () => Promise.resolve({ heldElsewhere: false, leave: () => undefined }),
                 read: () => Promise.resolve(null),
                 write: () => Promise.resolve({ ok: true }),
                 remove: () => Promise.resolve(undefined),

@@ -51,6 +51,12 @@ async function strictAutoplay(page: Page): Promise<void> {
             );
         }
 
+        // The product reads this too (which tab may take the alarm), and this browser reports it with no tap.
+        Object.defineProperty(navigator, 'userActivation', {
+            configurable: true,
+            get: () => ({ hasBeenActive: tapped, isActive: tapped }),
+        });
+
         HTMLMediaElement.prototype.play = function strictPlay(this: HTMLMediaElement) {
             if (!tapped) {
                 return Promise.reject(new DOMException('play() needs a user gesture first', 'NotAllowedError'));
@@ -98,11 +104,8 @@ const labelLines = (control: Locator): Promise<number> =>
         return tops.size;
     });
 
-async function openCooking(page: Page, options: OpenOptions = {}): Promise<void> {
-    if (options.largeText === true) {
-        await setBrowserFontSize(page, 32);
-    }
-
+/** The stubs one page needs: the strict autoplay policy, the record of the audio elements and the quiet routes. */
+async function preparePage(page: Page): Promise<void> {
     await strictAutoplay(page);
     await page.addInitScript(() => {
         const made: HTMLAudioElement[] = [];
@@ -122,12 +125,25 @@ async function openCooking(page: Page, options: OpenOptions = {}): Promise<void>
     await page.route('**/health', (request) =>
         request.fulfill({ status: 200, contentType: 'application/json', body: '{"status":"ok"}' }),
     );
-    await signInWithTicket(page);
-    const viewerId = await readViewerAppId(page);
+}
+
+async function mockRoast(page: Page, viewerId: string): Promise<void> {
     await mockRecipeApi(page, {
         viewerId,
         recipes: [makeRecipeDetail({ id: RECIPE_ID, ownerId: viewerId, title: 'Roast', steps: STEPS })],
     });
+}
+
+/** Signs in, opens cooking mode and starts the 20 minute timer of step 2. Returns the cook's app id. */
+async function openCooking(page: Page, options: OpenOptions = {}): Promise<string> {
+    if (options.largeText === true) {
+        await setBrowserFontSize(page, 32);
+    }
+
+    await preparePage(page);
+    await signInWithTicket(page);
+    const viewerId = await readViewerAppId(page);
+    await mockRoast(page, viewerId);
     await page.clock.install();
 
     const pseudo = options.pseudo === true;
@@ -147,7 +163,117 @@ async function openCooking(page: Page, options: OpenOptions = {}): Promise<void>
         await expect(time).toBeVisible({ timeout: 1000 });
     }).toPass();
     await pressWithKey(page, pseudo ? /Tímé/u : 'Time 20 min');
+
+    return viewerId;
 }
+
+/** A second tab of the same signed-in cook, on no page yet. */
+async function openTab(first: Page, viewerId: string): Promise<Page> {
+    const page = await first.context().newPage();
+
+    await preparePage(page);
+    await mockRoast(page, viewerId);
+
+    return page;
+}
+
+/** A second tab in cooking mode on the same timer, tapped once with a key that does nothing. */
+async function openCookingTab(first: Page, viewerId: string): Promise<Page> {
+    const page = await openTab(first, viewerId);
+
+    await page.goto(route(`/recipes/${RECIPE_ID}/cook`));
+    await expect(page.getByRole('button', { name: /step \d/u }).first()).toBeVisible();
+    await page.keyboard.press('Shift');
+
+    return page;
+}
+
+/** Whether this tab's alarm is looping now. A prime plays without the loop, so it is not counted. */
+const sounding = (page: Page): Promise<boolean> =>
+    page.evaluate(() => {
+        const made: unknown = Reflect.get(window, '__alarmAudio');
+
+        return (
+            Array.isArray(made) &&
+            made.some((audio) => audio instanceof HTMLAudioElement && !audio.paused && audio.loop)
+        );
+    });
+
+const soundingOf = (pages: readonly Page[]): Promise<boolean[]> => Promise.all(pages.map(sounding));
+
+/** The silence at the start of the alarm file (`scripts/generateAlarmSound.ts`). */
+const SILENT_LEAD_SECONDS = 0.15;
+
+/** From now on, keeps the furthest point this tab's alarm reached. */
+const recordHeard = (page: Page): Promise<void> =>
+    page.evaluate(() => {
+        const made: unknown = Reflect.get(window, '__alarmAudio');
+
+        const note = (audio: HTMLAudioElement): void => {
+            Object.assign(window, {
+                __heard: Math.max(Number(Reflect.get(window, '__heard') ?? 0), audio.currentTime),
+            });
+        };
+
+        for (const audio of Array.isArray(made) ? made : []) {
+            if (audio instanceof HTMLAudioElement) {
+                audio.addEventListener('timeupdate', () => {
+                    note(audio);
+                });
+            }
+        }
+
+        // An element built after this call is heard through `pause`, which every stop goes through.
+        // eslint-disable-next-line @typescript-eslint/unbound-method -- called with its own element through .call(this) below
+        const pause = HTMLMediaElement.prototype.pause;
+
+        HTMLMediaElement.prototype.pause = function recordingPause(this: HTMLAudioElement) {
+            note(this);
+            pause.call(this);
+        };
+    });
+
+const heardSeconds = (page: Page): Promise<number> => page.evaluate(() => Number(Reflect.get(window, '__heard') ?? 0));
+
+/** What the screen shows while a timer rings. One place, so a new alarm surface changes one line. */
+const ringSurface = (page: Page): Locator => page.getByRole('alertdialog');
+
+/** The states of the timers in the cook's saved record. */
+const storedStates = (page: Page): Promise<unknown[]> =>
+    page.evaluate(() =>
+        Object.keys(localStorage)
+            .filter((key) => key.startsWith('cook.v2.'))
+            .flatMap((key) => {
+                const doc: unknown = JSON.parse(localStorage.getItem(key) ?? 'null');
+                const timers: unknown =
+                    typeof doc === 'object' && doc !== null ? Reflect.get(doc, 'timers') : undefined;
+
+                return Array.isArray(timers)
+                    ? timers.map((timer: unknown): unknown => Reflect.get(Object(timer), 'state'))
+                    : [];
+            }),
+    );
+
+/** How many tabs hold their place among the open ones, and how many hold the record's write lock. */
+const heldKeptLocks = (page: Page): Promise<{ open: number; writing: number }> =>
+    page.evaluate(async () => {
+        const { held = [] } = await navigator.locks.query();
+        const names = held.map((lock) => lock.name ?? '').filter((name) => name.startsWith('cook.v2.'));
+
+        return {
+            open: names.filter((name) => name.startsWith('cook.v2.alive.')).length,
+            writing: names.filter((name) => !/^cook\.v2\.(alive|alarm)\./u.test(name)).length,
+        };
+    });
+
+/** Sets what this page says about being in view. Headless pages all report `visible`. */
+const setVisibility = (page: Page, state: 'visible' | 'hidden'): Promise<void> =>
+    page.evaluate((next) => {
+        Object.defineProperty(document, 'visibilityState', { configurable: true, get: () => next });
+        Object.defineProperty(document, 'hidden', { configurable: true, get: () => next === 'hidden' });
+        // A real one bubbles to the window, where the app listens.
+        document.dispatchEvent(new Event('visibilitychange', { bubbles: true }));
+    }, state);
 
 /** The state of the alarm element the app built: undefined while none exists. */
 const alarmPaused = (page: Page): Promise<boolean | undefined> =>
@@ -540,5 +666,121 @@ test.describe('the cooking alarm', () => {
 
         await expect(page.getByRole('alertdialog')).toBeHidden();
         await expect(sheetClose).toBeVisible();
+    });
+});
+
+test.describe('the alarm with two tabs', () => {
+    test('one of two tabs in cooking mode plays, and the other takes over when it closes', async ({ page }) => {
+        const viewerId = await openCooking(page);
+        const other = await openCookingTab(page, viewerId);
+
+        await page.clock.fastForward(21 * MINUTE_MS);
+
+        await expect(ringSurface(page)).toBeVisible();
+        await expect(ringSurface(other)).toBeVisible();
+        await expect.poll(async () => (await soundingOf([page, other])).filter(Boolean).length).toBe(1);
+
+        const [firstSounds] = await soundingOf([page, other]);
+        const [player, silent] = firstSounds ? [page, other] : [other, page];
+
+        await player.close();
+
+        await expect.poll(() => sounding(silent)).toBe(true);
+    });
+
+    test('Stop in the tab that plays ends the ring in both, with no sound from the other', async ({ page }) => {
+        const viewerId = await openCooking(page);
+        const other = await openCookingTab(page, viewerId);
+        await page.clock.fastForward(21 * MINUTE_MS);
+        // Both ring before the player is read, so a second tab has had its chance to take the sound.
+        await expect(ringSurface(page)).toBeVisible();
+        await expect(ringSurface(other)).toBeVisible();
+        await expect.poll(async () => (await soundingOf([page, other])).filter(Boolean).length).toBe(1);
+        const [firstSounds] = await soundingOf([page, other]);
+        const [player, silent] = firstSounds ? [page, other] : [other, page];
+        await recordHeard(silent);
+
+        await ringSurface(player)
+            .getByRole('button', { name: /^Stop alarm/u })
+            .click();
+
+        await expect(ringSurface(silent)).toBeHidden();
+        await expect.poll(() => soundingOf([player, silent])).toEqual([false, false]);
+        // The file starts with silence: the other tab may be given the lock for an instant, but nothing is heard.
+        expect(await heardSeconds(silent)).toBeLessThan(SILENT_LEAD_SECONDS);
+    });
+
+    test('a tab whose play is refused hands the sound to the other', async ({ page }) => {
+        const viewerId = await openCooking(page);
+        await page.evaluate(() => {
+            HTMLMediaElement.prototype.play = () =>
+                Promise.reject(new DOMException('play() is refused here', 'NotAllowedError'));
+        });
+        const other = await openCookingTab(page, viewerId);
+        // Hidden, so it can only wait for the sound: it gets it only when the refused tab lets go.
+        await setVisibility(other, 'hidden');
+
+        await page.clock.fastForward(21 * MINUTE_MS);
+
+        await expect.poll(() => soundingOf([page, other])).toEqual([false, true]);
+    });
+
+    test('a visible, tapped tab takes the sound from a hidden one (simulated visibility)', async ({ page }) => {
+        const viewerId = await openCooking(page);
+        const other = await openCookingTab(page, viewerId);
+        await setVisibility(other, 'hidden');
+        await page.clock.fastForward(21 * MINUTE_MS);
+        await expect.poll(() => soundingOf([page, other])).toEqual([true, false]);
+
+        await setVisibility(page, 'hidden');
+        await setVisibility(other, 'visible');
+
+        await expect.poll(() => soundingOf([page, other])).toEqual([false, true]);
+    });
+
+    test('a page that opens during the ring does not end it, and one that opens after all closed does', async ({
+        page,
+    }) => {
+        const viewerId = await openCooking(page);
+        await page.clock.fastForward(21 * MINUTE_MS);
+        await expect(ringSurface(page)).toBeVisible();
+        await expect.poll(() => storedStates(page)).toEqual(['ringing']);
+
+        const recipe = await openTab(page, viewerId);
+
+        await recipe.goto(route(`/recipes/${RECIPE_ID}`));
+
+        await expect(recipe.getByRole('heading', { name: 'Roast', level: 1 })).toBeVisible();
+        // Both tabs are in, and the new one has let go of the record: it has read it and decided.
+        await expect.poll(() => heldKeptLocks(recipe)).toEqual({ open: 2, writing: 0 });
+        expect(await storedStates(recipe)).toEqual(['ringing']);
+        await expect(ringSurface(page)).toBeVisible();
+        expect(await sounding(recipe)).toBe(false);
+
+        const context = page.context();
+
+        await page.close();
+        await recipe.close();
+        const later = await context.newPage();
+
+        await preparePage(later);
+        await mockRoast(later, viewerId);
+        await later.goto(route(`/recipes/${RECIPE_ID}`));
+
+        await expect.poll(() => storedStates(later)).toEqual(['endedAway']);
+    });
+
+    test('the same page reloaded during the ring reads the timer as ended while away, and stays silent', async ({
+        page,
+    }) => {
+        await openCooking(page);
+        await page.clock.fastForward(21 * MINUTE_MS);
+        await expect.poll(() => storedStates(page)).toEqual(['ringing']);
+
+        await page.reload();
+
+        await expect.poll(() => storedStates(page)).toEqual(['endedAway']);
+        await expect(ringSurface(page)).toBeHidden();
+        expect(await sounding(page)).toBe(false);
     });
 });

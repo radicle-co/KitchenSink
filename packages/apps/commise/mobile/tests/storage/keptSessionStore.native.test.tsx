@@ -70,4 +70,26 @@ describe('nativeKeptSessionStore', () => {
 
         expect(stored).toMatchObject({ entries: { r1: { ticks: [BUTTER, SALT] } } });
     });
+
+    it('reads a timer that ended while the app was closed as ended away (mutant: the phone says another holds it)', async () => {
+        asyncStorage.store.clear();
+        const timer = {
+            id: '01890a5d-ac96-774b-8cb9-b22e1d4a0001',
+            recipeId: 'r1',
+            stepIndex: 0,
+            stepDigest: 's1:0000000d',
+            ordinal: 1,
+            run: 1,
+            durationMs: 60_000,
+            origin: { kind: 'added' },
+            state: 'running',
+            endsAt: new Date(Date.now() - 1000).toISOString(),
+        };
+        asyncStorage.store.set('cook.v2.user_b', JSON.stringify({ v: 2, rev: 1, entries: {}, timers: [timer] }));
+
+        await nativeKeptSessionStore.scope('user_b');
+
+        const snapshot = nativeKeptSessionStore.getSnapshot();
+        expect(snapshot).toMatchObject({ status: 'ready', doc: { timers: [{ state: 'endedAway' }] } });
+    });
 });

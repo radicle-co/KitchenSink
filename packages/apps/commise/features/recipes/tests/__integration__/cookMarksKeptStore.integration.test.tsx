@@ -34,6 +34,7 @@ async function openStore(): Promise<KeptSessionStore> {
     let queue: Promise<unknown> = Promise.resolve();
     const store = createKeptSessionStore({
         port: {
+            joinPresence: () => Promise.resolve({ heldElsewhere: false, leave: () => undefined }),
             read: (key) => Promise.resolve(localStorage.getItem(key)),
             write: (key, value) => {
                 localStorage.setItem(key, value);

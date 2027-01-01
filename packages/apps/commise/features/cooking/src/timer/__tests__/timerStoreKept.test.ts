@@ -8,7 +8,7 @@ import {
     createKeptSessionStore,
     KEPT_KEY_PREFIX,
     type ExclusiveRunner,
-    type KeptPort,
+    type KeptSessionPort,
     type KeptSessionStore,
 } from '@commise/features-recipes/session';
 import { fillTemplate, resolveMessages } from '@commise/i18n';
@@ -40,7 +40,8 @@ function makeDevice(initial: Record<string, string> = {}) {
     const queues = new Map<string, Promise<unknown>>();
     /** While set, a write waits for it: a write in flight that a test can hold open. */
     let gate: Promise<void> | undefined;
-    const port: KeptPort = {
+    const port: KeptSessionPort = {
+        joinPresence: () => Promise.resolve({ heldElsewhere: false, leave: () => undefined }),
         read: (key) => Promise.resolve(data.get(key) ?? null),
         write: async (key, value) => {
             await gate;

@@ -281,6 +281,24 @@ describe('RecipesDal.findAll: why a recipe cannot stay public (ERASELIST 2A)', (
             },
         ]);
     });
+
+    it('asks nothing for an empty page', async () => {
+        const control = makeFakeDrizzle<RecipeDrizzle>();
+        const dal = new RecipesDal(control.db);
+        control.enqueue([], [{ count: 0 }]);
+
+        const { rows } = await dal.findAll({ ownerId: 'owner-1', page: 1, pageSize: 20, sortBy: 'updatedAt' });
+
+        expect(rows).toStrictEqual([]);
+
+        const statements = control.calls
+            .filter((call) => call.method === 'execute')
+            .map((call) => call.args[0])
+            .filter((statement) => is(statement, SQL))
+            .map((statement) => new PgDialect().sqlToQuery(statement).sql);
+
+        expect(statements.filter((statement) => statement.includes('recipe_not_keepable_reason'))).toStrictEqual([]);
+    });
 });
 
 describe('RecipesDal.findOwnerHiddenFacts', () => {

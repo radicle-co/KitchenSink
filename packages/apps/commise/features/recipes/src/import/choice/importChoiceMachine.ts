@@ -73,7 +73,7 @@ export type Notice = { readonly of?: VersionKey } & (
               | 'publishNoAnswer'
               | 'saveFailed';
       }
-    | { readonly kind: 'allowance'; readonly resetsAt: string | undefined }
+    | { readonly kind: 'allowance'; readonly resetsAt: string }
     | { readonly kind: 'unsafe'; readonly details: Refusal<'UNSAFE_CHARACTERS'>['details'] }
     | { readonly kind: 'factFlags'; readonly flags: Refusal<'FACT_FLAGS'>['details']['flags'] }
     | { readonly kind: 'publicExists'; readonly recipeId: string | null }

@@ -2220,3 +2220,11 @@ is itself the defect, because the next feature arrives unguarded.
 declarer joining an exempted pair fails. Gates:
 `packages/tools/repoGuards/__tests__/specTaskIds.test.ts` and `.../specTableCollisions.test.ts`, over the shared
 parser `.../specDeclarations.ts`.
+
+## 17. Pull Requests
+
+### Every pull request opens as a draft
+
+Open every pull request as a draft, and mark it ready when it is ready for review. The repository hook
+`packages/tools/repoGuards/hooks/requireDraftPr.py` refuses a `gh pr create` without `--draft`, once `.claude/settings.json` runs it. It
+does not see `gh api`, a `gh alias`, a script that runs `gh` itself or the GitHub web page.

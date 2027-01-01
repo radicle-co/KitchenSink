@@ -736,7 +736,11 @@ describe('no error handler of recipe-service logs a line without its error', () 
             .flatMap((service) => runtimeSources(service).filter((source) => source.file.includes('/src/')));
 
         // Two lines say their reason themselves: the passed request deadline, and a stored origin that cannot be read.
-        expect(sources.flatMap((source) => linesWithoutTheirError(source)).sort()).toEqual([
+        expect(
+            sources
+                .flatMap((source) => linesWithoutTheirError(source))
+                .sort((left, right) => left.localeCompare(right)),
+        ).toEqual([
             expect.stringContaining('the request deadline passed in a database call'),
             'unreadableOriginLine(recipe)',
         ]);

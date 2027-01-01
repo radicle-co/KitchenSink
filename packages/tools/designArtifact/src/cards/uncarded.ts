@@ -10,6 +10,8 @@
 
 /** Surface name to why it has no card. */
 export const UNCARDED: Readonly<Record<string, string>> = {
+    CardStripItem: 'One card of a CardStrip, a part placed only inside it. The CardStrip card draws it.',
+    CardStripWide: 'The closing tile of a CardStrip, a part placed only inside it. The CardStrip card draws it.',
     CookingTimerSummary:
         'The body of a timer row: a part placed inside the row frame and never on its own. ' +
         'The RunningTimerRow card draws it in all three states.',

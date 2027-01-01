@@ -36,6 +36,7 @@ import type { ActionMenu } from '@commise/ui/action-menu';
 import type { AvatarDisc } from '@commise/ui/avatar';
 import type { BackToTop } from '@commise/ui/back-to-top';
 import type { Button } from '@commise/ui/button';
+import type { CardStrip, CardStripItem, CardStripWide } from '@commise/ui/card-strip';
 import type { CheckBoxGlyph } from '@commise/ui/check-box-glyph';
 import type { ChoiceRow } from '@commise/ui/choice-row';
 import type { Chip, ChipRow } from '@commise/ui/chip';
@@ -125,6 +126,9 @@ export interface CardComponents {
     readonly BottomEdgeProvider: typeof BottomEdgeProvider;
     readonly BottomSheetPanel: typeof BottomSheetPanel;
     readonly Button: typeof Button;
+    readonly CardStrip: typeof CardStrip;
+    readonly CardStripItem: typeof CardStripItem;
+    readonly CardStripWide: typeof CardStripWide;
     readonly CheckBoxGlyph: typeof CheckBoxGlyph;
     readonly ChoiceRow: typeof ChoiceRow;
     readonly Chip: typeof Chip;

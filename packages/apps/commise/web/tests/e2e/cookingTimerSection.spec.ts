@@ -24,7 +24,7 @@ async function startOnStepOne(page: Page): Promise<void> {
     const viewerId = await readViewerAppId(page);
     await mockRecipeApi(page, {
         viewerId,
-        recipes: [makeRecipeDetail({ id: RECIPE_ID, ownerId: viewerId, title: 'Roast', steps: STEPS })],
+        recipes: [makeRecipeDetail({ id: RECIPE_ID, ownerId: viewerId, title: 'Sunday dinner', steps: STEPS })],
     });
     await page.goto(route(`/recipes/${RECIPE_ID}/cook`));
 
@@ -79,7 +79,7 @@ test('AE10: on a 667 by 375 window the open row shows the whole name', async ({ 
 
     await press(closedBar(page));
 
-    const name = page.getByRole('heading', { name: '1 timer' }).locator('..').getByText('Roast', { exact: true });
+    const name = page.getByText('Roast', { exact: true });
     await expect(name).toBeVisible();
     expect(await name.evaluate((element) => element.scrollWidth <= element.clientWidth + 1)).toBe(true);
 });

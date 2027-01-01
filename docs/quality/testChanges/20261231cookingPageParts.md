@@ -21,7 +21,7 @@ TEST-CHANGE: `packages/apps/commise/ui/src/tokens/__tests__/webTokens.snapshot.t
 - coverage: this file. Red when any shadow string or theme line changes.
 - reviewer: qse
 
-TEST-CHANGE: `packages/apps/commise/ui/src/tokens/__tests__/nativeElevation.test.ts` blob=839111a3de1ac8f61b38c4a46a674bce163a1a28
+TEST-CHANGE: `packages/apps/commise/ui/src/tokens/__tests__/nativeElevation.test.ts` blob=661c77b9ff1fa94498cfd8eab1be1dcb894f9205
 
 - kind: assertionEdit
 - reason: up is listed with Android elevation 0, because elevation cannot cast upwards; native draws it as boxShadow.

@@ -202,6 +202,11 @@ describe('the dock’s edge (native)', () => {
 
         expect(resolvedStyle(dock, 'boxShadow')).toContain('-8px 26px');
         expect(resolvedStyle(dock, 'borderTopWidth')).toBe('1px');
+        expect(resolvedStyle(dock, 'borderTopColor')).toBe(role.raisedEdge);
+        expect([resolvedStyle(dock, 'borderTopLeftRadius'), resolvedStyle(dock, 'borderTopRightRadius')]).toEqual([
+            '24px',
+            '24px',
+        ]);
     });
 });
 

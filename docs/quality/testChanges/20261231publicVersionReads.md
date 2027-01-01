@@ -48,3 +48,10 @@ TEST-CHANGE: `packages/services/recipe-service/src/search/__tests__/search.servi
 - reason: the search data access answer now says how many rows it read, so the typed stand-in gains `rowCount`. The assertions are the same.
 - coverage: this file.
 - reviewer: qse
+
+TEST-CHANGE: `packages/services/recipe-service/__tests__/integration/publicVersion/answersOfToday.integration.test.ts` blob=eba23031e90eb6ee2de92c3661d22f2d4cfd730a
+
+- kind: assertionEdit
+- reason: a bulk create names its channel, so the expected call has `bulk` as its third argument.
+- coverage: this file, stricter than before.
+- reviewer: qse

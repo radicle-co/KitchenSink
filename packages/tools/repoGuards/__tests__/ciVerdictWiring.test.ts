@@ -130,9 +130,8 @@ describe('_ci.yml ci-verdict', () => {
         const step = verdict?.steps?.find((candidate) => candidate.env?.['SANDBOX_MAY_SKIP'] !== undefined);
         const listed = (step?.env?.['SANDBOX_MAY_SKIP'] ?? '').split(/\s+/);
         const outputs = [...script.matchAll(/\$\(gate ([a-z]+)\)/g)].map(([, name]) => String(name));
-        const named = [...script.matchAll(/'(preview-address|mobile-app-build|deployed-tiers)'/g)].map(([, name]) =>
-            String(name),
-        );
+        // Every quoted hyphenated word, not a list of the right names: a misspelled job name must be seen too.
+        const named = [...script.matchAll(/'([a-z]+(?:-[a-z]+)+)'/g)].map(([, name]) => String(name));
 
         expect(named.length).toBeGreaterThan(0);
 

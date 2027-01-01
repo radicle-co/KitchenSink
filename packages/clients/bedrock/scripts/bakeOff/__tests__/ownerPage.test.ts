@@ -54,6 +54,32 @@ function press(dom: JSDOM, name: string): void {
     found.click();
 }
 
+/**
+ * The text of each file the page saves from now on.
+ *
+ * @sideEffect Replaces the anchor's click in this window.
+ */
+function capturesSaves(dom: JSDOM): string[] {
+    const saved: string[] = [];
+
+    dom.window.HTMLAnchorElement.prototype.click = function (this: HTMLAnchorElement) {
+        saved.push(decodeURIComponent(this.href.slice(this.href.indexOf(',') + 1)));
+    };
+
+    return saved;
+}
+
+function writeNote(dom: JSDOM, words: string): void {
+    const note = dom.window.document.querySelector('textarea');
+
+    if (note === null) {
+        throw new Error('no note');
+    }
+
+    note.value = words;
+    note.dispatchEvent(new dom.window.Event('input'));
+}
+
 describe('ownerPage', () => {
     it('shows the name, the ingredients and both texts under the sentence, with nothing chosen', () => {
         const dom = open(ownerPage([recipe('e001', { servings: '4', times: '20 min' }), recipe('e002')]));
@@ -126,21 +152,10 @@ describe('ownerPage', () => {
 
     it('leaves a note out of the saved file once the answer is Fine again', () => {
         const dom = open(ownerPage([recipe('e001')]));
-        const saved: string[] = [];
-
-        dom.window.HTMLAnchorElement.prototype.click = function (this: HTMLAnchorElement) {
-            saved.push(decodeURIComponent(this.href));
-        };
+        const saved = capturesSaves(dom);
 
         press(dom, 'Something is missing or wrong');
-        const note = dom.window.document.querySelector('textarea');
-
-        if (note === null) {
-            throw new Error('no note');
-        }
-
-        note.value = 'water';
-        note.dispatchEvent(new dom.window.Event('input'));
+        writeNote(dom, 'water');
         press(dom, 'Fine');
         press(dom, 'Next');
         press(dom, 'Save my answers');
@@ -152,21 +167,10 @@ describe('ownerPage', () => {
 
     it('shows a note again when he comes back, and writes it into the saved file', () => {
         const dom = open(ownerPage([recipe('e001'), recipe('e002')]));
-        const saved: string[] = [];
-
-        dom.window.HTMLAnchorElement.prototype.click = function (this: HTMLAnchorElement) {
-            saved.push(decodeURIComponent(this.href.slice(this.href.indexOf(',') + 1)));
-        };
+        const saved = capturesSaves(dom);
 
         press(dom, 'Something is missing or wrong');
-        const note = dom.window.document.querySelector('textarea');
-
-        if (note === null) {
-            throw new Error('no note');
-        }
-
-        note.value = 'the water';
-        note.dispatchEvent(new dom.window.Event('input'));
+        writeNote(dom, 'the water');
         press(dom, 'Next');
         press(dom, 'Back');
         expect(dom.window.document.querySelector('textarea')?.value).toBe('the water');
@@ -239,11 +243,7 @@ describe('ownerPage', () => {
 
     it('saves a file that the deletion can read', () => {
         const dom = open(ownerPage([recipe('e001'), recipe('e002')]));
-        const saved: string[] = [];
-
-        dom.window.HTMLAnchorElement.prototype.click = function (this: HTMLAnchorElement) {
-            saved.push(decodeURIComponent(this.href.slice(this.href.indexOf(',') + 1)));
-        };
+        const saved = capturesSaves(dom);
 
         press(dom, 'I would not publish this');
         press(dom, 'Next');
@@ -300,11 +300,7 @@ describe('ownerPage', () => {
 
     it('keeps the newer answer when the browser refuses writes and still gives the old ones', () => {
         const dom = open(ownerPage([recipe('e001'), recipe('e002')]));
-        const saved: string[] = [];
-
-        dom.window.HTMLAnchorElement.prototype.click = function (this: HTMLAnchorElement) {
-            saved.push(decodeURIComponent(this.href.slice(this.href.indexOf(',') + 1)));
-        };
+        const saved = capturesSaves(dom);
 
         press(dom, 'Fine');
 

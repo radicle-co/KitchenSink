@@ -106,7 +106,11 @@ export function useEndSession(onUndoPress?: (recipeId: string) => void): EndSess
     const holdsSession = (recipeId: string): boolean => {
         const now = kept.getSnapshot();
 
-        return now.status === 'ready' && now.doc.entries[recipeId]?.kind === 'cooking';
+        return (
+            now.status === 'ready' &&
+            Object.hasOwn(now.doc.entries, recipeId) &&
+            now.doc.entries[recipeId].kind === 'cooking'
+        );
     };
 
     const end = async (recipeId: string): Promise<boolean> => {

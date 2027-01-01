@@ -198,7 +198,9 @@ test.describe('Home: pick up where you left off', () => {
         await page.mouse.wheel(0, 200);
         await expect(newRecipe(page)).toHaveCount(1);
 
-        await page.evaluate(() => window.scrollTo(0, 0));
+        await page.evaluate(() => {
+            window.scrollTo(0, 0);
+        });
         await expect(newRecipe(page)).toHaveCount(0);
         await page.setViewportSize({ width: 390, height: 640 });
         await expect(newRecipe(page)).toHaveCount(1);

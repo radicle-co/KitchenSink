@@ -91,6 +91,15 @@ const press = async (name: string): Promise<void> => {
 
 const DOC = makeDoc({ entries: { r1: makeCooking() }, timers: [makeTimer()] });
 
+/** Locks that start their work only after the gate opens. */
+const heldBehind =
+    (gate: () => Promise<void>, locks: ReturnType<typeof makeFakeLocks>): ExclusiveOf =>
+    () =>
+    (name, work) =>
+        gate().then(() => locks(name, work));
+
+type ExclusiveOf = Parameters<typeof createKeptSessionStore>[0]['exclusiveOf'];
+
 /** Registers the cases. The native suite's `render` brings the theme its snackbar reads. */
 export function describeEndSession(platform: string, render: (ui: ReactElement) => unknown): void {
     describe(`useEndSession (${platform})`, () => {
@@ -117,7 +126,7 @@ export function describeEndSession(platform: string, render: (ui: ReactElement) 
 
             kept = createKeptSessionStore({
                 port: fake.port,
-                exclusiveOf: () => (name, work) => gate.then(() => locks(name, work)),
+                exclusiveOf: heldBehind(() => gate, locks),
                 now: () => new Date().toISOString(),
                 report: vi.fn(),
                 warn: vi.fn(),

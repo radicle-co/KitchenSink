@@ -140,7 +140,7 @@ export function useResumeCards(
     // Another cook starts from nothing.
     const kept = held.viewerId === viewer.id ? held.cards : NONE_SETTLED.cards;
     const cards = sessions.flatMap((session, at) => {
-        const result = results[at];
+        const result = results.at(at);
 
         return result === undefined ? [] : resumeCardDataOf(session, result, context, kept[session.recipeId]);
     });

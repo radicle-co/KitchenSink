@@ -22,6 +22,9 @@ import { ResumeOfflineContext } from '../resumeOfflineContext.js';
 import { ResumeSection } from '../ResumeSection.js';
 import { ResumeShownContext } from '../resumeShownContext.js';
 
+/** A read that never answers. */
+const unanswered = (): Promise<never> => new Promise<never>(() => {});
+
 const MINUTE = 60_000;
 
 /** What differs between the platforms. */
@@ -88,21 +91,23 @@ export function describeResumeSection({
             new Map([[`${KEPT_KEY_PREFIX}user_1`, rawKeptDocument({ entries, timers: [...timers] })]]),
         );
         const client = createFakeRecipeServiceClient();
-        const reads = vi.spyOn(client, 'getRecipeById').mockImplementation(async (id) => {
+        const reads = vi.spyOn(client, 'getRecipeById').mockImplementation((id) => {
             if (missing.includes(id)) {
-                throw new NotFoundError('gone');
+                return Promise.reject(new NotFoundError('gone'));
             }
 
             if (failing.includes(id)) {
-                throw new Error('no answer');
+                return Promise.reject(new Error('no answer'));
             }
 
-            return makeRecipeDetail({
-                id,
-                title: `Dish ${id}`,
-                ...(step === undefined ? {} : { steps: [{ stepNumber: 1, instruction: step }] }),
-                ...(id === stepless ? { steps: [] } : {}),
-            });
+            return Promise.resolve(
+                makeRecipeDetail({
+                    id,
+                    title: `Dish ${id}`,
+                    ...(step === undefined ? {} : { steps: [{ stepNumber: 1, instruction: step }] }),
+                    ...(id === stepless ? { steps: [] } : {}),
+                }),
+            );
         });
         const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
 
@@ -146,7 +151,7 @@ export function describeResumeSection({
 
         /** Every recipe is read again, and no read answers any more. */
         const readAgain = async () => {
-            reads.mockImplementation(() => new Promise(() => {}));
+            reads.mockImplementation(unanswered);
             act(() => {
                 void queryClient.refetchQueries();
             });
@@ -344,7 +349,7 @@ export function describeResumeSection({
             const { reads } = await mount({ entries: { r1: touched(MINUTE) }, missing: ['r1'] });
 
             await press(screen.getByRole('button', { name: /^End/ }));
-            reads.mockImplementation(() => new Promise(() => {}));
+            reads.mockImplementation(unanswered);
             await press(screen.getByRole('button', { name: 'Undo' }));
 
             expect(screen.getByText('This recipe is no longer available.')).not.toBeNull();
@@ -366,6 +371,7 @@ export function describeResumeSection({
 
             await endDish('r1');
 
+            expect(cards()).toHaveLength(1);
             expectFocusOn(screen.getByRole('button', { name: /^End/ }));
         });
 
@@ -374,6 +380,7 @@ export function describeResumeSection({
 
             await endDish('r2');
 
+            expect(cards()).toHaveLength(1);
             expectFocusOn(menuOf('r1'));
         });
 

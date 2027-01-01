@@ -75,15 +75,15 @@ describe('useHomeSessions (plan 0006-r2, D3)', () => {
             r2: touched(2 * MINUTE),
             r3: touched(MINUTE),
         });
-        let ended: Awaited<ReturnType<typeof kept.dispatch>> | undefined;
+        let ending: ReturnType<typeof kept.dispatch> | undefined;
 
         await settle(() => {
-            void kept.dispatch({ type: 'endSession', recipeId: 'r2' }).then((outcome) => {
-                ended = outcome;
-            });
+            ending = kept.dispatch({ type: 'endSession', recipeId: 'r2' });
         });
 
         expect(idsOf(result.current)).toEqual(['r3', 'r1']);
+
+        const ended = await ending;
 
         await settle(() => {
             if (ended?.kind === 'applied' && ended.ended !== undefined) {

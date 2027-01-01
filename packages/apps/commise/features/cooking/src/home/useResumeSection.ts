@@ -112,7 +112,7 @@ export function useResumeSection({ visit, viewer, focusAfterSection }: ResumeSec
     const endDish = async (recipeId: string): Promise<void> => {
         const at = drawn.findIndex((session) => session.recipeId === recipeId);
         // Chosen before the card is gone.
-        const neighbour = (drawn[at + 1] ?? drawn[at - 1])?.recipeId;
+        const neighbour = (drawn.at(at + 1) ?? (at > 0 ? drawn.at(at - 1) : undefined))?.recipeId;
         setSeen((last) => ({ ...last, mine: [...last.mine, recipeId] }));
 
         if (!(await end(recipeId))) {

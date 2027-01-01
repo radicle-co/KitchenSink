@@ -122,7 +122,9 @@ vi.mock('../../src/screens/HomeScreen.js', async () => {
                 'See all': props.onOpenRecipes,
                 'Open Lamb': () => props.onOpenRecipe('lamb'),
                 'New recipe': props.onCreateRecipe,
-                'Continue Lamb': () => props.onContinueCooking('lamb'),
+                'Continue Lamb': () => {
+                    props.onContinueCooking('lamb');
+                },
                 Remove: () => show({ message: 'Removed Pasta' }),
             });
         },

@@ -7,7 +7,7 @@ import type { HomeTimerLine } from '../homeTimerLine.js';
 
 const copy = { home: homeResumeMessages.en, duration: cookingMessages.en.duration, locale: 'en' };
 const left = (
-    over: { minutes?: number; label?: string | undefined; more?: number } = {},
+    over: Partial<{ minutes: number; label: string | undefined; more: number }> = {},
 ): Exclude<HomeTimerLine, { form: 'done' }> => ({
     form: 'left',
     minutes: 43,

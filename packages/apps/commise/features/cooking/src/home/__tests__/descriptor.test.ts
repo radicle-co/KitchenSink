@@ -11,7 +11,7 @@ describe('the Home widget of the open dishes', () => {
         const descriptors = resolveHomeWidgets(container);
 
         expect(descriptors).toEqual([
-            { id: RESUME_COOKING_WIDGET_ID, load: expect.any(Function), defaultWeight: 1100 },
+            { id: RESUME_COOKING_WIDGET_ID, load: descriptors[0]?.load, defaultWeight: 1100 },
         ]);
         expect(await descriptors[0]?.load()).toMatchObject({ default: ResumeSection });
     });

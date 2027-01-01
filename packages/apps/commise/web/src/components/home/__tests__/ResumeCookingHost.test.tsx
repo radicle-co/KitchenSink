@@ -5,7 +5,10 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 
 const section = vi.hoisted(() => ({ props: null as ResumeSectionProps | null, offline: false }));
 const push = vi.hoisted(() => vi.fn());
-const session = vi.hoisted(() => ({ claimed: 'usr_1' as string | undefined, loading: false }));
+const session = vi.hoisted((): { claimed: string | undefined; loading: boolean } => ({
+    claimed: 'usr_1',
+    loading: false,
+}));
 
 vi.mock('@commise/features-cooking/home', async (importOriginal) => {
     const { createContext, useContext } = await import('react');
@@ -53,7 +56,7 @@ describe('ResumeCookingHost (web)', () => {
     afterEach(() => {
         cleanup();
         vi.restoreAllMocks();
-        focusManager.setFocused(undefined);
+        focusManager.setFocused();
         onlineManager.setOnline(true);
         push.mockClear();
         Object.assign(session, { claimed: 'usr_1', loading: false });

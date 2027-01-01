@@ -1,6 +1,6 @@
 # Test change: the Home cards (0006-U2b and U3)
 
-TEST-CHANGE: `packages/apps/commise/features/cooking/src/home/__tests__/homeTimerLine.test.ts` blob=be8e843d91299ac2862a8802b1f00cb04a59d067
+TEST-CHANGE: `packages/apps/commise/features/cooking/src/home/__tests__/homeTimerLine.test.ts` blob=8ebc4a3d8ed00f14e95ccea5f6ef16a8bc709942
 
 - kind: assertionEdit
 - reason: The timer line of a Home card now carries the share of the timer's length that is left (plan 0006-r2, D2). The
@@ -12,8 +12,9 @@ TEST-CHANGE: `packages/apps/commise/features/cooking/src/home/__tests__/homeTime
 TEST-CHANGE: `packages/apps/commise/features/cooking/src/home/__tests__/homeCard.test.ts` blob=d1db7bb9cc786a7edb4830263c215a34b7bf0a33
 
 - kind: assertionEdit
-- reason: The `full` form of a Home card now carries the recipe's name, and its photo and cuisine when it has them
-  (staff2, 2027-01-01). The rows that compare a whole `full` card gain the name. No other expected value changes.
+- reason: A Home card in the `full` form now carries the recipe's name (staff2, 2027-01-01). It also carries the photo
+  and the cuisine of a recipe that has them. The rows that compare a whole `full` card gain the name. No other expected
+  value changes.
 - coverage: the same file, with a new row for the name, the photo and the cuisine together.
 - reviewer: qse
 
@@ -55,7 +56,7 @@ TEST-CHANGE: `packages/apps/commise/mobile/tests/components/shellColourRoles.nat
 TEST-CHANGE: `packages/apps/commise/web/tests/e2e/home.spec.ts` blob=ce4ef75e2dbb27dbafcdb7d4538e38b31a5d6523
 
 - kind: narrowing
-- reason: The title list loses "Resume cooking"; the "Coming soon" group must now hold exactly two regions.
+- reason: The title list loses "Resume cooking", and the "Coming soon" group must now hold exactly two regions.
 - coverage: `packages/apps/commise/web/tests/e2e/homeSessions.spec.ts`.
 - reviewer: qse
 

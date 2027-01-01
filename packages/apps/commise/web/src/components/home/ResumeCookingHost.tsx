@@ -11,7 +11,6 @@ import { ResumeOfflineContext, ResumeSection, useAppReturns } from '@commise/fea
 import { claimedViewerIdOf, viewerIdOf, viewerKnown } from '@commise/features-recipes/detail';
 import { useIsOffline } from '@commise/query';
 import { useRouteLocale } from '@commise/i18n/react';
-import type { Route } from 'next';
 import { useRouter } from 'next/navigation';
 import type { JSX } from 'react';
 
@@ -68,10 +67,10 @@ export function ResumeCookingHost(): JSX.Element {
                     recipeHref={(recipeId) => withBasePath(recipePath(recipeId))}
                     cookHref={(recipeId) => withBasePath(cookPath(recipeId))}
                     onOpenRecipe={(recipeId) => {
-                        router.push(recipePath(recipeId) as Route);
+                        router.push(recipePath(recipeId));
                     }}
                     onContinue={(recipeId) => {
-                        router.push(cookPath(recipeId) as Route);
+                        router.push(cookPath(recipeId));
                     }}
                 />
             </ResumeOfflineContext>

@@ -6,7 +6,7 @@ import { fillTemplate } from '@commise/i18n';
 
 export interface HomeSeen {
     readonly ids: readonly string[];
-    readonly titles: Readonly<Record<string, string>>;
+    readonly titles: Readonly<Partial<Record<string, string>>>;
     /** The count of the last Undo taken in. */
     readonly undos: number;
     /** The dishes the cook ended here: their going needs no words. */
@@ -18,7 +18,7 @@ export interface HomeFacts {
     /** The open dishes, or `undefined` while there is no record: loading, or signed out. */
     readonly ids: readonly string[] | undefined;
     /** The titles read now, by recipe id. */
-    readonly titles: Readonly<Record<string, string>>;
+    readonly titles: Readonly<Partial<Record<string, string>>>;
     readonly shown: boolean;
     readonly undone: { readonly occurrence: number; readonly announcement: string | undefined } | undefined;
     readonly words: { readonly ended: string; readonly endedUnnamed: string };
@@ -42,7 +42,7 @@ function saidOf(seen: HomeSeen, ids: readonly string[], { shown, undone, words }
         return undone.announcement;
     }
 
-    const [removed] = seen.ids.filter((id) => !ids.includes(id) && !seen.mine.includes(id));
+    const removed = seen.ids.find((id) => !ids.includes(id) && !seen.mine.includes(id));
 
     if (removed === undefined) {
         return undefined;

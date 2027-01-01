@@ -54,7 +54,7 @@ describe('the words of "End this session" on an unavailable web card (D5, D213)'
             expect(Number(from)).toBeGreaterThan(0);
             // At the base text size both cards say "End session", and one limit swaps it with "End": never both.
             expect(shows || scale > 1).toBe(true);
-            expect(screen.getByText('Last').className).toContain(`@[${String(from)}rem]:hidden`);
+            expect(screen.getByText('Last').className).toContain(`@[${from}rem]:hidden`);
             expect(shows && labelWidth(ENGLISH_SHORT, 'interSemibold', 16 * scale) > room).toBe(false);
         },
     );

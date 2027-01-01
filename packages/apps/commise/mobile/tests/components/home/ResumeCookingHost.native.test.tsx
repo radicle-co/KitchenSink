@@ -6,7 +6,10 @@ import { useContext, type JSX } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 const section = vi.hoisted(() => ({ props: null as ResumeSectionProps | null, shown: true, offline: false }));
-const session = vi.hoisted(() => ({ claimed: 'usr_1' as string | undefined, loading: false }));
+const session = vi.hoisted((): { claimed: string | undefined; loading: boolean } => ({
+    claimed: 'usr_1',
+    loading: false,
+}));
 const navigation = vi.hoisted(() => ({ focused: true, focus: null as (() => void) | null }));
 
 vi.mock('@commise/features-cooking/home', async (importOriginal) => {
@@ -70,7 +73,7 @@ describe('ResumeCookingHost (mobile)', () => {
     afterEach(() => {
         cleanup();
         vi.restoreAllMocks();
-        focusManager.setFocused(undefined);
+        focusManager.setFocused();
         onlineManager.setOnline(true);
         navigation.focused = true;
         Object.assign(session, { claimed: 'usr_1', loading: false });

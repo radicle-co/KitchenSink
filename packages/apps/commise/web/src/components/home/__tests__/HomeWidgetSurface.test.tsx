@@ -376,8 +376,8 @@ describe('HomeWidgetSurface (web) — host composition', () => {
 
         const [nutrition, week] = await screen.findAllByText('fake-skeleton');
 
-        expect(nutrition?.closest('[class*="col-span"]')?.className).toBe('@wide/main:col-span-1');
-        expect(week?.closest('[class*="col-span"]')?.className).toBe('@wide/main:col-span-2');
+        expect(nutrition.closest('[class*="col-span"]')?.className).toBe('@wide/main:col-span-1');
+        expect(week.closest('[class*="col-span"]')?.className).toBe('@wide/main:col-span-2');
     });
 
     it('draws no "Coming soon" heading once no placeholder remains', async () => {

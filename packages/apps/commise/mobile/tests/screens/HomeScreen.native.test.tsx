@@ -97,7 +97,7 @@ function renderHome(
             <Wrapper>
                 <ScrollHost>
                     {(bind) => {
-                        seen.scroll = (y) =>
+                        seen.scroll = (y) => {
                             bind.onScroll({
                                 nativeEvent: {
                                     contentOffset: { y },
@@ -105,6 +105,7 @@ function renderHome(
                                     contentSize: { height: 3000 },
                                 },
                             });
+                        };
 
                         return (
                             <HomeScreen

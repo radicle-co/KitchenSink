@@ -32,7 +32,7 @@ export interface HomeCardInput {
     /** The recipe read, as cooking mode reads it (`cookingReadOf`). */
     readonly read: CookingScreenRead;
     /** What the recipe read says of its photo and cuisine, which cooking mode does not read. */
-    readonly cover?: { readonly coverPhotoUrl?: string | undefined; readonly cuisine?: string | undefined };
+    readonly cover?: Readonly<Partial<Record<'coverPhotoUrl' | 'cuisine', string | undefined>>>;
     /** Whether the query is waiting to send, as an `offlineFirst` read does with no network. */
     readonly parked: boolean;
     readonly online: boolean;

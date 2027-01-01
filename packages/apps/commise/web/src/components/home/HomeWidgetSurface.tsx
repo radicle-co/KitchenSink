@@ -200,12 +200,7 @@ export function HomeWidgetSurface({ container = homeContainer, renderers }: Home
 
                 <HomeNudgeContext.Provider value={{ trigger: nudge.trigger }}>
                     <RecipeWidgetErrorContext.Provider value={reportRecipeWidgetError}>
-                        <section
-                            id={HOME_WIDGETS_ID}
-                            role="region"
-                            aria-label={home.regionLabel}
-                            className="flex flex-col gap-6"
-                        >
+                        <section id={HOME_WIDGETS_ID} aria-label={home.regionLabel} className="flex flex-col gap-6">
                             {curated.live.map(renderWidget)}
 
                             {/* The placeholders sit together, AFTER the recent recipes, under one "Coming soon" heading

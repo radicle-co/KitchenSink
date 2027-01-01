@@ -20,6 +20,7 @@ describeResumeSection({
     nameRole: 'link',
     drawsEveryForm: false,
     openMenu: (trigger) => fireEvent.click(trigger),
-    expectFocusOn: (element) =>
-        expect(AccessibilityInfo.sendAccessibilityEvent).toHaveBeenLastCalledWith(element, 'focus'),
+    expectFocusOn: (element) => {
+        expect(AccessibilityInfo.sendAccessibilityEvent).toHaveBeenLastCalledWith(element, 'focus');
+    },
 });

@@ -70,14 +70,14 @@ describe('homeTimerLineOf (R2, AE11)', () => {
     it('takes the new length after "+ 5 min"', () => {
         const longer = makeTimer({ durationMs: FORTY + 5 * MINUTE, endsAt: iso(T0 + 15 * MINUTE) });
 
-        expect(fractionOf(longer)).toBe(15 / 45);
+        expect(fractionOf(longer)).toBeCloseTo(15 / 45, 10);
     });
 
     it('moves with the number: still between two changes of the minute', () => {
         const timer = makeTimer({ durationMs: FORTY, endsAt: iso(T0 + 10 * MINUTE) });
 
         expect(fractionOf(timer, T0 + 59 * SECOND)).toBe(0.25);
-        expect(fractionOf(timer, T0 + 60 * SECOND)).toBe(9 / 40);
+        expect(fractionOf(timer, T0 + 60 * SECOND)).toBeCloseTo(9 / 40, 10);
     });
 
     it('is never above 1 when the clock went back', () => {

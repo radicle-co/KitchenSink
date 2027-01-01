@@ -4,11 +4,11 @@
         "boolean-prop-selects-subtree": 8,
         "cross-platform-props-diverge": 35,
         "missing-component-doc": 161,
-        "missing-module-doc": 64,
+        "missing-module-doc": 70,
         "platform-singleton": 129,
         "ref-api": 26,
         "undeclared-kind": 176,
-        "undocumented-prop": 307
+        "undocumented-prop": 315
     },
     "findings": [
         {
@@ -7634,6 +7634,44 @@
         {
             "rule": "missing-module-doc",
             "severity": "gap",
+            "component": "featuresCooking/timerSection/OpenStrip",
+            "sourcePath": "packages/apps/commise/features/cooking/src/timerSection/OpenStrip.native.tsx",
+            "message": "the file has no module docblock",
+            "evidence": []
+        },
+        {
+            "rule": "missing-module-doc",
+            "severity": "gap",
+            "component": "featuresCooking/timerSection/OpenStrip",
+            "sourcePath": "packages/apps/commise/features/cooking/src/timerSection/OpenStrip.tsx",
+            "message": "the file has no module docblock",
+            "evidence": []
+        },
+        {
+            "rule": "undocumented-prop",
+            "severity": "gap",
+            "component": "featuresCooking/timerSection/OpenStrip",
+            "sourcePath": "packages/apps/commise/features/cooking/src/timerSection/OpenStrip.native.tsx",
+            "message": "props carry no JSDoc description",
+            "evidence": [
+                "bar",
+                "strip"
+            ]
+        },
+        {
+            "rule": "undocumented-prop",
+            "severity": "gap",
+            "component": "featuresCooking/timerSection/OpenStrip",
+            "sourcePath": "packages/apps/commise/features/cooking/src/timerSection/OpenStrip.tsx",
+            "message": "props carry no JSDoc description",
+            "evidence": [
+                "bar",
+                "strip"
+            ]
+        },
+        {
+            "rule": "missing-module-doc",
+            "severity": "gap",
             "component": "featuresCooking/timerSection/PausedTrayRow",
             "sourcePath": "packages/apps/commise/features/cooking/src/timerSection/PausedTrayRow.native.tsx",
             "message": "the file has no module docblock",
@@ -7706,6 +7744,42 @@
             "severity": "gap",
             "component": "featuresCooking/timerSection/PullArea",
             "sourcePath": "packages/apps/commise/features/cooking/src/timerSection/PullArea.tsx",
+            "message": "props carry no JSDoc description",
+            "evidence": [
+                "onPull"
+            ]
+        },
+        {
+            "rule": "missing-module-doc",
+            "severity": "gap",
+            "component": "featuresCooking/timerSection/PullDownArea",
+            "sourcePath": "packages/apps/commise/features/cooking/src/timerSection/PullDownArea.native.tsx",
+            "message": "the file has no module docblock",
+            "evidence": []
+        },
+        {
+            "rule": "missing-module-doc",
+            "severity": "gap",
+            "component": "featuresCooking/timerSection/PullDownArea",
+            "sourcePath": "packages/apps/commise/features/cooking/src/timerSection/PullDownArea.tsx",
+            "message": "the file has no module docblock",
+            "evidence": []
+        },
+        {
+            "rule": "undocumented-prop",
+            "severity": "gap",
+            "component": "featuresCooking/timerSection/PullDownArea",
+            "sourcePath": "packages/apps/commise/features/cooking/src/timerSection/PullDownArea.native.tsx",
+            "message": "props carry no JSDoc description",
+            "evidence": [
+                "onPull"
+            ]
+        },
+        {
+            "rule": "undocumented-prop",
+            "severity": "gap",
+            "component": "featuresCooking/timerSection/PullDownArea",
+            "sourcePath": "packages/apps/commise/features/cooking/src/timerSection/PullDownArea.tsx",
             "message": "props carry no JSDoc description",
             "evidence": [
                 "onPull"
@@ -7769,6 +7843,44 @@
                 "name",
                 "time",
                 "toggle"
+            ]
+        },
+        {
+            "rule": "missing-module-doc",
+            "severity": "gap",
+            "component": "featuresCooking/timerSection/SectionSides",
+            "sourcePath": "packages/apps/commise/features/cooking/src/timerSection/SectionSides.native.tsx",
+            "message": "the file has no module docblock",
+            "evidence": []
+        },
+        {
+            "rule": "missing-module-doc",
+            "severity": "gap",
+            "component": "featuresCooking/timerSection/SectionSides",
+            "sourcePath": "packages/apps/commise/features/cooking/src/timerSection/SectionSides.tsx",
+            "message": "the file has no module docblock",
+            "evidence": []
+        },
+        {
+            "rule": "undocumented-prop",
+            "severity": "gap",
+            "component": "featuresCooking/timerSection/SectionSides",
+            "sourcePath": "packages/apps/commise/features/cooking/src/timerSection/SectionSides.native.tsx",
+            "message": "props carry no JSDoc description",
+            "evidence": [
+                "end",
+                "start"
+            ]
+        },
+        {
+            "rule": "undocumented-prop",
+            "severity": "gap",
+            "component": "featuresCooking/timerSection/SectionSides",
+            "sourcePath": "packages/apps/commise/features/cooking/src/timerSection/SectionSides.tsx",
+            "message": "props carry no JSDoc description",
+            "evidence": [
+                "end",
+                "start"
             ]
         },
         {
@@ -7990,6 +8102,26 @@
             "sourcePath": "packages/apps/commise/features/cooking/src/timerSection/TrayRowFrame.tsx",
             "message": "the file has no module docblock",
             "evidence": []
+        },
+        {
+            "rule": "undocumented-prop",
+            "severity": "gap",
+            "component": "featuresCooking/timerSection/TrayRowFrame",
+            "sourcePath": "packages/apps/commise/features/cooking/src/timerSection/TrayRowFrame.native.tsx",
+            "message": "props carry no JSDoc description",
+            "evidence": [
+                "end"
+            ]
+        },
+        {
+            "rule": "undocumented-prop",
+            "severity": "gap",
+            "component": "featuresCooking/timerSection/TrayRowFrame",
+            "sourcePath": "packages/apps/commise/features/cooking/src/timerSection/TrayRowFrame.tsx",
+            "message": "props carry no JSDoc description",
+            "evidence": [
+                "end"
+            ]
         },
         {
             "rule": "missing-module-doc",

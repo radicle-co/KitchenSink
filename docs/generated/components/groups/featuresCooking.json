@@ -4,16 +4,16 @@
     "packageName": "@commise/features-cooking",
     "layer": "feature",
     "coverage": {
-        "components": 72,
-        "implementations": 137,
-        "props": 419,
-        "documentedComponents": 72,
+        "components": 75,
+        "implementations": 143,
+        "props": 429,
+        "documentedComponents": 75,
         "implementationsWithModuleDoc": 97,
-        "implementationsWithComponentDoc": 137,
-        "documentedProps": 291,
-        "implementationsWithKind": 137,
-        "componentsWithPatternTag": 26,
-        "crossPlatformComponents": 66
+        "implementationsWithComponentDoc": 143,
+        "documentedProps": 289,
+        "implementationsWithKind": 143,
+        "componentsWithPatternTag": 28,
+        "crossPlatformComponents": 69
     },
     "components": [
         {
@@ -6190,7 +6190,7 @@
                         },
                         {
                             "name": "edges",
-                            "type": "{ readonly side: number; readonly above: number; readonly under: number; }",
+                            "type": "{ readonly side: number; readonly above: number; readonly under: number; readonly corner: number; }",
                             "typeDetail": null,
                             "required": true,
                             "defaultValue": null,
@@ -6279,7 +6279,7 @@
                         },
                         {
                             "name": "edges",
-                            "type": "{ readonly side: number; readonly above: number; readonly under: number; }",
+                            "type": "{ readonly side: number; readonly above: number; readonly under: number; readonly corner: number; }",
                             "typeDetail": null,
                             "required": true,
                             "defaultValue": null,
@@ -7183,7 +7183,9 @@
             "packageName": "@commise/features-cooking",
             "layer": "feature",
             "dir": "packages/apps/commise/features/cooking/src/timerSection",
-            "patterns": [],
+            "patterns": [
+                "Policy — the room decides whether the bar stands out of the flow"
+            ],
             "platforms": [
                 "web",
                 "native"
@@ -7199,7 +7201,7 @@
                     "dir": "packages/apps/commise/features/cooking/src/timerSection",
                     "moduleDoc": "",
                     "moduleTags": [],
-                    "description": "The 36 by 4 bar that says the section can be pulled. The desktop layout has none.",
+                    "description": "The 36 by 4 bar that says the section can be pulled.",
                     "tags": [
                         {
                             "name": "componentKind",
@@ -7233,11 +7235,15 @@
                     "dir": "packages/apps/commise/features/cooking/src/timerSection",
                     "moduleDoc": "",
                     "moduleTags": [],
-                    "description": "The 36 by 4 bar that says the section can be pulled. The desktop layout has none.",
+                    "description": "The 36 by 4 bar that says the section can be pulled.",
                     "tags": [
                         {
+                            "name": "pattern",
+                            "text": "Policy — the room decides whether the bar stands out of the flow"
+                        },
+                        {
                             "name": "componentKind",
-                            "text": "render"
+                            "text": "orchestration"
                         }
                     ],
                     "detectedBy": "react-docgen-typescript",
@@ -7258,7 +7264,7 @@
                     ],
                     "usesRefApi": [],
                     "booleanPropsSelectingSubtree": [],
-                    "kind": "render"
+                    "kind": "orchestration"
                 }
             ]
         },
@@ -7269,7 +7275,9 @@
             "packageName": "@commise/features-cooking",
             "layer": "feature",
             "dir": "packages/apps/commise/features/cooking/src/timerSection",
-            "patterns": [],
+            "patterns": [
+                "Policy — the room decides which of the two arrangements"
+            ],
             "platforms": [
                 "web",
                 "native"
@@ -7379,8 +7387,12 @@
                     "description": "A live row: the time in its own column, who the timer is, its buttons, and its line under them. On a narrow page the\nwords take the first line, and the time and the buttons the second.",
                     "tags": [
                         {
+                            "name": "pattern",
+                            "text": "Policy — the room decides which of the two arrangements"
+                        },
+                        {
                             "name": "componentKind",
-                            "text": "render"
+                            "text": "orchestration"
                         }
                     ],
                     "detectedBy": "react-docgen-typescript",
@@ -7453,6 +7465,104 @@
                             "required": true,
                             "defaultValue": null,
                             "description": "`inkSoft` while paused.",
+                            "declaredIn": "packages/apps/commise/features/cooking/src/timerSection/sectionProps.ts"
+                        }
+                    ],
+                    "usesRefApi": [],
+                    "booleanPropsSelectingSubtree": [],
+                    "kind": "orchestration"
+                }
+            ]
+        },
+        {
+            "id": "featuresCooking/timerSection/OpenStrip",
+            "name": "OpenStrip",
+            "group": "featuresCooking",
+            "packageName": "@commise/features-cooking",
+            "layer": "feature",
+            "dir": "packages/apps/commise/features/cooking/src/timerSection",
+            "patterns": [],
+            "platforms": [
+                "web",
+                "native"
+            ],
+            "crossPlatform": true,
+            "propsDiverge": false,
+            "documented": true,
+            "implementations": [
+                {
+                    "name": "OpenStrip",
+                    "platform": "web",
+                    "sourcePath": "packages/apps/commise/features/cooking/src/timerSection/OpenStrip.tsx",
+                    "dir": "packages/apps/commise/features/cooking/src/timerSection",
+                    "moduleDoc": "",
+                    "moduleTags": [],
+                    "description": "The top of the open section, with its grab bar.",
+                    "tags": [
+                        {
+                            "name": "componentKind",
+                            "text": "render"
+                        }
+                    ],
+                    "detectedBy": "react-docgen-typescript",
+                    "exportKind": "named",
+                    "props": [
+                        {
+                            "name": "bar",
+                            "type": "number",
+                            "typeDetail": null,
+                            "required": true,
+                            "defaultValue": null,
+                            "description": "",
+                            "declaredIn": "packages/apps/commise/features/cooking/src/timerSection/sectionProps.ts"
+                        },
+                        {
+                            "name": "strip",
+                            "type": "number",
+                            "typeDetail": null,
+                            "required": true,
+                            "defaultValue": null,
+                            "description": "",
+                            "declaredIn": "packages/apps/commise/features/cooking/src/timerSection/sectionProps.ts"
+                        }
+                    ],
+                    "usesRefApi": [],
+                    "booleanPropsSelectingSubtree": [],
+                    "kind": "render"
+                },
+                {
+                    "name": "OpenStrip",
+                    "platform": "native",
+                    "sourcePath": "packages/apps/commise/features/cooking/src/timerSection/OpenStrip.native.tsx",
+                    "dir": "packages/apps/commise/features/cooking/src/timerSection",
+                    "moduleDoc": "",
+                    "moduleTags": [],
+                    "description": "The top of the open section, with its grab bar.",
+                    "tags": [
+                        {
+                            "name": "componentKind",
+                            "text": "render"
+                        }
+                    ],
+                    "detectedBy": "react-docgen-typescript",
+                    "exportKind": "named",
+                    "props": [
+                        {
+                            "name": "bar",
+                            "type": "number",
+                            "typeDetail": null,
+                            "required": true,
+                            "defaultValue": null,
+                            "description": "",
+                            "declaredIn": "packages/apps/commise/features/cooking/src/timerSection/sectionProps.ts"
+                        },
+                        {
+                            "name": "strip",
+                            "type": "number",
+                            "typeDetail": null,
+                            "required": true,
+                            "defaultValue": null,
+                            "description": "",
                             "declaredIn": "packages/apps/commise/features/cooking/src/timerSection/sectionProps.ts"
                         }
                     ],
@@ -7731,6 +7841,86 @@
             ]
         },
         {
+            "id": "featuresCooking/timerSection/PullDownArea",
+            "name": "PullDownArea",
+            "group": "featuresCooking",
+            "packageName": "@commise/features-cooking",
+            "layer": "feature",
+            "dir": "packages/apps/commise/features/cooking/src/timerSection",
+            "patterns": [],
+            "platforms": [
+                "web",
+                "native"
+            ],
+            "crossPlatform": true,
+            "propsDiverge": false,
+            "documented": true,
+            "implementations": [
+                {
+                    "name": "PullDownArea",
+                    "platform": "web",
+                    "sourcePath": "packages/apps/commise/features/cooking/src/timerSection/PullDownArea.tsx",
+                    "dir": "packages/apps/commise/features/cooking/src/timerSection",
+                    "moduleDoc": "",
+                    "moduleTags": [],
+                    "description": "An area that a pull down closes.",
+                    "tags": [
+                        {
+                            "name": "componentKind",
+                            "text": "orchestration"
+                        }
+                    ],
+                    "detectedBy": "react-docgen-typescript",
+                    "exportKind": "named",
+                    "props": [
+                        {
+                            "name": "onPull",
+                            "type": "() => void",
+                            "typeDetail": null,
+                            "required": true,
+                            "defaultValue": null,
+                            "description": "",
+                            "declaredIn": "packages/apps/commise/features/cooking/src/timerSection/sectionProps.ts"
+                        }
+                    ],
+                    "usesRefApi": [],
+                    "booleanPropsSelectingSubtree": [],
+                    "kind": "orchestration"
+                },
+                {
+                    "name": "PullDownArea",
+                    "platform": "native",
+                    "sourcePath": "packages/apps/commise/features/cooking/src/timerSection/PullDownArea.native.tsx",
+                    "dir": "packages/apps/commise/features/cooking/src/timerSection",
+                    "moduleDoc": "",
+                    "moduleTags": [],
+                    "description": "An area that a pull down closes.",
+                    "tags": [
+                        {
+                            "name": "componentKind",
+                            "text": "orchestration"
+                        }
+                    ],
+                    "detectedBy": "react-docgen-typescript",
+                    "exportKind": "named",
+                    "props": [
+                        {
+                            "name": "onPull",
+                            "type": "() => void",
+                            "typeDetail": null,
+                            "required": true,
+                            "defaultValue": null,
+                            "description": "",
+                            "declaredIn": "packages/apps/commise/features/cooking/src/timerSection/sectionProps.ts"
+                        }
+                    ],
+                    "usesRefApi": [],
+                    "booleanPropsSelectingSubtree": [],
+                    "kind": "orchestration"
+                }
+            ]
+        },
+        {
             "id": "featuresCooking/timerSection/RingingBell",
             "name": "RingingBell",
             "group": "featuresCooking",
@@ -7965,6 +8155,104 @@
                         {
                             "name": "toggle",
                             "type": "RowControl",
+                            "typeDetail": null,
+                            "required": true,
+                            "defaultValue": null,
+                            "description": "",
+                            "declaredIn": "packages/apps/commise/features/cooking/src/timerSection/sectionProps.ts"
+                        }
+                    ],
+                    "usesRefApi": [],
+                    "booleanPropsSelectingSubtree": [],
+                    "kind": "render"
+                }
+            ]
+        },
+        {
+            "id": "featuresCooking/timerSection/SectionSides",
+            "name": "SectionSides",
+            "group": "featuresCooking",
+            "packageName": "@commise/features-cooking",
+            "layer": "feature",
+            "dir": "packages/apps/commise/features/cooking/src/timerSection",
+            "patterns": [],
+            "platforms": [
+                "web",
+                "native"
+            ],
+            "crossPlatform": true,
+            "propsDiverge": false,
+            "documented": true,
+            "implementations": [
+                {
+                    "name": "SectionSides",
+                    "platform": "web",
+                    "sourcePath": "packages/apps/commise/features/cooking/src/timerSection/SectionSides.tsx",
+                    "dir": "packages/apps/commise/features/cooking/src/timerSection",
+                    "moduleDoc": "",
+                    "moduleTags": [],
+                    "description": "The side pads of the open section.",
+                    "tags": [
+                        {
+                            "name": "componentKind",
+                            "text": "render"
+                        }
+                    ],
+                    "detectedBy": "react-docgen-typescript",
+                    "exportKind": "named",
+                    "props": [
+                        {
+                            "name": "end",
+                            "type": "number",
+                            "typeDetail": null,
+                            "required": true,
+                            "defaultValue": null,
+                            "description": "",
+                            "declaredIn": "packages/apps/commise/features/cooking/src/timerSection/sectionProps.ts"
+                        },
+                        {
+                            "name": "start",
+                            "type": "number",
+                            "typeDetail": null,
+                            "required": true,
+                            "defaultValue": null,
+                            "description": "",
+                            "declaredIn": "packages/apps/commise/features/cooking/src/timerSection/sectionProps.ts"
+                        }
+                    ],
+                    "usesRefApi": [],
+                    "booleanPropsSelectingSubtree": [],
+                    "kind": "render"
+                },
+                {
+                    "name": "SectionSides",
+                    "platform": "native",
+                    "sourcePath": "packages/apps/commise/features/cooking/src/timerSection/SectionSides.native.tsx",
+                    "dir": "packages/apps/commise/features/cooking/src/timerSection",
+                    "moduleDoc": "",
+                    "moduleTags": [],
+                    "description": "The side pads of the open section.",
+                    "tags": [
+                        {
+                            "name": "componentKind",
+                            "text": "render"
+                        }
+                    ],
+                    "detectedBy": "react-docgen-typescript",
+                    "exportKind": "named",
+                    "props": [
+                        {
+                            "name": "end",
+                            "type": "number",
+                            "typeDetail": null,
+                            "required": true,
+                            "defaultValue": null,
+                            "description": "",
+                            "declaredIn": "packages/apps/commise/features/cooking/src/timerSection/sectionProps.ts"
+                        },
+                        {
+                            "name": "start",
+                            "type": "number",
                             "typeDetail": null,
                             "required": true,
                             "defaultValue": null,
@@ -8495,7 +8783,7 @@
                     "props": [
                         {
                             "name": "edges",
-                            "type": "{ readonly side: number; readonly above: number; readonly under: number; }",
+                            "type": "{ readonly side: number; readonly above: number; readonly under: number; readonly corner: number; }",
                             "typeDetail": null,
                             "required": true,
                             "defaultValue": null,
@@ -8586,7 +8874,7 @@
                     "props": [
                         {
                             "name": "edges",
-                            "type": "{ readonly side: number; readonly above: number; readonly under: number; }",
+                            "type": "{ readonly side: number; readonly above: number; readonly under: number; readonly corner: number; }",
                             "typeDetail": null,
                             "required": true,
                             "defaultValue": null,
@@ -8885,7 +9173,7 @@
                     "dir": "packages/apps/commise/features/cooking/src/timerSection",
                     "moduleDoc": "",
                     "moduleTags": [],
-                    "description": "The heading of the open section, which can be pulled down to close it.",
+                    "description": "The row of the open section's heading and Close.",
                     "tags": [
                         {
                             "name": "componentKind",
@@ -8920,15 +9208,6 @@
                             "required": true,
                             "defaultValue": null,
                             "description": "\"2 timers\".",
-                            "declaredIn": "packages/apps/commise/features/cooking/src/timerSection/sectionProps.ts"
-                        },
-                        {
-                            "name": "side",
-                            "type": "number",
-                            "typeDetail": null,
-                            "required": true,
-                            "defaultValue": null,
-                            "description": "The section's side pads on native (px). The web reads `PAGE_CLASS.section`.",
                             "declaredIn": "packages/apps/commise/features/cooking/src/timerSection/sectionProps.ts"
                         }
                     ],
@@ -8943,7 +9222,7 @@
                     "dir": "packages/apps/commise/features/cooking/src/timerSection",
                     "moduleDoc": "",
                     "moduleTags": [],
-                    "description": "The heading of the open section, which can be pulled down to close it.",
+                    "description": "The row of the open section's heading and Close.",
                     "tags": [
                         {
                             "name": "componentKind",
@@ -8978,15 +9257,6 @@
                             "required": true,
                             "defaultValue": null,
                             "description": "\"2 timers\".",
-                            "declaredIn": "packages/apps/commise/features/cooking/src/timerSection/sectionProps.ts"
-                        },
-                        {
-                            "name": "side",
-                            "type": "number",
-                            "typeDetail": null,
-                            "required": true,
-                            "defaultValue": null,
-                            "description": "The section's side pads on native (px). The web reads `PAGE_CLASS.section`.",
                             "declaredIn": "packages/apps/commise/features/cooking/src/timerSection/sectionProps.ts"
                         }
                     ],
@@ -9042,12 +9312,21 @@
                             "declaredIn": "packages/apps/commise/features/cooking/src/timerSection/sectionProps.ts"
                         },
                         {
-                            "name": "side",
+                            "name": "end",
                             "type": "number",
                             "typeDetail": null,
                             "required": true,
                             "defaultValue": null,
-                            "description": "The section's side pads on native (px). The web reads `PAGE_CLASS.section`.",
+                            "description": "",
+                            "declaredIn": "packages/apps/commise/features/cooking/src/timerSection/sectionProps.ts"
+                        },
+                        {
+                            "name": "start",
+                            "type": "number",
+                            "typeDetail": null,
+                            "required": true,
+                            "defaultValue": null,
+                            "description": "The side pads on native (px). The web reads `PAGE_CLASS.openSection`.",
                             "declaredIn": "packages/apps/commise/features/cooking/src/timerSection/sectionProps.ts"
                         }
                     ],
@@ -9085,12 +9364,21 @@
                             "declaredIn": "packages/apps/commise/features/cooking/src/timerSection/sectionProps.ts"
                         },
                         {
-                            "name": "side",
+                            "name": "end",
                             "type": "number",
                             "typeDetail": null,
                             "required": true,
                             "defaultValue": null,
-                            "description": "The section's side pads on native (px). The web reads `PAGE_CLASS.section`.",
+                            "description": "",
+                            "declaredIn": "packages/apps/commise/features/cooking/src/timerSection/sectionProps.ts"
+                        },
+                        {
+                            "name": "start",
+                            "type": "number",
+                            "typeDetail": null,
+                            "required": true,
+                            "defaultValue": null,
+                            "description": "The side pads on native (px). The web reads `PAGE_CLASS.openSection`.",
                             "declaredIn": "packages/apps/commise/features/cooking/src/timerSection/sectionProps.ts"
                         }
                     ],

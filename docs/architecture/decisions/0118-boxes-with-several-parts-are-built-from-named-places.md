@@ -1,4 +1,4 @@
-# 0118: Every panel and content box is built from named places
+# 0118: Boxes with several parts are built from named places
 
 - **Status:** Accepted
 - **Date:** 2027-01-01
@@ -14,11 +14,11 @@ The first need was a cooking timer. It can end while the cook has a window open,
 
 ### The rule for the whole app
 
-1. Every panel, page frame, card and content box, on web and phone, is built from named places. A screen fills a place by nesting a part in it.
-2. The places are filled by parts nested as plain `children`. A named place that is filled by nesting a part inside it is allowed, and is the required form. No element, component or render function goes in through a prop. Words, such as a title or the label of Close, are data and can be props.
-3. Boxes of one kind form a family, and each family has its own set of places. The set is decided before the code of that family. The app has a small number of families, and no one frame for all of them.
-4. New code and touched code follow this rule. Old code moves family by family. Nothing temporary is built in between.
-5. Windows are the first family. This record names no places for the other families.
+1. One way of composing serves the whole app, web and phone: pages, panels, windows, cards, lists and menus. A box that arranges several parts gives each part a named place. The screen, or the box's own frame, nests the part there. A box with one content takes it as plain `children`.
+2. A named place that is filled by nesting a part inside it is allowed, and is the required form. The slot that §11.1 bans is a place filled through a prop, with or without a default. §11.1 alone decides what may be a prop, and every exception.
+3. Boxes of one kind form a family, and the app has few families. A record names a family's places before its shared parts are built.
+4. A family's places, and points 6 to 10 for windows, bind a new box once the design system exports that family's parts for that platform. Until then §11.1 alone applies. New code uses today's shared frame where one exists. Parts that a feature names and nests itself are correct, and a missing set is not a fault.
+5. Older code moves family by family, in its own work. This record asks no pull request to convert older code in a file it changes. A new use of a part passed through a prop is new code, in an old file too. Windows are the first family. Later records decide the others.
 
 ### Windows
 
@@ -34,7 +34,7 @@ The first need was a cooking timer. It can end while the cook has a window open,
 7. A screen nests the Body exactly once, and the Toolbar and the Actions at most once each. The shell around the frame supplies what the Head holds: the title, and Close where the window has one. The frame owns the column, the one scroller, the Foot and the place of the snackbar. The shell owns the position, the focus and the closing.
 8. Where a window stands is chosen by its shell, never by a prop. A web window of the sheet kind uses one of three shells: at the foot of the screen, at the right side, or at the button that opened it. A narrow screen puts each of these three at the foot. If the button is unknown, or has too little room under it, the third also puts its window at the foot. Confirm windows and centred dialogs keep their own shells. This decision moves no window of the phone app.
 9. The title stays in sight, except while the cook types with the keyboard open and space is short. Then a field's label can take the title's place, and the title and the row with Close can leave until the keyboard closes. The focused field and the control that silences a timer always stay. When the window is too low, one pure rule decides what gives way. The answer changes only classes, styles and states, never the tree, so a focused field is never built again.
-10. The source must show no window that is built another way, and a test must refuse one.
+10. A test must refuse a new window that is built another way. It keeps a list of the older windows, and that list only shrinks.
 
 ## Consequences
 

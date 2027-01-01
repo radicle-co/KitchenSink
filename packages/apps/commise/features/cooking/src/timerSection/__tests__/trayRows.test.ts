@@ -126,10 +126,4 @@ describe('what a row says', () => {
             expect.stringContaining('then press Undo.'),
         ]);
     });
-
-    it('drops the limit of a refused Undo once a place is free', () => {
-        const result = rows({ state: { timers: [], undo: [roast] }, refused: new Set(['roast']) });
-
-        expect(result[0]).toMatchObject({ kind: 'cancelled', refusal: undefined });
-    });
 });

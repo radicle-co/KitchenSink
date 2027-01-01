@@ -10,7 +10,7 @@ import { doneWordsInsetOf } from './openLayout.js';
 import { commonMessages, type CommonMessages } from '@commise/features-core/common';
 import { useMessages } from '@commise/i18n/react';
 import type { FocusRequestStore } from '@commise/ui/focus-request';
-import { NO_TIMER, type CatalogLanguage, type TimerState } from '@kitchensink/cooking-core';
+import { NO_TIMER, TIMER_LIMIT, type CatalogLanguage, type TimerState } from '@kitchensink/cooking-core';
 import { useEffect, useState, useSyncExternalStore } from 'react';
 
 import { COOKING_FORWARD_FOCUS_ID, timerPrimaryFocusId } from '../cookingFocusIds.js';
@@ -139,12 +139,17 @@ export function useTimerSection(input: TimerSectionInput): TimerSectionModel {
         language,
     };
 
-    // The hint belongs to the step it was shown on, and gives way to a timer that rings.
-    if (
-        hintStep !== undefined &&
-        (hintStep !== step.stepIndex || state.timers.some(({ kind }) => kind === 'ringing'))
-    ) {
+    const rings = state.timers.some(({ kind }) => kind === 'ringing');
+
+    // The hint belongs to the step it was shown on, and gives way when a timer rings or none is left.
+    if (hintStep !== undefined && (hintStep !== step.stepIndex || rings || state.timers.length === 0)) {
         setHintStep(undefined);
+    }
+
+    // A refusal answers one press: once a place is free it does not come back by itself.
+    if (state.timers.length < TIMER_LIMIT && (refusedStep !== undefined || refusedUndo.size > 0)) {
+        setRefusedStep(undefined);
+        setRefusedUndo(new Set<string>());
     }
 
     // A timer that appears while the section is open takes the last place, and keeps it. With no row left the section
@@ -212,7 +217,7 @@ export function useTimerSection(input: TimerSectionInput): TimerSectionModel {
             });
             setRefusedStep(id === undefined ? step.stepIndex : undefined);
 
-            if (id !== undefined && !hintShown && !(press === 'tap' && scale >= NO_HINT_SCALE)) {
+            if (id !== undefined && !hintShown && !open && !rings && !(press === 'tap' && scale >= NO_HINT_SCALE)) {
                 setHintStep(step.stepIndex);
                 setHintShown(true);
                 // The record reports a failed write itself.

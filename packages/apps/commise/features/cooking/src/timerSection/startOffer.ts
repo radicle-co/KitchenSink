@@ -84,10 +84,7 @@ export function startOffer(input: StartOfferInput): StartOffer {
             lineIndex,
             seconds: timerSeconds,
             labels: [fillTemplate(copy.start.start, { duration })],
-            refusal:
-                refused && timers.length >= TIMER_LIMIT
-                    ? fillTemplate(copy.start.limit, { count: TIMER_LIMIT })
-                    : undefined,
+            refusal: refused ? fillTemplate(copy.start.limit, { count: TIMER_LIMIT }) : undefined,
         };
     }
 

@@ -98,7 +98,7 @@ describe('timerSectionElement', () => {
         press('begin');
         const bar = screen.getByRole('button', { name: /Open\.$/u });
 
-        fireEvent.pointerDown(bar, { clientX: 0, clientY: 200, buttons: 1 });
+        fireEvent.pointerDown(bar, { clientX: 0, clientY: 200, buttons: 1, isPrimary: true });
         fireEvent.pointerUp(bar, { clientX: 0, clientY: 80, buttons: 0 });
 
         expect(screen.getByRole('heading', { name: '1 timer' })).toBeTruthy();

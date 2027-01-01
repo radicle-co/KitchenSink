@@ -21,6 +21,7 @@ const drag = (node: Element, dx: number, dy: number, ms = 400): void => {
     const event = (type: string, x: number, y: number, at: number): MouseEvent => {
         const made = new MouseEvent(type, { bubbles: true, clientX: x, clientY: y });
         Object.defineProperty(made, 'timeStamp', { value: at });
+        Object.defineProperty(made, 'isPrimary', { value: true });
 
         return made;
     };
@@ -29,9 +30,10 @@ const drag = (node: Element, dx: number, dy: number, ms = 400): void => {
     fireEvent(node, event('pointerup', dx, dy, 1000 + ms));
 };
 
-const pointer = (node: Element, type: string, id: number, y: number, at = 1000): void => {
+const pointer = (node: Element, type: string, id: number, y: number, at = 1000, isPrimary = id === 1): void => {
     const made = new MouseEvent(type, { bubbles: true, clientX: 0, clientY: y });
     Object.defineProperty(made, 'pointerId', { value: id });
+    Object.defineProperty(made, 'isPrimary', { value: isPrimary });
     Object.defineProperty(made, 'timeStamp', { value: at });
     fireEvent(node, made);
 };
@@ -95,7 +97,7 @@ describe('TimerTray', () => {
         Object.assign(area, { setPointerCapture: capture });
         const close = screen.getByRole('button', { name: 'Close' });
 
-        fireEvent.pointerDown(close, { clientX: 0, clientY: 0, buttons: 1 });
+        fireEvent.pointerDown(close, { clientX: 0, clientY: 0, buttons: 1, isPrimary: true });
         fireEvent.pointerMove(close, { clientX: 0, clientY: 10, buttons: 1 });
         expect(capture).not.toHaveBeenCalled();
         fireEvent.pointerMove(close, { clientX: 0, clientY: 20, buttons: 1 });
@@ -117,6 +119,29 @@ describe('TimerTray', () => {
         const { onPress } = draw();
 
         pointer(screen.getByText('A row'), 'pointerdown', 1, 0);
+        pointer(heading(), 'pointerup', 1, 120, 1400);
+
+        expect(onPress).not.toHaveBeenCalled();
+    });
+
+    it('starts anew on the next press, when a release was lost outside the window', () => {
+        const { onPress } = draw();
+
+        pointer(heading(), 'pointerdown', 1, 500);
+        // No release reaches the page. The next press replaces the old one.
+        pointer(heading(), 'pointerdown', 1, 0, 2000);
+        pointer(heading(), 'pointerup', 1, 120, 2400);
+
+        expect(onPress).toHaveBeenCalledTimes(1);
+    });
+
+    it('ignores every button but the first', () => {
+        const { onPress } = draw();
+        const down = new MouseEvent('pointerdown', { bubbles: true, button: 2 });
+        Object.defineProperty(down, 'isPrimary', { value: true });
+        Object.defineProperty(down, 'pointerId', { value: 1 });
+
+        fireEvent(heading(), down);
         pointer(heading(), 'pointerup', 1, 120, 1400);
 
         expect(onPress).not.toHaveBeenCalled();

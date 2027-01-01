@@ -87,8 +87,4 @@ describe('startOffer (R46, R47, R56)', () => {
             'You can run 1 timers at once. Stop one to add another.',
         );
     });
-
-    it('drops the limit once a place is free', () => {
-        expect(offer({ refused: true })).toHaveProperty('refusal', undefined);
-    });
 });

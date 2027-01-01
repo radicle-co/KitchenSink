@@ -14,9 +14,16 @@ import { makeCookingWrapper } from '../../__fixtures__/makeCookingWrapper.js';
 import { COOKING_FORWARD_FOCUS_ID, timerPrimaryFocusId } from '../../cookingFocusIds.js';
 import { createTimerStore, type TimerStore } from '../../timer/timerStore.js';
 import { TIMER_SECTION_FOCUS_ID, TIMER_STARTED_FOCUS_ID, TIMER_TRAY_HEADING_FOCUS_ID } from '../timerFocusIds.js';
+import { trayRows } from '../trayRows.js';
 import { useTimerSection } from '../useTimerSection.js';
 
 const prime = vi.hoisted(() => vi.fn());
+
+vi.mock('../trayRows.js', async (importOriginal) => {
+    const actual = await importOriginal<typeof import('../trayRows.js')>();
+
+    return { ...actual, trayRows: vi.fn(actual.trayRows) };
+});
 
 vi.mock('../../timer/alarmSound.js', () => ({ useAlarmSound: () => ({ prime, ring: vi.fn(), silence: vi.fn() }) }));
 
@@ -39,6 +46,7 @@ const makeHint = (shown = false) => ({
 
 const draw = ({
     scale = 1,
+    room = undefined as { width: number; height: number; scale: number } | undefined,
     shown = false,
     state = NO_TIMER,
     press = 'tap' as 'tap' | 'click',
@@ -57,7 +65,7 @@ const draw = ({
                 language: 'en',
                 locale: 'en-US',
                 press,
-                room: { width: 390, height: 844, scale },
+                room: room ?? { width: 390, height: 844, scale },
                 focus,
                 hint,
                 step: page.step,
@@ -141,6 +149,7 @@ describe('useTimerSection', () => {
         });
         expect(row(drawn).kind).toBe('running');
         expect(prime).toHaveBeenCalledTimes(1);
+        expect(drawn.focus.request).toHaveBeenLastCalledWith(timerPrimaryFocusId(id));
     });
 
     it('keeps a cancelled row in its place with its Undo, and drops the Undo when the section closes', () => {
@@ -489,5 +498,110 @@ describe('the first timer’s hint by how the cook presses', () => {
         start(drawn);
 
         expect(drawn.hook.result.current.hint).toBeDefined();
+    });
+});
+
+describe('a refusal comes back only with a press', () => {
+    const other = { recipeId: 'other', stepDigest: 'e', label: undefined, durationMs: 60_000 };
+    const startOther = (drawn: Drawn) => {
+        act(() => {
+            drawn.store.start({ ...other, stepIndex: 0, origin: { kind: 'added' } });
+        });
+    };
+    const clear = (drawn: Drawn, id: string) => {
+        act(() => {
+            drawn.store.command({ kind: 'cancel', id, run: 1 });
+            drawn.store.command({ kind: 'discardUndo', id });
+        });
+    };
+
+    it('drops the refused Start once a place frees', () => {
+        const drawn = draw({ state: { timers: [{ ...makeRunning({ id: 'a' }), recipeId: 'other' }], undo: [] } });
+        start(drawn);
+        clear(drawn, 'a');
+        startOther(drawn);
+
+        expect(drawn.hook.result.current.offer).toMatchObject({ kind: 'start', refusal: undefined });
+    });
+
+    it('drops the refused Undo once a place frees', () => {
+        const drawn = draw({
+            state: { timers: [makeRunning({ id: 'b' })], undo: [makeRunning({ id: 'a' })] },
+        });
+        const refusalOf = () => {
+            const { view } = drawn.hook.result.current;
+            const found = view.kind === 'open' ? view.rows.find(({ id }) => id === 'a') : undefined;
+
+            return found?.kind === 'cancelled' ? found.refusal : 'no row';
+        };
+        act(() => {
+            drawn.hook.result.current.open();
+        });
+        act(() => {
+            drawn.hook.result.current.undo({ id: 'a', run: 1 });
+        });
+        expect(refusalOf()).toBeDefined();
+
+        // The place frees, and the other cancelled timer takes it again: nobody pressed the refused Undo since.
+        act(() => {
+            drawn.store.command({ kind: 'cancel', id: 'b', run: 1 });
+        });
+        act(() => {
+            drawn.store.command({ kind: 'restore', id: 'b' });
+        });
+
+        expect(refusalOf()).toBeUndefined();
+    });
+});
+
+describe('the ends of the hint and of "Stop all"', () => {
+    it('takes the hint away when no timer is left', async () => {
+        const drawn = draw();
+        await settle();
+        start(drawn);
+        const id = drawn.store.getSnapshot().timers[0]?.id ?? '';
+
+        act(() => {
+            drawn.store.command({ kind: 'cancel', id, run: 1 });
+        });
+
+        expect(drawn.hook.result.current.hint).toBeUndefined();
+    });
+
+    it('records no hint for a Start made while the section is open', async () => {
+        const drawn = draw({ state: { timers: [], undo: [makeRunning({ id: 'a' })] } });
+        await settle();
+        act(() => {
+            drawn.hook.result.current.open();
+        });
+        start(drawn);
+
+        expect(drawn.store.getSnapshot().timers).toHaveLength(1);
+        expect(drawn.hint.markShown).not.toHaveBeenCalled();
+    });
+
+    it('ends a timer that is past its end and has not rung yet', () => {
+        const drawn = draw({ state: { timers: [makeRunning({ id: 'a', endsAt: Date.now() - 1000 })], undo: [] } });
+
+        act(() => {
+            drawn.hook.result.current.stopAll();
+        });
+
+        expect(drawn.store.getSnapshot()).toMatchObject({ timers: [], undo: [] });
+    });
+});
+
+describe('the width a done row’s words are fitted to', () => {
+    it.each([
+        ['a phone, less the words’ inset', { width: 390, height: 844, scale: 1 }, 358 - 60],
+        ['a narrow page, with no inset', { width: 320, height: 568, scale: 2 }, 288],
+    ])('is the open section on %s', (_, room, width) => {
+        const drawn = draw({ room, state: { timers: [makeEndedAway({ id: 'a' })], undo: [] } });
+        vi.mocked(trayRows).mockClear();
+        act(() => {
+            drawn.hook.result.current.open();
+        });
+
+        expect(vi.mocked(trayRows).mock.lastCall?.[0].space.width).toBe(width);
     });
 });

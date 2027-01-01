@@ -165,10 +165,9 @@ function rowOf({ timer, held }: { timer: ActiveTimer; held: boolean }, input: Tr
             ...base,
             kind: 'cancelled',
             spoken: spokenOf(fillTemplate(copy.tray.cancelledRow, { name }), who, input),
-            refusal:
-                input.refused.has(timer.id) && input.state.timers.length >= TIMER_LIMIT
-                    ? fillTemplate(copy.tray.limitUndo, { count: TIMER_LIMIT })
-                    : undefined,
+            refusal: input.refused.has(timer.id)
+                ? fillTemplate(copy.tray.limitUndo, { count: TIMER_LIMIT })
+                : undefined,
         };
     }
 

@@ -38,8 +38,8 @@ export function useTrayPull(direction: 'up' | 'down', onPull: () => void): TrayP
 
     return {
         onPointerDown: (event) => {
-            // A second finger does not move the start of the first.
-            if (press === undefined) {
+            // The first finger or the main button only. A newer such press replaces one whose release never arrived.
+            if (event.isPrimary && event.button === 0) {
                 setPress({ id: event.pointerId, x: event.clientX, y: event.clientY, at: event.timeStamp });
             }
         },

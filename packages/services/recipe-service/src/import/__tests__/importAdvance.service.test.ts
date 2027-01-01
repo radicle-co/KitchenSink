@@ -16,6 +16,7 @@
  *  - **A call is bounded** by its deadline and its ceilings.
  */
 import { HttpException, HttpStatus, Logger } from '@nestjs/common';
+import { DrizzleQueryError } from 'drizzle-orm';
 import { describe, expect, it, vi, type Mock } from 'vitest';
 
 import type { Role } from '@kitchensink/clerk-verify';
@@ -920,6 +921,24 @@ describe('ImportAdvanceService — saving what is ready', () => {
         expect(declared).toHaveLength(4);
         expect(new Set(declared).size).toBe(2);
         expect(declared.slice(2)).toEqual(declared.slice(0, 2));
+    });
+
+    it('hands the logger the error itself when the save fails', async () => {
+        const logged = vi.spyOn(Logger.prototype, 'error').mockImplementation(() => undefined);
+        const warned = vi.spyOn(Logger.prototype, 'warn').mockImplementation(() => undefined);
+        const built = build(world());
+
+        const failed = new DrizzleQueryError('insert into "recipes" values ($1)', ['zanzibar-quince']);
+        built.recipes.create.mockRejectedValueOnce(failed);
+
+        try {
+            await built.service.advance(built.principal, CALLER, IMPORT_ID);
+
+            expect(logged).toHaveBeenCalledWith(expect.anything(), { error: failed });
+        } finally {
+            logged.mockRestore();
+            warned.mockRestore();
+        }
     });
 
     it('⛔ binds every food under the call’s signal, the one the line reads take', async () => {

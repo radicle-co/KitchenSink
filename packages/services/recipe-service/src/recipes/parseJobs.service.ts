@@ -513,9 +513,8 @@ export class ParseJobsService {
         } catch (error) {
             // ⚠️ LOUD, then degraded. A silently-disabled dedup is a bill nobody reads as a defect.
             this.logger.warn(
-                `parse-job copy-forward lookup failed for ${String(lines.length)} line(s); enqueueing all — ${
-                    error instanceof Error ? error.message : String(error)
-                }`,
+                `parse-job copy-forward lookup failed for ${String(lines.length)} line(s); enqueueing all`,
+                { error },
             );
 
             return enqueueAll;

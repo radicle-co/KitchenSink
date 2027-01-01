@@ -7,6 +7,7 @@ import { comparisonForm, comparisonWords } from '@kitchensink/wording-fingerprin
 import { goldenMismatches } from '@kitchensink/wording-fingerprint/golden-set';
 import { keyedShingleHash } from '@kitchensink/wording-fingerprint/keyed-shingle-hash';
 import { mixedScriptWords } from '@kitchensink/wording-fingerprint/script-mix';
+import { isStandInSign } from '@kitchensink/wording-fingerprint/stand-ins';
 import { UNICODE_VERSION } from '@kitchensink/wording-fingerprint/unicode-version';
 import { containment, fingerprint, stepsText, titleHash } from '@kitchensink/wording-fingerprint/word-shingles';
 import { describe, expect, it } from 'vitest';
@@ -19,6 +20,10 @@ describe('the public surface of @kitchensink/wording-fingerprint', () => {
 
     it('flags a word that mixes scripts', () => {
         expect(mixedScriptWords('Th\u0435 pan')).toEqual(['Th\u0435']);
+    });
+
+    it('knows a sign that looks like a letter', () => {
+        expect(isStandInSign(0x7c)).toBe(true);
     });
 
     /**

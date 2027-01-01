@@ -5,10 +5,7 @@
  */
 import { and, eq, inArray, type InferInsertModel, type InferSelectModel } from 'drizzle-orm';
 
-import {
-    PUBLIC_VERSION_JOB_STATES,
-    PUBLIC_VERSION_LIVE_JOB_STATES,
-} from '@kitchensink/recipe-core/public-version/job-expiry';
+import { PUBLIC_VERSION_JOB_STATES, PUBLIC_VERSION_LIVE_JOB_STATES } from '@kitchensink/recipe-core';
 
 import type { RecipeDrizzle } from '../../database/client.js';
 import { publicVersionJobs } from '../../database/schema/publicVersionJobs.js';

@@ -266,6 +266,9 @@ function touchedByTimer(doc: KeptDocument, command: TimerCommand): KeptDocument[
         case 'restore':
         case 'readmit':
         case 'settleAway':
+        // The phone's alert, shown or not, is no act of the cook.
+        case 'alerted':
+        case 'alertMissed':
         case 'ring':
         case 'rematch':
             return doc.entries;

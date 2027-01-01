@@ -146,7 +146,7 @@ export type TimerCommand =
           readonly nowMs: number;
       }
     | {
-          readonly kind: 'pause' | 'resume' | 'cancel' | 'stop' | 'silence';
+          readonly kind: 'pause' | 'resume' | 'cancel' | 'stop' | 'silence' | 'alerted' | 'alertMissed';
           readonly id: string;
           readonly run: number;
           readonly nowMs: number;
@@ -280,6 +280,12 @@ const alarmOrder = (a: { readonly at: number; readonly id: string }, b: { readon
 function toRinging(timer: HeldTimer, endedAt: number): RingingTimer {
     return { ...baseOf(timer), kind: 'ringing', endedAt };
 }
+
+const toRingingAgain = (timer: EndedAwayTimer): RingingTimer => ({
+    ...baseOf(timer),
+    kind: 'ringing',
+    endedAt: timer.endedAt,
+});
 
 const endedEvent = (timer: TimerBase): TimerEvent => ({ kind: 'ended', id: timer.id, run: timer.run });
 
@@ -598,7 +604,9 @@ function applyCommand(state: TimerState, command: Exclude<TimerCommand, { kind: 
                 : quiet(state);
         }
 
-        case 'silence': {
+        // `silence` is the cook hearing it; `alerted` is the phone's alert standing for the app's sound.
+        case 'silence':
+        case 'alerted': {
             const timer = timerFor(state, command);
 
             return timer?.kind === 'ringing'
@@ -608,6 +616,17 @@ function applyCommand(state: TimerState, command: Exclude<TimerCommand, { kind: 
                           kind: 'endedAway',
                           endedAt: timer.endedAt,
                       }),
+                      undo: state.undo,
+                  })
+                : quiet(state);
+        }
+
+        case 'alertMissed': {
+            const timer = timerFor(state, command);
+
+            return timer?.kind === 'endedAway'
+                ? quiet({
+                      timers: withTimer(state, timer.id, toRingingAgain(timer)),
                       undo: state.undo,
                   })
                 : quiet(state);

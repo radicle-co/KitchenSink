@@ -6,11 +6,11 @@
     "coverage": {
         "components": 19,
         "implementations": 36,
-        "props": 114,
+        "props": 116,
         "documentedComponents": 19,
         "implementationsWithModuleDoc": 36,
         "implementationsWithComponentDoc": 36,
-        "documentedProps": 79,
+        "documentedProps": 81,
         "implementationsWithKind": 31,
         "componentsWithPatternTag": 4,
         "crossPlatformComponents": 17
@@ -2079,7 +2079,7 @@
                             "typeDetail": null,
                             "required": false,
                             "defaultValue": null,
-                            "description": "A caption under the label (the danger rows' consequence).",
+                            "description": "A caption under the label (the danger rows' consequence). On native, beside a `value` it is a line under the label\nand the value.",
                             "declaredIn": "packages/apps/commise/features/account/src/profile/props.ts"
                         },
                         {
@@ -2116,6 +2116,15 @@
                             "required": true,
                             "defaultValue": null,
                             "description": "",
+                            "declaredIn": "packages/apps/commise/features/account/src/profile/props.ts"
+                        },
+                        {
+                            "name": "spokenHint",
+                            "type": "string",
+                            "typeDetail": null,
+                            "required": false,
+                            "defaultValue": null,
+                            "description": "Native only: what a screen reader says last, about what the press does. Web ignores it.",
                             "declaredIn": "packages/apps/commise/features/account/src/profile/props.ts"
                         },
                         {
@@ -2203,7 +2212,7 @@
                             "typeDetail": null,
                             "required": false,
                             "defaultValue": null,
-                            "description": "A caption under the label (the danger rows' consequence).",
+                            "description": "A caption under the label (the danger rows' consequence). On native, beside a `value` it is a line under the label\nand the value.",
                             "declaredIn": "packages/apps/commise/features/account/src/profile/props.ts"
                         },
                         {
@@ -2240,6 +2249,15 @@
                             "required": true,
                             "defaultValue": null,
                             "description": "",
+                            "declaredIn": "packages/apps/commise/features/account/src/profile/props.ts"
+                        },
+                        {
+                            "name": "spokenHint",
+                            "type": "string",
+                            "typeDetail": null,
+                            "required": false,
+                            "defaultValue": null,
+                            "description": "Native only: what a screen reader says last, about what the press does. Web ignores it.",
                             "declaredIn": "packages/apps/commise/features/account/src/profile/props.ts"
                         },
                         {

@@ -195,7 +195,7 @@ can always cook from the original steps.
 - **FR-003**: Flow Steps MUST be offered only for a recipe that has been saved as a recipe at least once (not a draft),
   has at least one step with text (`008-FR-033a`), and is not under a takedown or content hold. Each refusal MUST have
   its own reason and its own copy.
-- **FR-004**: The steps and ingredient lines sent for rewriting MUST be capped (the plan sets the figures). Over the
+- **FR-004**: The steps and ingredient names sent for rewriting MUST be capped (the plan sets the figures). Over the
   cap the request MUST be refused before anything is generated or reserved. Text MUST NOT be truncated: a cut recipe
   could lose its last steps and still look complete (the same rule as `004-FR-058`).
 - **FR-005**: Flow Steps MUST be made only when the cook asks, recipe by recipe. Nothing generates Flow Steps in the

@@ -10,9 +10,21 @@
             "types": "./dist/index.d.ts",
             "default": "./dist/index.js"
         },
+        "./units": {
+            "types": "./dist/units.d.ts",
+            "default": "./dist/units.js"
+        },
+        "./step-writing/invisible-characters": {
+            "types": "./dist/stepWriting/invisibleCharacters.d.ts",
+            "default": "./dist/stepWriting/invisibleCharacters.js"
+        },
         "./database-name": {
             "types": "./dist/recipeDatabaseName.d.ts",
             "default": "./dist/recipeDatabaseName.js"
+        },
+        "./locales/route-regions": {
+            "types": "./dist/locales/routeRegions.generated.d.ts",
+            "default": "./dist/locales/routeRegions.generated.js"
         },
         "./source-event-names": {
             "types": "./dist/sourceEventNames.d.ts",

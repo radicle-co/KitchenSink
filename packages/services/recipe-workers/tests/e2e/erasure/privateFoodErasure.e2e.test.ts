@@ -20,6 +20,7 @@
  * food_lookup_id` is `ON DELETE RESTRICT`, so a binding delete that ran before the recipe deletes would be
  * REFUSED rather than silently doing the wrong thing.
  */
+import { randomUUID } from 'node:crypto';
 import { afterAll, afterEach, beforeAll, describe, expect, it } from 'vitest';
 import { drizzle } from 'drizzle-orm/node-postgres';
 import type { NodePgDatabase } from 'drizzle-orm/node-postgres';
@@ -28,6 +29,7 @@ import pg from 'pg';
 
 import { eraseRecipeRows } from '../../../src/handlers/accountErasureWorker.js';
 import { recipeWorkersDb } from '../roleDb.js';
+import { insertPrivateFoodBinding } from './insertPrivateFoodBinding.js';
 
 /** The subject connects as `recipe_app` (ADR-0039): DML and nothing else, which is what the workers hold. */
 const roleDb = recipeWorkersDb();
@@ -50,7 +52,7 @@ const FOOD_ID_PREFIX = '01JU11PF';
 
 describe("erasure's private-food step — bindings (R20)", () => {
     let pool: pg.Pool;
-    let db: NodePgDatabase<Record<string, never>>;
+    let db: NodePgDatabase;
 
     beforeAll(() => {
         pool = new pg.Pool({ connectionString: roleDb.appUrl });
@@ -72,27 +74,9 @@ describe("erasure's private-food step — bindings (R20)", () => {
         await pool.end();
     });
 
-    /**
-     * Insert one private-food BINDING and return its id.
-     *
-     * ⛔ The ROOT arm, necessarily: a private authored food IS a root food — it has a `food_id` — and since
-     * 0051 `food_lookups_captured_facts_need_a_root` refuses `food_owner_id` on any other arm, so neither the
-     * variant arm nor the unresolved arm could express this row at all.
-     */
-    async function insertPrivateFoodBinding(ownerId: string): Promise<string> {
-        const result = await db.execute<{ id: string }>(sql`
-            INSERT INTO food_lookups (food_id, food_owner_id)
-            VALUES (${FOOD_ID_PREFIX + Math.random().toString(36).slice(2, 10).toUpperCase().padEnd(18, '0')},
-                    ${ownerId})
-            RETURNING id
-        `);
-        const id = result.rows[0]?.id;
-
-        if (id === undefined) {
-            throw new Error('test setup: the binding insert returned no id');
-        }
-
-        return id;
+    /** One private-food binding of `ownerId`, under this suite's food id prefix. */
+    function insertBinding(ownerId: string): Promise<string> {
+        return insertPrivateFoodBinding(db, ownerId, `${FOOD_ID_PREFIX}${randomUUID()}`);
     }
 
     /** Insert a recipe for `ownerId` whose line references `foodLookupId`, and return the recipe id. */
@@ -127,10 +111,10 @@ describe("erasure's private-food step — bindings (R20)", () => {
     }
 
     it('DELETES an unreferenced private-food binding — including one only the erased recipes referenced', async () => {
-        const unreferenced = await insertPrivateFoodBinding(USER_ERASED);
+        const unreferenced = await insertBinding(USER_ERASED);
         // Referenced ONLY by the erased cook's own recipe — the recipe delete runs first in the same
         // transaction, so by the private-food step this binding is unreferenced and must go too.
-        const ownRecipeOnly = await insertPrivateFoodBinding(USER_ERASED);
+        const ownRecipeOnly = await insertBinding(USER_ERASED);
         await insertReferencingRecipe(USER_ERASED, ownRecipeOnly);
 
         await eraseRecipeRows(db, USER_ERASED, []);
@@ -140,7 +124,7 @@ describe("erasure's private-food step — bindings (R20)", () => {
     });
 
     it('RETAINS a binding a surviving recipe still lines against, food_owner_id intact (pseudonymous)', async () => {
-        const referenced = await insertPrivateFoodBinding(USER_ERASED);
+        const referenced = await insertBinding(USER_ERASED);
         await insertReferencingRecipe(USER_BYSTANDER, referenced);
 
         await eraseRecipeRows(db, USER_ERASED, []);
@@ -154,7 +138,7 @@ describe("erasure's private-food step — bindings (R20)", () => {
     });
 
     it("leaves ANOTHER author's private-food binding untouched, referenced or not", async () => {
-        const bystanders = await insertPrivateFoodBinding(USER_BYSTANDER);
+        const bystanders = await insertBinding(USER_BYSTANDER);
 
         await eraseRecipeRows(db, USER_ERASED, []);
 
@@ -188,7 +172,7 @@ describe("erasure's private-food step — bindings (R20)", () => {
         }
 
         it('donates the elected recipe without a private food and REMOVES the elected one that holds one, then deletes the food', async () => {
-            const privateBinding = await insertPrivateFoodBinding(USER_ERASED);
+            const privateBinding = await insertBinding(USER_ERASED);
             const holdsPrivate = await insertReferencingRecipe(USER_ERASED, privateBinding);
             const plain = await insertPlainRecipe(USER_ERASED);
 

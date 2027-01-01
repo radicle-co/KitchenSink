@@ -10,6 +10,7 @@ import {
 import type { ApiErrorEnvelope, EnvelopeVocabulary, NormalizedFailure } from '@kitchensink/nest-error-envelope';
 import type { Request, Response } from 'express';
 
+import { reportableError } from '../../database/postgresError.js';
 import { recipeErrorCodeSchema, type RecipeErrorCode } from '../apiError.schema.js';
 import { RECIPE_ERROR_STATUS, RECIPE_STATUS_CODE } from '../apiError.js';
 
@@ -136,7 +137,9 @@ export class ApiExceptionFilter implements ExceptionFilter {
     public catch(exception: unknown, host: ArgumentsHost): void {
         const http = host.switchToHttp();
         const request = http.getRequest<Request | undefined>();
-        const route = `${request?.method ?? ''} ${request?.originalUrl ?? request?.url ?? ''}`.trim();
+        // The query is left out: a search sends the cook's words there.
+        const path = (request?.originalUrl ?? request?.url ?? '').split('?', 1).join('');
+        const route = `${request?.method ?? ''} ${path}`.trim();
         const { status, body } = resolve(exception);
 
         if (status >= HttpStatus.INTERNAL_SERVER_ERROR) {
@@ -149,14 +152,14 @@ export class ApiExceptionFilter implements ExceptionFilter {
             // ⚠️ ONLY a 5xx. A 4xx is expected control flow — a 404 for a recipe that does not exist, a 401
             // for an expired token — and capturing those would create an issue per bad request, which is how
             // a Sentry project becomes unreadable and then ignored.
-            Sentry.captureException(exception);
+            const reported = reportableError(exception);
+            Sentry.captureException(reported);
 
-            // ⛔ THE THROWABLE WHOLE, not pre-rendered. A 5xx must log the full error INCLUDING its `cause`
-            // chain — `.stack` alone dropped drizzle's wrapped Postgres error, which is why `renderThrowable`
-            // exists — but rendering it HERE produced free text the sink had not made, and the sink scrubs
-            // what it renders. `@kitchensink/service-logging` owns both halves: it renders the cause chain
-            // and scrubs the result. The response still deliberately carries none of it.
-            this.logger.error(`${route} -> ${status} ${body.code}: ${body.message}`, { error: exception });
+            // ⛔ THE THROWABLE WHOLE, not pre-rendered: any other error goes with its `cause` chain, because `.stack`
+            // alone dropped drizzle's wrapped Postgres error, which is why `renderThrowable` exists. A failed statement
+            // goes as `reportableError` gives it, without causes, because its message and causes hold the values.
+            // `@kitchensink/service-logging` renders and scrubs what it is given; the response carries none of it.
+            this.logger.error(`${route} -> ${String(status)} ${body.code}: ${body.message}`, { error: reported });
         } else {
             // A 4xx (and the readiness 503's sibling cases) is expected control flow: visible at `warn` with the
             // code, so a log query can group failures without a stack per request.

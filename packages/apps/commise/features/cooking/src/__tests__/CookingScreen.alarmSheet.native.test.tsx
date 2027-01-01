@@ -9,6 +9,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { render } from '@commise/ui/testing/tamagui';
 
+import { settle } from '../__fixtures__/settleKept.js';
 import { makeCookingRecipe } from '../__fixtures__/makeCookingRecipe.js';
 import { makeCookingWrapper } from '../__fixtures__/makeCookingWrapper.native.js';
 import { makeRecipeIngredientView } from '../__fixtures__/makeRecipeIngredientView.js';
@@ -32,7 +33,7 @@ afterEach(() => {
 });
 
 /** A ring that starts under the open Ingredients sheet. Returns the store's disconnect. */
-function ringOverOpenSheet(): () => void {
+async function ringOverOpenSheet(): Promise<() => void> {
     vi.useFakeTimers({ toFake: ['Date', 'setTimeout', 'clearTimeout', 'setInterval', 'clearInterval'] });
     const { Wrapper, store } = makeCookingWrapper();
     const disconnect = store.connect();
@@ -58,7 +59,9 @@ function ringOverOpenSheet(): () => void {
         />,
         { wrapper: Wrapper },
     );
-    fireEvent.click(screen.getByRole('button', { name: 'Ingredients' }));
+    await settle();
+    await settle();
+    await settle(() => fireEvent.click(screen.getByRole('button', { name: 'Ingredients' })));
     act(() => {
         store.start({
             recipeId: 'r1',
@@ -79,10 +82,10 @@ function ringOverOpenSheet(): () => void {
 describe('CookingScreen (native): the alarm closes over an open sheet', () => {
     it.each([/^Stop alarm/, /^\+ 5 min/, /^\+ 10 min/])(
         'moves the cursor to the sheet title when %s closes it',
-        (control) => {
-            const disconnect = ringOverOpenSheet();
+        async (control) => {
+            const disconnect = await ringOverOpenSheet();
 
-            fireEvent.click(screen.getByRole('button', { name: control }));
+            await settle(() => fireEvent.click(screen.getByRole('button', { name: control })));
 
             expect(AccessibilityInfo.sendAccessibilityEvent).toHaveBeenLastCalledWith(
                 screen.getByRole('heading', { name: /ingredient/iu, hidden: true }),
@@ -92,10 +95,10 @@ describe('CookingScreen (native): the alarm closes over an open sheet', () => {
         },
     );
 
-    it('sends no focus to the dock behind the sheet when + time closes the alarm over it', () => {
-        const disconnect = ringOverOpenSheet();
+    it('sends no focus to the dock behind the sheet when + time closes the alarm over it', async () => {
+        const disconnect = await ringOverOpenSheet();
 
-        fireEvent.click(screen.getByRole('button', { name: /^\+ 5 min/u }));
+        await settle(() => fireEvent.click(screen.getByRole('button', { name: /^\+ 5 min/u })));
 
         // The timer runs again, so a rule that ignored the open sheet would send the cursor to its Pause control.
         const pause = screen.getByRole('button', { name: /^Pause/u, hidden: true });
@@ -104,14 +107,14 @@ describe('CookingScreen (native): the alarm closes over an open sheet', () => {
         disconnect();
     });
 
-    it('sets the Ingredients sheet aside while the alarm is up, so iOS can present the alarm, and brings it back', () => {
-        const disconnect = ringOverOpenSheet();
+    it('sets the Ingredients sheet aside while the alarm is up, so iOS can present the alarm, and brings it back', async () => {
+        const disconnect = await ringOverOpenSheet();
 
         // React Native shows one window at a time on iOS: the sheet's window is down while the alarm rings.
         expect(screen.queryByRole('heading', { name: /ingredient/iu, hidden: true })).toBeNull();
         expect(screen.getByRole('button', { name: /^Stop alarm/u })).toBeTruthy();
 
-        fireEvent.click(screen.getByRole('button', { name: /^Stop alarm/u }));
+        await settle(() => fireEvent.click(screen.getByRole('button', { name: /^Stop alarm/u })));
 
         expect(screen.getByRole('heading', { name: /ingredient/iu, hidden: true })).toBeTruthy();
         disconnect();

@@ -62,6 +62,7 @@ export {
     ImportQuotaExceededError,
     InvalidVisibilityError,
     PrivateSlotsFullError,
+    PublicVersionRefusedError,
     InvalidRequestError,
     NotFoundError,
     ParseJobExpiredError,
@@ -85,6 +86,7 @@ export {
     isImportQuotaExceededError,
     isInvalidVisibilityError,
     isPrivateSlotsFullError,
+    isPublicVersionRefusedError,
     isInvalidRequestError,
     isNotFoundError,
     isParseJobExpiredError,
@@ -105,6 +107,8 @@ export {
 export { shouldRetryRecipeServiceFailure } from './retryPolicy.js';
 
 export type {
+    PublishPublicVersionResult,
+    StartPublicVersionInput,
     AddIngredientByFoodRequest,
     AddIngredientByFoodVariantRequest,
     CloneCollectionRequest,

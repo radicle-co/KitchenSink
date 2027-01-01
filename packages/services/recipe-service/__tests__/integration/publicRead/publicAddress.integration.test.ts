@@ -162,6 +162,14 @@ describe('the public address lookups', () => {
         });
     });
 
+    it('gives `HEAD` without a login the status of `GET`', async () => {
+        for (const path of [`en-US/recipes/${OPEN.publicId}/address`, `en-US/recipes/${ENDED}/retired`]) {
+            const head = await fetch(`${app.baseUrl}/api/v1/public/${path}`, { method: 'HEAD' });
+
+            expect(head.status).toBe((await ask(app, path)).status);
+        }
+    });
+
     it('answers the owner the same bytes as a caller without a credential', async () => {
         for (const path of [`en-US/recipes/${PRIVATE.publicId}/address`, `en-US/recipes/${ENDED}/retired`]) {
             const anonymous = await ask(app, path);

@@ -29,8 +29,21 @@ export interface PublicRecipeAddress {
  */
 export function buildPublicRecipePath({ locale, id, slug }: PublicRecipeAddress): string {
     const path = `/${locale}/${PUBLIC_RECIPE_SEGMENT}/${id}`;
+    const name = usableSlug(slug);
 
-    return slug === undefined ? path : `${path}/${encodeURIComponent(slug)}`;
+    return name === undefined ? path : `${path}/${encodeURIComponent(wellFormed(name))}`;
+}
+
+/** A browser shortens a path that ends in one of these, so none of them is a slug. */
+function usableSlug(slug: string | undefined): string | undefined {
+    return slug === '' || slug === '.' || slug === '..' ? undefined : slug;
+}
+
+/** `String.prototype.toWellFormed`, which the compile target does not have: `encodeURIComponent` throws without it. */
+function wellFormed(text: string): string {
+    return Array.from(text, (char) =>
+        char.length === 1 && char >= '\uD800' && char <= '\uDFFF' ? '\uFFFD' : char,
+    ).join('');
 }
 
 function decoded(segment: string): string {
@@ -58,5 +71,5 @@ export function parsePublicRecipePath(pathname: string): PublicRecipeAddress | u
         return undefined;
     }
 
-    return { locale, id, slug: slug === undefined || slug === '' ? undefined : decoded(slug) };
+    return { locale, id, slug: slug === undefined ? undefined : usableSlug(decoded(slug)) };
 }

@@ -1,6 +1,5 @@
 /**
- * Whether a recipe is open to a reader without an account. The signed-out public read (003A unit U4) is what will
- * call it; nothing does yet.
+ * Whether a recipe is open to a reader without an account.
  *
  * @pattern Specification — a pure AND over the signed-out read rule and every required reading
  */

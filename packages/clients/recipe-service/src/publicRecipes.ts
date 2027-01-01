@@ -17,8 +17,8 @@ export interface PublicReadOptions {
     readonly baseUrl: string;
     /** A test double; the platform's `fetch` otherwise. */
     readonly fetch?: typeof fetch;
-    /** The caller's time limit. */
-    readonly signal?: AbortSignal;
+    /** The caller's time limit. Without it a service that never answers holds the caller for ever. */
+    readonly signal: AbortSignal;
 }
 
 async function ask(
@@ -35,7 +35,7 @@ async function ask(
 /**
  * Whether a public id ended.
  *
- * @throws {RecipeServiceClientError} for any status but `200`.
+ * @throws {RecipeServiceClientError} for any status but `200`; the parser's error for a `200` of another shape.
  * @sideEffect Performs an HTTP request without a credential.
  */
 export async function isPublicRecipeRetired(options: PublicReadOptions, locale: string, id: string): Promise<boolean> {
@@ -52,7 +52,7 @@ export async function isPublicRecipeRetired(options: PublicReadOptions, locale: 
  * The public id of the open recipe that a row id or a current public id names.
  *
  * @returns The public id, or `undefined` for the not-available answer.
- * @throws {RecipeServiceClientError} for any other answer.
+ * @throws {RecipeServiceClientError} for any other status; the parser's error for a `200` of another shape.
  * @sideEffect Performs an HTTP request without a credential.
  */
 export async function getPublicRecipeAddress(

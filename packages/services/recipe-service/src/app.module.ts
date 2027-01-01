@@ -18,6 +18,7 @@ import { AnalyticsModule } from './analytics/analytics.module.js';
 import { SearchModule } from './search/search.module.js';
 import { AccountModule } from './account/account.module.js';
 import { PublicReadModule } from './publicRead/publicRead.module.js';
+import { PUBLIC_RECIPE_ROUTES } from './publicRead/publicRecipeRoutes.js';
 import { AuthMiddleware } from './auth/auth.middleware.js';
 import { ApiExceptionFilter } from './common/filters/apiException.filter.js';
 import { throttlerModuleOptions } from './common/throttle/throttle.config.js';
@@ -96,9 +97,7 @@ export class AppModule implements NestModule {
                 { path: 'v1/internal/account/erasure', method: RequestMethod.POST },
                 { path: 'api/v1/internal/account/food-references', method: RequestMethod.POST },
                 { path: 'v1/internal/account/food-references', method: RequestMethod.POST },
-                // The public read takes no login: our web server asks it for a reader without an account.
-                { path: 'api/v1/public/:locale/recipes/:id/retired', method: RequestMethod.GET },
-                { path: 'api/v1/public/:locale/recipes/:id/address', method: RequestMethod.GET },
+                ...PUBLIC_RECIPE_ROUTES,
             )
             .forRoutes('*');
     }

@@ -20,6 +20,7 @@ import { AnalyticsIngestController } from '../../../analytics/ingest.controller.
 import { CollectionsController } from '../../../collections/collections.controller.js';
 import { HealthController } from '../../../health/health.controller.js';
 import { IngredientsController } from '../../../ingredients/ingredients.controller.js';
+import { PublicAddressController } from '../../../publicRead/publicAddress.controller.js';
 import { PhotosController } from '../../../photos/photos.controller.js';
 import { RecipesController } from '../../../recipes/recipes.controller.js';
 import { SourceCorrectionController } from '../../../recipes/sourceCorrection.controller.js';
@@ -132,6 +133,16 @@ describe('throttle wiring — effective per-route limits enforced by the real Th
             VersionsController.prototype.getByVersionNumber,
             readLimit,
         ],
+
+        ...(['getRetired', 'getAddress'] as const).map(
+            (name) =>
+                [
+                    `publicAddress.${name} (read)`,
+                    PublicAddressController,
+                    handlerOf(PublicAddressController, name),
+                    readLimit,
+                ] as const,
+        ),
 
         // Writes.
         ['recipes.create (write)', RecipesController, RecipesController.prototype.create, writeLimit],

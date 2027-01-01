@@ -154,7 +154,9 @@ describe('recipe-service AppModule.configure', () => {
             { path: 'api/v1/internal/account/erasure', method: RequestMethod.POST },
             { path: 'api/v1/internal/account/food-references', method: RequestMethod.POST },
             { path: 'api/v1/public/:locale/recipes/:id/address', method: RequestMethod.GET },
+            { path: 'api/v1/public/:locale/recipes/:id/address', method: RequestMethod.HEAD },
             { path: 'api/v1/public/:locale/recipes/:id/retired', method: RequestMethod.GET },
+            { path: 'api/v1/public/:locale/recipes/:id/retired', method: RequestMethod.HEAD },
             { path: 'v1/internal/account/erasure', method: RequestMethod.POST },
             { path: 'v1/internal/account/food-references', method: RequestMethod.POST },
         ]);

@@ -9,16 +9,21 @@ function answering(status: number, body: unknown) {
     return vi.fn<typeof fetch>(() => Promise.resolve(new Response(JSON.stringify(body), { status })));
 }
 
-const options = (fetchDouble: typeof fetch) => ({ baseUrl: 'https://recipe.test/', fetch: fetchDouble });
+const { signal: SIGNAL } = new AbortController();
+
+const options = (fetchDouble: typeof fetch) => ({
+    baseUrl: 'https://recipe.test/',
+    fetch: fetchDouble,
+    signal: SIGNAL,
+});
 
 describe('isPublicRecipeRetired', () => {
     it('asks the route without a credential and gives its answer', async () => {
-        const signal = new AbortController().signal;
         const fetchDouble = answering(200, { retired: true });
 
-        await expect(isPublicRecipeRetired({ ...options(fetchDouble), signal }, 'en-US', 'a/b')).resolves.toBe(true);
+        await expect(isPublicRecipeRetired(options(fetchDouble), 'en-US', 'a/b')).resolves.toBe(true);
         expect(fetchDouble.mock.calls).toEqual([
-            ['https://recipe.test/api/v1/public/en-US/recipes/a%2Fb/retired', { signal }],
+            ['https://recipe.test/api/v1/public/en-US/recipes/a%2Fb/retired', { signal: SIGNAL }],
         ]);
     });
 
@@ -46,7 +51,7 @@ describe('getPublicRecipeAddress', () => {
 
         await expect(getPublicRecipeAddress(options(fetchDouble), 'en-US', 'row-id')).resolves.toBe(PUBLIC_ID);
         expect(fetchDouble.mock.calls).toEqual([
-            ['https://recipe.test/api/v1/public/en-US/recipes/row-id/address', { signal: undefined }],
+            ['https://recipe.test/api/v1/public/en-US/recipes/row-id/address', { signal: SIGNAL }],
         ]);
     });
 
@@ -54,6 +59,14 @@ describe('getPublicRecipeAddress', () => {
         await expect(
             getPublicRecipeAddress(options(answering(404, { code: 'NOT_AVAILABLE' })), 'en-US', PUBLIC_ID),
         ).resolves.toBeUndefined();
+    });
+
+    it('throws for a 404 whose body is not JSON, with its status', async () => {
+        const fetchDouble = vi.fn<typeof fetch>(() => Promise.resolve(new Response('<html>', { status: 404 })));
+
+        await expect(getPublicRecipeAddress(options(fetchDouble), 'en-US', PUBLIC_ID)).rejects.toMatchObject({
+            status: 404,
+        });
     });
 
     it.each([

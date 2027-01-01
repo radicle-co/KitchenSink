@@ -8,23 +8,37 @@ import type { ResumeTimerView } from './resumeTimerView.js';
  *
  * @componentKind render
  */
-export const ResumeCardTimer: FC<{ readonly timer: ResumeTimerView }> = ({ timer }) => (
-    <div className="mx-[10px] mt-4 tabular-nums">
-        <p className="sr-only">{timer.spoken}</p>
-        <div aria-hidden="true" className="flex flex-wrap items-baseline gap-x-3.5">
-            <span className={`text-figure-large ${timer.paused ? 'text-ink-muted' : 'text-ink'}`}>{timer.time}</span>
-            <span className="min-w-0 flex-auto font-display text-lg font-semibold leading-6 text-ink [overflow-wrap:anywhere]">
-                {timer.name}
-                {timer.note === undefined ? null : (
-                    <span className="font-body text-base font-medium text-ink-muted"> {timer.note}</span>
-                )}
-            </span>
-            {timer.count === undefined ? null : (
-                <span className="ms-auto text-caption text-ink-muted">{timer.count}</span>
+export const ResumeCardTimer: FC<{ readonly timer: ResumeTimerView }> = ({ timer }) => {
+    const name = (
+        <span
+            key="name"
+            className={`min-w-0 flex-auto font-display text-lg font-semibold leading-6 text-ink [overflow-wrap:anywhere] ${timer.nameBelow ? 'basis-full' : ''}`}
+        >
+            {timer.name}
+            {timer.note === undefined ? null : (
+                <span className="font-body text-base font-medium text-ink-muted"> {timer.note}</span>
             )}
-            <span className="mt-2 basis-full">
-                <TimerLine fraction={timer.fraction} fill={timer.fill} />
+        </span>
+    );
+    const count =
+        timer.count === undefined ? null : (
+            <span key="count" className="ms-auto text-caption text-ink-muted">
+                {timer.count}
             </span>
+        );
+
+    return (
+        <div className="mx-[10px] mt-4 tabular-nums">
+            <p className="sr-only">{timer.spoken}</p>
+            <div aria-hidden="true" className="flex flex-wrap items-baseline gap-x-3.5">
+                <span className={`text-figure-large ${timer.paused ? 'text-ink-muted' : 'text-ink'}`}>
+                    {timer.time}
+                </span>
+                {timer.nameBelow ? [count, name] : [name, count]}
+                <span className="mt-2 basis-full">
+                    <TimerLine fraction={timer.fraction} fill={timer.fill} />
+                </span>
+            </div>
         </div>
-    </div>
-);
+    );
+};

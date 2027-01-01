@@ -24,6 +24,7 @@ describe('resumeTimerViewOf (plan 0006-r2, D2)', () => {
             name: 'Roast',
             note: undefined,
             count: undefined,
+            nameBelow: false,
             spoken: 'Roast, 43 minutes left',
             paused: false,
             fraction: 0.5,
@@ -46,6 +47,15 @@ describe('resumeTimerViewOf (plan 0006-r2, D2)', () => {
             count: '2 timers',
             spoken: 'Timer, 43 minutes left. 2 timers',
         });
+    });
+
+    it.each([
+        ['a named first timer of two', 'Roast', 1, true],
+        ['a named timer alone', 'Roast', 0, false],
+        ['two timers without a name', undefined, 1, false],
+    ])('puts the name on a line of its own: %s (D222)', (_case, label, more, nameBelow) => {
+        expect(resumeTimerViewOf(left({ label, more }), copy).nameBelow).toBe(nameBelow);
+        expect(resumeTimerViewOf({ form: 'done', more, label }, copy).nameBelow).toBe(nameBelow);
     });
 
     it.each([

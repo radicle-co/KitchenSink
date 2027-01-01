@@ -16,28 +16,41 @@ import { Name } from './resumeCardStyles.native.js';
  *
  * @componentKind orchestration
  */
-export const ResumeCardTimer: FC<{ readonly timer: ResumeTimerView }> = ({ timer }) => (
-    <YStack marginHorizontal={10} marginTop={16} accessible accessibilityLabel={timer.spoken}>
-        <XStack flexWrap="wrap" alignItems="baseline" columnGap={14}>
-            <Text typeRole="figureLarge" color={timer.paused ? '$inkMuted' : '$ink'}>
-                {timer.time}
-            </Text>
-            <Name typeRole="sectionTitle" flexGrow={1} flexShrink={1}>
-                {timer.name}
-                {timer.note === undefined ? null : (
-                    <Text typeRole="body" color="$inkMuted">
-                        {` ${timer.note}`}
-                    </Text>
-                )}
-            </Name>
-            {timer.count === undefined ? null : (
-                <Text typeRole="caption" color="$inkMuted" marginLeft="auto">
-                    {timer.count}
+export const ResumeCardTimer: FC<{ readonly timer: ResumeTimerView }> = ({ timer }) => {
+    const name = (
+        <Name
+            key="name"
+            typeRole="sectionTitle"
+            flexGrow={1}
+            flexShrink={1}
+            flexBasis={timer.nameBelow ? '100%' : 'auto'}
+        >
+            {timer.name}
+            {timer.note === undefined ? null : (
+                <Text typeRole="body" color="$inkMuted">
+                    {` ${timer.note}`}
                 </Text>
             )}
-        </XStack>
-        <YStack marginTop={8}>
-            <TimerLine fraction={timer.fraction} fill={timer.fill} />
+        </Name>
+    );
+    const count =
+        timer.count === undefined ? null : (
+            <Text key="count" typeRole="caption" color="$inkMuted" marginLeft="auto">
+                {timer.count}
+            </Text>
+        );
+
+    return (
+        <YStack marginHorizontal={10} marginTop={16} accessible accessibilityLabel={timer.spoken}>
+            <XStack flexWrap="wrap" alignItems="baseline" columnGap={14}>
+                <Text typeRole="figureLarge" color={timer.paused ? '$inkMuted' : '$ink'}>
+                    {timer.time}
+                </Text>
+                {timer.nameBelow ? [count, name] : [name, count]}
+            </XStack>
+            <YStack marginTop={8}>
+                <TimerLine fraction={timer.fraction} fill={timer.fill} />
+            </YStack>
         </YStack>
-    </YStack>
-);
+    );
+};

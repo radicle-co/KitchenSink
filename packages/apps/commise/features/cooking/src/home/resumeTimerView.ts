@@ -23,6 +23,8 @@ export interface ResumeTimerView {
     readonly note: string | undefined;
     /** "2 timers", when there are more. */
     readonly count: string | undefined;
+    /** The name stands on its own line, so that the count stays beside the time (D222). */
+    readonly nameBelow: boolean;
     /** The whole line as a screen reader says it. */
     readonly spoken: string;
     readonly paused: boolean;
@@ -74,6 +76,7 @@ function spokenLine(line: HomeTimerLine, { home, duration, locale }: ResumeTimer
 export function resumeTimerViewOf(line: HomeTimerLine, copy: ResumeTimerCopy): ResumeTimerView {
     const { home, duration, locale } = copy;
     const count = line.more === 0 ? undefined : pluralOf(home.timers, line.more + 1, locale);
+    const nameBelow = count !== undefined && line.label !== undefined;
     const first = spokenLine(line, copy);
     const spoken = count === undefined ? first : fillTemplate(home.timerMoreA11y, { line: first, timers: count });
 
@@ -83,6 +86,7 @@ export function resumeTimerViewOf(line: HomeTimerLine, copy: ResumeTimerCopy): R
             name: line.label,
             note: undefined,
             count,
+            nameBelow,
             spoken,
             paused: false,
             fraction: 1,
@@ -97,6 +101,7 @@ export function resumeTimerViewOf(line: HomeTimerLine, copy: ResumeTimerCopy): R
         name: line.label ?? (paused ? undefined : home.left),
         note: paused ? home.paused : undefined,
         count,
+        nameBelow,
         spoken,
         paused,
         fraction: line.fraction,

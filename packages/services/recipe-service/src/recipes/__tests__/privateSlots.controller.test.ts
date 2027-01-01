@@ -12,6 +12,7 @@ import { describe, expect, it, vi } from 'vitest';
 
 import type { Principal } from '../../auth/principal.js';
 import type { AnalyticsService } from '../../analytics/analytics.service.js';
+import type { RecipeAddressDal } from '../dal/recipeAddress.dal.js';
 import type { IngredientRebindService } from '../ingredientRebind.service.js';
 import type { RecipeDetailAssembler } from '../recipeDetail.assembler.js';
 import { RecipesController } from '../recipes.controller.js';
@@ -65,6 +66,7 @@ describe('RecipesController.getPrivateSlots', () => {
             {} as RecipeDetailAssembler,
             {} as AnalyticsService,
             {} as IngredientRebindService,
+            {} as RecipeAddressDal,
         );
 
         await expect(controller.getPrivateSlots(PRINCIPAL)).resolves.toBe(usage);

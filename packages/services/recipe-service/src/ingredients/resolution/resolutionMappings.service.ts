@@ -240,7 +240,7 @@ export class ResolutionMappingsService {
             .catch((error: unknown) => {
                 this.logger.warn(
                     'Corroborated-completion trigger failed; the promotion stands and the food stays queued.',
-                    error instanceof Error ? error.stack : String(error),
+                    { error },
                 );
             });
     }

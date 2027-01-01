@@ -13,7 +13,7 @@
 import { useLocale, useMessages } from '@commise/i18n/react';
 import { ScrollerArea, ScrollerControl } from '@commise/ui/fading-scroller';
 import { FocusRequestProvider } from '@commise/ui/focus-request';
-import { type FC } from 'react';
+import { type FC, type ReactNode } from 'react';
 import { View } from 'react-native';
 import { styled } from 'tamagui';
 
@@ -53,11 +53,55 @@ import { timerDockRows } from './timer/timerDockRows.js';
 import { useHoldingTimer } from './timer/useHoldingTimer.js';
 import { stepSwipeResponderOf } from './stepSwipeResponder.native.js';
 import { useCookingSessionDock } from './useCookingSessionDock.js';
-import { useCookingSessionScreen } from './useCookingSessionScreen.js';
+import { useCookingSessionScreen, type CookingSessionScreenModel } from './useCookingSessionScreen.js';
+import type { CookingHeadingProps } from './page/headingProps.js';
 
 // Tamagui's own stacks take no responder handlers, so the swipe area is React Native's View, laid out by Tamagui. It
 // fills the scroller, so the calm ground under a short step still reaches the dock.
 const SwipeArea = styled(View, { name: 'CookingSwipeArea', flexGrow: 1 });
+
+/** @sideEffect Ticks or unticks the line in the kept session. */
+function toggleLine(session: CookingSessionScreenModel['session'], index: number): void {
+    if (session.isTicked(index)) {
+        session.untick(index);
+    } else {
+        session.tick(index);
+    }
+}
+
+/** What the Done page draws, beside the timer rows that stay in its dock. */
+interface DonePageProps {
+    readonly recipeTitle: string;
+    readonly exit: CookingHeadingProps['exit'];
+    readonly done: CookingSessionScreenModel['done'];
+    readonly children: ReactNode;
+}
+
+/**
+ * The page once every step is done.
+ *
+ * @componentKind orchestration
+ */
+const DonePage: FC<DonePageProps> = ({ recipeTitle, exit, done, children }) => (
+    <CookingPage>
+        <CookingHeading exit={exit} />
+        <CookingBody>
+            <CookingReading label={recipeTitle}>
+                <ScrollerArea ground="readingGround">
+                    {done === null ? null : (
+                        <CookingEnd title={done.title} enjoy={done.enjoy} screenNote={done.screenNote} />
+                    )}
+                    <StepRule />
+                </ScrollerArea>
+                <ScrollerArea ground="paperCalm">{null}</ScrollerArea>
+            </CookingReading>
+        </CookingBody>
+        <CookingDock ground="paperRaised">
+            {children}
+            {done === null ? null : <CookingDockActions {...done.actions} />}
+        </CookingDock>
+    </CookingPage>
+);
 
 /** Props for {@link CookingSessionScreen}. */
 export interface CookingSessionScreenProps {
@@ -119,37 +163,15 @@ export const CookingSessionScreen: FC<CookingSessionScreenProps> = ({ recipe, on
     if (done !== null || view.kind === 'end') {
         return (
             <FocusRequestProvider store={focusStore}>
-                <CookingPage>
-                    <CookingHeading exit={exitButton} />
-                    <CookingBody>
-                        <CookingReading label={recipe.title}>
-                            <ScrollerArea ground="readingGround">
-                                {done === null ? null : (
-                                    <CookingEnd title={done.title} enjoy={done.enjoy} screenNote={done.screenNote} />
-                                )}
-                                <StepRule />
-                            </ScrollerArea>
-                            <ScrollerArea ground="paperCalm">{null}</ScrollerArea>
-                        </CookingReading>
-                    </CookingBody>
-                    <CookingDock ground="paperRaised">
-                        {dock}
-                        {done === null ? null : <CookingDockActions {...done.actions} />}
-                    </CookingDock>
-                </CookingPage>
+                <DonePage recipeTitle={recipe.title} exit={exitButton} done={done}>
+                    {dock}
+                </DonePage>
                 {alarmDialog}
             </FocusRequestProvider>
         );
     }
 
     const { now, coming, previous, lastWords } = view;
-    const toggleOf = (index: number) => () => {
-        if (session.isTicked(index)) {
-            session.untick(index);
-        } else {
-            session.tick(index);
-        }
-    };
     const onlyLine = now.lines.length === 1 ? now.lines[0] : undefined;
     const comingSteps = (
         <ScrollerArea ground="paperCalm">
@@ -194,7 +216,7 @@ export const CookingSessionScreen: FC<CookingSessionScreenProps> = ({ recipe, on
                                                 key={index}
                                                 line={line}
                                                 stepCount={now.total}
-                                                onToggle={toggleOf(index)}
+                                                onToggle={() => toggleLine(session, index)}
                                             />
                                         ))
                                     ) : (

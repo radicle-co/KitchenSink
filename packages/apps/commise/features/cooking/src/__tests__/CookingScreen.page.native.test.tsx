@@ -196,7 +196,7 @@ describe('the page', () => {
         await open();
 
         expect(screen.getAllByText(/Then step\s2/u).length).toBeGreaterThan(0);
-        expect(plain(screen.getByRole('region', { name: 'Step\u00a01 of 3' }).textContent ?? '')).toContain(
+        expect(plain(screen.getByRole('region', { name: 'Step\u00a01 of 3' }).textContent)).toContain(
             'Chop the onion.',
         );
     });

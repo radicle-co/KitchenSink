@@ -15,9 +15,6 @@ import { useState, type FC } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 const viewport = vi.hoisted(() => ({ width: 390 }));
-/** The Android hyphenation each drawn line asked for: react-native-web drops that prop. */
-const hyphenation = vi.hoisted(() => new Map<string, unknown>());
-
 vi.mock('@commise/ui/scroller-text', async (importOriginal) => {
     const actual = await importOriginal<typeof import('@commise/ui/scroller-text')>();
     const { createElement } = await import('react');
@@ -49,7 +46,6 @@ import { NowStepLine } from '../page/NowStepLine.native.js';
 
 afterEach(() => {
     cleanup();
-    hyphenation.clear();
     viewport.width = 390;
 });
 
@@ -165,7 +161,8 @@ describe('a tickable line on a phone', () => {
         ['a 390 pt window at the default text', 390, 1],
     ])('holds every piece of every line in its column, in %s', (_name, width, scale) => {
         viewport.width = width;
-        const names = ['Add Worcestershire.', 'Bring the butter to room temperature.', LONG];
+        // The long word is in the current line, which is drawn largest.
+        const names = [LONG, 'Add Worcestershire.', 'Bring the butter to room temperature.'];
         renderWithTamagui(
             <NowStep label="Step 2 of 4" number={undefined} stepCount={4}>
                 {names.map((name, index) => (
@@ -176,12 +173,12 @@ describe('a tickable line on a phone', () => {
             scale,
         );
         const step = screen.getByRole('region', { name: 'Step 2 of 4' });
-        const face = asLoadedFace('Inter_400Regular');
 
         for (const name of names) {
             const text = textOf(name);
             const column = layOutTextWidth(step, text, width);
             const size = Number.parseFloat(resolvedStyle(text, 'fontSize'));
+            const face = asLoadedFace(resolvedStyle(text, 'fontFamily'));
 
             expect(column).toBeGreaterThan(0);
 

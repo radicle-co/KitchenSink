@@ -228,4 +228,15 @@ describe('the page', () => {
 
         expect(screen.getByRole('region', { name: 'Step\u00a03 of 3' })).toBeTruthy();
     });
+
+    it('draws the coming step as words, never a control', async () => {
+        await open();
+
+        expect(screen.queryByRole('checkbox')).toBeNull();
+        expect(screen.getAllByRole('button').map((button) => button.getAttribute('aria-label'))).toEqual([
+            'Exit cooking mode',
+            'Back to the recipe',
+            'Next step, step 2',
+        ]);
+    });
 });

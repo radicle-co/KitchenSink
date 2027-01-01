@@ -203,4 +203,15 @@ describe('the page', () => {
         expect(box.innerHTML).toContain('text-ink-muted');
         expect(box.innerHTML).not.toContain('line-through');
     });
+
+    it('draws the coming step as words, never a control', async () => {
+        await open();
+
+        expect(screen.queryByRole('checkbox')).toBeNull();
+        expect(screen.getAllByRole('button').map((button) => button.getAttribute('aria-label'))).toEqual([
+            'Exit cooking mode',
+            'Back to the recipe',
+            'Next step, step 2',
+        ]);
+    });
 });

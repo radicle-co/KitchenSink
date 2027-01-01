@@ -5,14 +5,14 @@
  * @pattern Specification - one pure table from page, path and private places to the command, landing and announcement
  */
 import { MAX_PUBLIC_ATTEMPTS } from '@kitchensink/recipe-core/public-version/job-expiry';
-import type { ExitButton, ImportChoicePath, ImportChoiceScreen } from './importChoiceMachine.js';
+import type { DiscardAnnouncement, ExitButton, ImportChoicePath, ImportChoiceScreen } from './importChoiceMachine.js';
 
 export interface Exit {
     /** `save` is the host's ordinary save of the item. */
     readonly command: 'none' | 'keepPrivate' | 'cancel' | 'deleteImport' | 'retry' | 'save';
     readonly landing: 'stay' | 'choice' | 'previous' | 'recipe' | 'myRecipes';
     /** Made once the server has done what it says. */
-    readonly announce: 'leaveSaved' | 'discardDone' | 'deadEndClosed' | null;
+    readonly announce: 'leaveSaved' | DiscardAnnouncement | null;
 }
 
 interface ExitContext {

@@ -17,14 +17,10 @@ import {
     useRetryPublicVersion,
     useStartPublicVersion,
 } from '@kitchensink/recipe-service-client/hooks';
-import type {
-    PublicVersionOffer,
-    PublishPublicVersionRequest,
-    ShownPublicVersionOffer,
-} from '@kitchensink/schema-recipe';
+import type { PublishPublicVersionRequest, ShownPublicVersionOffer } from '@kitchensink/schema-recipe';
 
 import type { Exit } from './exits.js';
-import { versionOf } from './importChoiceMachine.js';
+import { shownOfferOf, versionOf } from './importChoiceMachine.js';
 import type {
     ImportChoiceEvent,
     ImportChoiceLocal,
@@ -46,13 +42,6 @@ interface ImportChoiceCommandContext {
     readonly path: ImportChoicePath;
     /** The private copy of a saved recipe. */
     readonly privateRecipeId: string | undefined;
-}
-
-/** The offer a Start or a Publish names, if this one takes a public version. Pure. */
-export function shownOfferOf(offer: PublicVersionOffer | undefined): ShownPublicVersionOffer | undefined {
-    return offer?.kind === 'choice' || offer?.kind === 'publicOnly'
-        ? { kind: offer.kind, credit: offer.credit }
-        : undefined;
 }
 
 const jobOf = (screen: ImportChoiceScreen): string =>
@@ -114,7 +103,7 @@ export function useImportChoiceCommands(context: ImportChoiceCommandContext) {
             dispatch({ type: 'discardNotDone' });
         }
 
-        const kind = reaction.notice?.kind;
+        const kind = reaction.kind === 'say' ? reaction.notice?.kind : undefined;
         const lost = !isInvalidRequestError(error) && (kind === 'notSent' || kind === 'publishNoAnswer');
 
         // A command with no answer may have gone through: read again before the page says anything.
@@ -135,30 +124,38 @@ export function useImportChoiceCommands(context: ImportChoiceCommandContext) {
         }
 
         return () => {
-            const { offerChanged, offer, askAge, slotsFull, notice, openRecipe } = reaction;
+            switch (reaction.kind) {
+                case 'offerChanged':
+                    if (reaction.offer === undefined) {
+                        dispatch({ type: 'offerChanged', staleAt: reads.offerReadAt });
+                    } else {
+                        reads.holdOffer(reaction.offer);
+                        dispatch({ type: 'offerChanged' });
+                    }
 
-            if (offerChanged === true) {
-                if (offer === undefined) {
-                    dispatch({ type: 'offerChanged', staleAt: reads.offerReadAt });
-                } else {
-                    reads.holdOffer(offer);
-                    dispatch({ type: 'offerChanged' });
+                    break;
+                case 'askAge':
+                    // Only Publish is refused for the age.
+                    dispatch(
+                        request === undefined ? { type: 'noticed', notice: null } : { type: 'ageNeeded', request },
+                    );
+                    break;
+                case 'slotsFull':
+                    dispatch({ type: 'slotsFull', at: reads.slots.dataUpdatedAt });
+                    void reads.slots.refetch();
+                    break;
+                case 'openRecipe':
+                    dispatch({ type: 'leftFor', recipeId: reaction.recipeId });
+                    break;
+
+                case 'say': {
+                    const { notice } = reaction;
+                    // Said only while she is still on the page it was about.
+                    dispatch({
+                        type: 'noticed',
+                        notice: lost && notice !== null ? { ...notice, on: pageAfter } : notice,
+                    });
                 }
-            } else if (askAge === true && request !== undefined) {
-                dispatch({ type: 'ageNeeded', request });
-            } else if (slotsFull === true) {
-                dispatch({ type: 'slotsFull', at: reads.slots.dataUpdatedAt });
-                void reads.slots.refetch();
-            } else {
-                // Said only while she is still on the page it was about.
-                dispatch({
-                    type: 'noticed',
-                    notice: lost && notice !== null ? { ...notice, on: pageAfter } : notice,
-                });
-            }
-
-            if (openRecipe !== undefined) {
-                dispatch({ type: 'leftFor', recipeId: openRecipe });
             }
 
             if (reaction.reread) {
@@ -330,7 +327,7 @@ export function useImportChoiceCommands(context: ImportChoiceCommandContext) {
     const sendDiscard = (exit: Exit, name: PublicVersionCommandName, run: () => Promise<() => void>) => {
         const { announce } = exit;
 
-        if (send(name, run) && (announce === 'discardDone' || announce === 'deadEndClosed')) {
+        if (send(name, run) && announce !== null && announce !== 'leaveSaved') {
             dispatch({ type: 'discarding', announce });
         }
     };

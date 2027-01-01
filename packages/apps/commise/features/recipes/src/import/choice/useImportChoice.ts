@@ -19,10 +19,11 @@ import {
     pathOf,
     sameVersion,
     screenOf,
+    shownOfferOf,
     versionOf,
 } from './importChoiceMachine.js';
 import type { ExitButton, ImportChoiceEntry, VersionEdits } from './importChoiceMachine.js';
-import { shownOfferOf, useImportChoiceCommands } from './useImportChoiceCommands.js';
+import { useImportChoiceCommands } from './useImportChoiceCommands.js';
 import { useImportChoiceReads } from './useImportChoiceReads.js';
 
 /** What the flow asks of the page that hosts it. */
@@ -33,7 +34,7 @@ export interface ImportChoiceHost {
     readonly isOnline: () => boolean;
     /** The host's ordinary save of the item, for "Save my copy". */
     readonly saveRecipe: () => Promise<void>;
-    readonly announce: (words: 'leaveSaved' | 'discardDone' | 'deadEndClosed') => void;
+    readonly announce: (words: NonNullable<Exit['announce']>) => void;
 }
 
 export interface UseImportChoiceOptions {

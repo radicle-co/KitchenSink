@@ -47,7 +47,10 @@ describe('reactionTo', () => {
         ],
         [{ code: 'ITEM_NOT_READY' }, { kind: 'itemNotReady' }],
     ])('%o tells the cook', (body, notice) => {
-        expect(reactionTo(refused(body), context).notice).toEqual(notice);
+        const reaction = reactionTo(refused(body), context);
+
+        expect(reaction).toHaveProperty('kind', 'say');
+        expect(reaction).toHaveProperty('notice', notice);
     });
 
     it.each([
@@ -68,21 +71,21 @@ describe('reactionTo', () => {
     it.each(['ITEM_NOT_PASTE', 'IMPORT_AUTHORED_HAS_NO_CHOICE', 'NOT_RETRYABLE', 'NOT_KEEPABLE'])(
         '%s says nothing',
         (code) => {
-            expect(reactionTo(refused({ code }), context).notice).toBeNull();
+            expect(reactionTo(refused({ code }), context)).toMatchObject({ kind: 'say', notice: null });
         },
     );
 
     it('says the attempts are used up only after a start', () => {
         const error = refused({ code: 'ATTEMPTS_USED' });
 
-        expect(reactionTo(error, { ...context, command: 'start' }).notice).toEqual({ kind: 'attemptsUsed' });
-        expect(reactionTo(error, { ...context, command: 'retry' }).notice).toBeNull();
+        expect(reactionTo(error, { ...context, command: 'start' })).toHaveProperty('notice', { kind: 'attemptsUsed' });
+        expect(reactionTo(error, { ...context, command: 'retry' })).toMatchObject({ kind: 'say', notice: null });
     });
 
     it('opens the recipe of a saved item', () => {
         const error = refused({ code: 'ITEM_SAVED', details: { recipeId: RECIPE_ID } });
 
-        expect(reactionTo(error, context).openRecipe).toBe(RECIPE_ID);
+        expect(reactionTo(error, context)).toEqual({ kind: 'openRecipe', recipeId: RECIPE_ID, reread: false });
     });
 
     it.each([
@@ -91,29 +94,28 @@ describe('reactionTo', () => {
     ])('takes the offer %o of a changed offer', (offer, taken) => {
         const reaction = reactionTo(refused({ code: 'OFFER_CHANGED', details: { offer } }), context);
 
-        expect(reaction.offer).toEqual(taken);
-        expect(reaction.offerChanged).toBe(true);
-        expect(reaction.reread).toBe(true);
+        expect(reaction).toEqual({ kind: 'offerChanged', offer: taken, reread: true });
     });
 
     it('asks the age once, then reads as a check that could not run', () => {
         const error = refused({ code: 'AGE_CONFIRM_NEEDED' });
 
-        expect(reactionTo(error, context)).toMatchObject({ askAge: true, notice: null });
-        expect(reactionTo(error, { ...context, ageAsked: true })).toMatchObject({
-            askAge: false,
+        expect(reactionTo(error, context)).toEqual({ kind: 'askAge', reread: false });
+        expect(reactionTo(error, { ...context, ageAsked: true })).toEqual({
+            kind: 'say',
             notice: { kind: 'checkUnavailable', of: version },
+            reread: false,
         });
     });
 
     it('says when the allowance opens, and that the private places are full', () => {
         const resetsAt = '2027-01-02T00:00:00.000Z';
 
-        expect(reactionTo(new ImportQuotaExceededError(resetsAt), context).notice).toEqual({
+        expect(reactionTo(new ImportQuotaExceededError(resetsAt), context)).toHaveProperty('notice', {
             kind: 'allowance',
             resetsAt,
         });
-        expect(reactionTo(new PrivateSlotsFullError(3, 3), context).slotsFull).toBe(true);
+        expect(reactionTo(new PrivateSlotsFullError(3, 3), context)).toEqual({ kind: 'slotsFull', reread: false });
     });
 
     it.each([
@@ -129,12 +131,14 @@ describe('reactionTo', () => {
     });
 
     it('says that a save failed', () => {
-        expect(reactionTo(new Error('no'), { ...context, command: 'save' }).notice).toEqual({ kind: 'saveFailed' });
+        expect(reactionTo(new Error('no'), { ...context, command: 'save' })).toHaveProperty('notice', {
+            kind: 'saveFailed',
+        });
     });
 
     it('never calls an illegal body a publish with no answer', () => {
         const error = new InvalidRequestError('publishPublicVersion', new Error('no'));
 
-        expect(reactionTo(error, context).notice).toMatchObject({ kind: 'notSent' });
+        expect(reactionTo(error, context)).toMatchObject({ notice: { kind: 'notSent' } });
     });
 });

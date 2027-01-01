@@ -13,6 +13,7 @@ import type {
     PublicVersionOffer,
     PublicVersionRefusal,
     PublishPublicVersionRequest,
+    ShownPublicVersionOffer,
 } from '@kitchensink/schema-recipe';
 
 /** Where the flow was opened: an import item, or a saved recipe with its latest job. */
@@ -91,7 +92,7 @@ export interface VersionEdits {
 export type ExitButton = 'back' | 'keepPrivate' | 'discard' | 'stop' | 'retry' | 'saveCopy' | 'close' | 'done';
 
 /** What a discard says once the import is gone. */
-type DiscardAnnouncement = 'discardDone' | 'deadEndClosed';
+export type DiscardAnnouncement = 'discardDone' | 'deadEndClosed';
 
 /** How the visit ended; a later end takes the place of an earlier one. */
 type Outcome =
@@ -170,7 +171,7 @@ export type ImportChoiceEvent =
     | { readonly type: 'leftFor'; readonly recipeId: string }
     /** A Publish goes out: its job counts as this visit's, so a lost answer still ends on `done`. */
     | { readonly type: 'publishing'; readonly jobId: string; readonly path: ImportChoicePath }
-    | { readonly type: 'discarding'; readonly announce: 'discardDone' | 'deadEndClosed' }
+    | { readonly type: 'discarding'; readonly announce: DiscardAnnouncement }
     | { readonly type: 'discarded' }
     /** A discard got no answer, or found the version published: nothing is announced. */
     | { readonly type: 'discardNotDone' }
@@ -343,6 +344,13 @@ export function withoutLostStart(
     return lost ? { ...local, started: null } : local;
 }
 
+/** The offer a Start or a Publish names, if this one takes a public version. Pure. */
+export function shownOfferOf(offer: PublicVersionOffer | undefined): ShownPublicVersionOffer | undefined {
+    return offer?.kind === 'choice' || offer?.kind === 'publicOnly'
+        ? { kind: offer.kind, credit: offer.credit }
+        : undefined;
+}
+
 /** `both` after a Both Start, `later` on a saved recipe, else "For everyone". Pure. */
 export function pathOf(entry: ImportChoiceEntry, local: ImportChoiceLocal): ImportChoicePath {
     return entry.kind === 'recipe' ? 'later' : (local.started?.path ?? 'public');
@@ -354,7 +362,7 @@ export type ReadyJob = Extract<PublicVersionJobResponse, { state: 'ready' }>;
 /** One page, with what it draws and nothing else. */
 export type ImportChoiceScreen =
     | { readonly kind: 'loading' | 'notLoaded' | 'idle' }
-    | { readonly kind: 'gone'; readonly announce: 'discardDone' | 'deadEndClosed' | null }
+    | { readonly kind: 'gone'; readonly announce: DiscardAnnouncement | null }
     | { readonly kind: 'saved'; readonly recipeId: string }
     | { readonly kind: 'choice'; readonly offer: Offer<'choice'> }
     | {
@@ -436,8 +444,7 @@ function jobScreen(page: JobPage, local: ImportChoiceLocal): ImportChoiceScreen 
         case 'ready': {
             const edits = local.edits !== null && sameVersion(local.edits.of, version) ? local.edits : null;
 
-            const canPublish =
-                (offer?.kind === 'choice' || offer?.kind === 'publicOnly') && !standsFor(local, 'copyChanged', version);
+            const canPublish = shownOfferOf(offer) !== undefined && !standsFor(local, 'copyChanged', version);
 
             return similar
                 ? { kind: 'blocked', version, final }

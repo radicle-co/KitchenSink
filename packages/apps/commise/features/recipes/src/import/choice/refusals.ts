@@ -20,19 +20,16 @@ interface RefusalContext {
     readonly ageAsked: boolean;
 }
 
-interface Reaction {
-    readonly notice: Notice | null;
-    /** Read the item, the job and the offer again. */
-    readonly reread: boolean;
-    readonly openRecipe?: string;
-    readonly offerChanged?: boolean;
-    /** The offer of a changed offer; `undefined` when it holds a word this app does not know. */
-    readonly offer?: PublicVersionOffer;
-    readonly askAge?: boolean;
-    readonly slotsFull?: boolean;
-}
+/** What the page does, and whether the item, the job and the offer are read again. */
+type Reaction = { readonly reread: boolean } & (
+    | { readonly kind: 'say'; readonly notice: Notice | null }
+    /** `offer` is `undefined` when the changed offer holds a word this app does not know. */
+    | { readonly kind: 'offerChanged'; readonly offer: PublicVersionOffer | undefined }
+    | { readonly kind: 'openRecipe'; readonly recipeId: string }
+    | { readonly kind: 'askAge' | 'slotsFull' }
+);
 
-const say = (notice: Notice | null, reread = false): Reaction => ({ notice, reread });
+const say = (notice: Notice | null, reread = false): Reaction => ({ kind: 'say', notice, reread });
 
 function reactionToRefusal(refusal: PublicVersionRefusal, context: RefusalContext): Reaction {
     const of = context.version;
@@ -40,11 +37,11 @@ function reactionToRefusal(refusal: PublicVersionRefusal, context: RefusalContex
 
     switch (refusal.code) {
         case 'OFFER_CHANGED':
-            return { ...say(null, true), offerChanged: true, offer: refusal.details.offer };
+            return { kind: 'offerChanged', offer: refusal.details.offer, reread: true };
         case 'PUBLIC_VERSION_EXISTS':
             return say({ kind: 'publicExists', recipeId: refusal.details.recipeId }, true);
         case 'ITEM_SAVED':
-            return { ...say(null), openRecipe: refusal.details.recipeId };
+            return { kind: 'openRecipe', recipeId: refusal.details.recipeId, reread: false };
         case 'IMPORT_AUTHORED_HAS_NO_CHOICE':
         case 'ITEM_NOT_PASTE':
         case 'NOT_RETRYABLE':
@@ -69,9 +66,7 @@ function reactionToRefusal(refusal: PublicVersionRefusal, context: RefusalContex
         case 'CHECK_UNAVAILABLE':
             return say({ kind: 'checkUnavailable', ...about });
         case 'AGE_CONFIRM_NEEDED':
-            return context.ageAsked
-                ? { ...say({ kind: 'checkUnavailable', ...about }), askAge: false }
-                : { ...say(null), askAge: true };
+            return context.ageAsked ? say({ kind: 'checkUnavailable', ...about }) : { kind: 'askAge', reread: false };
     }
 }
 
@@ -82,7 +77,7 @@ export function reactionTo(error: unknown, context: RefusalContext): Reaction {
     }
 
     if (isPrivateSlotsFullError(error)) {
-        return { ...say(null), slotsFull: true };
+        return { kind: 'slotsFull', reread: false };
     }
 
     if (isImportQuotaExceededError(error)) {

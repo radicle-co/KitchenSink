@@ -4,6 +4,7 @@
  */
 import { ScrollerArea } from '@commise/ui/fading-scroller';
 
+import { exitOf } from './cookingCopy.js';
 import { CookingLoading } from './CookingLoading.native.js';
 import type { LoadingPhase } from './loadingPhase.js';
 import type { CookingMessages } from './messages.js';
@@ -27,10 +28,7 @@ interface LoadingFrameInput {
 /** The loading frame: Exit live, Back and Next drawn and disabled, the skeleton in the body. Pure. */
 export const loadingFrame = ({ copy, phase, onLeave }: LoadingFrameInput) => (
     <CookingPage busy>
-        <CookingHeading
-            exit={{ label: copy.top.exit, name: copy.top.exitA11y, onPress: onLeave }}
-            place={[copy.loading.place]}
-        />
+        <CookingHeading exit={exitOf(copy.top, onLeave)} place={[copy.loading.place]} />
         <CookingBody>
             <CookingReading label={copy.loading.label}>
                 <ScrollerArea ground="readingGround">

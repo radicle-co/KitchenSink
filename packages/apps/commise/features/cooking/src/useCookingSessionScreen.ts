@@ -16,8 +16,9 @@ import { useState } from 'react';
 import { exitOf, navOf } from './cookingCopy.js';
 import { useDoneSettled } from './doneSettle.js';
 import type { CookingDockActionsProps } from './page/dockProps.js';
+import type { CookingHeadingProps } from './page/headingProps.js';
 import { pageMessages } from './page/pageMessages.js';
-import type { CookingAction, CookingDoneProps, CookingRecipe } from './cookingViewProps.js';
+import type { CookingDoneProps, CookingRecipe } from './cookingViewProps.js';
 import { cookingMessages, type CookingMessages } from './messages.js';
 import { timerNameOf } from './timer/timerCopy.js';
 import { timerStepOf } from './timer/timerStep.js';
@@ -37,7 +38,7 @@ export interface CookingSessionScreenModel {
     readonly place: string;
     /** The page heading's place, longest first. */
     readonly placeLabels: Labels;
-    readonly exit: CookingAction;
+    readonly exit: CookingHeadingProps['exit'];
     /** Back and the step forward, as the page's dock draws them on a step. */
     readonly actions: CookingDockActionsProps;
     /** How many times the cook has moved between steps: the focus follows a move, never a tick. */

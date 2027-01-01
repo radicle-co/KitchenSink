@@ -16,7 +16,8 @@
  */
 import { useState } from 'react';
 
-import type { CookingAction, CookingRecipe } from '../cookingViewProps.js';
+import type { CookingRecipe } from '../cookingViewProps.js';
+import type { CookingHeadingProps } from '../page/headingProps.js';
 import type { CookingMessages } from '../messages.js';
 
 import type { CookingIngredientsColumnProps, CookingIngredientsSheetProps } from './cookingIngredientsFrameProps.js';
@@ -34,7 +35,7 @@ export interface UseCookingIngredientsPanelInput {
 /** What a screen draws. Each part is absent where the band or the recipe leaves nothing to draw. */
 export interface CookingIngredientsPanel {
     /** The top bar's Ingredients button. Web hides it from the band in CSS, native with `panelForBand`. */
-    readonly topAction?: CookingAction;
+    readonly topAction?: NonNullable<CookingHeadingProps['ingredients']>;
     /** The scale note's words, while the servings differ from the recipe's. */
     readonly scaleNote?: string;
     /** The sheet, closed until the cook opens it. */
@@ -79,7 +80,7 @@ export function useCookingIngredientsPanel(input: UseCookingIngredientsPanelInpu
     };
 
     return {
-        topAction: { label: copy.top.ingredients, onPress: openSheet },
+        topAction: { label: copy.top.ingredients, onPress: openSheet, expanded: open },
         sheet: {
             ...list,
             copy: { clear: copy.ingredients.clear, close: copy.ingredients.close },

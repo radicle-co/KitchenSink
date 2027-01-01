@@ -53,25 +53,12 @@ import { timerDockRows } from './timer/timerDockRows.js';
 import { useHoldingTimer } from './timer/useHoldingTimer.js';
 import { stepSwipeResponderOf } from './stepSwipeResponder.native.js';
 import { useCookingSessionDock } from './useCookingSessionDock.js';
-import {
-    useCookingSessionScreen,
-    type CookingDoneView,
-    type CookingSessionScreenModel,
-} from './useCookingSessionScreen.js';
+import { useCookingSessionScreen, type CookingDoneView } from './useCookingSessionScreen.js';
 import type { CookingHeadingProps } from './page/headingProps.js';
 
 // Tamagui's own stacks take no responder handlers, so the swipe area is React Native's View, laid out by Tamagui. It
 // fills the scroller, so the calm ground under a short step still reaches the dock.
 const SwipeArea = styled(View, { name: 'CookingSwipeArea', flexGrow: 1 });
-
-/** @sideEffect Ticks or unticks the line in the kept session. */
-function toggleLine(session: CookingSessionScreenModel['session'], index: number): void {
-    if (session.isTicked(index)) {
-        session.untick(index);
-    } else {
-        session.tick(index);
-    }
-}
 
 /** What {@link doneFrame} draws from. */
 interface DoneFrameInput {
@@ -152,14 +139,10 @@ export const CookingSessionScreen: FC<CookingSessionScreenProps> = ({ recipe, on
         return loadingFrame({ copy, phase, onLeave });
     }
 
-    const exitButton = { label: exit.label, name: copy.top.exitA11y, onPress: exit.onPress };
-    const ingredients =
-        panel.topAction === undefined ? undefined : { ...panel.topAction, expanded: panel.sheet?.open === true };
-
     if (done !== null) {
         return (
             <FocusRequestProvider store={focusStore}>
-                {doneFrame({ recipeTitle: recipe.title, exit: exitButton, done, timers: dock })}
+                {doneFrame({ recipeTitle: recipe.title, exit, done, timers: dock })}
                 {alarmDialog}
             </FocusRequestProvider>
         );
@@ -182,9 +165,9 @@ export const CookingSessionScreen: FC<CookingSessionScreenProps> = ({ recipe, on
         <FocusRequestProvider store={focusStore}>
             <CookingPage>
                 <CookingHeading
-                    exit={exitButton}
+                    exit={exit}
                     place={model.placeLabels}
-                    {...(ingredients === undefined ? {} : { ingredients })}
+                    {...(panel.topAction === undefined ? {} : { ingredients: panel.topAction })}
                 />
                 <CookingBody>
                     {/* A new step is a new scroller, so it opens at its top. */}
@@ -215,7 +198,9 @@ export const CookingSessionScreen: FC<CookingSessionScreenProps> = ({ recipe, on
                                                 key={index}
                                                 line={line}
                                                 stepCount={now.total}
-                                                onToggle={() => toggleLine(session, index)}
+                                                onToggle={() => {
+                                                    session.toggleLine(index);
+                                                }}
                                             />
                                         ))
                                     ) : (

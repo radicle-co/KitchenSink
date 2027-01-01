@@ -128,16 +128,12 @@ export const CookingSessionScreen: FC<CookingSessionScreenProps> = ({ recipe, on
         return loadingFrame({ copy, phase, onLeave });
     }
 
-    const exitButton = { label: exit.label, name: copy.top.exitA11y, onPress: exit.onPress };
-    const ingredients =
-        panel.topAction === undefined ? undefined : { ...panel.topAction, expanded: panel.sheet?.open === true };
-
     if (done !== null) {
         return (
             <FocusRequestProvider store={focusStore}>
                 <CookingFootInsets>
                     <CookingPage>
-                        <CookingHeading exit={exitButton} />
+                        <CookingHeading exit={exit} />
                         <CookingBody>
                             <CookingReading label={recipe.title}>
                                 <ScrollerArea ground="readingGround">
@@ -165,14 +161,6 @@ export const CookingSessionScreen: FC<CookingSessionScreenProps> = ({ recipe, on
         copy: { duration: copy.duration, lastStep: pageCopy.lastStep },
     });
 
-    const toggleOf = (index: number) => () => {
-        if (session.isTicked(index)) {
-            session.untick(index);
-        } else {
-            session.tick(index);
-        }
-    };
-
     const onlyLine = now.lines.length === 1 ? now.lines[0] : undefined;
     const comingSteps = (
         <ScrollerArea ground="paperCalm">
@@ -185,9 +173,9 @@ export const CookingSessionScreen: FC<CookingSessionScreenProps> = ({ recipe, on
             <CookingFootInsets>
                 <CookingPage>
                     <CookingHeading
-                        exit={exitButton}
+                        exit={exit}
                         place={model.placeLabels}
-                        {...(ingredients === undefined ? {} : { ingredients })}
+                        {...(panel.topAction === undefined ? {} : { ingredients: panel.topAction })}
                     />
                     <CookingBody>
                         {/* A new step is a new scroller, so it opens at its top. */}
@@ -213,7 +201,9 @@ export const CookingSessionScreen: FC<CookingSessionScreenProps> = ({ recipe, on
                                                     key={index}
                                                     line={line}
                                                     stepCount={now.total}
-                                                    onToggle={toggleOf(index)}
+                                                    onToggle={() => {
+                                                        session.toggleLine(index);
+                                                    }}
                                                 />
                                             ))
                                         ) : (

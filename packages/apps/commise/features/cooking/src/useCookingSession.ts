@@ -60,6 +60,8 @@ export interface UseCookingSessionResult {
     readonly tick: (lineIndex: number) => void;
     /** Untick a line of the current step. */
     readonly untick: (lineIndex: number) => void;
+    /** What a press on a line does: tick it, or untick a ticked one. */
+    readonly toggleLine: (lineIndex: number) => void;
     /** The next step, or Done from the last. */
     readonly next: () => void;
     /** The previous step. On step 1 it stays: the screen leaves to the recipe when `place.previous` is null. */
@@ -170,6 +172,10 @@ export function useCookingSession(input: UseCookingSessionInput): UseCookingSess
         setTick(lineIndex, false);
     };
 
+    const toggleLine = (lineIndex: number): void => {
+        setTick(lineIndex, !isTicked(lineIndex));
+    };
+
     const next = (): void => {
         if (done) {
             return;
@@ -217,6 +223,7 @@ export function useCookingSession(input: UseCookingSessionInput): UseCookingSess
         isTicked,
         tick,
         untick,
+        toggleLine,
         next,
         back,
         cookAgain,

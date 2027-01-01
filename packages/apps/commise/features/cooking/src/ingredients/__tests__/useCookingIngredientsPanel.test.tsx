@@ -53,6 +53,7 @@ describe('useCookingIngredientsPanel', () => {
         const { panel } = result.current;
 
         expect(panel.topAction?.label).toBe('Ingredients');
+        expect(panel.topAction?.expanded).toBe(false);
         expect(panel.sheet?.open).toBe(false);
         expect(panel.column?.view.kind).toBe('list');
     });
@@ -62,6 +63,7 @@ describe('useCookingIngredientsPanel', () => {
 
         act(() => result.current.panel.topAction?.onPress());
         expect(result.current.panel.sheet?.open).toBe(true);
+        expect(result.current.panel.topAction?.expanded).toBe(true);
 
         act(() => result.current.panel.sheet?.onClose());
         expect(result.current.panel.sheet?.open).toBe(false);

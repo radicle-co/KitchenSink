@@ -266,6 +266,20 @@ describe('useCookingSession — ticking lines', () => {
         expect(result.current.isTicked(1)).toBe(true);
     });
 
+    it('ticks a line on one toggle and unticks it on the next', async () => {
+        const { result } = await mount();
+
+        await press(() => {
+            result.current.toggleLine(0);
+        });
+        expect(result.current.isTicked(0)).toBe(true);
+
+        await press(() => {
+            result.current.toggleLine(0);
+        });
+        expect(result.current.isTicked(0)).toBe(false);
+    });
+
     it('makes an unticked line above the focus the focus again', async () => {
         const { result } = await mount();
 

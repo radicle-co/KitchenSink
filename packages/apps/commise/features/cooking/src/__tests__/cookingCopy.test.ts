@@ -50,8 +50,8 @@ describe('exitOf — the Exit control every screen with a top bar shows', () => 
         const exit = exitOf(en.top, onLeave);
 
         expect(exit.label).toBe('Exit');
-        expect(exit.accessibilityLabel).toBe('Exit cooking mode');
-        expect(exit.accessibilityLabel).toContain(exit.label);
+        expect(exit.name).toBe('Exit cooking mode');
+        expect(exit.name).toContain(exit.label);
 
         exit.onPress();
 

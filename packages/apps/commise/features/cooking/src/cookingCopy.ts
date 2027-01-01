@@ -2,6 +2,7 @@ import { fillTemplate } from '@commise/i18n';
 import type { StepPlace } from '@kitchensink/cooking-core';
 
 import type { CookingAction } from './cookingViewProps.js';
+import type { CookingHeadingProps } from './page/headingProps.js';
 import type { CookingMessages, CookingNavMessages } from './messages.js';
 
 /** One of the two controls of the pair at the foot of a step. */
@@ -57,8 +58,8 @@ export function navOf({ place, copy }: NavInput): CookingNav {
  * @param onLeave - Where Exit goes: the recipe page.
  * @returns The Exit action. Pure.
  */
-export function exitOf(top: CookingMessages['top'], onLeave: () => void): CookingAction {
-    return { label: top.exit, accessibilityLabel: top.exitA11y, onPress: onLeave };
+export function exitOf(top: CookingMessages['top'], onLeave: () => void): CookingHeadingProps['exit'] {
+    return { label: top.exit, name: top.exitA11y, onPress: onLeave };
 }
 
 /**

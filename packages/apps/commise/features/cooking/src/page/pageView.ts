@@ -46,18 +46,15 @@ export interface ComingView {
     readonly afterOnPhone: ComingStepView | undefined;
 }
 
-export type PageView =
-    | {
-          readonly kind: 'step';
-          readonly now: NowStepView;
-          readonly coming: ComingView;
-          readonly previous: ComingStepView | undefined;
-          readonly lastWords: string | undefined;
-      }
-    | { readonly kind: 'end' };
+export interface PageView {
+    readonly now: NowStepView;
+    readonly coming: ComingView;
+    readonly previous: ComingStepView | undefined;
+    readonly lastWords: string | undefined;
+}
 
 export interface PageViewInput {
-    readonly session: Pick<UseCookingSessionResult, 'steps' | 'step' | 'place' | 'status' | 'focusLine' | 'isTicked'>;
+    readonly session: Pick<UseCookingSessionResult, 'steps' | 'step' | 'place' | 'focusLine' | 'isTicked'>;
     /** The recipe's steps, for their stored times. */
     readonly recipe: Pick<CookingRecipe, 'steps'>;
     /** Whether this step's offered timer is started or done. */
@@ -76,11 +73,7 @@ const timeOf = (line: string): ReadingSpan | undefined => {
  * @returns The page's view. Pure.
  */
 export function pageViewOf({ session, recipe, started, copy }: PageViewInput): PageView {
-    const { steps, step, place, status, focusLine, isTicked } = session;
-
-    if (status === 'complete') {
-        return { kind: 'end' };
-    }
+    const { steps, step, place, focusLine, isTicked } = session;
 
     const comingOf = (at: CookingStep, index: number): ComingStepView => {
         const seconds = recipe.steps.find(({ stepNumber }) => stepNumber === at.stepNumber)?.timerSeconds;
@@ -101,7 +94,6 @@ export function pageViewOf({ session, recipe, started, copy }: PageViewInput): P
     const second = later.at(0);
 
     return {
-        kind: 'step',
         now: {
             number: place.position,
             total: place.total,

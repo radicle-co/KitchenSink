@@ -131,14 +131,8 @@ export const CookingSessionScreen: FC<CookingSessionScreenProps> = ({ recipe, on
     const exitButton = { label: exit.label, name: copy.top.exitA11y, onPress: exit.onPress };
     const ingredients =
         panel.topAction === undefined ? undefined : { ...panel.topAction, expanded: panel.sheet?.open === true };
-    const view = pageViewOf({
-        session,
-        recipe,
-        started: timerDock.started,
-        copy: { duration: copy.duration, lastStep: pageCopy.lastStep },
-    });
 
-    if (done !== null || view.kind === 'end') {
+    if (done !== null) {
         return (
             <FocusRequestProvider store={focusStore}>
                 <CookingFootInsets>
@@ -147,13 +141,7 @@ export const CookingSessionScreen: FC<CookingSessionScreenProps> = ({ recipe, on
                         <CookingBody>
                             <CookingReading label={recipe.title}>
                                 <ScrollerArea ground="readingGround">
-                                    {done === null ? null : (
-                                        <CookingEnd
-                                            title={done.title}
-                                            enjoy={done.enjoy}
-                                            screenNote={done.screenNote}
-                                        />
-                                    )}
+                                    <CookingEnd title={done.title} enjoy={done.enjoy} screenNote={done.screenNote} />
                                     <StepRule />
                                 </ScrollerArea>
                                 <ScrollerArea ground="paperCalm">{null}</ScrollerArea>
@@ -161,7 +149,7 @@ export const CookingSessionScreen: FC<CookingSessionScreenProps> = ({ recipe, on
                         </CookingBody>
                         <CookingDock ground="paperRaised">
                             {dock}
-                            {done === null ? null : <CookingDockActions {...done.actions} />}
+                            <CookingDockActions {...done.actions} />
                         </CookingDock>
                     </CookingPage>
                 </CookingFootInsets>
@@ -170,7 +158,12 @@ export const CookingSessionScreen: FC<CookingSessionScreenProps> = ({ recipe, on
         );
     }
 
-    const { now, coming, previous, lastWords } = view;
+    const { now, coming, previous, lastWords } = pageViewOf({
+        session,
+        recipe,
+        started: timerDock.started,
+        copy: { duration: copy.duration, lastStep: pageCopy.lastStep },
+    });
 
     const toggleOf = (index: number) => () => {
         if (session.isTicked(index)) {

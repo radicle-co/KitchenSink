@@ -19,7 +19,6 @@ const linesAt = (ticked: readonly number[], focusLine: number) => {
             steps,
             step: steps[0],
             place: stepPlace(0, steps),
-            status: 'cooking',
             focusLine,
             isTicked: (line) => ticked.includes(line),
         },
@@ -27,10 +26,6 @@ const linesAt = (ticked: readonly number[], focusLine: number) => {
         started: false,
         copy: { duration: cookingMessages.en.duration, lastStep: pageMessages.en.lastStep },
     });
-
-    if (view.kind !== 'step') {
-        throw new Error('expected a step');
-    }
 
     return view.now.lines.map(({ ticked: done, current }) => [done, current]);
 };

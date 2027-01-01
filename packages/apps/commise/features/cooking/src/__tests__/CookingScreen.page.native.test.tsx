@@ -202,6 +202,18 @@ describe('a move the cook did not make', () => {
 });
 
 describe('the page', () => {
+    // A new page would mount the dock again, so its height would read 0 and a shown Undo could fall.
+    it('keeps its dock when Finish draws Done', async () => {
+        await open();
+        await press(/^Next step/u);
+        await press(/^Next step/u);
+        const dock = screen.getByRole('navigation');
+
+        await press('Finish');
+
+        expect(screen.getByRole('navigation')).toBe(dock);
+    });
+
     it('shows the coming step under the current one', async () => {
         await open();
 

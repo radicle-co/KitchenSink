@@ -53,7 +53,11 @@ import { timerDockRows } from './timer/timerDockRows.js';
 import { useHoldingTimer } from './timer/useHoldingTimer.js';
 import { stepSwipeResponderOf } from './stepSwipeResponder.native.js';
 import { useCookingSessionDock } from './useCookingSessionDock.js';
-import { useCookingSessionScreen, type CookingSessionScreenModel } from './useCookingSessionScreen.js';
+import {
+    useCookingSessionScreen,
+    type CookingDoneView,
+    type CookingSessionScreenModel,
+} from './useCookingSessionScreen.js';
 import type { CookingHeadingProps } from './page/headingProps.js';
 
 // Tamagui's own stacks take no responder handlers, so the swipe area is React Native's View, laid out by Tamagui. It
@@ -69,36 +73,34 @@ function toggleLine(session: CookingSessionScreenModel['session'], index: number
     }
 }
 
-/** What the Done page draws, beside the timer rows that stay in its dock. */
-interface DonePageProps {
+/** What {@link doneFrame} draws from. */
+interface DoneFrameInput {
     readonly recipeTitle: string;
     readonly exit: CookingHeadingProps['exit'];
-    readonly done: CookingSessionScreenModel['done'];
-    readonly children: ReactNode;
+    readonly done: CookingDoneView;
+    /** The timer rows, which stay in the dock. */
+    readonly timers: ReactNode;
 }
 
 /**
- * The page once every step is done.
- *
- * @componentKind orchestration
+ * The page once every step is done. A function and not a component, so the page and its dock stay mounted on Finish.
+ * Pure.
  */
-const DonePage: FC<DonePageProps> = ({ recipeTitle, exit, done, children }) => (
+const doneFrame = ({ recipeTitle, exit, done, timers }: DoneFrameInput) => (
     <CookingPage>
         <CookingHeading exit={exit} />
         <CookingBody>
             <CookingReading label={recipeTitle}>
                 <ScrollerArea ground="readingGround">
-                    {done === null ? null : (
-                        <CookingEnd title={done.title} enjoy={done.enjoy} screenNote={done.screenNote} />
-                    )}
+                    <CookingEnd title={done.title} enjoy={done.enjoy} screenNote={done.screenNote} />
                     <StepRule />
                 </ScrollerArea>
                 <ScrollerArea ground="paperCalm">{null}</ScrollerArea>
             </CookingReading>
         </CookingBody>
         <CookingDock ground="paperRaised">
-            {children}
-            {done === null ? null : <CookingDockActions {...done.actions} />}
+            {timers}
+            <CookingDockActions {...done.actions} />
         </CookingDock>
     </CookingPage>
 );
@@ -153,25 +155,22 @@ export const CookingSessionScreen: FC<CookingSessionScreenProps> = ({ recipe, on
     const exitButton = { label: exit.label, name: copy.top.exitA11y, onPress: exit.onPress };
     const ingredients =
         panel.topAction === undefined ? undefined : { ...panel.topAction, expanded: panel.sheet?.open === true };
-    const view = pageViewOf({
-        session,
-        recipe,
-        started: timerDock.started,
-        copy: { duration: copy.duration, lastStep: pageCopy.lastStep },
-    });
 
-    if (done !== null || view.kind === 'end') {
+    if (done !== null) {
         return (
             <FocusRequestProvider store={focusStore}>
-                <DonePage recipeTitle={recipe.title} exit={exitButton} done={done}>
-                    {dock}
-                </DonePage>
+                {doneFrame({ recipeTitle: recipe.title, exit: exitButton, done, timers: dock })}
                 {alarmDialog}
             </FocusRequestProvider>
         );
     }
 
-    const { now, coming, previous, lastWords } = view;
+    const { now, coming, previous, lastWords } = pageViewOf({
+        session,
+        recipe,
+        started: timerDock.started,
+        copy: { duration: copy.duration, lastStep: pageCopy.lastStep },
+    });
     const onlyLine = now.lines.length === 1 ? now.lines[0] : undefined;
     const comingSteps = (
         <ScrollerArea ground="paperCalm">

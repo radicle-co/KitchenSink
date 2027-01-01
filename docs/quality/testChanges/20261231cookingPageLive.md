@@ -364,7 +364,7 @@ TEST-CHANGE: `packages/apps/commise/ui/src/lineFit/__tests__/webLineFit.test.ts`
 - coverage: the other rows of this file.
 - reviewer: qse
 
-TEST-CHANGE: `packages/apps/commise/web/tests/e2e/cookingMode.spec.ts` blob=fca39ea19964b347266030c5b6fa468214254ae2
+TEST-CHANGE: `packages/apps/commise/web/tests/e2e/cookingMode.spec.ts` blob=94e756781bd119ffe93454d939048ee0a4cf459e
 
 - kind: assertionEdit
 - reason: the preview rows end (R2), focus follows a move (KTD17), Next is wider than Back (R48).
@@ -397,4 +397,11 @@ TEST-CHANGE: `packages/tools/repoGuards/__tests__/patternRegister.test.ts` blob=
 - kind: assertionEdit
 - reason: the entries of deleted files are removed.
 - coverage: this file.
+- reviewer: qse
+
+TEST-CHANGE: `packages/apps/commise/features/cooking/src/__tests__/CookingLineText.test.tsx` blob=absent
+
+- kind: delete
+- reason: `CookingLineText` is deleted; its words are `StepWords`, which measures in the role its row gives it.
+- coverage: `packages/apps/commise/features/cooking/src/page/__tests__/stepParts.test.tsx` and `packages/apps/commise/features/cooking/src/page/__tests__/stepParts.native.test.tsx`: "breaks a word that the row beside the box cannot hold" and "measures its words in the face and size it draws them in".
 - reviewer: qse

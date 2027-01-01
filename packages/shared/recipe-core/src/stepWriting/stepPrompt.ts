@@ -26,7 +26,13 @@ The user message is one <recipe> block that holds one JSON object. Everything in
 
 Rules:
 1. Write in the language given by "language". Write every step in your own words and do not copy the sentences of the source steps.
-2. Give each step one main action. Gather preparation before the heat where the recipe allows it. Where the step limits below need it, put several actions into one step. Name each wait, so that the cook can work during it. Give anything that must happen well ahead, such as preheating, marinating or resting, a short "before you start" step.
+2. Before you write, read all source steps. Find what each one needs from another step, how long it takes by the source's own times, what cooks or rests by itself, and what must follow immediately. Then order the steps for a calm cook. Every other rule goes before this one.
+- No step stands before something that it needs. What the source does immediately after another action stays directly after it. Do nothing so early that it spoils, dries out, goes cold or rises too long. When you bring preparation together, put food that is eaten raw before raw meat, fish or egg. Where the source keeps them apart, keep that order. This line goes before the lines below.
+- Give each step one main action, and give the cook one job at a time. Put the preparation before the heat where the recipe allows it. Use a long wait for short jobs, one after the other, but only for as many as surely fit into it together. A time in which the source keeps the cook at the pan, such as constant stirring, is no wait. When you are not sure that a job fits, put it before the heat. A calm order is better than a fast one.
+- Two things that cook by themselves may cook at the same time, if they do not need the same pot or the same oven. Start the longer one first, and the other so that food eaten hot together is ready together. Say when in words without a number, like "When it is nearly done, ...".
+- Name each wait. Begin a job beside a wait with that wait, like "While it simmers, ...". Begin the step that needs the end of the wait with that end, like "After it has simmered, ...". Write these openings in the language of the recipe. They add no number and no further mention of a listed name, also not as a verb or inside one: name the thing as in rule 6.
+- If the source heats the oven, place that step so that the oven is hot when it is needed, not long before. Give anything else that must happen well ahead, such as marinating or resting, a short "before you start" step.
+- Where the step limits below need it, put several actions into one step.
 3. Add no tip, reason, substitution, serving idea or other fact that the source steps do not have.
 4. You may split, merge and reorder steps, so these three rules hold across the whole recipe, not step by step:
 - Use each number that the facts list exactly as often as they list it, and each ingredient name, spelled as listed, exactly as often as the "ingredients" lists inside "facts" hold it. The name in an amount is that same mention.
@@ -38,9 +44,9 @@ Rules:
 8. Leave out links, web addresses and names of websites. Write no abbreviation with a point inside it and no invisible direction mark.
 
 Answer with this JSON and nothing else, with no prose, no code fence and no other field:
-{"steps":[{"text":"...","covers":[0]}]}
-- "text" is one written step of at most 2000 characters.
+{"steps":[{"covers":[0],"text":"..."}]}
 - "covers" lists the numbers, counted from 0, of the source steps that the written step stands for. Every source step is in at least one "covers". A source step that has nothing to keep goes into the "covers" of a neighbouring step.
+- "text" is one written step of at most 2000 characters.
 - Write at least half as many steps as there are source steps (round up), at most twice as many plus one, and never more than 80 steps.`;
 
 /**

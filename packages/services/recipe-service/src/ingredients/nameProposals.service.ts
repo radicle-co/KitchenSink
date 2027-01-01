@@ -32,7 +32,6 @@ import type { FoodRefsGateway } from './foodRefs.gateway.js';
 import type { IngredientNameProposal, IngredientNameProposalsResponse } from './ingredients.schema.js';
 import { normalizedIngredientKey } from '@kitchensink/recipe-core/resolution/normalized-key';
 import { consultEveryTier, type ResolutionTier } from './resolution/resolutionCascade.js';
-import { reportableStack } from '../database/postgresError.js';
 
 @Injectable()
 export class NameProposalsService {
@@ -73,10 +72,9 @@ export class NameProposalsService {
             { userId, caller, signal: undefined },
             {
                 onTierFailure: (tier, error) =>
-                    this.logger.warn(
-                        `Name proposals: tier '${tier}' could not be read; offering the others.`,
-                        reportableStack(error),
-                    ),
+                    this.logger.warn(`Name proposals: tier '${tier}' could not be read; offering the others.`, {
+                        error,
+                    }),
             },
         );
         const named = await Promise.all(

@@ -518,7 +518,7 @@ describe('PhotosService.confirm', () => {
         // The fault is not the cook's answer, so the log is where it stays.
         const lines = warn.mock.calls.map(([line]) => String(line));
         warn.mockRestore();
-        expect(lines).toEqual([expect.stringContaining('the answer was lost')]);
+        expect(lines).toEqual([expect.stringContaining('Database statement failed: insert')]);
         // The ORM's own message is the statement with its values, the upload's name among them.
         expect(lines.join()).not.toContain(keyFor());
     });

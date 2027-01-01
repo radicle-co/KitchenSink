@@ -1,6 +1,7 @@
 import { Catch, HttpException, HttpStatus, Logger, type ArgumentsHost, type ExceptionFilter } from '@nestjs/common';
 import { isRecipeError } from '@kitchensink/recipe-core';
 import * as Sentry from '@sentry/nestjs';
+import { reportableError } from '@kitchensink/service-logging';
 
 import {
     normalizeBodyParserError,
@@ -10,7 +11,6 @@ import {
 import type { ApiErrorEnvelope, EnvelopeVocabulary, NormalizedFailure } from '@kitchensink/nest-error-envelope';
 import type { Request, Response } from 'express';
 
-import { reportableError } from '../../database/postgresError.js';
 import { recipeErrorCodeSchema, type RecipeErrorCode } from '../apiError.schema.js';
 import { RECIPE_ERROR_STATUS, RECIPE_STATUS_CODE } from '../apiError.js';
 
@@ -154,14 +154,11 @@ export class ApiExceptionFilter implements ExceptionFilter {
             // ⚠️ ONLY a 5xx. A 4xx is expected control flow — a 404 for a recipe that does not exist, a 401
             // for an expired token — and capturing those would create an issue per bad request, which is how
             // a Sentry project becomes unreadable and then ignored.
-            const reported = reportableError(exception);
-            Sentry.captureException(reported);
+            Sentry.captureException(reportableError(exception));
 
-            // ⛔ THE THROWABLE WHOLE, not pre-rendered: any other error goes with its `cause` chain, because `.stack`
-            // alone dropped drizzle's wrapped Postgres error, which is why `renderThrowable` exists. A failed statement
-            // goes as `reportableError` gives it: no values and no causes.
-            // `@kitchensink/service-logging` renders and scrubs what it is given; the response carries none of it.
-            this.logger.error(line, { error: reported });
+            // The error itself, not `.stack`: the logger renders its `cause` chain, and writes a failed statement
+            // without its values.
+            this.logger.error(line, { error: exception });
         } else {
             // A 4xx (and the readiness 503's sibling cases) is expected control flow: visible at `warn` with the
             // code, so a log query can group failures without a stack per request.

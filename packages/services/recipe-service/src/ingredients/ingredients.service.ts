@@ -74,7 +74,6 @@ import { identifyArmsThrough } from './lineIdentity.reader.js';
 import type { FoodReferencesResponse } from './ingredients.schema.js';
 import type { IngredientResolutionsDal } from './resolution/ingredientResolutions.dal.js';
 import { isCascadeTierId, runResolutionCascade, type ResolutionTier } from './resolution/resolutionCascade.js';
-import { reportableStack } from '../database/postgresError.js';
 
 /** Search hits when a caller names no limit. */
 const DEFAULT_SEARCH_LIMIT = 10;
@@ -746,10 +745,9 @@ export class IngredientsService {
             { userId, caller, signal: undefined },
             {
                 onTierFailure: (tier, error) =>
-                    this.logger.warn(
-                        `Resolution tier '${tier}' failed; falling through to the food service.`,
-                        reportableStack(error),
-                    ),
+                    this.logger.warn(`Resolution tier '${tier}' failed; falling through to the food service.`, {
+                        error,
+                    }),
             },
         );
 
@@ -809,7 +807,7 @@ export class IngredientsService {
         } catch (error) {
             this.logger.warn(
                 `Resolution provenance write failed for binding '${foodLookupId}' (tier '${outcome.tier}').`,
-                reportableStack(error),
+                { error },
             );
         }
     }

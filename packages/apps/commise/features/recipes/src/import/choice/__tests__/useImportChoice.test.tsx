@@ -15,7 +15,7 @@ import {
     PublicVersionRefusedError,
     ServiceUnreachableError,
 } from '@kitchensink/recipe-service-client';
-import { RecipeServiceProvider } from '@kitchensink/recipe-service-client/hooks';
+import { recipeServiceKeys, RecipeServiceProvider } from '@kitchensink/recipe-service-client/hooks';
 import { createFakeRecipeServiceClient } from '@kitchensink/recipe-service-client/testing';
 import { publicVersionRefusalSchema } from '@kitchensink/schema-recipe';
 import type { PublicVersionJobResponse } from '@kitchensink/schema-recipe';
@@ -900,6 +900,7 @@ const appCache = () =>
     new QueryClient({ defaultOptions: { queries: { networkMode: 'offlineFirst', retry: 1, retryDelay: 1 } } });
 
 const NEXT_JOB = '00000000-0000-4000-8000-0000000000d4';
+const THIRD_JOB = '00000000-0000-4000-8000-0000000000e5';
 
 const startForEveryone = async (setup: Setup) => {
     act(() => {
@@ -1037,6 +1038,36 @@ describe('useImportChoice — after a command', () => {
         await pass(5000);
 
         expect(kind(setup)).toBe('review');
+    });
+
+    it('follows the item job when the started job was cancelled before this visit started it', async () => {
+        const named = (state: 'writing' | 'cancelled') => {
+            const read = makeItemRead({ jobState: state });
+
+            return { ...read, item: { ...read.item, publicVersionJob: { jobId: THIRD_JOB, state } } };
+        };
+
+        const setup = await opened(ITEM, { item: named('cancelled'), job: makeJob('cancelled') });
+        setup.queryClient.setQueryData(recipeServiceKeys.publicVersionJob(NEXT_JOB), makeJob('cancelled'));
+        setup.spies.start.mockResolvedValue({ jobId: NEXT_JOB, state: 'pending' });
+
+        await startForEveryone(setup);
+
+        // Another device takes the item's job up again: the item names the same job, now writing.
+        setup.state.item = named('writing');
+        setup.spies.job.mockImplementation((jobId) =>
+            Promise.resolve(makeJob(jobId === THIRD_JOB ? 'writing' : 'cancelled')),
+        );
+        const askedStarted = () => setup.spies.job.mock.calls.filter(([jobId]) => jobId === NEXT_JOB).length;
+        const before = askedStarted();
+        await act(() => setup.queryClient.invalidateQueries({ queryKey: recipeServiceKeys.imports }));
+        await act(() =>
+            setup.queryClient.invalidateQueries({ queryKey: recipeServiceKeys.publicVersionJob(THIRD_JOB) }),
+        );
+        await pass(20000);
+
+        expect(kind(setup)).toBe('writing');
+        expect(askedStarted()).toBe(before);
     });
 
     it('stays on the choice, with "not sent", when a second Start did not go through', async () => {

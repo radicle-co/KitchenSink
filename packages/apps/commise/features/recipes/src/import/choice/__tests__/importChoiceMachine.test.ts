@@ -18,7 +18,13 @@ import {
     OFFERS,
     RECIPE_ID,
 } from '../__fixtures__/choiceFacts.js';
-import { importChoiceReducer, INITIAL_IMPORT_CHOICE, noticeFor, screenOf } from '../importChoiceMachine.js';
+import {
+    importChoiceReducer,
+    INITIAL_IMPORT_CHOICE,
+    noticeFor,
+    screenOf,
+    withoutLostStart,
+} from '../importChoiceMachine.js';
 import type { ImportChoiceEvent, Notice } from '../importChoiceMachine.js';
 
 const kind = (screen: ReturnType<typeof screenOf>) => screen.kind;
@@ -464,5 +470,25 @@ describe('how a visit ends', () => {
         ['discarded after publishing', [published, { type: 'discarded' }], 'gone'],
     ])('is the later one: %s', (_name, events, page) => {
         expect(kind(screenOf(makeItemFacts(), apply(events)))).toBe(page);
+    });
+});
+
+describe('withoutLostStart — a Start this visit follows that another job replaced', () => {
+    const OLD = makeLocal({ started: { jobId: 'job-replaced', path: 'public' } });
+    const named = makeItemRead({ jobState: 'writing' });
+
+    it('drops the start when its job is cancelled and the item names another', () => {
+        expect(withoutLostStart(OLD, named, 'cancelled')).toEqual({ ...OLD, started: null });
+    });
+
+    it.each([
+        ['the item names the same job', makeLocal({ started: { jobId: JOB_ID, path: 'public' } }), named, 'cancelled'],
+        ['the job is not cancelled', OLD, named, 'writing'],
+        ['the job is not read yet', OLD, named, undefined],
+        ['the item names no job', OLD, makeItemRead(), 'cancelled'],
+        ['there is no item', OLD, undefined, 'cancelled'],
+        ['nothing was started', makeLocal(), named, 'cancelled'],
+    ] as const)('keeps the state when %s', (_name, local, item, state) => {
+        expect(withoutLostStart(local, item, state)).toBe(local);
     });
 });

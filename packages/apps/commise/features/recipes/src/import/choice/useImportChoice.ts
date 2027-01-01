@@ -55,9 +55,9 @@ function freePlaceOf({ kind }: ReturnType<typeof slotStandingOf>): boolean | und
  * @sideEffect Reads the item, job, offer and private places, sends the cook's commands and calls the host.
  */
 export function useImportChoice({ entry, host }: UseImportChoiceOptions) {
-    const [local, dispatch] = useReducer(importChoiceReducer, INITIAL_IMPORT_CHOICE);
-    const reads = useImportChoiceReads(entry, local);
-    const { facts, item, slots } = reads;
+    const [cooksState, dispatch] = useReducer(importChoiceReducer, INITIAL_IMPORT_CHOICE);
+    const reads = useImportChoiceReads(entry, cooksState);
+    const { facts, local, item, slots } = reads;
 
     const screen = screenOf(facts, local);
     const path = pathOf(entry, local);
@@ -121,22 +121,15 @@ export function useImportChoice({ entry, host }: UseImportChoiceOptions) {
     }, [local.unansweredPublish, jobState]);
 
     // A cancelled job was kept, discarded or replaced elsewhere: the item says which.
-    const latestJobId = item.data?.item.publicVersionJob?.jobId;
     const catchUp = useEffectEvent(() => {
-        if (jobState !== 'cancelled') {
-            return;
-        }
-
-        reads.reread();
-
-        if (local.started !== null && latestJobId !== undefined && latestJobId !== local.started.jobId) {
-            dispatch({ type: 'startLost' });
+        if (jobState === 'cancelled') {
+            reads.reread();
         }
     });
 
     useEffect(() => {
         catchUp();
-    }, [jobState, latestJobId]);
+    }, [jobState, reads.jobId]);
 
     const press = (button: ExitButton) => {
         const exit = exits[button];

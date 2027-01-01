@@ -17,7 +17,7 @@ import {
 } from '@kitchensink/recipe-service-client/hooks';
 import type { PublicVersionOffer } from '@kitchensink/schema-recipe';
 
-import { jobIdOf } from './importChoiceMachine.js';
+import { jobIdOf, withoutLostStart } from './importChoiceMachine.js';
 import type { ImportChoiceEntry, ImportChoiceFacts, ImportChoiceLocal, Read } from './importChoiceMachine.js';
 
 /** One query as the machine reads it. Pure. */
@@ -58,11 +58,11 @@ async function readOnce<TData>(queryClient: QueryClient, queryKey: QueryKey, que
  * The reads of one flow.
  *
  * @param entry - Where the flow was opened.
- * @param local - What the cook did, which names the job to follow.
- * @returns The facts for `screenOf`, and the reads a command needs again.
+ * @param cooksState - What the cook did, as the reducer holds it.
+ * @returns The facts for `screenOf`, the reads a command needs again, and `local`: the state the flow goes by.
  * @sideEffect Subscribes to the item, job, offer and private-places reads.
  */
-export function useImportChoiceReads(entry: ImportChoiceEntry, local: ImportChoiceLocal) {
+export function useImportChoiceReads(entry: ImportChoiceEntry, cooksState: ImportChoiceLocal) {
     const client = useRecipeServiceClient();
     const queryClient = useQueryClient();
     const importId = entry.kind === 'item' ? entry.importId : '';
@@ -70,6 +70,12 @@ export function useImportChoiceReads(entry: ImportChoiceEntry, local: ImportChoi
     const recipeId = entry.kind === 'recipe' ? entry.recipeId : '';
 
     const item = useImportItem(importId, ordinal);
+    // Reads the cache only: the followed job's query fills it, and this observer keeps the answer after the switch.
+    const startedJob = useQuery({
+        ...publicVersionQueries(client).job(cooksState.started?.jobId ?? ''),
+        enabled: false,
+    });
+    const local = withoutLostStart(cooksState, item.data, startedJob.data?.state);
     const jobId = jobIdOf(entry, local, item.data) ?? '';
     const job = usePublicVersionJob(jobId);
     const slots = usePrivateSlots();
@@ -143,7 +149,7 @@ export function useImportChoiceReads(entry: ImportChoiceEntry, local: ImportChoi
     /** When the offer on the page was read. */
     const offerReadAt = entry.kind === 'item' ? item.dataUpdatedAt : versionOffer.dataUpdatedAt;
 
-    return { facts, jobId, item, job, slots, shareOffer, offerReadAt, reread, readAgain, holdOffer };
+    return { facts, local, jobId, item, job, slots, shareOffer, offerReadAt, reread, readAgain, holdOffer };
 }
 
 export type ImportChoiceReads = ReturnType<typeof useImportChoiceReads>;

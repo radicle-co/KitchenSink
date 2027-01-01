@@ -324,6 +324,25 @@ export function jobIdOf(
     return entry.kind === 'recipe' ? entry.jobId : item?.item.publicVersionJob?.jobId;
 }
 
+/**
+ * The state without a Start that was replaced: its job is `cancelled` and the item names another. Else `local` itself.
+ * Pure.
+ */
+export function withoutLostStart(
+    local: ImportChoiceLocal,
+    item: ImportItemRead | undefined,
+    startedJobState: PublicVersionJobResponse['state'] | undefined,
+): ImportChoiceLocal {
+    const latestJobId = item?.item.publicVersionJob?.jobId;
+    const lost =
+        local.started !== null &&
+        startedJobState === 'cancelled' &&
+        latestJobId !== undefined &&
+        latestJobId !== local.started.jobId;
+
+    return lost ? { ...local, started: null } : local;
+}
+
 /** `both` after a Both Start, `later` on a saved recipe, else "For everyone". Pure. */
 export function pathOf(entry: ImportChoiceEntry, local: ImportChoiceLocal): ImportChoicePath {
     return entry.kind === 'recipe' ? 'later' : (local.started?.path ?? 'public');

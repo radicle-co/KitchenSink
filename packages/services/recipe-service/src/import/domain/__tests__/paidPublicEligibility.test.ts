@@ -47,6 +47,7 @@ const ROWS: readonly (readonly [string, SourceFacts, PaidPublicEligibility])[] =
     ],
     ['a first import in the future is not read', { ...PAID, firstImportedOn: '2027-01-01' }, UNDATED],
     ['a date that stands for no date is not read', { ...PAID, publishedOn: '1970-01-01' }, UNDATED],
+    ['the day before the earliest date is not read', { ...PAID, publishedOn: '1989-12-31' }, UNDATED],
     ['the earliest date that is read', { ...PAID, publishedOn: '1990-01-01' }, ALLOWED],
     [
         'a date in the future is not read',

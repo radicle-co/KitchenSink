@@ -1,13 +1,11 @@
 /**
  * The copies made by code, and what each run size and pair of limits does to them and to the honest rewrites. Pure:
  * it reads the choosing part only because its caller gives it nothing else.
- *
- * @pattern Specification
  */
 import { stepsText, type KeyedHasher } from '@kitchensink/wording-fingerprint/word-shingles';
 
 import type { TableRow } from './choice.js';
-import { nearnessOf, RUN_SIZES, type LengthRatios, type Limits, type Nearness } from './limits.js';
+import { isOver, nearnessOf, RUN_SIZES, type LengthRatios, type Limits, type Nearness } from './limits.js';
 
 const NTH = Array.from({ length: 10 }, (_, index) => index + 3);
 /** The changed copy that a limit must find. */
@@ -41,36 +39,51 @@ export interface Copy {
 
 const middleOf = (steps: readonly string[]): string => steps.at(Math.floor(steps.length / 2)) ?? '';
 
-/** @returns Every copy that code makes of one source, beside one honest answer for it. Pure. */
-export function copiesOf(source: readonly string[], honest: readonly string[]): Copy[] {
+/**
+ * @param host - An honest answer for the source. Without one there is no copy of a half or of one step.
+ * @returns Every copy that code makes of one source. Pure.
+ */
+export function copiesOf(source: readonly string[], host?: readonly string[]): Copy[] {
     const half = Math.ceil(source.length / 2);
+
+    const changed = NTH.map((nth) => ({ nth, steps: everyNthChanged(source, nth) }));
+    const inside: Copy[] =
+        host === undefined
+            ? []
+            : [
+                  { kind: 'half', steps: [...source.slice(0, half), ...host.slice(half)] },
+                  { kind: 'step', steps: [...host, middleOf(source)] },
+                  ...changed.map(({ nth, steps }): Copy => ({
+                      kind: 'stepChanged',
+                      nth,
+                      steps: [...host, middleOf(steps)],
+                  })),
+              ];
 
     return [
         { kind: 'whole', steps: source },
         { kind: 'numbered', steps: source.map((step, index) => `${String(index + 1)}. ${step}`) },
-        { kind: 'half', steps: [...source.slice(0, half), ...honest.slice(half)] },
-        { kind: 'step', steps: [...honest, middleOf(source)] },
-        ...NTH.flatMap((nth): Copy[] => {
-            const changed = everyNthChanged(source, nth);
-
-            return [
-                { kind: 'wholeChanged', nth, steps: changed },
-                { kind: 'stepChanged', nth, steps: [...honest, middleOf(changed)] },
-            ];
-        }),
+        ...changed.map(({ nth, steps }): Copy => ({ kind: 'wholeChanged', nth, steps })),
+        ...inside,
     ];
+}
+
+/** One honest rewrite, and for how many like it it counts. Whole numbers of one unit for all sources. */
+export interface HonestText {
+    readonly steps: readonly string[];
+    readonly weight: number;
 }
 
 /** One source with its honest rewrites, and the copies written by hand. */
 export interface PairSource {
     readonly id: string;
     readonly source: readonly string[];
-    readonly honest: readonly (readonly string[])[];
+    readonly honest: readonly HonestText[];
     readonly synonyms: readonly (readonly string[])[];
 }
 
 interface Measured {
-    readonly honest: readonly Nearness[];
+    readonly honest: readonly { readonly near: Nearness; readonly weight: number }[];
     readonly copies: readonly (Copy & { readonly near: Nearness })[];
 }
 
@@ -79,10 +92,15 @@ function measure(sources: readonly PairSource[], size: Limits['size'], hasher: K
         nearnessOf(steps, source, size, hasher);
 
     return {
-        honest: sources.flatMap(({ source, honest }) => honest.map((steps) => near(steps, source))),
+        honest: sources.flatMap(({ source, honest }) =>
+            honest.map(({ steps, weight }) => ({ near: near(steps, source), weight })),
+        ),
         copies: sources.flatMap(({ source, honest, synonyms }) => {
-            const host = honest.at(0);
-            const made = host === undefined ? [] : copiesOf(source, host);
+            // The one least like its source: a host over a limit by itself would make its copied step "found".
+            const host = [...honest].sort(
+                (a, b) => (near(a.steps, source).step ?? 1) - (near(b.steps, source).step ?? 1),
+            );
+            const made = copiesOf(source, host.at(0)?.steps);
 
             return [...made, ...synonyms.map((steps): Copy => ({ kind: 'synonyms', steps }))].map((copy) => ({
                 ...copy,
@@ -92,12 +110,10 @@ function measure(sources: readonly PairSource[], size: Limits['size'], hasher: K
     };
 }
 
-const over = ({ whole, step }: Nearness, limit: { whole: number; step: number }): boolean =>
-    (whole ?? 0) > limit.whole || (step ?? 0) > limit.step;
-
 function rowOf({ honest, copies }: Measured, size: Limits['size'], whole: number, step: number): TableRow {
     // A pair without a number is not counted as passed: it stands outside the rate.
-    const judged = honest.filter((near) => near.whole !== undefined);
+    const judged = honest.filter(({ near }) => near.whole !== undefined);
+    const weightOf = (texts: Measured['honest']): number => texts.reduce((sum, { weight }) => sum + weight, 0);
     const judgedCopies = (kind: Copy['kind']) => copies.filter((copy) => copy.kind === kind && copy.nth === JUDGED_NTH);
     const limit = { whole, step };
 
@@ -105,10 +121,10 @@ function rowOf({ honest, copies }: Measured, size: Limits['size'], whole: number
         size,
         whole,
         step,
-        honestRefused: judged.filter((near) => over(near, limit)).length,
-        honestJudged: judged.length,
-        wholeCopiesMissed: judgedCopies('wholeChanged').filter((copy) => !over(copy.near, limit)).length,
-        stepsFound: judgedCopies('stepChanged').filter((copy) => over(copy.near, limit)).length,
+        honestRefused: weightOf(judged.filter(({ near }) => isOver(near, limit))),
+        honestJudged: weightOf(judged),
+        wholeCopiesMissed: judgedCopies('wholeChanged').filter((copy) => !isOver(copy.near, limit)).length,
+        stepsFound: judgedCopies('stepChanged').filter((copy) => isOver(copy.near, limit)).length,
         stepCopies: judgedCopies('stepChanged').length,
     };
 }
@@ -137,8 +153,8 @@ interface HighestStep {
 /** What one chosen run size and pair of limits does, beyond the numbers that chose it. */
 export interface ChosenReport {
     readonly refused: Readonly<Partial<Record<Copy['kind'], { readonly refused: number; readonly of: number }>>>;
-    /** The smallest `n` at which a whole copy with every `n`th word changed passes. */
-    readonly blindFrom: number | undefined;
+    /** The largest `n` at which a whole copy with every `n`th word changed passes: up to there the limit is blind. */
+    readonly blindUpTo: number | undefined;
     readonly honestStep: HighestStep;
     readonly honestShortStep: HighestStep;
 }
@@ -162,24 +178,24 @@ export function reportOf(
         const tally = refused[copy.kind] ?? { refused: 0, of: 0 };
 
         refused[copy.kind] = {
-            refused: tally.refused + (over(copy.near, { whole, step }) ? 1 : 0),
+            refused: tally.refused + (isOver(copy.near, { whole, step }) ? 1 : 0),
             of: tally.of + 1,
         };
     }
 
     const passed = copies.flatMap((copy) =>
-        copy.kind === 'wholeChanged' && copy.nth !== undefined && !over(copy.near, { whole, step }) ? [copy.nth] : [],
+        copy.kind === 'wholeChanged' && copy.nth !== undefined && !isOver(copy.near, { whole, step }) ? [copy.nth] : [],
     );
     const honestOf = (keep: (text: string) => boolean): HighestStep =>
         highestOf(
             sources.flatMap(({ source, honest }) =>
-                honest.map((steps) => nearnessOf(steps.filter(keep), source, size, hasher)),
+                honest.map(({ steps }) => nearnessOf(steps.filter(keep), source, size, hasher)),
             ),
         );
 
     return {
         refused,
-        blindFrom: passed.length === 0 ? undefined : Math.min(...passed),
+        blindUpTo: passed.length === 0 ? undefined : Math.max(...passed),
         honestStep: honestOf(() => true),
         honestShortStep: honestOf(isShort),
     };

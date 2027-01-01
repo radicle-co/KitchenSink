@@ -98,8 +98,29 @@ describe('reportableError', () => {
         expect(thrown.stack).toContain(MARKER);
         thrown.message = 'changed after the stack was taken';
 
-        expect(stackOf(thrown)).not.toContain('reportableError.test.ts');
+        expect(stackOf(thrown)).toBe(`Error: Database statement failed: ${INSERT}`);
         expect(stackOf(thrown)).not.toContain(MARKER);
+    });
+
+    it('says no more than it knows', () => {
+        expect(reportableError(failedStatement([], new Error('x')))).toMatchObject({
+            message: `Database statement failed: ${INSERT}`,
+        });
+
+        const stackless = failedStatement([MARKER]);
+        delete stackless.stack;
+
+        expect(stackOf(stackless)).toBe(`Error: Database statement failed: ${INSERT}`);
+    });
+
+    it.each([
+        ['ends at its head', '', ''],
+        ['has text after the message on its head line', ' trailing\n    at frame', '\n    at frame'],
+    ])('keeps only the lines below the head of a stack that %s', (_case, after, frames) => {
+        const thrown = failedStatement([]);
+        thrown.stack = `Error: ${thrown.message}${after}`;
+
+        expect(stackOf(thrown)).toBe(`Error: Database statement failed: ${INSERT}${frames}`);
     });
 
     it('ends on a cause chain that loops', () => {

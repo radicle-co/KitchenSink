@@ -49,7 +49,7 @@ TEST-CHANGE: `packages/services/recipe-service/src/recipes/__tests__/parseJobMat
 - coverage: this file. Red when another value is passed.
 - reviewer: qse
 
-TEST-CHANGE: `packages/services/recipe-service/src/photos/__tests__/photos.service.test.ts` blob=0269dc03c8f99ce109bd4b3cc07cf83e6092a4de
+TEST-CHANGE: `packages/services/recipe-service/src/photos/__tests__/photos.service.test.ts` blob=67f401a1f9162abe8cdb99023820398955249239
 
 - kind: assertionEdit
 - reason: the line of a failed statement names the statement, not the message of its cause.

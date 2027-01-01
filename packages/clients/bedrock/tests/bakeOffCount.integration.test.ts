@@ -360,7 +360,9 @@ describe('the writing half, from the names to the limits', () => {
         expect(printed).toContain(`missing an attempt: ${IDS.join(' ')}`);
 
         send.mockClear();
-        await expect(run([...write, '--with-limits', '--limit-dollars', '0.000001'])).rejects.toThrow();
+        await expect(run([...write, '--with-limits', '--limit-dollars', '0.000001'])).rejects.toThrow(
+            /do not stay under/,
+        );
         expect(send).not.toHaveBeenCalled();
 
         await run([...write, '--with-limits', '--id', 'e001']);
@@ -386,7 +388,9 @@ describe('the writing half, from the names to the limits', () => {
         appendFileSync(join(folder, 'answers.jsonl'), '{"model":');
         await writeChoosing(folder);
         await run(['count', folder]);
-        expect(printed.filter((line) => line.startsWith('answer lines that do not read'))).toHaveLength(2);
+        const line = `answer lines that do not read: ${String(linesOf(folder, 'answers.jsonl').indexOf('{"model":') + 1)}`;
+
+        expect(printed.filter((entry) => entry === line)).toHaveLength(2);
     });
 
     it('counts the names repaired by hand', async () => {
@@ -468,9 +472,9 @@ describe('the writing half, from the names to the limits', () => {
         pairsResult(folder);
         await run(['limits', folder, '--reading', 'pairs']);
 
-        const limits = ratioShape.safeParse(JSON.parse(readFileSync(join(folder, 'limits.json'), 'utf8')));
+        const limits = ratioShape.parse(JSON.parse(readFileSync(join(folder, 'limits.json'), 'utf8')));
 
-        expect(limits.data?.characters.most ?? 0).toBeLessThan(2);
+        expect(limits.characters.most).toBeLessThan(2);
 
         writeFileSync(join(folder, 'readings', 'pairs', 'key.json'), JSON.stringify({ kind: 'reading', items: [] }));
         await expect(run(['limits', folder, '--reading', 'pairs'])).rejects.toThrow(/not a reading of pairs/);

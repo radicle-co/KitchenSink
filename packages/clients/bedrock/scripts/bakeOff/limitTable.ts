@@ -21,7 +21,7 @@ import {
     type Asking,
 } from './asked.js';
 import { chooseLimits, type TableRow } from './choice.js';
-import { listOf } from './count.js';
+import { listOf, tallyOf } from './count.js';
 import { everyLine, recipesFor } from './evaluationSet.js';
 import { judgeAnswer } from './judge.js';
 import {
@@ -91,14 +91,15 @@ interface Choosing {
     /** Every answer a wording limit would judge, and those written by hand. */
     readonly honest: readonly Honest[];
     readonly synonyms: ReadonlyMap<string, readonly (readonly string[])[]>;
-    readonly refusedEarlier: Readonly<Record<string, number>>;
+    /** The verdict of each answer that no wording limit would judge. */
+    readonly refusedEarlier: readonly string[];
 }
 
 async function answersOf(
     store: AnswerStore,
     asking: Asking,
     { id, recipe }: Choosing['recipes'][number],
-    refused: Record<string, number>,
+    refused: string[],
 ): Promise<Honest[]> {
     const honest: Honest[] = [];
     const hasher = runHasher();
@@ -111,7 +112,7 @@ async function answersOf(
         if (verdict === 'shown' || verdict === 'unmeasured') {
             honest.push({ recipeId: id, model: asking.model, attempt: attempt.attempt, steps });
         } else {
-            refused[verdict] = (refused[verdict] ?? 0) + 1;
+            refused.push(verdict);
         }
     }
 
@@ -125,7 +126,7 @@ async function choosingOf(folder: string): Promise<Choosing> {
         recipe === undefined ? [] : [{ id, recipe }],
     );
     const store = openStore(folder);
-    const refusedEarlier: Record<string, number> = {};
+    const refusedEarlier: string[] = [];
     const honest: Honest[] = [];
 
     for (const asking of askingsOf(folder, { ...set.digests, names: namesDigest })) {
@@ -343,7 +344,7 @@ export async function table(given: string, reading: string, print: Print): Promi
     const choosing = await choosingOf(folder);
     const read = readingOf(folder, reading, choosing);
 
-    print(`answers refused before the wording: ${listOf(choosing.refusedEarlier)}`);
+    print(`answers refused before the wording: ${listOf(tallyOf(choosing.refusedEarlier))}`);
     print(`left out, not honest: ${String(read.marked.size)}`);
 
     const sample = weighted(choosing, read, print);

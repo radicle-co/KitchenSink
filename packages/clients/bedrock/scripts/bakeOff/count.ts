@@ -83,14 +83,15 @@ export function percentile95(values: readonly number[]): number | undefined {
     return sorted.at(Math.ceil((sorted.length * 95) / 100) - 1);
 }
 
-const tallyOf = (words: readonly string[]): Tally => {
-    const tally: Record<string, number> = {};
+/** @returns How often each word stands in the list. Pure. */
+export const tallyOf = (words: readonly string[]): Tally => {
+    const tally = new Map<string, number>();
 
     for (const word of words) {
-        tally[word] = (tally[word] ?? 0) + 1;
+        tally.set(word, (tally.get(word) ?? 0) + 1);
     }
 
-    return tally;
+    return Object.fromEntries(tally);
 };
 
 const shownWithin = ({ tries }: RecipeRun, attempts: number): boolean =>

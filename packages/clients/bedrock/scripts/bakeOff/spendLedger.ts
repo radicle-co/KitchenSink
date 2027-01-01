@@ -75,7 +75,7 @@ export interface SpendLedger {
 /** How a run opens the ledger. */
 interface LedgerStart {
     readonly newLedger: boolean;
-    readonly alreadySpentMicros?: number | undefined;
+    readonly alreadySpentMicros?: number;
 }
 
 function create(path: string, folder: string, start: LedgerStart): void {

@@ -74,11 +74,14 @@ export function worstCaseOf(request: PaidRequest): number {
     return worstCaseMicros(request.candidate.rate, boundOf(request), request.settings.maxOutputTokens);
 }
 
+/** A call that was no attempt. */
+type Refusal = 'refused' | 'throttled' | 'outage';
+
 /**
  * What a failed call costs, by the CLASS of its error. ⛔ Never by `settlement`: it refunds calls that a model
  * may have worked on. A class that is new falls into `attempt`, charged in full.
  */
-function fateOf(error: unknown): 'refused' | 'throttled' | 'outage' | 'attempt' {
+function fateOf(error: unknown): Refusal | 'attempt' {
     if (isBedrockThrottledError(error)) {
         return 'throttled';
     }
@@ -186,6 +189,33 @@ export function attemptKeyOf(request: PaidRequest): AttemptKey {
     };
 }
 
+/** An outage is charged in full; a call that was refused or throttled cost nothing. */
+function closeRefused(run: PaidRun, reservation: string, fate: Refusal, worst: number): void {
+    if (fate === 'outage') {
+        run.ledger.settle(reservation, worst);
+    } else {
+        run.ledger.release(reservation);
+    }
+}
+
+/**
+ * Wait longer after each refusal, and not at all after the last.
+ *
+ * @returns The milliseconds that the account's own limit caused.
+ * @sideEffect Sleeps.
+ */
+async function waitAfter(refusals: number, fate: Refusal, clock: Clock): Promise<number> {
+    if (refusals >= MOST_REFUSALS) {
+        return 0;
+    }
+
+    const wait = FIRST_WAIT_MS * 2 ** (refusals - 1);
+
+    await clock.sleep(wait);
+
+    return fate === 'throttled' ? wait : 0;
+}
+
 /**
  * @returns The attempt, from the store when it is there; else what stops the model or the run.
  * @sideEffect Calls Bedrock, waits, and writes the ledger and the store.
@@ -218,22 +248,13 @@ export async function paidCall(run: PaidRun, request: PaidRequest, clock: Clock 
             return keep(run, request, reservation, record(run, request, key, reply, waited), reply);
         }
 
-        if (fate === 'outage') {
-            run.ledger.settle(reservation, worst);
-        } else {
-            run.ledger.release(reservation);
-        }
+        closeRefused(run, reservation, fate, worst);
 
         if (fate === 'refused') {
             return { kind: 'stopModel', why: nameOf(reply.error) };
         }
 
-        if (refusals < MOST_REFUSALS) {
-            const wait = FIRST_WAIT_MS * 2 ** (refusals - 1);
-
-            await clock.sleep(wait);
-            waited += fate === 'throttled' ? wait : 0;
-        }
+        waited += await waitAfter(refusals, fate, clock);
     }
 
     return { kind: 'stopRun', why: 'fiveRefusals' };

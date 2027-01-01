@@ -1,7 +1,17 @@
 /**
  * The private folder of the test, and the one form its files take: one JSON value a line, only ever added to.
  */
-import { appendFileSync, existsSync, readFileSync, realpathSync, statSync } from 'node:fs';
+import {
+    appendFileSync,
+    closeSync,
+    existsSync,
+    fstatSync,
+    openSync,
+    readFileSync,
+    readSync,
+    realpathSync,
+    statSync,
+} from 'node:fs';
 import { dirname, join } from 'node:path';
 
 import type { z } from 'zod';
@@ -41,10 +51,23 @@ export function assertPrivateFolder(folder: string): string {
  * @sideEffect Writes to the file system.
  */
 export function appendJsonLine(path: string, value: unknown): void {
-    const text = existsSync(path) ? readFileSync(path, 'utf8') : '';
-    const close = text === '' || text.endsWith('\n') ? '' : '\n';
+    // One descriptor for the look and the write, so that no other file can take the path between them.
+    const file = openSync(path, 'a+', 0o600);
 
-    appendFileSync(path, `${close}${JSON.stringify(value)}\n`, { mode: 0o600, flush: true });
+    try {
+        const { size } = fstatSync(file);
+        const last = Buffer.alloc(1, '\n');
+
+        if (size > 0) {
+            readSync(file, last, 0, 1, size - 1);
+        }
+
+        const close = last.toString() === '\n' ? '' : '\n';
+
+        appendFileSync(file, `${close}${JSON.stringify(value)}\n`, { flush: true });
+    } finally {
+        closeSync(file);
+    }
 }
 
 /**

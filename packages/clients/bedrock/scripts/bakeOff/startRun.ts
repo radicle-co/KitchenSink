@@ -35,9 +35,9 @@ const ALLOWED_AWS_VARIABLES = ['AWS_PROFILE', 'AWS_REGION', 'AWS_DEFAULT_REGION'
 export interface RunOptions {
     readonly folder: string;
     readonly limitDollars: string;
-    readonly loggingChecked?: string | undefined;
+    readonly loggingChecked?: string;
     readonly newLedger: boolean;
-    readonly alreadySpentDollars?: string | undefined;
+    readonly alreadySpentDollars?: string;
     readonly modelIds: readonly string[];
 }
 

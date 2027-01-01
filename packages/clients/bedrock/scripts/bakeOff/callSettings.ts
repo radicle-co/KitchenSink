@@ -12,7 +12,7 @@ export interface CallSettings {
     readonly maxOutputTokens: number;
     readonly requestTimeoutMs: typeof REQUEST_TIMEOUT_MS;
     /** Named outright, so that an account setting cannot change the price. Left out for a model that refuses it. */
-    readonly serviceTier?: ConverseRequest['serviceTier'];
+    readonly serviceTier?: NonNullable<ConverseRequest['serviceTier']>;
 }
 
 export const CALL_SETTINGS = {

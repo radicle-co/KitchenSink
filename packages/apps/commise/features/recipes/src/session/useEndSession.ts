@@ -83,6 +83,8 @@ export function useEndSession(onUndoPress?: (recipeId: string) => void): EndSess
             // Not used up: the same copy is offered again, for a whole snackbar's time.
             offerUndo(copy.limitUndoOne, snapshot);
         } else {
+            // A write that did not happen leaves the snapshot as it was, so another tab's session may be news here.
+            await kept.reread();
             const now = kept.getSnapshot();
 
             // The store also answers `unchanged` for a write it dropped, as after sign-out.

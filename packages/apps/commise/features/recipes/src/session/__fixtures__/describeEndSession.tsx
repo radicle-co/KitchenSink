@@ -8,7 +8,7 @@ import { act, cleanup, fireEvent, screen } from '@testing-library/react';
 import { useState, type FC, type ReactElement } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { KeptSessionContext } from '../kept/KeptSessionContext.js';
+import { KeptSessionContext, useKeptSession } from '../kept/KeptSessionContext.js';
 import { keptKeyFor, parseKeptDocument, serializeKeptDocument, type KeptDocument } from '../kept/keptRecord.js';
 import { createKeptSessionStore, type KeptSessionStore } from '../kept/keptSessionStore.js';
 import { makeFakeLocks, makeFakePort } from '../kept/__fixtures__/fakeKeptPort.js';
@@ -28,12 +28,21 @@ const LIMIT_LINE = 'Only one timer can run at a time. Stop it, then tap Undo.';
 
 const Holder: FC<{ readonly onUndoPress: (recipeId: string) => void }> = ({ onUndoPress }) => {
     const { end, endLabelOf, undone } = useEndSession(onUndoPress);
+    const { doc } = useKeptSession();
 
     return (
         <>
-            <button type="button" onClick={() => void end('r1')}>
-                {endLabelOf('r1')}
-            </button>
+            {/* The card: it is gone once the session is. */}
+            {doc?.entries['r1'] === undefined ? null : (
+                <button
+                    type="button"
+                    onClick={() => {
+                        void end('r1');
+                    }}
+                >
+                    {endLabelOf('r1')}
+                </button>
+            )}
             <output>
                 {undone === undefined
                     ? 'nothing undone'
@@ -49,7 +58,12 @@ const Page: FC<{ readonly onUndoPress: (recipeId: string) => void }> = ({ onUndo
 
     return (
         <>
-            <button type="button" onClick={() => setHere(false)}>
+            <button
+                type="button"
+                onClick={() => {
+                    setHere(false);
+                }}
+            >
                 leave
             </button>
             {here ? <Holder onUndoPress={onUndoPress} /> : null}
@@ -174,6 +188,7 @@ export function describeEndSession(platform: string, render: (ui: ReactElement) 
             await press('End this session and its timer');
 
             expect(storedSession()).toBe(JSON.stringify([{}, []]));
+            expect(screen.queryByRole('button', { name: 'End this session and its timer' })).toBeNull();
             expect(screen.getByText('Cooking session ended')).toBeDefined();
             expect(screen.getByText('nothing undone')).toBeDefined();
 
@@ -252,6 +267,22 @@ export function describeEndSession(platform: string, render: (ui: ReactElement) 
             ).toBeDefined();
             expect(screen.queryByRole('button', { name: 'Undo' })).toBeNull();
             expect(screen.queryByText('Cooking session ended')).toBeNull();
+            // No message shows it: the host's live region is the only place.
+            expect(screen.queryByText('You are already cooking this recipe, so nothing was undone.')).toBeNull();
+        });
+
+        it('reports a newer session of another tab that this store has not heard of', async () => {
+            await mount();
+            await press('End this session and its timer');
+            fake.data.set(KEY, serializeKeptDocument(makeDoc({ rev: 9, entries: { r1: makeCooking() } })));
+            const newer = stored();
+
+            await press('Undo');
+
+            expect(stored()).toBe(newer);
+            expect(
+                screen.getByText('r1|skipped|1|You are already cooking this recipe, so nothing was undone.'),
+            ).toBeDefined();
         });
 
         it('offers no Undo for a dish another tab already ended', async () => {

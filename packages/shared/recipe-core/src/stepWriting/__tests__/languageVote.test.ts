@@ -350,4 +350,11 @@ describe('the cuts', () => {
     it('takes out a number with its unit symbol and keeps a unit word', () => {
         expect(readOf(['Hornear 20 min y 10 minutos'])).toEqual(['Hornear y minutos']);
     });
+
+    // No clock: the detector is the expensive part, so its reads are counted.
+    it('gives the detector each sentence of a long recipe once', () => {
+        const steps = Array.from({ length: 2_000 }, () => say('e'));
+
+        expect(readOf(steps)).toEqual(steps);
+    });
 });

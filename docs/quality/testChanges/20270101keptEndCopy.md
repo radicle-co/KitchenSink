@@ -10,7 +10,7 @@ TEST-CHANGE: `packages/apps/commise/features/recipes/src/session/kept/__tests__/
   An End without a cooking entry is `unchanged`.
 - reviewer: qse
 
-TEST-CHANGE: `packages/apps/commise/features/recipes/src/session/kept/__tests__/keptTimerCommands.test.ts` blob=4bc53e00c6ff4336482a923dcce765e0a12e2f28
+TEST-CHANGE: `packages/apps/commise/features/recipes/src/session/kept/__tests__/keptTimerCommands.test.ts` blob=8052ceee5748c963c6349818e6250399f82b285c
 
 - kind: assertionEdit
 - reason: Same cause. The helper that built the copy with `snapshotForEnd` takes it from `endSession`, and throws when

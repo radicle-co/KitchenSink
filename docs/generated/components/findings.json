@@ -3,9 +3,9 @@
     "counts": {
         "boolean-prop-selects-subtree": 8,
         "cross-platform-props-diverge": 35,
-        "missing-component-doc": 167,
+        "missing-component-doc": 168,
         "missing-module-doc": 48,
-        "platform-singleton": 136,
+        "platform-singleton": 137,
         "ref-api": 26,
         "undeclared-kind": 175,
         "undocumented-prop": 291
@@ -7772,6 +7772,24 @@
             "message": "a package that ships to both platforms has only one leaf of this component",
             "evidence": [
                 "web"
+            ]
+        },
+        {
+            "rule": "missing-component-doc",
+            "severity": "gap",
+            "component": "featuresCooking/timerAlerts/TimerAlerts",
+            "sourcePath": "packages/apps/commise/features/cooking/src/timerAlerts/TimerAlerts.native.tsx",
+            "message": "the component declaration has no JSDoc summary",
+            "evidence": []
+        },
+        {
+            "rule": "platform-singleton",
+            "severity": "review",
+            "component": "featuresCooking/timerAlerts/TimerAlerts",
+            "sourcePath": "packages/apps/commise/features/cooking/src/timerAlerts/TimerAlerts.native.tsx",
+            "message": "a package that ships to both platforms has only one leaf of this component",
+            "evidence": [
+                "native"
             ]
         },
         {

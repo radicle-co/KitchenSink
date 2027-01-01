@@ -4,15 +4,15 @@
     "packageName": "@commise/features-cooking",
     "layer": "feature",
     "coverage": {
-        "components": 65,
-        "implementations": 117,
-        "props": 339,
-        "documentedComponents": 63,
-        "implementationsWithModuleDoc": 93,
+        "components": 66,
+        "implementations": 118,
+        "props": 341,
+        "documentedComponents": 64,
+        "implementationsWithModuleDoc": 94,
         "implementationsWithComponentDoc": 111,
-        "documentedProps": 236,
-        "implementationsWithKind": 117,
-        "componentsWithPatternTag": 39,
+        "documentedProps": 238,
+        "implementationsWithKind": 118,
+        "componentsWithPatternTag": 40,
         "crossPlatformComponents": 53
     },
     "components": [
@@ -7525,6 +7525,86 @@
             ]
         },
         {
+            "id": "featuresCooking/timerAlerts/TimerAlerts",
+            "name": "TimerAlerts",
+            "group": "featuresCooking",
+            "packageName": "@commise/features-cooking",
+            "layer": "feature",
+            "dir": "packages/apps/commise/features/cooking/src/timerAlerts",
+            "patterns": [
+                "Composition root over the reconciler, which the Profile row and the tap read through context"
+            ],
+            "platforms": [
+                "native"
+            ],
+            "crossPlatform": false,
+            "propsDiverge": false,
+            "documented": true,
+            "implementations": [
+                {
+                    "name": "TimerAlerts",
+                    "platform": "native",
+                    "sourcePath": "packages/apps/commise/features/cooking/src/timerAlerts/TimerAlerts.native.tsx",
+                    "dir": "packages/apps/commise/features/cooking/src/timerAlerts",
+                    "moduleDoc": "TimerAlerts — connects the process's one alert reconciler to this session's timer store, and gives it to the\nscreens (S5.U1). Mounted directly inside `TimerProvider`. Leaving the tree lets go of the session only: the\nreconciler keeps hearing the record, so a sign-out still removes the phone's alerts.",
+                    "moduleTags": [
+                        {
+                            "name": "module",
+                            "text": "TimerAlerts — connects the process's one alert reconciler to this session's timer store, and gives it to the"
+                        },
+                        {
+                            "name": "pattern",
+                            "text": "Composition root over the reconciler, which the Profile row and the tap read through context"
+                        }
+                    ],
+                    "description": "",
+                    "tags": [
+                        {
+                            "name": "param",
+                            "text": "props - The reconciler, the recipe lookup and the subtree."
+                        },
+                        {
+                            "name": "returns",
+                            "text": "The subtree under the reconciler's context."
+                        },
+                        {
+                            "name": "sideEffect",
+                            "text": "Connects the session while mounted."
+                        },
+                        {
+                            "name": "componentKind",
+                            "text": "orchestration"
+                        }
+                    ],
+                    "detectedBy": "react-docgen-typescript",
+                    "exportKind": "named",
+                    "props": [
+                        {
+                            "name": "alerts",
+                            "type": "TimerAlerts",
+                            "typeDetail": null,
+                            "required": true,
+                            "defaultValue": null,
+                            "description": "The process's reconciler, built by the app root.",
+                            "declaredIn": "packages/apps/commise/features/cooking/src/timerAlerts/TimerAlerts.native.tsx"
+                        },
+                        {
+                            "name": "recipeOf",
+                            "type": "(recipeId: string) => AlertRecipe | undefined",
+                            "typeDetail": null,
+                            "required": true,
+                            "defaultValue": null,
+                            "description": "The recipe as the app already holds it, with no read. A stable function.",
+                            "declaredIn": "packages/apps/commise/features/cooking/src/timerAlerts/TimerAlerts.native.tsx"
+                        }
+                    ],
+                    "usesRefApi": [],
+                    "booleanPropsSelectingSubtree": [],
+                    "kind": "orchestration"
+                }
+            ]
+        },
+        {
             "id": "featuresCooking/timerSection/TimerLine",
             "name": "TimerLine",
             "group": "featuresCooking",
@@ -7547,7 +7627,7 @@
                     "dir": "packages/apps/commise/features/cooking/src/timerSection",
                     "moduleDoc": "",
                     "moduleTags": [],
-                    "description": "The line that shrinks as a timer runs. It is decoration: the time is said by the control that holds it.",
+                    "description": "The line that shrinks as a timer runs. It is decoration.",
                     "tags": [
                         {
                             "name": "componentKind",
@@ -7591,7 +7671,7 @@
                     "dir": "packages/apps/commise/features/cooking/src/timerSection",
                     "moduleDoc": "",
                     "moduleTags": [],
-                    "description": "The line that shrinks as a timer runs. It is decoration: the time is said by the control that holds it.",
+                    "description": "The line that shrinks as a timer runs. It is decoration.",
                     "tags": [
                         {
                             "name": "componentKind",

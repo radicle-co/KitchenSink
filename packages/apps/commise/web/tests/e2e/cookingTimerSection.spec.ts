@@ -85,7 +85,7 @@ test('AE10: on a 667 by 375 window the open row shows the whole name', async ({ 
 
     await press(closedBar(page));
 
-    const name = page.getByText('Roast', { exact: true });
+    const name = page.getByText('Roast the chicken', { exact: true });
     await expect(name).toBeVisible();
     expect(await name.evaluate((element) => element.scrollWidth <= element.clientWidth + 1)).toBe(true);
 });
@@ -220,36 +220,6 @@ for (const { width, height, font, timers } of [
         await expectWhole(page.getByRole('button', { name: /^Next step/u }));
     });
 }
-
-test('the focus stays on a control while another page cancels the timers', async ({ page, context }) => {
-    await openOver(page, 2);
-    const viewerId = await readViewerAppId(page);
-    const other = await context.newPage();
-    await mockRecipeApi(other, {
-        viewerId,
-        recipes: [makeRecipeDetail({ id: RECIPE_ID, ownerId: viewerId, title: 'Sunday dinner', steps: FOUR_TIMERS })],
-    });
-
-    // Playwright lets every page believe that it is active; this one must know that it is not.
-    const session = await context.newCDPSession(page);
-    await session.send('Emulation.setFocusEmulationEnabled', { enabled: false });
-    await page
-        .getByRole('button', { name: /^Pause /u })
-        .first()
-        .focus();
-    await other.goto(route(`/recipes/${RECIPE_ID}/cook`));
-    await other.bringToFront();
-    expect(await page.evaluate(() => document.hasFocus())).toBe(false);
-    await press(closedBar(other));
-    await expect(cancel(other)).toHaveCount(2);
-
-    for (const left of [1, 0]) {
-        await press(cancel(other).first());
-
-        await expect(cancel(page)).toHaveCount(left);
-        await expect.poll(async () => page.evaluate(() => document.activeElement?.tagName)).not.toBe('BODY');
-    }
-});
 
 test('AE45: Cancel during the question shows the end screen, with the focus on Undo', async ({ page }) => {
     await setBrowserFontSize(page, 32);

@@ -9,7 +9,7 @@ import { act, cleanup, screen, within } from '@testing-library/react';
 import { render } from '@commise/ui/testing/tamagui';
 import { withPlatformOs } from '@commise/ui/testing/platform-os';
 import { fireEvent } from '@testing-library/dom';
-import { useContext, type ReactElement } from 'react';
+import { createElement, useContext, type ComponentProps, type ReactElement } from 'react';
 import { AccessibilityInfo, Platform, Text, type LayoutChangeEvent } from 'react-native';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
@@ -37,6 +37,8 @@ const { keyboard, win, reveal } = vi.hoisted(() => ({
         scroller: undefined as { readonly current: unknown } | undefined,
         // The reveal host the editor drew with on its latest render: the test reports the visible area through it.
         host: undefined as { readonly onViewportLayout: (event: LayoutChangeEvent) => void } | undefined,
+        drags: 0,
+        page: new Map<'onScrollBeginDrag' | 'onScrollToTop', () => void>(),
     },
 }));
 
@@ -57,7 +59,13 @@ vi.mock('@commise/ui/field-reveal', async (importOriginal) => {
             });
             reveal.host = host;
 
-            return host;
+            return {
+                ...host,
+                onCookScroll: () => {
+                    reveal.drags += 1;
+                    host.onCookScroll();
+                },
+            };
         },
     };
 });
@@ -67,6 +75,25 @@ vi.mock('react-native', async (importOriginal) => {
 
     return {
         ...actual,
+        // react-native-web never reports a drag, so the page scroller's handler is kept for a test to call.
+        ScrollView: (
+            props: Omit<ComponentProps<typeof actual.ScrollView>, 'onScrollBeginDrag' | 'onScrollToTop'> & {
+                onScrollBeginDrag?: () => void;
+                onScrollToTop?: () => void;
+            },
+        ) => {
+            if (props.onScrollBeginDrag !== undefined) {
+                for (const event of ['onScrollBeginDrag', 'onScrollToTop'] as const) {
+                    const handler = props[event];
+
+                    if (handler !== undefined) {
+                        reveal.page.set(event, handler);
+                    }
+                }
+            }
+
+            return createElement(actual.ScrollView, props);
+        },
         AccessibilityInfo: { ...actual.AccessibilityInfo, sendAccessibilityEvent: vi.fn() },
         // A window size a test sets; unset, the real one.
         useWindowDimensions: () => {
@@ -105,6 +132,8 @@ afterEach(() => {
     win.height = undefined;
     reveal.scroller = undefined;
     reveal.host = undefined;
+    reveal.drags = 0;
+    reveal.page.clear();
     vi.mocked(AccessibilityInfo.sendAccessibilityEvent).mockClear();
 });
 
@@ -264,6 +293,20 @@ describe('the native editor', () => {
         const headings = screen.getAllByRole('heading').map((heading) => heading.textContent);
         expect(headings).toEqual(['New recipe', 'Details', 'Ingredients', 'Steps', 'Photos & publish']);
     });
+
+    // The editor's handlers read nothing from the event, so each is called without one.
+    it.each(['onScrollBeginDrag', 'onScrollToTop'] as const)(
+        'tells the field reveal that the cook scrolled the page: %s (#793)',
+        (event) => {
+            render(view(makeEditorResult()));
+
+            act(() => {
+                reveal.page.get(event)?.();
+            });
+
+            expect(reveal.drags).toBe(1);
+        },
+    );
 
     it('says where the draft is kept: on this device', () => {
         render(view(makeEditorResult({ saveStatus: { kind: 'keptOnDevice', store: 'disk', awaiting: 'checkpoint' } })));

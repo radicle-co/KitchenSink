@@ -56,7 +56,11 @@ export type TypeRole =
     | 'caption'
     | 'figureInline'
     | 'figureStat'
-    | 'figureLarge';
+    | 'figureLarge'
+    | 'stepText'
+    | 'timerFigure'
+    | 'timerName'
+    | 'stepLabel';
 
 /** One type role: its face, size (px, per container class, or the size of its line), weight step and leading. */
 export interface TypeRoleSpec {
@@ -77,7 +81,9 @@ export interface TypeRoleSpec {
  * leading is whole px on a 4 px grid, and no role tracks its letters. The `overline` role (11 px, capitals, tracked)
  * is retired, not moved to 14: a small heading is `label`, in sentence case.
  *
- * - Manrope (`display`) sets names only, and never a number: both figure roles are Inter.
+ * - Manrope (`display`) sets names only, and never a number: the figure roles are Inter. Cooking mode is the one
+ *   exception (D172): `stepText`, `timerFigure`, `timerName` and `stepLabel` are Manrope, and `timerFigure` is a
+ *   countdown, whose tabular figures keep it still. Each of the four grows to the reading cap.
  * - `largeTitle` has one size per container class. Web turns that into a bounded `clamp()` in container units
  *   ({@link webTypeRoles}); native picks the size for its class.
  * - `figureInline` takes the size and leading of the line it sits in, so it has neither of its own.
@@ -109,6 +115,10 @@ export const typeRole = {
     figureInline: { face: 'body', size: 'inherit', weight: 'semibold', lineHeight: 'inherit', figure: true },
     figureStat: { face: 'body', size: 18, weight: 'semibold', lineHeight: 24, figure: true },
     figureLarge: { face: 'body', size: 28, weight: 'semibold', lineHeight: 32, figure: true },
+    stepText: { face: 'display', size: 28, weight: 'semibold', lineHeight: 36 },
+    timerFigure: { face: 'display', size: 28, weight: 'semibold', lineHeight: 36, figure: true },
+    timerName: { face: 'display', size: 18, weight: 'semibold', lineHeight: 24 },
+    stepLabel: { face: 'display', size: 14, weight: 'semibold', lineHeight: 20 },
 } as const satisfies Record<TypeRole, TypeRoleSpec>;
 
 /** A type role as Tailwind's `--text-{role}` and its sub-properties. */

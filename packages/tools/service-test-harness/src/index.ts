@@ -40,3 +40,4 @@ export {
     type RoleDatabaseSpec,
 } from './roleDatabase.js';
 export { MisownedDatabaseError, assertDatabaseOwnedBy, isMisownedDatabaseError } from './databaseOwner.js';
+export { handlerOf, type RouteHandler } from './handlerOf.js';

@@ -952,7 +952,7 @@ describe('MatchProposalService.propose — bounded work under one request deadli
 
     it('⛔ a claim that lands after the deadline is released at once, never left holding a send nobody makes', async () => {
         const { service, matches, deadline } = clockedSetup(1, 0);
-        const realClaim = matches.claimEnqueue;
+        const realClaim = matches.claimEnqueue.bind(matches);
         let landed: (() => void) | undefined;
 
         vi.spyOn(matches, 'claimEnqueue').mockImplementation(async (...args) => {

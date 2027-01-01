@@ -562,8 +562,8 @@ describe('RecipesService.clone — a line on another author’s PRIVATE food (pl
 
         return {
             response,
-            input: vi.mocked(dal.create).mock.calls[0]?.[0],
-            snapshot: vi.mocked(versions.createSnapshot).mock.calls[0]?.[0].snapshot,
+            input: vi.mocked(dal).create.mock.calls[0]?.[0],
+            snapshot: vi.mocked(versions).createSnapshot.mock.calls[0]?.[0].snapshot,
             resolve,
         };
     }

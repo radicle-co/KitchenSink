@@ -58,13 +58,6 @@ import { applyDraftAction } from '../props.js';
 
 afterEach(cleanup);
 
-if (typeof Element !== 'undefined') {
-    // jsdom implements neither pointer capture nor scrollIntoView, which Radix's menu calls on open.
-    Element.prototype.hasPointerCapture ??= (): boolean => false;
-    Element.prototype.releasePointerCapture ??= (): void => undefined;
-    Element.prototype.scrollIntoView ??= (): void => undefined;
-}
-
 // Rows 6 and 7's panel searches the line's words through the progressive food search, whose own suite drives the
 // clients; here it answers one of the cook's own foods, one catalog food, and one remote food from USDA.
 const shortlistSearch = vi.hoisted(() => ({ calls: [] as (readonly [string, boolean])[], refetch: vi.fn() }));

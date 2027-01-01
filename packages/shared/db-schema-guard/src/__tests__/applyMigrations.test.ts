@@ -624,7 +624,9 @@ describe('applyMigrations — post-run validation', () => {
                     const client = await target.connect();
 
                     return {
-                        release: client.release,
+                        release: () => {
+                            client.release();
+                        },
                         query: async <Row>(sql: string, values?: unknown[]) =>
                             sql.startsWith('SELECT name FROM schema_migrations')
                                 ? { rows: [] as Row[] }

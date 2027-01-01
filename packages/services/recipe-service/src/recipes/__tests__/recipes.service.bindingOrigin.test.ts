@@ -184,7 +184,7 @@ describe('RecipesService.update — the stored origin follows the line', () => {
 
         await service.update(PRINCIPAL, 'r-1', { expectedVersion: 1, title: 'Only the title' }, undefined);
 
-        const patch: object | undefined = vi.mocked(dal.update).mock.calls.at(-1)?.[1];
+        const patch: object | undefined = vi.mocked(dal).update.mock.calls.at(-1)?.[1];
 
         expect(patch).not.toHaveProperty('ingredients');
     });
@@ -241,7 +241,7 @@ function persistedOnCreate(dal: ReturnType<typeof setup>['dal']): {
     readonly lines: readonly (readonly [unknown, unknown])[];
     readonly row: Record<string, unknown>;
 } {
-    const row = vi.mocked(dal.create).mock.calls.at(-1)?.[0] as unknown as Record<string, unknown> & {
+    const row = vi.mocked(dal).create.mock.calls.at(-1)?.[0] as unknown as Record<string, unknown> & {
         ingredients: readonly { boundBy?: unknown; importLineId?: unknown }[];
     };
 

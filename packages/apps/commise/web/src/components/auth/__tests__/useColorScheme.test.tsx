@@ -4,14 +4,12 @@
  * property, so what matters is that it reports dark when the system is dark AND changes when the system changes.
  */
 import { act, renderHook } from '@testing-library/react';
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { useColorScheme } from '@/hooks/useColorScheme';
 
-const realMatchMedia = window.matchMedia;
-
 afterEach(() => {
-    Object.defineProperty(window, 'matchMedia', { value: realMatchMedia, configurable: true, writable: true });
+    vi.unstubAllGlobals();
 });
 
 /** A controllable `matchMedia`. */
@@ -19,14 +17,14 @@ function controllable(initial: boolean) {
     let matches = initial;
     const listeners = new Set<() => void>();
 
-    window.matchMedia = ((query: string) => ({
+    vi.stubGlobal('matchMedia', (query: string) => ({
         get matches() {
             return matches;
         },
         media: query,
         addEventListener: (_: string, listener: () => void) => listeners.add(listener),
         removeEventListener: (_: string, listener: () => void) => listeners.delete(listener),
-    })) as unknown as typeof window.matchMedia;
+    }));
 
     return {
         set: (next: boolean) => {
@@ -74,7 +72,7 @@ describe('useColorScheme', () => {
 
     it('is light where there is no matchMedia', () => {
         // An embedded view with no `matchMedia`.
-        Object.defineProperty(window, 'matchMedia', { value: undefined, configurable: true, writable: true });
+        vi.stubGlobal('matchMedia', undefined);
 
         expect(renderHook(() => useColorScheme()).result.current).toBe('light');
     });

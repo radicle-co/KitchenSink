@@ -32,11 +32,13 @@ const SECTIONS = [
 ] as const;
 
 let reduceMotion = false;
+let scrolled = vi.fn<Element['scrollIntoView']>();
 
 beforeEach(() => {
     reduceMotion = false;
     vi.stubGlobal('matchMedia', (query: string) => ({ matches: query.includes('reduce') && reduceMotion }));
-    Element.prototype.scrollIntoView = vi.fn();
+    scrolled = vi.fn<Element['scrollIntoView']>();
+    Element.prototype.scrollIntoView = scrolled;
     document.body.insertAdjacentHTML('beforeend', '<h2 id="steps" tabindex="-1">Steps</h2>');
 });
 
@@ -71,8 +73,9 @@ describe('SectionSwitch (web)', () => {
 
         fireEvent.click(screen.getByRole('link', { name: 'Steps' }));
 
-        const heading = document.getElementById('steps');
-        expect(heading?.scrollIntoView).toHaveBeenCalledWith({ behavior: 'smooth', block: 'start' });
+        const heading = screen.getByRole('heading', { name: 'Steps' });
+        expect(scrolled).toHaveBeenCalledWith({ behavior: 'smooth', block: 'start' });
+        expect(scrolled.mock.contexts[0]).toBe(heading);
         expect(document.activeElement).toBe(heading);
         expect(replaceState).toHaveBeenCalledWith(null, '', '#steps');
         expect(onJump).toHaveBeenCalledWith('steps');
@@ -84,10 +87,8 @@ describe('SectionSwitch (web)', () => {
 
         fireEvent.click(screen.getByRole('link', { name: 'Steps' }));
 
-        expect(document.getElementById('steps')?.scrollIntoView).toHaveBeenCalledWith({
-            behavior: 'auto',
-            block: 'start',
-        });
+        expect(scrolled).toHaveBeenCalledWith({ behavior: 'auto', block: 'start' });
+        expect(scrolled.mock.contexts[0]).toBe(screen.getByRole('heading', { name: 'Steps' }));
     });
 
     it('needs a scroll host: a switch with no scroller to move is a wiring defect, not a dead link', () => {

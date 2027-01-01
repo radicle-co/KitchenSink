@@ -346,7 +346,8 @@ describe('the scheduler and the reclaim hand the adapters the one scope predicat
         const inScope = listClusters.mock.calls[0]?.[0];
         expect(inScope).toBeDefined();
         expect(ACCOUNT_CLUSTERS.filter((candidate) => inScope?.(candidate))).toEqual([SANDBOX_CLUSTER, PR_CLUSTER]);
-        const ruleScope = vi.mocked(clients.events.listScheduledRules).mock.calls[0]?.[0];
+        const ruleScope = vi.mocked(clients.events).listScheduledRules.mock.calls[0]?.[0];
+
         // The predicate judges STACK names (real ones, read from the account 2026-10-17). The account tier's stacks pass
         // "kitchensink- and no -prod" but the non-production boundary refuses them: Sandbox Identity Deploy was denied
         // ListStackResources on kitchensink-ci-policies. Only a sandbox or per-PR stack is in scope.

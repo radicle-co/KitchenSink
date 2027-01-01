@@ -233,7 +233,8 @@ function probeLinter(packageDir: string): (probe: Probe) => Promise<readonly Rep
         cwd,
         overrideConfig: {
             languageOptions: { parserOptions: { project: false, projectService: false } },
-            rules: tseslint.configs.disableTypeChecked.rules ?? {},
+            // The preset does not know the Vitest form of a type-aware rule.
+            rules: { ...tseslint.configs.disableTypeChecked.rules, 'vitest/unbound-method': 'off' },
         },
     });
 

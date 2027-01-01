@@ -296,7 +296,7 @@ function projectSources(projectPath: string): readonly string[] {
     }
 
     const absolute = path.join(repoRoot, projectPath);
-    const read = ts.readConfigFile(absolute, ts.sys.readFile);
+    const read = ts.readConfigFile(absolute, (file) => ts.sys.readFile(file));
 
     if (read.error !== undefined) {
         throw new Error(

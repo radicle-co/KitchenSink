@@ -27,12 +27,6 @@ vi.mock('@/hooks/useProfileServiceClient', () => ({ useProfileServiceClient: () 
 
 import { RecipeListContainer } from '../RecipeListContainer';
 
-if (typeof Element !== 'undefined') {
-    Element.prototype.hasPointerCapture ??= (): boolean => false;
-    Element.prototype.releasePointerCapture ??= (): void => undefined;
-    Element.prototype.scrollIntoView ??= (): void => undefined;
-}
-
 afterEach(cleanup);
 beforeEach(() => {
     pushMock.mockReset();

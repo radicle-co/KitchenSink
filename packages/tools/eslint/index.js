@@ -5,6 +5,7 @@ import eslint from '@eslint/js';
 import tseslint from 'typescript-eslint';
 import checkFile from 'eslint-plugin-check-file';
 import importX from 'eslint-plugin-import-x';
+import vitest from '@vitest/eslint-plugin';
 import reactHooks from 'eslint-plugin-react-hooks';
 import sonarjs from 'eslint-plugin-sonarjs';
 
@@ -614,6 +615,31 @@ export function createConfig(tsconfigPath = './tsconfig.json', tsconfigRootDir =
             rules: {
                 '@typescript-eslint/restrict-template-expressions': 'error',
                 '@typescript-eslint/no-base-to-string': 'error',
+            },
+        },
+        {
+            /**
+             * A class method passed as a value loses its `this`, so its first field read throws "Cannot read
+             * properties of undefined". It typechecks, because TypeScript does not track `this` on a method. Wrap the
+             * call in an arrow function, bind the method, or declare `this: void` on a method that uses no `this`.
+             */
+            files: ['**/*.{ts,tsx,mts,cts}'],
+            rules: {
+                '@typescript-eslint/unbound-method': 'error',
+            },
+        },
+        {
+            /**
+             * The Vitest form of the same rule. It reports the same defect and accepts `expect(client.load)` and
+             * `vi.mocked(client.load)`, which only inspect a mocked method. A `*.spec.ts` file is Playwright, so it
+             * keeps the base rule.
+             */
+            files: ['**/__tests__/**/*.{ts,tsx}', '**/tests/**/*.{ts,tsx}', '**/*.test.{ts,tsx}'],
+            ignores: ['**/*.spec.ts'],
+            plugins: { vitest },
+            rules: {
+                '@typescript-eslint/unbound-method': 'off',
+                'vitest/unbound-method': 'error',
             },
         },
         {

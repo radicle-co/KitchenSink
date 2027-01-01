@@ -11,6 +11,8 @@ import { HttpStatus, RequestMethod } from '@nestjs/common';
 import { HTTP_CODE_METADATA, METHOD_METADATA, PATH_METADATA } from '@nestjs/common/constants.js';
 import { describe, expect, it, vi } from 'vitest';
 
+import { handlerOf } from '@kitchensink/service-test-harness';
+
 import type { Principal } from '../../auth/principal.js';
 import { SKIP_ERASURE_LOCK } from '../skipErasureLock.decorator.js';
 import { TestResetController } from '../testReset.controller.js';
@@ -54,7 +56,7 @@ describe('TestResetController', () => {
     });
 
     it('serves POST api/v1/account/test-reset with 202, EXEMPT from the erasure write-lock', () => {
-        const handler = TestResetController.prototype.requestReset;
+        const handler = handlerOf(TestResetController, 'requestReset');
 
         expect(Reflect.getMetadata(PATH_METADATA, TestResetController)).toBe('api/v1/account/test-reset');
         expect(Reflect.getMetadata(METHOD_METADATA, handler)).toBe(RequestMethod.POST);
@@ -63,7 +65,7 @@ describe('TestResetController', () => {
     });
 
     it('serves GET api/v1/account/test-reset/:jobId', () => {
-        const handler = TestResetController.prototype.getReset;
+        const handler = handlerOf(TestResetController, 'getReset');
 
         expect(Reflect.getMetadata(METHOD_METADATA, handler)).toBe(RequestMethod.GET);
         expect(Reflect.getMetadata(PATH_METADATA, handler)).toBe(':jobId');

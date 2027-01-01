@@ -28,6 +28,8 @@ import type { ExecutionContext } from '@nestjs/common';
 import { Reflector } from '@nestjs/core';
 import { RecipeErrorCode } from '@kitchensink/recipe-core';
 
+import { handlerOf, type RouteHandler } from '@kitchensink/service-test-harness';
+
 import type { ErasureJobsDal } from '../dal/erasureJobs.dal.js';
 import type { TestResetJobsDal } from '../dal/testResetJobs.dal.js';
 import { ErasureLockGuard } from '../erasureLock.guard.js';
@@ -59,7 +61,7 @@ class ExemptController {
 function contextFor(
     method: string,
     principal: { userId: string; principalKind?: 'real' | 'test' } | undefined,
-    handler: () => void = PlainController.prototype.handler,
+    handler: RouteHandler = handlerOf(PlainController, 'handler'),
     controllerClass: unknown = PlainController,
 ): ExecutionContext {
     const req = { method, principal };
@@ -143,7 +145,7 @@ describe('mutating methods', () => {
 describe('the @SkipErasureLock() exemption', () => {
     it('allows a mutating request on an exempted handler WITHOUT calling the DAL, even with an active job', async () => {
         dal.findActiveJob.mockResolvedValue(makeActiveErasureJob());
-        const ctx = contextFor('POST', { userId: OWNER }, ExemptController.prototype.handler, ExemptController);
+        const ctx = contextFor('POST', { userId: OWNER }, handlerOf(ExemptController, 'handler'), ExemptController);
 
         await expect(guard.canActivate(ctx)).resolves.toBe(true);
         expect(dal.findActiveJob).not.toHaveBeenCalled();
@@ -205,7 +207,7 @@ describe('ADR-0040 — an active TEST RESET locks the test principal’s writes 
         const ctx = contextFor(
             'POST',
             { userId: OWNER, principalKind: 'test' },
-            ExemptController.prototype.handler,
+            handlerOf(ExemptController, 'handler'),
             ExemptController,
         );
 

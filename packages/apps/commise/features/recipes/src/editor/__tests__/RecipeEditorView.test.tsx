@@ -511,15 +511,11 @@ describe('the Ready line in Photos & publish (A-010b)', () => {
     });
 
     it('is a link to the first section that needs it: it takes focus to that section`s heading', async () => {
-        // jsdom lays nothing out and has no `scrollIntoView`; the jump needs one to call.
-        const original = Element.prototype.scrollIntoView;
-        Element.prototype.scrollIntoView = vi.fn();
         render(view(makeEditorResult({ values: makeFilledRecipeFormValues({ steps: [] }) })));
 
         await userEvent.click(within(photosSection()).getByRole('button', { name: 'Fix 1 thing to publish' }));
 
         expect(document.activeElement).toBe(screen.getByRole('heading', { name: 'Steps' }));
-        Element.prototype.scrollIntoView = original;
     });
 
     it('is the quiet unmatched sentence when some lines have no match, once, not beside a second ready line', () => {

@@ -1404,8 +1404,6 @@ describe('RecipeEditorContainer (web) — Paste a list', () => {
     });
 
     it('opens with the sheet up when Home’s first-run Paste ingredients asks for it', async () => {
-        // The deep link's jump scrolls; jsdom has no layout to scroll.
-        Element.prototype.scrollIntoView ??= (): void => undefined;
         window.history.replaceState(null, '', '/en-US/recipes/new?paste=1#ingredients');
 
         renderEditor(createFakeRecipeServiceClient());

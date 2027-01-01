@@ -49,7 +49,7 @@ describe('stubBoundingRects', () => {
 
     it('defaults the height to 0 and puts the original back on restore', () => {
         const el = document.createElement('div');
-        const original = Element.prototype.getBoundingClientRect;
+        const original = Object.getOwnPropertyDescriptor(Element.prototype, 'getBoundingClientRect');
 
         document.body.append(el);
         const undo = stubBoundingRects(() => ({ width: 10 }));
@@ -57,7 +57,7 @@ describe('stubBoundingRects', () => {
         expect(el.getBoundingClientRect().height).toBe(0);
         undo();
 
-        expect(Element.prototype.getBoundingClientRect).toBe(original);
+        expect(Object.getOwnPropertyDescriptor(Element.prototype, 'getBoundingClientRect')).toStrictEqual(original);
         expect(el.getBoundingClientRect().width).toBe(0);
     });
 });

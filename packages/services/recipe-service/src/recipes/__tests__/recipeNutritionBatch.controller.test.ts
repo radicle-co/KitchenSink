@@ -21,6 +21,8 @@ import { HTTP_CODE_METADATA, METHOD_METADATA } from '@nestjs/common/constants.js
 import { RequestMethod } from '@nestjs/common';
 import { describe, expect, it, vi } from 'vitest';
 
+import { handlerOf } from '@kitchensink/service-test-harness';
+
 import { RecipesController } from '../recipes.controller.js';
 import type { RecipesService } from '../recipes.service.js';
 import type { AnalyticsService } from '../../analytics/analytics.service.js';
@@ -56,14 +58,14 @@ describe('POST /api/v1/recipes/nutrition-batch — routing metadata', () => {
     });
 
     it('is a POST that answers 200 — it creates nothing, and Nest would default a POST to 201', () => {
-        const handler = RecipesController.prototype.getNutritionBatch;
+        const handler = handlerOf(RecipesController, 'getNutritionBatch');
 
         expect(Reflect.getMetadata(METHOD_METADATA, handler)).toBe(RequestMethod.POST);
         expect(Reflect.getMetadata(HTTP_CODE_METADATA, handler)).toBe(200);
     });
 
     it('⛔ is exempt from the erasure write-lock — a POST-shaped READ must not answer 423', () => {
-        expect(Reflect.getMetadata(SKIP_ERASURE_LOCK, RecipesController.prototype.getNutritionBatch)).toBe(true);
+        expect(Reflect.getMetadata(SKIP_ERASURE_LOCK, handlerOf(RecipesController, 'getNutritionBatch'))).toBe(true);
     });
 
     it('carries no write rate limit — a read inherits the default read limit', () => {
@@ -71,8 +73,8 @@ describe('POST /api/v1/recipes/nutrition-batch — routing metadata', () => {
         const throttleKeys = (handler: unknown): string[] =>
             Reflect.getMetadataKeys(handler as object).filter((key) => String(key).startsWith('THROTTLER:'));
 
-        expect(throttleKeys(RecipesController.prototype.create).length).toBeGreaterThan(0);
-        expect(throttleKeys(RecipesController.prototype.getNutritionBatch)).toStrictEqual([]);
+        expect(throttleKeys(handlerOf(RecipesController, 'create')).length).toBeGreaterThan(0);
+        expect(throttleKeys(handlerOf(RecipesController, 'getNutritionBatch'))).toStrictEqual([]);
     });
 });
 

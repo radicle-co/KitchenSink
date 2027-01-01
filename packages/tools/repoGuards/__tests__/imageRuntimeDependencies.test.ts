@@ -102,7 +102,8 @@ async function ruleMessages(service: ImageService, relativePath: string, specifi
         cwd: service.dir,
         overrideConfig: {
             languageOptions: { parserOptions: { project: false, projectService: false } },
-            rules: tseslint.configs.disableTypeChecked.rules ?? {},
+            // The preset does not know the Vitest form of a type-aware rule.
+            rules: { ...tseslint.configs.disableTypeChecked.rules, 'vitest/unbound-method': 'off' },
         },
     });
     const [result] = await eslint.lintText(`import * as probe from '${specifier}';\n\nexport const used = probe;\n`, {

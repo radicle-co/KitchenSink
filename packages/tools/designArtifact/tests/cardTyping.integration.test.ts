@@ -41,7 +41,7 @@ const card = (render: string, extra = `platforms: 'both',`, uses = `['Button']`)
 
 beforeAll(() => {
     const configPath = join(PACKAGE_ROOT, 'tsconfig.json');
-    const read = ts.readConfigFile(configPath, ts.sys.readFile);
+    const read = ts.readConfigFile(configPath, (file) => ts.sys.readFile(file));
     const parsed = ts.parseJsonConfigFileContent(read.config, ts.sys, PACKAGE_ROOT);
 
     options = { ...parsed.options, noEmit: true, incremental: false };

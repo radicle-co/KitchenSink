@@ -1,5 +1,5 @@
 /**
- * Coverage for the React Hooks, type-aware promise and stringification rules the shared config ships.
+ * Coverage for the React Hooks, type-aware promise, stringification and method-binding rules the shared config ships.
  *
  * WHY THESE RULES EXIST HERE. Before they were added, the resolved config for every React package carried ZERO
  * `react-hooks` rules and the TypeScript block spread `recommended`, not a type-checked preset — so a ref used as
@@ -134,6 +134,86 @@ export function describeFailure(error: Error, attempt: number): string {
 }
 `,
 
+    // A class method passed as a value: it runs without its `this` and reads a field of undefined.
+    'unboundMethod.ts': `
+class Runner {
+    constructor(private readonly device: string) {}
+
+    run(): string {
+        return this.device;
+    }
+}
+
+export function runLater(schedule: (task: () => string) => void): void {
+    const runner = new Runner('iPad');
+
+    schedule(runner.run);
+}
+`,
+
+    // The same defect in a Vitest file, where the Vitest form of the rule replaces the base form.
+    'unboundMethodInTest.test.ts': `
+import { expect, it, vi } from 'vitest';
+
+class Runner {
+    constructor(private readonly device: string) {}
+
+    run(): string {
+        return this.device;
+    }
+}
+
+it('runs later', () => {
+    const later = vi.fn((task: () => string) => task);
+    const runner = new Runner('iPad');
+
+    later(runner.run);
+
+    expect(() => runner.run()).not.toThrow();
+});
+`,
+
+    // A mocked method that a test only inspects. Nothing calls it, so it cannot lose its `this`.
+    'inspectedMock.test.ts': `
+import { expect, it, vi } from 'vitest';
+
+interface Client {
+    load(id: string): string;
+}
+
+it('loads one recipe', () => {
+    const client: Client = { load: vi.fn() };
+
+    vi.mocked(client.load).mockReturnValue('soup');
+    client.load('1');
+
+    expect(client.load).toHaveBeenCalledWith('1');
+});
+`,
+
+    // The correct method shapes — an arrow wrapper, a bound method, and a method that declares it needs no `this`.
+    'boundMethod.ts': `
+class Runner {
+    constructor(private readonly device: string) {}
+
+    run(): string {
+        return this.device;
+    }
+
+    name(this: void): string {
+        return 'runner';
+    }
+}
+
+export function runLater(schedule: (task: () => string) => void): void {
+    const runner = new Runner('iPad');
+
+    schedule(() => runner.run());
+    schedule(runner.run.bind(runner));
+    schedule(runner.name);
+}
+`,
+
     // The correct shapes — state for render data, an explicitly voided promise with a catch.
     'clean.tsx': `
 import { useState } from 'react';
@@ -237,6 +317,21 @@ describe('the shared ESLint config — stringification rules (type-aware)', () =
     });
 });
 
+describe('the shared ESLint config — method binding (type-aware)', () => {
+    it('reports a method passed as a value without its `this`', () => {
+        expect(rulesReported('unboundMethod.ts')).toEqual(['@typescript-eslint/unbound-method']);
+    });
+
+    it('reports it in a Vitest file too', () => {
+        // The Vitest rule reports nothing when it cannot load the base rule, so this case proves that it runs.
+        expect(rulesReported('unboundMethodInTest.test.ts')).toEqual(['vitest/unbound-method']);
+    });
+
+    it('reports nothing for a mocked method that a test only inspects', () => {
+        expect(rulesReported('inspectedMock.test.ts')).toEqual([]);
+    });
+});
+
 describe('the shared ESLint config — React Hooks rules', () => {
     it('reports a ref mutated and read during render', () => {
         const reported = rulesReported('refReadInRender.tsx');
@@ -258,6 +353,10 @@ describe("the shared ESLint config — the preset's warn-level rules are raised 
 describe('the shared ESLint config — the correct forms stay clean', () => {
     it('reports nothing for state-driven render and an explicitly handled promise', () => {
         expect(rulesReported('clean.tsx')).toEqual([]);
+    });
+
+    it('reports nothing for a wrapped method, a bound method and a `this: void` method', () => {
+        expect(rulesReported('boundMethod.ts')).toEqual([]);
     });
 
     it('reports nothing for an interpolated error message and a number', () => {

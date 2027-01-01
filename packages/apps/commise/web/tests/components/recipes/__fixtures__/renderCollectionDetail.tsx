@@ -9,13 +9,6 @@ import type { RecipeServiceClient } from '@kitchensink/recipe-service-client';
 import type { RenderResult } from '@testing-library/react';
 import type { ReactElement } from 'react';
 
-/** The Radix menu calls APIs jsdom lacks. */
-if (typeof Element !== 'undefined') {
-    Element.prototype.hasPointerCapture ??= (): boolean => false;
-    Element.prototype.releasePointerCapture ??= (): void => undefined;
-    Element.prototype.scrollIntoView ??= (): void => undefined;
-}
-
 /**
  * @param ui - The container under test.
  * @param client - The (fake) recipe-service client.

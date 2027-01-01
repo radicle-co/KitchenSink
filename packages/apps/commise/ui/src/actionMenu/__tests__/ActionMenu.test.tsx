@@ -30,13 +30,6 @@ import type { ActionMenuItem, ActionMenuProps } from '../props.js';
 
 afterEach(cleanup);
 
-if (typeof Element !== 'undefined') {
-    // jsdom implements neither pointer capture nor scrollIntoView, which Radix's menu calls on open.
-    Element.prototype.hasPointerCapture ??= (): boolean => false;
-    Element.prototype.releasePointerCapture ??= (): void => undefined;
-    Element.prototype.scrollIntoView ??= (): void => undefined;
-}
-
 const renderMenu = () => {
     const tryAgain = vi.fn();
     const remove = vi.fn();

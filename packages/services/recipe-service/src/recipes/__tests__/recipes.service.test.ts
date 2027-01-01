@@ -1683,7 +1683,7 @@ describe('RecipesService.update', () => {
         // (NULL editor_handle), never persisted as an empty string.
         await service.update(principal(), 'r-1', patch, undefined);
 
-        const input = vi.mocked(versions.createSnapshot).mock.calls[0]?.[0];
+        const input = vi.mocked(versions).createSnapshot.mock.calls[0]?.[0];
         expect(input).not.toHaveProperty('editorDisplayName');
     });
 });
@@ -2512,7 +2512,7 @@ describe('RecipesService — a write reads its bindings in one batch (S-R6)', ()
         await serviceWith(lookups).create(principal(), MULTI_LINE_DTO, undefined);
 
         // The plan's read is the FIRST; the detail read's later one covers the (empty) persisted aggregate.
-        const calls = vi.mocked(lookups.findByIds).mock.calls;
+        const calls = vi.mocked(lookups).findByIds.mock.calls;
         expect(calls[0]?.[0]).toStrictEqual([ID_A, ID_B, ID_A]);
         expect(calls.every((call) => call[0].length !== 1)).toBe(true);
     });
@@ -2543,7 +2543,7 @@ describe('RecipesService — a write reads its bindings in one batch (S-R6)', ()
             undefined,
         );
 
-        const createArg = vi.mocked(dal.create).mock.calls[0]![0];
+        const createArg = vi.mocked(dal).create.mock.calls[0][0];
         // Input order preserved (C, A, B, A) with sortOrder matching position — NOT the read's order.
         expect(createArg.ingredients.map((line) => [line.foodLookupId, line.sortOrder])).toEqual([
             [ID_C, 0],

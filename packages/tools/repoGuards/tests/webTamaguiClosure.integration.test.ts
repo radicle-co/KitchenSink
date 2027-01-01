@@ -33,7 +33,9 @@ function resolvedFiles(
 ): readonly string[] {
     const compilerOptions = { ...options, noEmit: true, incremental: false };
     const host = ts.createCompilerHost(compilerOptions);
-    const { fileExists, readFile, getSourceFile } = host;
+    const fileExists = host.fileExists.bind(host);
+    const readFile = host.readFile.bind(host);
+    const getSourceFile = host.getSourceFile.bind(host);
 
     host.fileExists = (fileName) => virtual.has(fileName) || fileExists(fileName);
     host.readFile = (fileName) => virtual.get(fileName) ?? readFile(fileName);

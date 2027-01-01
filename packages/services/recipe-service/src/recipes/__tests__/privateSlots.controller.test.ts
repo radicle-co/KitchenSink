@@ -10,6 +10,8 @@ import { PATH_METADATA, METHOD_METADATA } from '@nestjs/common/constants.js';
 import { RequestMethod } from '@nestjs/common';
 import { describe, expect, it, vi } from 'vitest';
 
+import { handlerOf } from '@kitchensink/service-test-harness';
+
 import type { Principal } from '../../auth/principal.js';
 import type { AnalyticsService } from '../../analytics/analytics.service.js';
 import type { RecipeAddressDal } from '../dal/recipeAddress.dal.js';
@@ -47,7 +49,7 @@ describe('GET /api/v1/recipes/private-slots - routing metadata', () => {
     });
 
     it('is a GET with no write rate limit', () => {
-        const handler = RecipesController.prototype.getPrivateSlots;
+        const handler = handlerOf(RecipesController, 'getPrivateSlots');
         const throttleKeys = Reflect.getMetadataKeys(handler as object).filter((key) =>
             String(key).startsWith('THROTTLER:'),
         );

@@ -38,8 +38,9 @@ export function mountCard(config: CardRuntimeConfig, win: Window): void {
     const mount = (platform: Platform, id: string, ui: unknown, stack: 'row' | 'col'): HTMLElement => {
         const element = requireElement(doc, id);
         const root = win.ReactDOM.createRoot(element);
-        const render = platform === 'native' && card.renderNative ? card.renderNative : card.render;
-        const node = render.call(card, ui, { platform, stack });
+        const context = { platform, stack };
+        const node =
+            platform === 'native' && card.renderNative ? card.renderNative(ui, context) : card.render(ui, context);
         // One design-system provider for the whole native column, so its components share one theme and portal root.
         const scope: unknown = platform === 'native' ? win.Commise.Native[DESIGN_SYSTEM_SCOPE] : undefined;
 

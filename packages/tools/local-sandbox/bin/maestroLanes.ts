@@ -241,7 +241,7 @@ function adapterFor(
                   hostPorts: hostPortsFromEnv(env),
                   settings,
                   avd,
-                  readFile: commands.readFile,
+                  readFile: (file) => commands.readFile(file),
               })
             : undefined;
 

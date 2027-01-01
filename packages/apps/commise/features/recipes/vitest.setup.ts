@@ -1,7 +1,7 @@
 import { configureAsyncUtilBudget } from '@commise/test-utils/async-util-budget';
 
 /**
- * jsdom gaps that `@radix-ui/react-dropdown-menu` requires.
+ * jsdom gaps that `@radix-ui/react-dropdown-menu` requires, beyond those the shared jsdom setup already fills.
  *
  * ⛔ POLYFILLS, NOT BEHAVIOUR. Every one of these is a browser API jsdom does not implement at all, and
  * Radix's menu calls them on the open path — so without them the menu silently never opens and every
@@ -12,14 +12,8 @@ import { configureAsyncUtilBudget } from '@commise/test-utils/async-util-budget'
  * that does no layout, and would pass or fail for reasons unrelated to the code under test. Positioning is
  * Playwright's job, where there is a real box.
  */
-if (typeof Element !== 'undefined') {
-    // Pointer capture: `MenuItem` calls `hasPointerCapture` while deciding whether a pointerup is a
-    // selection or the tail of a drag. jsdom implements none of the three.
-    Element.prototype.hasPointerCapture ??= (): boolean => false;
-    Element.prototype.setPointerCapture ??= (): void => undefined;
-    Element.prototype.releasePointerCapture ??= (): void => undefined;
-    // Roving focus scrolls the newly-highlighted item into view.
-    Element.prototype.scrollIntoView ??= (): void => undefined;
+if (typeof Element !== 'undefined' && typeof Element.prototype.setPointerCapture !== 'function') {
+    Element.prototype.setPointerCapture = (): void => undefined;
 }
 
 // `@radix-ui/react-popper` observes the trigger and content to keep them aligned.

@@ -280,7 +280,7 @@ describe('RecipeBrowseRails (web) — Previous and Next', () => {
         await user.click(within(row).getByRole('button', { name: 'Next' }));
 
         expect(track.scrollBy).toHaveBeenCalledOnce();
-        const [scrollOptions] = vi.mocked(track.scrollBy).mock.calls[0] ?? [];
+        const [scrollOptions] = vi.mocked(track).scrollBy.mock.calls[0] ?? [];
         expect(scrollOptions).toMatchObject({ left: expect.any(Number) as number });
         expect((scrollOptions as ScrollToOptions).left).toBeGreaterThan(0);
     });

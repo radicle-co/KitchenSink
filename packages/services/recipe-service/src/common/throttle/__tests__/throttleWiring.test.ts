@@ -5,6 +5,8 @@ import type { ExecutionContext } from '@nestjs/common';
 import { Reflector } from '@nestjs/core';
 import { ThrottlerException, ThrottlerGuard, ThrottlerStorageService } from '@nestjs/throttler';
 
+import { handlerOf, type RouteHandler } from '@kitchensink/service-test-harness';
+
 import {
     analyticsLimit,
     photoLimit,
@@ -43,25 +45,9 @@ import { VersionsController } from '../../../versions/versions.controller.js';
  */
 
 type ControllerClass = new (...args: never[]) => object;
-type Handler = (...args: never[]) => unknown;
 
 /** A minimal `ExecutionContext` exposing only what `ThrottlerGuard` reads: the handler, class, and req/res. */
-function isHandler(value: unknown): value is Handler {
-    return typeof value === 'function';
-}
-
-/** A controller's handler read by name from its prototype, so a rename fails here and not as a silent miss. */
-function handlerOf(controllerClass: ControllerClass, name: string): Handler {
-    const handler: unknown = Reflect.get(controllerClass.prototype, name);
-
-    if (!isHandler(handler)) {
-        throw new Error(`${controllerClass.name} has no handler named ${name}`);
-    }
-
-    return handler;
-}
-
-function contextFor(controllerClass: ControllerClass, handler: Handler): ExecutionContext {
+function contextFor(controllerClass: ControllerClass, handler: RouteHandler): ExecutionContext {
     const req = { ip: '203.0.113.7', headers: {} as Record<string, string | undefined> };
     const res = { header: (): void => undefined };
 
@@ -112,33 +98,33 @@ describe('throttle wiring — effective per-route limits enforced by the real Th
     // Every controller handler and the category limit it MUST enforce. Reads carry no decorator and
     // therefore inherit the default (read) limit; this table asserts that inheritance is the generous
     // read limit, not the photo limit the original defect produced.
-    const cases: ReadonlyArray<readonly [string, ControllerClass, Handler, number]> = [
+    const cases: ReadonlyArray<readonly [string, ControllerClass, RouteHandler, number]> = [
         // Reads (inherit the default read limit).
-        ['recipes.list (read)', RecipesController, RecipesController.prototype.list, readLimit],
-        ['recipes.getById (read)', RecipesController, RecipesController.prototype.getById, readLimit],
+        ['recipes.list (read)', RecipesController, handlerOf(RecipesController, 'list'), readLimit],
+        ['recipes.getById (read)', RecipesController, handlerOf(RecipesController, 'getById'), readLimit],
         [
             'ingredients.getFoodNutrition (read)',
             IngredientsController,
-            IngredientsController.prototype.getFoodNutrition,
+            handlerOf(IngredientsController, 'getFoodNutrition'),
             readLimit,
         ],
-        ['collections.list (read)', CollectionsController, CollectionsController.prototype.list, readLimit],
-        ['collections.getById (read)', CollectionsController, CollectionsController.prototype.getById, readLimit],
-        ['photos.list (read)', PhotosController, PhotosController.prototype.list, readLimit],
-        ['versions.list (read)', VersionsController, VersionsController.prototype.list, readLimit],
+        ['collections.list (read)', CollectionsController, handlerOf(CollectionsController, 'list'), readLimit],
+        ['collections.getById (read)', CollectionsController, handlerOf(CollectionsController, 'getById'), readLimit],
+        ['photos.list (read)', PhotosController, handlerOf(PhotosController, 'list'), readLimit],
+        ['versions.list (read)', VersionsController, handlerOf(VersionsController, 'list'), readLimit],
         [
             'versions.getByVersionNumber (read)',
             VersionsController,
-            VersionsController.prototype.getByVersionNumber,
+            handlerOf(VersionsController, 'getByVersionNumber'),
             readLimit,
         ],
 
         // Writes.
-        ['recipes.create (write)', RecipesController, RecipesController.prototype.create, writeLimit],
-        ['recipes.update (write)', RecipesController, RecipesController.prototype.update, writeLimit],
-        ['recipes.remove (write)', RecipesController, RecipesController.prototype.remove, writeLimit],
-        ['recipes.clone (write)', RecipesController, RecipesController.prototype.clone, writeLimit],
-        ['recipes.setVisibility (write)', RecipesController, RecipesController.prototype.setVisibility, writeLimit],
+        ['recipes.create (write)', RecipesController, handlerOf(RecipesController, 'create'), writeLimit],
+        ['recipes.update (write)', RecipesController, handlerOf(RecipesController, 'update'), writeLimit],
+        ['recipes.remove (write)', RecipesController, handlerOf(RecipesController, 'remove'), writeLimit],
+        ['recipes.clone (write)', RecipesController, handlerOf(RecipesController, 'clone'), writeLimit],
+        ['recipes.setVisibility (write)', RecipesController, handlerOf(RecipesController, 'setVisibility'), writeLimit],
         [
             'recipes.correctSource (write)',
             SourceCorrectionController,
@@ -151,42 +137,57 @@ describe('throttle wiring — effective per-route limits enforced by the real Th
             handlerOf(SourceCorrectionController, 'previewSource'),
             readLimit,
         ],
-        ['collections.create (write)', CollectionsController, CollectionsController.prototype.create, writeLimit],
-        ['collections.update (write)', CollectionsController, CollectionsController.prototype.update, writeLimit],
-        ['collections.remove (write)', CollectionsController, CollectionsController.prototype.remove, writeLimit],
-        ['collections.addRecipe (write)', CollectionsController, CollectionsController.prototype.addRecipe, writeLimit],
-        ['collections.clone (write)', CollectionsController, CollectionsController.prototype.clone, writeLimit],
+        ['collections.create (write)', CollectionsController, handlerOf(CollectionsController, 'create'), writeLimit],
+        ['collections.update (write)', CollectionsController, handlerOf(CollectionsController, 'update'), writeLimit],
+        ['collections.remove (write)', CollectionsController, handlerOf(CollectionsController, 'remove'), writeLimit],
+        [
+            'collections.addRecipe (write)',
+            CollectionsController,
+            handlerOf(CollectionsController, 'addRecipe'),
+            writeLimit,
+        ],
+        ['collections.clone (write)', CollectionsController, handlerOf(CollectionsController, 'clone'), writeLimit],
         [
             'collections.pullFromSource (write)',
             CollectionsController,
-            CollectionsController.prototype.pullFromSource,
+            handlerOf(CollectionsController, 'pullFromSource'),
             writeLimit,
         ],
         [
             'collections.removeRecipe (write)',
             CollectionsController,
-            CollectionsController.prototype.removeRecipe,
+            handlerOf(CollectionsController, 'removeRecipe'),
             writeLimit,
         ],
-        ['account.requestErasure (write)', AccountController, AccountController.prototype.requestErasure, writeLimit],
-        ['ingredients.create (write)', IngredientsController, IngredientsController.prototype.create, writeLimit],
-        ['photos.reorder (write)', PhotosController, PhotosController.prototype.reorder, writeLimit],
-        ['photos.remove (write)', PhotosController, PhotosController.prototype.remove, writeLimit],
-        ['versions.restore (write)', VersionsController, VersionsController.prototype.restore, writeLimit],
+        [
+            'account.requestErasure (write)',
+            AccountController,
+            handlerOf(AccountController, 'requestErasure'),
+            writeLimit,
+        ],
+        ['ingredients.create (write)', IngredientsController, handlerOf(IngredientsController, 'create'), writeLimit],
+        ['photos.reorder (write)', PhotosController, handlerOf(PhotosController, 'reorder'), writeLimit],
+        ['photos.remove (write)', PhotosController, handlerOf(PhotosController, 'remove'), writeLimit],
+        ['versions.restore (write)', VersionsController, handlerOf(VersionsController, 'restore'), writeLimit],
 
         // Photo uploads (the tight cap).
-        ['photos.createUploadUrl (photo)', PhotosController, PhotosController.prototype.createUploadUrl, photoLimit],
-        ['photos.confirm (photo)', PhotosController, PhotosController.prototype.confirm, photoLimit],
+        [
+            'photos.createUploadUrl (photo)',
+            PhotosController,
+            handlerOf(PhotosController, 'createUploadUrl'),
+            photoLimit,
+        ],
+        ['photos.confirm (photo)', PhotosController, handlerOf(PhotosController, 'confirm'), photoLimit],
 
         // Search.
-        ['ingredients.search (search)', IngredientsController, IngredientsController.prototype.search, searchLimit],
-        ['search.searchRecipes (search)', SearchController, SearchController.prototype.searchRecipes, searchLimit],
+        ['ingredients.search (search)', IngredientsController, handlerOf(IngredientsController, 'search'), searchLimit],
+        ['search.searchRecipes (search)', SearchController, handlerOf(SearchController, 'searchRecipes'), searchLimit],
 
         // The analytics ingest door (plan U4, R13).
         [
             'analytics.ingest (analytics)',
             AnalyticsIngestController,
-            AnalyticsIngestController.prototype.ingest,
+            handlerOf(AnalyticsIngestController, 'ingest'),
             analyticsLimit,
         ],
     ];
@@ -204,7 +205,7 @@ describe('throttle wiring — effective per-route limits enforced by the real Th
 
     it('allows read endpoints far more than the 10/min the original defect imposed', async () => {
         const guard = await buildGuard();
-        const ctx = contextFor(RecipesController, RecipesController.prototype.list);
+        const ctx = contextFor(RecipesController, handlerOf(RecipesController, 'list'));
 
         // The headline regression: 11 reads used to 429. Prove 11 now sail through unthrottled.
         for (let i = 0; i < 11; i += 1) {
@@ -213,11 +214,11 @@ describe('throttle wiring — effective per-route limits enforced by the real Th
     });
 
     it.each([
-        ['health.getHealth', HealthController.prototype.getHealth],
-        ['health.getReadiness', HealthController.prototype.getReadiness],
+        ['health.getHealth', handlerOf(HealthController, 'getHealth')],
+        ['health.getReadiness', handlerOf(HealthController, 'getReadiness')],
     ])('never throttles %s (probes must not be rate-limited into a false unhealthy)', async (_label, handler) => {
         const guard = await buildGuard();
-        const ctx = contextFor(HealthController, handler as Handler);
+        const ctx = contextFor(HealthController, handler);
 
         // Far more than any category limit — a load balancer / ECS probe hammers this continuously.
         expect(await allowedBeforeThrottle(guard, ctx, writeLimit * 5)).toBe(writeLimit * 5);
@@ -266,7 +267,7 @@ describe('per-user throttle tracking — UserThrottlerGuard keys on the app-user
     /** An `ExecutionContext` whose request carries an optional authenticated `principal` and a source IP. */
     function contextForPrincipal(
         controllerClass: ControllerClass,
-        handler: Handler,
+        handler: RouteHandler,
         options: { userId?: string; ip?: string },
     ): ExecutionContext {
         const req = {
@@ -287,11 +288,11 @@ describe('per-user throttle tracking — UserThrottlerGuard keys on the app-user
         const guard = await buildUserGuard();
         // SAME route, SAME source IP — so the ONLY thing that can separate their counters is the user ULID.
         const sharedIp = '198.51.100.42';
-        const ctxA = contextForPrincipal(RecipesController, RecipesController.prototype.create, {
+        const ctxA = contextForPrincipal(RecipesController, handlerOf(RecipesController, 'create'), {
             userId: '01JUSERAAAAAAAAAAAAAAAAAAA0',
             ip: sharedIp,
         });
-        const ctxB = contextForPrincipal(RecipesController, RecipesController.prototype.create, {
+        const ctxB = contextForPrincipal(RecipesController, handlerOf(RecipesController, 'create'), {
             userId: '01JUSERBBBBBBBBBBBBBBBBBBB0',
             ip: sharedIp,
         });
@@ -304,7 +305,7 @@ describe('per-user throttle tracking — UserThrottlerGuard keys on the app-user
 
     it('still limits the SAME authenticated user across requests (per-user limit is enforced, not bypassed)', async () => {
         const guard = await buildUserGuard();
-        const ctx = contextForPrincipal(RecipesController, RecipesController.prototype.create, {
+        const ctx = contextForPrincipal(RecipesController, handlerOf(RecipesController, 'create'), {
             userId: '01JUSERSAMEAAAAAAAAAAAAAAA0',
         });
 
@@ -315,8 +316,12 @@ describe('per-user throttle tracking — UserThrottlerGuard keys on the app-user
     it('falls back to the client IP for an UNAUTHENTICATED request (same IP shares a bucket)', async () => {
         const guard = await buildUserGuard();
         // No principal on either request; both share one source IP → one shared counter.
-        const ctx1 = contextForPrincipal(RecipesController, RecipesController.prototype.create, { ip: '192.0.2.10' });
-        const ctx2 = contextForPrincipal(RecipesController, RecipesController.prototype.create, { ip: '192.0.2.10' });
+        const ctx1 = contextForPrincipal(RecipesController, handlerOf(RecipesController, 'create'), {
+            ip: '192.0.2.10',
+        });
+        const ctx2 = contextForPrincipal(RecipesController, handlerOf(RecipesController, 'create'), {
+            ip: '192.0.2.10',
+        });
 
         // Spend the whole budget across the two contexts (same IP bucket), then the next call is blocked.
         expect(await allowedBeforeThrottle(guard, ctx1, writeLimit)).toBe(writeLimit);
@@ -325,8 +330,12 @@ describe('per-user throttle tracking — UserThrottlerGuard keys on the app-user
 
     it('keeps UNAUTHENTICATED requests from DISTINCT IPs on independent counters', async () => {
         const guard = await buildUserGuard();
-        const ctxX = contextForPrincipal(RecipesController, RecipesController.prototype.create, { ip: '192.0.2.20' });
-        const ctxY = contextForPrincipal(RecipesController, RecipesController.prototype.create, { ip: '192.0.2.21' });
+        const ctxX = contextForPrincipal(RecipesController, handlerOf(RecipesController, 'create'), {
+            ip: '192.0.2.20',
+        });
+        const ctxY = contextForPrincipal(RecipesController, handlerOf(RecipesController, 'create'), {
+            ip: '192.0.2.21',
+        });
 
         // IP X spends its whole budget; IP Y is a different bucket and still passes.
         expect(await allowedBeforeThrottle(guard, ctxX, writeLimit + 1)).toBe(writeLimit);

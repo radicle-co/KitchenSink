@@ -107,7 +107,8 @@ describe('CUISINES', () => {
     });
 
     it('is in Intl.Collator("en") order, so a cook can scan it', () => {
-        const sorted = [...CUISINES].sort(new Intl.Collator('en').compare);
+        const collator = new Intl.Collator('en');
+        const sorted = [...CUISINES].sort((left, right) => collator.compare(left, right));
 
         expect([...CUISINES]).toEqual(sorted);
     });

@@ -3,7 +3,7 @@
  * test reaches the door's own wiring without a device, a network or AWS.
  */
 import { spawnSync } from 'node:child_process';
-import { mkdirSync, mkdtempSync, existsSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, existsSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -40,6 +40,7 @@ const EMPTY_PLAN = JSON.stringify({
     web: { kind: 'some', ids: [] },
     mobile: { kind: 'some', ids: [] },
     warnings: [],
+    skipped: ['notes/a.md'],
     base: { kind: 'none', reason: 'no green run is recorded' },
     treeAtStart: TREE,
     previous: null,
@@ -51,6 +52,14 @@ export interface DoorOptions {
     readonly env?: Readonly<Record<string, string>>;
     /** Fields laid over the ready pull request, or `none` when the branch has no pull request. */
     readonly pr?: 'none' | Readonly<Record<string, unknown>>;
+    /** Fields laid over the selector's plan. */
+    readonly plan?: Readonly<Record<string, unknown>>;
+    /** The selector exits with a failure. */
+    readonly plannerFails?: boolean;
+    /** The sources the app's exported bundle lists; unset, `expo export` fails. */
+    readonly bundled?: readonly string[];
+    /** The selector sends the door a SIGTERM and then stays busy, as a slow planner does when the run is stopped. */
+    readonly stoppedWhilePlanning?: boolean;
 }
 
 /**
@@ -95,6 +104,12 @@ export function runDoor(argv: readonly string[], options: DoorOptions = {}) {
             '#!/bin/bash',
             // The flow ids a named flow is checked against, read from the real registry.
             'case "$1 $2" in *"runMaestroFlows.sh plan") exec /bin/bash "$@" ;; esac',
+            // The bundle export of the source rule, whose last argument is the output folder.
+            ...(options.bundled === undefined
+                ? []
+                : [
+                      `case "$2" in export-bundle) echo '${JSON.stringify({ sources: options.bundled })}' > "\${@: -1}/app.js.map"; exit 0 ;; esac`,
+                  ]),
             'case "$2" in',
             '  *local_maestro_seed_env*) exec /usr/bin/env -0 ;;',
             '  *local_maestro_settings*) exec /bin/bash "$@" ;;',
@@ -104,8 +119,19 @@ export function runDoor(argv: readonly string[], options: DoorOptions = {}) {
         ].join('\n'),
         npx: [
             '#!/bin/bash',
+            `echo "$*" >> ${root}/npx.log`,
+            ...(options.stoppedWhilePlanning === true
+                ? [
+                      `echo $$ > ${root}/planner.pid`,
+                      'kill -TERM "$PPID"',
+                      'read -r -t 20 <> <(:)',
+                      `touch ${root}/planner.finished`,
+                      'exit 0',
+                  ]
+                : []),
+            ...(options.plannerFails === true ? ['exit 1'] : []),
             'case "$*" in',
-            `  "tsx "*"/e2ePlan/bin/plan.ts --json --repo "*" --platform android"|"tsx "*"/e2ePlan/bin/plan.ts --json --repo "*" --platform ios") echo '${EMPTY_PLAN}' ;;`,
+            `  "tsx "*"/e2ePlan/bin/plan.ts --json --repo "*" --platform android"|"tsx "*"/e2ePlan/bin/plan.ts --json --repo "*" --platform ios") echo '${JSON.stringify({ ...JSON.parse(EMPTY_PLAN), ...options.plan })}' ;;`,
             '  *) echo "unexpected npx call: $*" >&2; exit 97 ;;',
             'esac',
             '',
@@ -144,6 +170,12 @@ export function runDoor(argv: readonly string[], options: DoorOptions = {}) {
         stderr: result.stderr,
         passRecordFolderMade: existsSync(path.join(state, 'kitchensink', 'e2eGreen')),
         stateFolderMade: existsSync(path.join(state, 'kitchensink', 'localMaestro')),
+        /** Each `npx` command line the door ran, which is how it asks the selector. */
+        plannerCalls: (): string[] => readFileSync(path.join(root, 'npx.log'), 'utf8').trim().split('\n'),
+        /** The process id of the selector that `stoppedWhilePlanning` left busy. */
+        plannerPid: (): number => Number(readFileSync(path.join(root, 'planner.pid'), 'utf8')),
+        /** Whether that selector was left to end by itself. */
+        plannerFinished: (): boolean => existsSync(path.join(root, 'planner.finished')),
         ledgerFiles: (): string[] =>
             readdirSync(ledgerRoot, { recursive: true, encoding: 'utf8' }).filter((name) => name.endsWith('.jsonl')),
     };

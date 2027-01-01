@@ -27,11 +27,34 @@ describe('toPlanJson and parsePlanJson', () => {
             { base: { kind: 'stamp', tree: 't0', owed: ['a/b'] }, treeAtStart: 't1', previous: null },
         ],
         [
+            'the merge base the change was measured from',
+            { base: { kind: 'mergeBase', commit: 'f'.repeat(40) }, treeAtStart: 't1', previous: null },
+        ],
+        [
             'no base, with the reason',
             { base: { kind: 'none', reason: 'no green run' }, treeAtStart: null, previous: null },
         ],
     ])('carries %s', (_name, meta) => {
         expect(parsePlanJson(toPlanJson(plan, meta))).toMatchObject(meta);
+    });
+
+    it('carries what to run if the bundle holds none of the unplaced files, and the names of skipped ones', () => {
+        const offered: Plan = {
+            ...plan,
+            skipped: ['docs/a.md'],
+            unbundled: { files: ['a/src/x.ts'], mobile: { kind: 'some', picks: [{ id: 'f', because: 'y' }] } },
+        };
+
+        expect(parsePlanJson(toPlanJson(offered, ref))).toMatchObject({
+            skipped: ['docs/a.md'],
+            unbundled: { files: ['a/src/x.ts'], ids: ['f'] },
+        });
+    });
+
+    it('refuses a merge base that is no commit, so an empty one is never recorded', () => {
+        const empty: PlanMeta = { base: { kind: 'mergeBase', commit: '' }, treeAtStart: 't1', previous: null };
+
+        expect(() => parsePlanJson(toPlanJson(plan, empty))).toThrow(/commit/u);
     });
 
     it('refuses a plan with no base, so a reader never guesses what it was measured from', () => {

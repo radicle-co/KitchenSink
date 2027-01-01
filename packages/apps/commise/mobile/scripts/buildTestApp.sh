@@ -508,6 +508,15 @@ test_app_build_ios() {
     echo "built dist-testApp/ios/app.tar.gz (content key ${TEST_APP_CONTENT_KEY})"
 }
 
+# The JS bundle a test app embeds, with its source maps, and no native build: the lane door reads which source files ship
+# (SELECT-R13). It is here so that it runs under the same flags as the builds above.
+test_app_export_bundle() {
+    test_app_check_platform "${1:-}"
+    [ -n "${2:-}" ] || test_app_die "export-bundle needs an output folder"
+    cd "$TEST_APP_MOBILE_DIR"
+    npx expo export --platform "$1" --source-maps external --no-bytecode --output-dir "$2"
+}
+
 test_app_main() {
     local command="${1:-}"
 
@@ -516,6 +525,7 @@ test_app_main() {
     case "$command" in
         android) test_app_build_android ;;
         ios) test_app_build_ios ;;
+        export-bundle) test_app_export_bundle "${2:-}" "${3:-}" ;;
         content-key) test_app_content_key "${2:-}" ;;
         artifact-name) test_app_artifact_name "${2:-}" "${3:-}" ;;
         key-from-artifact-name) test_app_key_from_artifact_name "${2:-}" "${3:-}" ;;
@@ -524,7 +534,7 @@ test_app_main() {
         write-manifest) test_app_write_manifest "${2:-}" "${3:-}" ;;
         verify-manifest) test_app_verify_manifest "${2:-}" "${3:-}" ;;
         *)
-            echo "usage: buildTestApp.sh android | ios | content-key <platform> | artifact-name <platform> <key> | key-from-artifact-name <platform> <name> | xcode-version | select-reusable <repositoryId> <name> | write-manifest <platform> <file> | verify-manifest <file> <platform>" >&2
+            echo "usage: buildTestApp.sh android | ios | export-bundle <platform> <dir> | content-key <platform> | artifact-name <platform> <key> | key-from-artifact-name <platform> <name> | xcode-version | select-reusable <repositoryId> <name> | write-manifest <platform> <file> | verify-manifest <file> <platform>" >&2
             exit 2
             ;;
     esac

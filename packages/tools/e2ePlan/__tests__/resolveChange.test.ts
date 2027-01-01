@@ -102,6 +102,25 @@ describe('resolveChange against a real repository', () => {
         expect((await resolveChange({ repo: repo.root, stateRoot: state, ...local })).base.kind).toBe('none');
     });
 
+    it('with no stamp and a PR base, measures from the merge base with it, the one commit the door computes too', async () => {
+        write('mine.ts', 'x\n');
+        git('add', 'mine.ts');
+        git('commit', '-q', '-m', 'mine');
+
+        const prBase = git('rev-parse', 'main');
+        const result = await resolveChange({ repo: repo.root, stateRoot: state, ...local, prBase });
+
+        expect(result.base).toEqual({ kind: 'mergeBase', prBase, commit: git('merge-base', prBase, 'HEAD') });
+        expect(result.from).toBe(git('merge-base', prBase, 'HEAD'));
+        expect(result.files).toEqual(['mine.ts']);
+    });
+
+    it('with a PR base that shares no history, throws, so the plan runs everything', async () => {
+        await expect(
+            resolveChange({ repo: repo.root, stateRoot: state, ...local, prBase: '0'.repeat(40) }),
+        ).rejects.toThrow(/merge base/u);
+    });
+
     it('with a stamp of another platform, has no base', async () => {
         await stampNow();
 

@@ -9,9 +9,43 @@
 import { execFile } from 'node:child_process';
 import { promisify } from 'node:util';
 
+import { isCommit } from './commit.js';
 import { changedBetween, snapshotTree } from './worktreeSnapshot.js';
 
 const run = promisify(execFile);
+
+/** How a caller runs git: the planner spawns it, the door hands its own port. */
+export interface GitPort {
+    readonly exec: (
+        file: string,
+        args: readonly string[],
+    ) => Promise<{ readonly code: number; readonly stdout: string }>;
+}
+
+/**
+ * The one computation of a merge base, shared by the planner's selection and the door's evidence check, so the two
+ * cannot drift.
+ *
+ * @sideEffect Asks git.
+ * @param port - Runs git.
+ * @param ref - The base commit or branch.
+ * @param head - The head commit or `HEAD`.
+ * @returns The merge base commit, or `undefined` when git cannot say.
+ */
+export async function mergeBaseOf(port: GitPort, ref: string, head: string): Promise<string | undefined> {
+    const base = await port.exec('git', ['merge-base', ref, head]);
+    const printed = base.stdout.trim();
+
+    return base.code === 0 && isCommit(printed) ? printed : undefined;
+}
+
+const gitIn = (repo: string): GitPort => ({
+    exec: (file, args) =>
+        run(file, [...args], { cwd: repo }).then(
+            ({ stdout }) => ({ code: 0, stdout }),
+            () => ({ code: 1, stdout: '' }),
+        ),
+});
 
 export interface ChangeSet {
     /** Repo-relative paths, sorted, each once. */
@@ -49,11 +83,11 @@ export async function changedSince(repo: string, from: string): Promise<ChangeSe
  * @throws When `baseRef` does not exist or there is no common ancestor.
  */
 export async function changedFiles(repo: string, baseRef: string): Promise<MergeBaseChangeSet> {
-    const mergeBase = (
-        await run('git', ['merge-base', 'HEAD', baseRef], { cwd: repo }).catch(() => {
-            throw new Error(`error: cannot find a merge base between HEAD and ${baseRef}`);
-        })
-    ).stdout.trim();
+    const mergeBase = await mergeBaseOf(gitIn(repo), baseRef, 'HEAD');
+
+    if (mergeBase === undefined) {
+        throw new Error(`error: cannot find a merge base between HEAD and ${baseRef}`);
+    }
 
     return { ...(await changedSince(repo, mergeBase)), mergeBase };
 }

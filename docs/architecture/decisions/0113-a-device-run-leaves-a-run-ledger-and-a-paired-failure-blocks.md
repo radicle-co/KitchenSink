@@ -32,7 +32,8 @@ passed" was a sentence and not a fact. A run also started with no check that the
 2. **A run is device evidence only by one rule.** It is a complete run of the selected tier, of the pull request's head,
    on the platform asked about, from a base the rule accepts: the merge base with the fetched base commit, this
    branch's own pass record at that commit, or no base with exactly the whole tier selected (judged by the digest of its
-   flow ids). A flow that only the sandbox can run is owed by the host: it is never selected, so it is not part of the
+   flow ids). The selector writes the merge base kind for a phone run with no pass record (ADR-0086 section 1), and the
+   door records no other ref as one. A flow that only the sandbox can run is owed by the host: it is never selected, so it is not part of the
    tier. Every flow passed. A failed flow is never evidence, even when the same failure is in a run at the merge
    base. A run that selected no flow, a one-off run (an iPad run is one), a diagnosis run, a story and a skipped flow are
    never evidence. A

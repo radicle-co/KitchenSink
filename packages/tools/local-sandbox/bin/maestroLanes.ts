@@ -42,6 +42,7 @@ import { MAESTRO_DIR } from '@kitchensink/e2e-plan/maestroFlows';
 import { checkRecordedScreens, flowOutcomes } from '@kitchensink/e2e-plan/recordedScreens';
 import { plannedFlows } from '@kitchensink/e2e-plan/plannedFlows';
 import { selectionDigest } from '@kitchensink/e2e-plan/runLedger';
+import { mergeBaseOf } from '@kitchensink/e2e-plan/gitChangeSet';
 import { runPlan } from '@kitchensink/e2e-plan/runPlan';
 import { repoKeyOf, settleStamp, stateRoot, type Env } from '@kitchensink/e2e-plan/stampRun';
 
@@ -91,13 +92,14 @@ import {
     settingRecorders,
 } from '../src/maestroLanes/laneWiring.js';
 import { oneOffStaging } from '../src/maestroLanes/oneOffStage.js';
-import { collectReadyFacts, mergeBaseOf, readTree } from '../src/maestroLanes/readyFacts.js';
+import { collectReadyFacts, readTree } from '../src/maestroLanes/readyFacts.js';
 import { readyVerdict } from '../src/maestroLanes/readyGate.js';
 import { stampStartOf } from '../src/maestroLanes/stampStart.js';
 import { createRerunDoor } from '../src/maestroLanes/rerunDoor.js';
 import { emptyUsage, laneProcesses, parsePs, recordSample, summarizeUsage } from '../src/maestroLanes/laneUsage.js';
 import type { CommandPort, DeviceAdapter, LanePlatform, LaneSpec } from '../src/maestroLanes/laneTypes.js';
 import { processGroup } from '../src/maestroLanes/stopGroups.js';
+import { bundleSources, withSourceRule } from '../src/maestroLanes/sourceRule.js';
 import { refusalForUnknownFlows } from '../src/maestroLanes/unknownFlows.js';
 import { startService } from '../src/maestroLanes/serviceProcess.js';
 import { CONSUMER_PLAN_RELATIVE, readConsumerPlan } from '../src/queueConsumers.js';
@@ -363,27 +365,46 @@ async function selectFlows(base: Env, platform: LanePlatform, selector: string) 
  * everything and moves no stamp.
  *
  * @sideEffect Runs the selector once per platform.
+ * @param prBase - The pull request's fetched base commit; a diagnosis run has none and selects as before.
  */
 async function resolveSelection(
     args: LaneArgs,
     env: Env,
     log: (line: string) => void,
+    prBase: string | undefined,
+    signal: AbortSignal,
 ): Promise<ReadonlyMap<LanePlatform, PlatformChoice>> {
     const choices = new Map<LanePlatform, PlatformChoice>();
+    // Read through a call: the flag changes across an await, which narrowing does not see.
+    const stopped = (): boolean => signal.aborted;
 
     for (const platform of args.platforms) {
+        // A stopped run asks for nothing more; the caller exits with the signal's code.
+        if (stopped()) {
+            break;
+        }
+
         if (args.selection !== 'changed' && args.selection !== 'all') {
             choices.set(platform, { selection: args.selection });
             continue;
         }
 
         try {
-            const plan = await runPlan(REPO_ROOT, env, { platform });
+            const planned = await runPlan(REPO_ROOT, env, { platform, prBase, signal });
+            const plan = await withSourceRule(planned, () => bundleSources(platform, env, REPO_ROOT, signal), log);
 
             plan.warnings.forEach((warning) => log(`warning: ${warning}`));
 
+            if (plan.skipped !== undefined) {
+                log(`${platform}: no flow selected for ${plan.skipped.join(', ')}`);
+            }
+
             choices.set(platform, choiceOfPlan(plan));
         } catch (error) {
+            if (stopped()) {
+                break;
+            }
+
             log(`the impact selector failed on ${platform}, so every flow runs (${String(error)})`);
             choices.set(platform, { selection: 'all' });
         }
@@ -589,10 +610,7 @@ async function main(argv: readonly string[]): Promise<number> {
         report: (line) => process.stderr.write(`${line}\n`),
     });
 
-    // A one-off run runs only its own flows: the impact selector has nothing to say about them.
-    const choices =
-        args.oneOffs === undefined ? await resolveSelection(args, base, log) : new Map<LanePlatform, PlatformChoice>();
-
+    // Registered before the selection, which can export the app bundle: a signal then kills the export too.
     const children = new Set<LaneChild>();
     let aborted = false;
 
@@ -616,6 +634,17 @@ async function main(argv: readonly string[]): Promise<number> {
 
     process.on('SIGINT', onSignal('SIGINT'));
     process.on('SIGTERM', onSignal('SIGTERM'));
+
+    // A one-off run runs only its own flows: the impact selector has nothing to say about them.
+    const prBase = verdict.kind === 'ready' ? verdict.baseRefOid : undefined;
+    const choices =
+        args.oneOffs === undefined
+            ? await resolveSelection(args, base, log, prBase, waiting.signal)
+            : new Map<LanePlatform, PlatformChoice>();
+
+    if (signalCode !== 0) {
+        return signalCode;
+    }
 
     // Sorts by age, and holds no `:` or `.` (a folder name on the Mac side of an rsync too).
     const runStamp = new Date().toISOString().replace(/[:.]/gu, '-');

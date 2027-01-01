@@ -35,7 +35,7 @@ export type FileImpact =
 
 /**
  * A file that is a test of the code and not part of it. The zero list below holds these ONLY because a guard
- * (`tests/e2eZeroList`) cruises the graphs with tests included and fails if any non-test file imports one.
+ * (`repoGuards`' `e2eZeroList`) cruises the graphs with tests included and fails if any non-test file imports one.
  */
 const TEST_FILE = picomatch(['**/__tests__/**', '**/*.test.*', '**/vitest*.config.*'], { dot: true });
 
@@ -51,7 +51,7 @@ export const isTestFile = (path: string): boolean => TEST_FILE(path);
  * The zero list: the ONLY paths that select no test.
  *
  * Markdown is prose. The two lane-packing timing tables are data for the runner, not for a screen. The recipe state
- * model's value file is read only by the repo guards and vitest tests (guarded in tests/e2eZeroList). The generated
+ * model's value file is read only by the repo guards and vitest tests (guarded in `repoGuards`' `e2eZeroList`). The generated
  * component and design docs are regenerated beside a source change and read by no screen and no suite (guarded in the
  * same file); only those two folders, not the rest of `docs/generated/`. A vitest test
  * or its config cannot change what a Playwright spec or a Maestro flow does. The repo-wide guards read files and run no
@@ -66,7 +66,7 @@ const IRRELEVANT = picomatch(
         // unattributable files. A new spec or flow is still selected by its own file.
         'packages/apps/commise/web/tests/e2e/testDurations.json',
         'packages/apps/commise/mobile/tests/e2e/maestroFlowSeconds.tsv',
-        // Named file, not a docs JSON rule. Its readers are guarded in tests/e2eZeroList.integration.test.ts.
+        // Named file, not a docs JSON rule. Its readers are guarded in `repoGuards`' `e2eZeroList.test.ts`.
         'docs/architecture/recipeStateModel.json',
         'docs/generated/components/**',
         'docs/generated/design/**',
@@ -74,7 +74,65 @@ const IRRELEVANT = picomatch(
     { dot: true },
 );
 
-const GLOBAL: readonly { readonly matches: (path: string) => boolean; readonly reason: string }[] = [
+interface Rule {
+    readonly matches: (path: string) => boolean;
+    readonly reason: string;
+}
+
+/** Configuration and root files: they run everything wherever they sit, a folder on the nothing-list included. */
+const CONFIG_ANYWHERE: readonly Rule[] = [
+    { matches: picomatch('**/turbo.json', { dot: true }), reason: 'turbo configuration' },
+    { matches: picomatch('**/playwright.config.*', { dot: true }), reason: 'Playwright configuration' },
+    { matches: picomatch('**/.maestro/config.yaml', { dot: true }), reason: 'Maestro configuration' },
+    { matches: (path) => !path.includes('/'), reason: 'root configuration' },
+];
+
+/** The nothing-list's top-level folders. The reader guard builds its search from these two lists. */
+export const NOTHING_FOLDERS = ['docs', 'specs', '.specify', '.claude', 'tooling'] as const;
+
+/** The tool packages on the nothing-list. */
+export const NOTHING_TOOL_PACKAGES = ['designArtifact', 'docgen-components', 'recipeStateDoc'] as const;
+
+/**
+ * The nothing-list (SELECT-R9): folders nothing the app, its build, the door or the local stack reads, which a guard
+ * in repoGuards proves. A change there selects no phone flow. The web tier keeps its own rules. A tool package's
+ * manifest stays off it, because the stack reads every manifest; service test and fixture folders match by a whole
+ * path segment.
+ */
+const NOTHING_LIST = picomatch(
+    [
+        ...NOTHING_FOLDERS.map((folder) => `${folder}/**`),
+        `packages/tools/{${NOTHING_TOOL_PACKAGES.join(',')}}/**`,
+        'packages/services/*/**/{tests,__tests__,__fixtures__}/**',
+    ],
+    { dot: true, ignore: ['packages/tools/*/package.json'] },
+);
+
+/**
+ * The workflow files that reach a device run (SELECT-R13): a door or runner script names them, they build the phone app
+ * or run flows, or they call one that does. So are the workflows those call or wait on, whose deploys the flows run
+ * against. `repoGuards` derives that set and fails when this list differs either way.
+ */
+export const DEVICE_WORKFLOWS: readonly string[] = [
+    '.github/workflows/_ci-heavy.yml',
+    '.github/workflows/_ci.yml',
+    '.github/workflows/_mobileAppBuild.yml',
+    '.github/workflows/ci-full.yml',
+    '.github/workflows/ci-main.yml',
+    '.github/workflows/ci-pr.yml',
+    '.github/workflows/deployedE2e.yml',
+    '.github/workflows/deployedE2eTiers.yml',
+    '.github/workflows/deployInfra.yml',
+    '.github/workflows/previewDomain.yml',
+    '.github/workflows/recipe-loadtest.yml',
+    '.github/workflows/sandbox-identity-deploy.yml',
+    '.github/workflows/sandboxPreview.yml',
+];
+
+const WORKFLOW = picomatch('.github/workflows/*.{yml,yaml}', { dot: true });
+
+/** The kinds of path that run everything because no import graph of an app sees into them. */
+const SERVICE_LIKE: readonly Rule[] = [
     {
         matches: picomatch('packages/services/**', { dot: true }),
         reason: 'service source: the specs run against the local stack, and the import graph cannot see into a service',
@@ -87,26 +145,42 @@ const GLOBAL: readonly { readonly matches: (path: string) => boolean; readonly r
         matches: picomatch('packages/clients/**', { dot: true }),
         reason: 'service client: the specs run against the local stack, and the import graph cannot see into a service',
     },
-    { matches: picomatch('**/turbo.json', { dot: true }), reason: 'turbo configuration' },
-    { matches: picomatch('**/playwright.config.*', { dot: true }), reason: 'Playwright configuration' },
-    { matches: picomatch('**/.maestro/config.yaml', { dot: true }), reason: 'Maestro configuration' },
-    { matches: (path) => !path.includes('/'), reason: 'root configuration' },
 ];
 
+const globalFrom = (rules: readonly Rule[], path: string): { kind: 'global'; reason: string } | undefined => {
+    const hit = rules.find((rule) => rule.matches(path));
+
+    return hit === undefined ? undefined : { kind: 'global', reason: hit.reason };
+};
+
 /**
- * Settles a path from its name alone, if its name settles it.
+ * Settles a path from its name alone, if its name settles it. The rules run in a fixed order (SELECT-R9a), so that a
+ * narrower rule never wins over a wider one: the zero list and test files, workflows (phone tier only),
+ * configuration and root files, the nothing-list (phone tier only), then services, schemas and clients. A path no rule names goes to the import graph.
  *
  * @param path - Repo-relative path.
+ * @param tier - Whose answer: the nothing-list narrows the phone tier only.
  * @returns `irrelevant` or `global`, or undefined when only the import graph can say.
  */
-export function classifyPath(path: string): Extract<FileImpact, { kind: 'irrelevant' | 'global' }> | undefined {
+export function classifyPath(
+    path: string,
+    tier: TierName,
+): Extract<FileImpact, { kind: 'irrelevant' | 'global' }> | undefined {
     if (IRRELEVANT(path) || TEST_FILE(path)) {
         return { kind: 'irrelevant' };
     }
 
-    const hit = GLOBAL.find((rule) => rule.matches(path));
+    // A workflow is not configuration every run reads, so on the phone tier only a declared one runs everything.
+    if (tier === 'mobile' && WORKFLOW(path)) {
+        return DEVICE_WORKFLOWS.includes(path)
+            ? { kind: 'global', reason: 'a workflow that reaches a device run' }
+            : { kind: 'irrelevant' };
+    }
 
-    return hit === undefined ? undefined : { kind: 'global', reason: hit.reason };
+    return (
+        globalFrom(CONFIG_ANYWHERE, path) ??
+        (tier === 'mobile' && NOTHING_LIST(path) ? { kind: 'irrelevant' } : globalFrom(SERVICE_LIKE, path))
+    );
 }
 
 export interface SelectTierInput {

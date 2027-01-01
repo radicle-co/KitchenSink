@@ -1,12 +1,12 @@
 import { describe, expect, it } from 'vitest';
 
+import { isCommit } from '../src/commit.js';
 import {
     LEDGER_VERSION,
     encodeLedgerLine,
     evidenceVerdict,
     pairFailures,
     parseLedger,
-    isCommit,
     selectionDigest,
     summarizeRuns,
     type EvidenceContext,

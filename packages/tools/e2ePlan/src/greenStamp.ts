@@ -49,6 +49,8 @@ export interface GreenStamp {
 export type Base =
     | { readonly kind: 'ref'; readonly ref: string }
     | { readonly kind: 'stamp'; readonly stamp: GreenStamp }
+    /** Measure from the merge base of HEAD with the pull request's base commit. */
+    | { readonly kind: 'mergeBase'; readonly prBase: string }
     | { readonly kind: 'none'; readonly reason: string };
 
 export interface BaseInput {
@@ -60,6 +62,8 @@ export interface BaseInput {
     /** The current branch, or undefined on a detached HEAD. */
     readonly branch?: string | undefined;
     readonly stamp?: GreenStamp | undefined;
+    /** The pull request's base commit, fetched by the door (never the local `origin/main`, which can be stale). */
+    readonly prBase?: string;
     /** Whether the stamp's tree object is still in the repository. */
     readonly stampTreeExists: boolean;
 }
@@ -69,8 +73,9 @@ const DEFAULT_REF = 'origin/main';
 /**
  * Chooses what a run measures its change from.
  *
- * An explicit base and CI keep today's rule (the ref). Only a bare local run for a named platform may use a stamp, and
- * every doubt about the stamp (missing, another branch or platform, tree gone) means the whole suite.
+ * An explicit base and CI keep today's rule (the ref). Only a bare local run for a named platform may use a stamp. With
+ * any doubt about the stamp (missing, another branch or platform, tree gone), a phone run that has the pull request's
+ * base measures from the merge base with it; every other run does the whole suite.
  *
  * @param input - The run's context.
  * @returns The base.
@@ -89,13 +94,17 @@ export function chooseBase(input: BaseInput): Base {
     }
 
     const { stamp } = input;
+    const unstamped = (reason: string): Base =>
+        input.platform !== 'web' && input.prBase !== undefined
+            ? { kind: 'mergeBase', prBase: input.prBase }
+            : { kind: 'none', reason };
 
     if (stamp === undefined || stamp.platform !== input.platform || stamp.branch !== input.branch) {
-        return { kind: 'none', reason: `no green run is recorded for ${input.branch} on ${input.platform}` };
+        return unstamped(`no green run is recorded for ${input.branch} on ${input.platform}`);
     }
 
     if (!input.stampTreeExists) {
-        return { kind: 'none', reason: `the tree of the last green run on ${input.branch} is gone` };
+        return unstamped(`the tree of the last green run on ${input.branch} is gone`);
     }
 
     return { kind: 'stamp', stamp };
@@ -103,9 +112,10 @@ export function chooseBase(input: BaseInput): Base {
 
 /**
  * What an empty change set means for a base. Against a ref it looks exactly like a wrong base ref, so it runs
- * everything. Against a stamp it is the answer: nothing changed since the last green run.
+ * everything. Against a stamp it is the answer: nothing changed since the last green run. A merge base is a ref here: a pull
+ * request with no change is a wrong base.
  *
- * @param base - A base that is a ref or a stamp.
+ * @param base - A base that is not `none`.
  * @returns `full` or `nothing`.
  */
 export const onEmptyOf = (base: Base): 'full' | 'nothing' => (base.kind === 'stamp' ? 'nothing' : 'full');

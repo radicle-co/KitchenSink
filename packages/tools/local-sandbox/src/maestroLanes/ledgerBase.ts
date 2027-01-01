@@ -1,11 +1,12 @@
 /**
  * The ledger's base for a platform's run, from what the planner said it measured from.
  *
- * A ref is never recorded as a merge base here: the door did not compute one, and the evidence verdict accepts a
- * `mergeBase` base only when its commit is the merge base with the fetched base.
+ * A ref is never recorded as a merge base. The planner names a `mergeBase` only for the pull request base the door
+ * fetched, and the evidence verdict accepts it only when it is the merge base the door computes with that base.
  */
 import type { BaseJson, GreenStamp } from '@kitchensink/e2e-plan/runPlan';
-import { isCommit, type LedgerEvent } from '@kitchensink/e2e-plan/runLedger';
+import { isCommit } from '@kitchensink/e2e-plan/commit';
+import type { LedgerEvent } from '@kitchensink/e2e-plan/runLedger';
 
 /** What a `start` event says its selection was measured from. */
 export type LedgerBase = Extract<LedgerEvent, { ev: 'start' }>['base'];
@@ -20,6 +21,12 @@ export function ledgerBaseOf(base: BaseJson, previous: GreenStamp | null): Ledge
         return previous !== null && isCommit(previous.head)
             ? { kind: 'passRecord', commit: previous.head }
             : { kind: 'none', reason: 'the planner named a pass record the door could not read back' };
+    }
+
+    if (base.kind === 'mergeBase') {
+        return isCommit(base.commit)
+            ? { kind: 'mergeBase', commit: base.commit }
+            : { kind: 'none', reason: 'the planner named a merge base that is no commit' };
     }
 
     return base.kind === 'none'

@@ -71,6 +71,10 @@ export function renderPlan(
 
     lines.push(...renderTier('web', plan.web, inventory.web), ...renderTier('mobile', plan.mobile, inventory.mobile));
 
+    if (plan.skipped !== undefined) {
+        lines.push('no flow selected for:', ...plan.skipped.map((file) => `    ${file}`));
+    }
+
     if (
         plan.web.kind === 'some' &&
         plan.web.picks.length === 0 &&

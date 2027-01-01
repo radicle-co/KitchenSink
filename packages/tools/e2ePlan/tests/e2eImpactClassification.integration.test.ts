@@ -67,6 +67,27 @@ describe('the impact of a change, over the real tree', () => {
         expect(result.mobile).toEqual({ kind: 'some', picks: [] });
     });
 
+    it('a .github file that is no workflow selects every flow', async () => {
+        const result = await plan(['.github/actions/awsAuth/action.yml']);
+
+        expect(result.mobile.kind).toBe('all');
+    });
+
+    it('never offers to clear a tool file by the bundle, which can change how the app is built without being in it', async () => {
+        // mutant: the planner asks only whether the file exists, so the run narrows on a file no bundle ever lists
+        const result = await plan(['packages/tools/local-sandbox/src/maestroLanes/ledgerBase.ts']);
+
+        expect(result.mobile.kind).toBe('all');
+        expect(result.unbundled).toBeUndefined();
+    });
+
+    it('never lets a bundle clear a deleted file, which no bundle lists whatever it did', () => {
+        const folder = 'packages/apps/commise/mobile/src/screens';
+
+        expect(models.isBundleCandidate?.(`${folder}/CollectionsScreen.tsx`)).toBe(true);
+        expect(models.isBundleCandidate?.(`${folder}/DeletedScreen.tsx`)).toBe(false);
+    });
+
     const COMPONENT_DOC = 'docs/generated/components/groups/featuresCooking.json';
     const DESIGN_DOC = 'docs/generated/design/tokens.json';
 
@@ -87,14 +108,14 @@ describe('the impact of a change, over the real tree', () => {
 
         expect(alone[tier].kind).toBe('some');
         expect(picked(alone[tier]).length).toBeGreaterThan(0);
-        expect(both).toEqual(alone);
+        expect(both).toEqual({ ...alone, skipped: [COMPONENT_DOC, DESIGN_DOC] });
     });
 
-    it('the generated infrastructure docs still select the full suite', async () => {
+    it('the generated infrastructure docs still select the full web suite, and no flow (nothing-list, R9)', async () => {
         const result = await plan(['docs/generated/infrastructure/manifest.json']);
 
         expect(result.web.kind).toBe('all');
-        expect(result.mobile.kind).toBe('all');
+        expect(result.mobile).toEqual({ kind: 'some', picks: [] });
     });
 
     it('a service file selects the full suite', async () => {

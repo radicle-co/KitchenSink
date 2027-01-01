@@ -60,6 +60,8 @@ export const SELECTOR_SOURCES: readonly string[] = [
     'packages/tools/e2ePlan/src/checkScope*.ts',
     'packages/tools/e2ePlan/bin/checkScope.ts',
     'packages/tools/e2ePlan/src/gitChangeSet.ts',
+    'packages/tools/e2ePlan/src/commit.ts',
+    'packages/tools/e2ePlan/src/bundleCandidate.ts',
     'packages/tools/e2ePlan/src/worktreeSnapshot.ts',
     'packages/tools/e2ePlan/src/repoRoot.ts',
     'packages/tools/e2ePlan/src/selection.ts',

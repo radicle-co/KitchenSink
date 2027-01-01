@@ -6,6 +6,7 @@
  */
 import { z } from 'zod';
 
+import { COMMIT } from './commit.js';
 import type { GreenStamp } from './greenStamp.js';
 import { stampSchema } from './stampStore.js';
 import type { Plan, TierSelection } from './selection.js';
@@ -18,6 +19,8 @@ export type TierJson =
 export type BaseJson =
     | { readonly kind: 'ref'; readonly ref: string }
     | { readonly kind: 'stamp'; readonly tree: string; readonly owed: readonly string[] }
+    /** The merge base of HEAD with the pull request's base. The door records it, and judges evidence by it. */
+    | { readonly kind: 'mergeBase'; readonly commit: string }
     | { readonly kind: 'none'; readonly reason: string };
 
 /** What a plan says about how it was made. */
@@ -33,6 +36,9 @@ export interface PlanJson extends PlanMeta {
     readonly web: TierJson;
     readonly mobile: TierJson;
     readonly warnings: readonly string[];
+    readonly skipped?: readonly string[];
+    /** The flows to run on a phone if the app's bundle holds none of `files`, instead of `mobile`. */
+    readonly unbundled?: { readonly files: readonly string[]; readonly ids: readonly string[] };
 }
 
 const tierToJson = (selection: TierSelection): TierJson =>
@@ -49,7 +55,17 @@ const tierToJson = (selection: TierSelection): TierJson =>
  */
 export const toPlanJson = (plan: Plan, meta: PlanMeta): string =>
     JSON.stringify(
-        { web: tierToJson(plan.web), mobile: tierToJson(plan.mobile), warnings: plan.warnings, ...meta },
+        {
+            web: tierToJson(plan.web),
+            mobile: tierToJson(plan.mobile),
+            warnings: plan.warnings,
+            skipped: plan.skipped,
+            unbundled: plan.unbundled && {
+                files: plan.unbundled.files,
+                ids: plan.unbundled.mobile.picks.map((pick) => pick.id),
+            },
+            ...meta,
+        },
         null,
         2,
     );
@@ -62,6 +78,7 @@ const tierSchema = z.discriminatedUnion('kind', [
 const baseSchema = z.discriminatedUnion('kind', [
     z.object({ kind: z.literal('ref'), ref: z.string() }),
     z.object({ kind: z.literal('stamp'), tree: z.string(), owed: z.array(z.string()) }),
+    z.object({ kind: z.literal('mergeBase'), commit: z.string().regex(COMMIT) }),
     z.object({ kind: z.literal('none'), reason: z.string() }),
 ]);
 
@@ -69,6 +86,8 @@ const planSchema = z.object({
     web: tierSchema,
     mobile: tierSchema,
     warnings: z.array(z.string()),
+    skipped: z.array(z.string()).optional(),
+    unbundled: z.object({ files: z.array(z.string()).min(1), ids: z.array(z.string()) }).optional(),
     base: baseSchema,
     treeAtStart: z.string().nullable(),
     previous: stampSchema.nullable(),

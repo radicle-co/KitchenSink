@@ -85,6 +85,15 @@ describe('planChange', () => {
         expect(loader).not.toHaveBeenCalled();
     });
 
+    it('asks the graph for the web tier about a file the phone tier settled by its path', async () => {
+        const page = 'docs/mockups/screen.html';
+        const loader = load(model('web', { [page]: reached({ screens: ['/a'] }) }), model('mobile', {}));
+        const plan = await planChange([page], loader, { fullSuite: false });
+
+        expect(plan.web).toEqual({ kind: 'some', picks: [expect.objectContaining({ id: 'a.spec' })] });
+        expect(plan.mobile).toEqual({ kind: 'some', picks: [] });
+    });
+
     it('selects the whole suite for a service change, without building any graph', async () => {
         const loader = load(model('web', {}), model('mobile', {}));
         const plan = await planChange(['packages/services/recipe/src/x.ts'], loader, { fullSuite: false });
@@ -310,5 +319,26 @@ describe('planChange', () => {
         );
 
         expect(plan.web.kind).toBe('all');
+    });
+});
+
+describe('planChange: the narrowed set offered for the bundle check', () => {
+    it('offers to clear only the files the phone graph cannot place, not one that is the web`s own', async () => {
+        const web = model('web', { 'src/page.tsx': reached({ screens: ['/a'] }) });
+        const mobile = model('mobile', {}, [], (file) => file === 'src/page.tsx');
+        const loader = async () => ({ ...(await load(web, mobile)()), isBundleCandidate: () => true });
+
+        const plan = await planChange(['src/orphan.ts', 'src/page.tsx'], loader, { fullSuite: false });
+
+        expect(plan.unbundled).toEqual({ files: ['src/orphan.ts'], mobile: { kind: 'some', picks: [] } });
+    });
+
+    it('offers to clear a shared file that the web reaches and the phone graph does not hold', async () => {
+        const web = model('web', { 'src/shared.ts': reached({ screens: ['/a'] }) });
+        const loader = async () => ({ ...(await load(web, model('mobile', {}))()), isBundleCandidate: () => true });
+
+        const plan = await planChange(['src/shared.ts'], loader, { fullSuite: false });
+
+        expect(plan.unbundled).toEqual({ files: ['src/shared.ts'], mobile: { kind: 'some', picks: [] } });
     });
 });

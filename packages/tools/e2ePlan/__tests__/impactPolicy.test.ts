@@ -22,12 +22,15 @@ describe('classifyPath', () => {
         'docs/generated/components/groups/featuresCooking.json',
         'docs/generated/design/index.json',
         'docs/generated/design/tokens.json',
-    ])('says %s cannot change a test result', (path) => {
-        expect(classifyPath(path)).toEqual({ kind: 'irrelevant' });
+    ])('zero list: %s cannot change a test result on either tier', (path) => {
+        expect(classifyPath(path, 'web')).toEqual({ kind: 'irrelevant' });
+        expect(classifyPath(path, 'mobile')).toEqual({ kind: 'irrelevant' });
     });
 
     it('names the recipe state model value file by its path, not by a docs JSON rule', () => {
-        expect(classifyPath('docs/architecture/other.json')).toBeUndefined();
+        expect(classifyPath('docs/architecture/other.json', 'web')).toBeUndefined();
+        // On the phone tier it is the nothing-list (R9) that answers, not a docs JSON rule.
+        expect(classifyPath('docs/architecture/other.json', 'mobile')).toEqual({ kind: 'irrelevant' });
     });
 
     it.each([
@@ -40,11 +43,26 @@ describe('classifyPath', () => {
         ['packages/apps/commise/mobile/turbo.json', /turbo/u],
         ['packages/apps/commise/web/playwright.config.ts', /Playwright/u],
         ['packages/apps/commise/mobile/.maestro/config.yaml', /Maestro/u],
-    ])('says %s needs the whole suite', (path, reason) => {
-        const result = classifyPath(path);
+    ])('says %s needs the whole suite on either tier', (path, reason) => {
+        for (const tier of ['web', 'mobile'] as const) {
+            const result = classifyPath(path, tier);
 
-        expect(result?.kind).toBe('global');
-        expect(result?.kind === 'global' ? result.reason : '').toMatch(reason);
+            expect(result?.kind, tier).toBe('global');
+            expect(result?.kind === 'global' ? result.reason : '', tier).toMatch(reason);
+        }
+    });
+
+    it.each([
+        'packages/tools/e2ePlan/src/planChange.ts',
+        'packages/tools/e2e-fixtures/__fixtures__/make.ts',
+        'packages/apps/commise/ui/src/testing/tamaguiTesting.native.tsx',
+        'packages/apps/commise/web/src/components/app/AppShell.tsx',
+        'packages/apps/commise/ui/src/button/Button.tsx',
+        'packages/apps/commise/mobile/.maestro/home.yaml',
+        'packages/apps/commise/web/src/app/globals.css',
+    ])('leaves %s to the import graph on either tier', (path) => {
+        expect(classifyPath(path, 'web')).toBeUndefined();
+        expect(classifyPath(path, 'mobile')).toBeUndefined();
     });
 
     it.each([
@@ -54,21 +72,35 @@ describe('classifyPath', () => {
         'docs/generated/infrastructure/manifest.json',
         'docs/generated/componentsOther.json',
         'docs/generated/designOther.json',
-        'packages/tools/e2ePlan/src/planChange.ts',
-        'packages/tools/e2e-fixtures/__fixtures__/make.ts',
-        'packages/apps/commise/ui/src/testing/tamaguiTesting.native.tsx',
-        '.github/workflows/_ci.yml',
-        'packages/apps/commise/web/src/components/app/AppShell.tsx',
-        'packages/apps/commise/ui/src/button/Button.tsx',
-        'packages/apps/commise/mobile/.maestro/home.yaml',
-        'packages/apps/commise/web/src/app/globals.css',
-        '.github/workflows/_ci.yml',
-    ])('leaves %s to the import graph', (path) => {
-        expect(classifyPath(path)).toBeUndefined();
+    ])('nothing-list (R9): %s selects nothing on mobile, and web still asks the graph', (path) => {
+        expect(classifyPath(path, 'mobile')).toEqual({ kind: 'irrelevant' });
+        expect(classifyPath(path, 'web')).toBeUndefined();
     });
 
+    it.each(['.github/workflows/_ci.yml', '.github/workflows/_ci-heavy.yml'])(
+        'workflow rule (R13): %s reaches a device run, so the phone tier runs everything and web asks the graph',
+        (path) => {
+            expect(classifyPath(path, 'mobile')?.kind).toBe('global');
+            expect(classifyPath(path, 'web')).toBeUndefined();
+        },
+    );
+
+    it('workflow rule (R13): a code scanning workflow selects no flow, and web asks the graph', () => {
+        expect(classifyPath('.github/workflows/codeql.yml', 'mobile')).toEqual({ kind: 'irrelevant' });
+        expect(classifyPath('.github/workflows/codeql.yml', 'web')).toBeUndefined();
+    });
+
+    it.each(['.github/actions/setup/action.yml', '.github/CODEOWNERS'])(
+        'leaves %s, a .github file that is no workflow, to the import graph on either tier',
+        (path) => {
+            expect(classifyPath(path, 'web')).toBeUndefined();
+            expect(classifyPath(path, 'mobile')).toBeUndefined();
+        },
+    );
+
     it('does not treat a folder named docs inside a package as the docs folder', () => {
-        expect(classifyPath('packages/apps/commise/web/src/docs/Panel.tsx')).toBeUndefined();
+        expect(classifyPath('packages/apps/commise/web/src/docs/Panel.tsx', 'web')).toBeUndefined();
+        expect(classifyPath('packages/apps/commise/web/src/docs/Panel.tsx', 'mobile')).toBeUndefined();
     });
 });
 

@@ -6,7 +6,7 @@
  */
 import { classifyPath, selectTier, type FileImpact, type TierName } from './impactPolicy.js';
 import type { Reached } from './reachability.js';
-import { fullPlan, type Plan } from './selection.js';
+import { fullPlan, type Plan, type TierSelection } from './selection.js';
 
 /** Everything the selector knows about one tier. */
 export interface TierModel {
@@ -43,7 +43,13 @@ export interface Models {
      * and imports it. A path alone never decides it.
      */
     readonly isTestSupport: (file: string) => boolean;
+    /** Whether the file is a source file the phone app could ship, so its bundle can say. Absent: it never can. */
+    readonly isBundleCandidate?: (file: string) => boolean;
 }
+
+type TierImpacts = Readonly<Record<TierName, Map<string, FileImpact>>>;
+
+const TIERS = ['web', 'mobile'] as const;
 
 const isEmpty = (reached: Reached): boolean => reached.screens.size + reached.tests.size + reached.roots.length === 0;
 
@@ -109,16 +115,20 @@ export async function planChange(
         return fullPlan('no changed files: the base may be wrong');
     }
 
-    const impacts = new Map<string, FileImpact>();
-    const unsettled = files.filter((file) => {
-        const settled = classifyPath(file);
+    // One map per tier: a path may be settled for one tier (the nothing-list) and left to the graph for the other.
+    const impacts: TierImpacts = { web: new Map(), mobile: new Map() };
 
-        if (settled !== undefined) {
-            impacts.set(file, settled);
+    for (const file of files) {
+        for (const tier of TIERS) {
+            const settled = classifyPath(file, tier);
+
+            if (settled !== undefined) {
+                impacts[tier].set(file, settled);
+            }
         }
+    }
 
-        return settled === undefined;
-    });
+    const unsettled = files.filter((file) => TIERS.some((tier) => !impacts[tier].has(file)));
 
     if (unsettled.length === 0) {
         return selectBoth(impacts, undefined);
@@ -130,33 +140,41 @@ export async function planChange(
         models = await loadModels();
     } catch (error) {
         const message = error instanceof Error ? error.message : String(error);
-
         const settled = selectBoth(impacts, undefined);
-        const reasons = [
-            ...(settled.web.kind === 'all' ? settled.web.reasons : []),
-            `the selector could not build its model: ${message}`,
-        ];
+        const widen = (selection: TierSelection): TierSelection => ({
+            kind: 'all',
+            reasons: [
+                ...(selection.kind === 'all' ? selection.reasons : []),
+                `the selector could not build its model: ${message}`,
+            ],
+        });
 
         return {
-            web: { kind: 'all', reasons },
-            mobile: { kind: 'all', reasons },
+            web: widen(settled.web),
+            mobile: widen(settled.mobile),
             warnings: [`the selector failed (${message}); running everything`],
         };
     }
 
     for (const file of unsettled) {
-        impacts.set(file, impactOf(file, models));
+        const fromGraph = impactOf(file, models);
+
+        for (const tier of TIERS) {
+            if (!impacts[tier].has(file)) {
+                impacts[tier].set(file, fromGraph);
+            }
+        }
     }
 
     return selectBoth(impacts, models);
 }
 
-function selectBoth(impacts: ReadonlyMap<string, FileImpact>, models: Models | undefined): Plan {
+function selectBoth(impacts: TierImpacts, models: Models | undefined): Plan {
     const tier = (name: TierName) => {
         const model = models?.[name];
         const selection = selectTier({
             tier: name,
-            impacts,
+            impacts: impacts[name],
             coverage: model?.coverage ?? new Map(),
             screens: model?.screens ?? [],
             fullSuite: false,
@@ -167,5 +185,46 @@ function selectBoth(impacts: ReadonlyMap<string, FileImpact>, models: Models | u
             : selection;
     };
 
-    return { web: tier('web'), mobile: tier('mobile'), warnings: [] };
+    const mobile = tier('mobile');
+    const skipped =
+        mobile.kind === 'some'
+            ? [...impacts.mobile]
+                  .flatMap(([file, impact]) => (impact.kind === 'irrelevant' ? [file] : []))
+                  .sort((a, b) => a.localeCompare(b))
+            : [];
+
+    const unbundled = models === undefined || mobile.kind !== 'all' ? undefined : unbundledOf(impacts.mobile, models);
+
+    return {
+        web: tier('web'),
+        mobile,
+        warnings: [],
+        ...(skipped.length > 0 ? { skipped } : {}),
+        ...(unbundled === undefined ? {} : { unbundled }),
+    };
+}
+
+/** A file the phone graph cannot place: the graph holds it and reaches nothing, or does not hold it at all. */
+const unplaced = (impact: FileImpact): boolean =>
+    impact.kind === 'unreached' || (impact.kind === 'reaches' && impact.unattributed?.includes('mobile') === true);
+
+/** What the phone tier runs if none of its unplaced files ships; undefined when anything else still runs it all. */
+function unbundledOf(impacts: ReadonlyMap<string, FileImpact>, models: Models): Plan['unbundled'] {
+    const files = [...impacts]
+        .flatMap(([file, impact]) => (unplaced(impact) ? [file] : []))
+        .sort((a, b) => a.localeCompare(b));
+
+    if (files.length === 0 || models.mobile.problems.length > 0 || !files.every((f) => models.isBundleCandidate?.(f))) {
+        return undefined;
+    }
+
+    const mobile = selectTier({
+        tier: 'mobile',
+        impacts: new Map([...impacts].filter(([file]) => !files.includes(file))),
+        coverage: models.mobile.coverage,
+        screens: models.mobile.screens,
+        fullSuite: false,
+    });
+
+    return mobile.kind === 'some' ? { files, mobile } : undefined;
 }

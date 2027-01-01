@@ -5,9 +5,10 @@
  * This is the one module that knows where things live. Everything it feeds is pure and tested on its own.
  */
 import { execFileSync } from 'node:child_process';
-import { globSync, readFileSync } from 'node:fs';
+import { existsSync, globSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 
+import { isBundleCandidatePath } from './bundleCandidate.js';
 import { changedRows } from './changedRows.js';
 import { checkCoverage, parseCoverage, type CoverageTable } from './coverageTable.js';
 import { buildImportGraph, type GraphProfile, type ImportGraph } from './dependencyGraph.js';
@@ -240,6 +241,8 @@ export async function loadRepoModels(repo: string, mergeBase?: string): Promise<
         web,
         mobile,
         serviceDirs,
+        // A deleted file is in no bundle whatever it did, so it can never be cleared by one.
+        isBundleCandidate: (file) => isBundleCandidatePath(file) && existsSync(join(repo, file)),
         isTestSupport: (file) =>
             isTestSupportCandidate(file, testing) &&
             web.shippingImportersOf(file).length === 0 &&

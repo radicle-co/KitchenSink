@@ -816,6 +816,10 @@ This section is the one full statement of the end-to-end timing and deferral rul
   `specs/<feature>/plan.md`, `specs/<feature>/tasks.md` or `docs/plans/<name>.md`, and covers this story's flows. A task
   in any other file never counts. A wrap-up task that this diff adds or changes does not count. The feature is NOT DONE
   until the wrap-up PR merges and its flows pass.
+- **A phone run selects from the last passed run, and a phone run with no pass record selects from the merge base** with
+  the pull request's base. A change that only touches paths nothing in the app, its build, the lane door or the local
+  stack reads (documents, specs, tooling and service test folders, and a workflow that reaches no device run) selects no
+  flow, and the run names those files (ADR-0086 sections 1 and 3).
 - **An end-to-end test that is the only proof (a schema or migration change's local e2e, a real-dependency constraint) is
   never deferred.**
 - **Unit, component and integration tests are never deferred.** A story PR without them is incomplete.

@@ -283,7 +283,7 @@ function offerOfCombination(row: (typeof COMBINATIONS)[number]): PublicVersionOf
 
 describe('offerOf over every combination', () => {
     it('never answers privateOnly when no slot is free', () => {
-        const wrong = COMBINATIONS.filter((row) => row.hasSlot === false).filter(
+        const wrong = COMBINATIONS.filter((row) => !row.hasSlot).filter(
             (row) => offerOfCombination(row).kind === 'privateOnly',
         );
 
@@ -292,9 +292,7 @@ describe('offerOf over every combination', () => {
 
     it('answers only switchOff or its no-slot form with the switch off', () => {
         const answers = new Set(
-            COMBINATIONS.filter((row) => row.switchOpen === false).map((row) =>
-                JSON.stringify(offerOfCombination(row)),
-            ),
+            COMBINATIONS.filter((row) => !row.switchOpen).map((row) => JSON.stringify(offerOfCombination(row))),
         );
 
         expect(answers).toEqual(

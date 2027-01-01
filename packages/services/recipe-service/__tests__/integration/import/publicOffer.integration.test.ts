@@ -213,11 +213,11 @@ describe('the source and offer of a pasted item', () => {
     });
 
     it('is publicOnly with no free slot, and noSteps without a step', async () => {
-        const [free] = [pasted(0)];
+        const item = pasted(0);
         hasAvailable.mockResolvedValueOnce(false);
-        page = [free];
+        page = [item];
         const full = await view(open);
-        page = [pasted(0, { saveFacts: { ...free.saveFacts, stepCount: 0 } })];
+        page = [pasted(0, { saveFacts: { ...item.saveFacts, stepCount: 0 } })];
         const stepless = await view(open);
 
         expect(full.items[0]?.offer).toStrictEqual({ kind: 'publicOnly', credit: 'free' });

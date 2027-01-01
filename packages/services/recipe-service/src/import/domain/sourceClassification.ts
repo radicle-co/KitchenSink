@@ -188,7 +188,8 @@ function holdEndOf(start: string): string {
  *
  * @param facts - What is known of the source.
  * @param clock - Milliseconds since the epoch.
- * @returns `allowed`, `unknown`, or the first reason that refuses, with the day that ends a hold when the page's own date gives it.
+ * @returns `allowed`, `unknown`, or the first reason that refuses, with the day that ends a hold
+ *     when the page's own date gives it.
  */
 export function paidPublicEligibility(
     facts: SourceFacts,

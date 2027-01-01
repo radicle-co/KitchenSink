@@ -460,7 +460,7 @@ Attempts are counted by a holder, 3 in total: the import item while the job is a
 ### 6.12 A recipe from another person
 
 A cook can share a recipe that another person gave them, once that person agreed (FR-093 of `specs/003B-public-rewrite/spec.md`, ADR-0109). All of this is
-off until its switch is on, and the switch waits until a lawyer has confirmed the words (§7.5). With the switch off, every
+off until its switch is on, and the switch waits until the words are confirmed (§7.5). With the switch off, every
 screen is today’s, except that a recipe confirmed earlier stays public and keeps its name. Today’s screens also stand with the switch on for a recipe whose `giverPermission` is `unavailable`.
 
 **The place.** One place: the Public row of "Who can see it" in the editor. The boxes stand inside the row, outside the label of
@@ -665,7 +665,7 @@ exclamation marks, no reason clauses except in `blocked.*` (S17) and `refusedWor
 
 ### 7.5 From another person (§6.12)
 
-All keys stand under `recipeActionMessages`. A lawyer reads these words before the switch goes on.
+All keys stand under `recipeActionMessages`. The words are confirmed before the switch goes on.
 
 | Key                                    | Copy                                                                                                                        | Use                                                                                       |
 | -------------------------------------- | --------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------- |

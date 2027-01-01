@@ -68,10 +68,11 @@ describe('the import item evidence over items that already exist', () => {
     const wording = { statement_wording_version: 'authored.v1', statement_wording_locale: 'en' };
 
     const itemOf = async (importId: string) =>
-        (await pool.query('SELECT * FROM recipe_import_items WHERE import_id = $1', [importId])).rows as Record<
-            string,
-            unknown
-        >[];
+        (
+            await pool.query<Record<string, unknown>>('SELECT * FROM recipe_import_items WHERE import_id = $1', [
+                importId,
+            ])
+        ).rows;
 
     const refusedBy = (promise: Promise<unknown>, constraint: string) =>
         expect(promise).rejects.toMatchObject({ code: CHECK_VIOLATION, constraint });

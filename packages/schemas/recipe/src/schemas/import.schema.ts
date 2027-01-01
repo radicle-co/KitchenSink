@@ -369,14 +369,15 @@ const dayOf = (value: unknown): unknown => writtenDate.safeParse(value).data?.sl
 const trimmedText = (value: unknown): unknown => (typeof value === 'string' ? value.trim() : value);
 
 /**
- * What the pasted page says about itself (ADR-0101, T085). The device reports; it never concludes, so there is no field
+ * What the pasted page says about itself (ADR-0102, T085). The device reports; it never concludes, so there is no field
  * for "paid site" or "third party".
  *
  * ⚠️ THE EXCEPTION to "requests are strict" (rule 1 above): a BAD VALUE of a page's fact is not a `400`, because it is the
  * page's fault and never costs the cook the import. The key is then MISSING, which means unread. A `null` means the page
- * was read and says nothing (payment, the opt-outs, the licence and the date); for the address, the credit and the
- * language `null` and a missing key are both none. An unknown key, a part that is no object, and a digest that is missing
- * or not 64 lower-case hex characters are refused: without the digest a page's address could be held and leave no trace.
+ * was read and says nothing (payment, the opt-outs, the licence and the date); for the address, the language and each
+ * part of the credit `null` and a missing key are both none, and a page without a credit leaves the key out. An unknown
+ * key, a part that is no object, and a digest that is missing or not 64 lower-case hex characters are refused: without
+ * the digest a page's address could be held and leave no trace.
  *
  * ⚠️ A recipe near {@link MAX_IMPORT_RECIPE_BYTES} plus this can pass the 100 kB body limit: the client then sends it
  * without `credit`.

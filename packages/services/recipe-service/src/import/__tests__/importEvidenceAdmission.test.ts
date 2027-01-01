@@ -183,6 +183,7 @@ describe('what is refused', () => {
         ['an unknown key in the credit', { pasteDigest: DIGEST, page: { credit: { other: 'x' } } }],
         ['a page that is no object', { pasteDigest: DIGEST, page: 'x' }],
         ['a credit that is no object', { pasteDigest: DIGEST, page: { credit: 'x' } }],
+        ['a credit that is null', { pasteDigest: DIGEST, page: { credit: null } }],
         ['evidence that is no object', 'x'],
     ])('%s', (_name, evidence) => {
         refuses(evidence);

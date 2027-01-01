@@ -9848,6 +9848,220 @@
             ],
             "resources": {}
         },
+        "wafv2": {
+            "requestTag": [
+                "CreateIPSet",
+                "CreateRegexPatternSet",
+                "CreateRuleGroup",
+                "CreateWebACL",
+                "TagResource"
+            ],
+            "resourceTag": [
+                "AssociateWebACL",
+                "CreateIPSet",
+                "CreateRegexPatternSet",
+                "CreateRuleGroup",
+                "CreateWebACL",
+                "DeleteFirewallManagerRuleGroups",
+                "DeleteIPSet",
+                "DeleteLoggingConfiguration",
+                "DeletePermissionPolicy",
+                "DeleteRegexPatternSet",
+                "DeleteRuleGroup",
+                "DeleteWebACL",
+                "DisassociateFirewallManager",
+                "GetEvent",
+                "GetIPSet",
+                "GetLoggingConfiguration",
+                "GetPermissionPolicy",
+                "GetRateBasedStatementManagedKeys",
+                "GetRegexPatternSet",
+                "GetRuleGroup",
+                "GetSampledRequests",
+                "GetTopPathStatisticsByTraffic",
+                "GetWebACL",
+                "GetWebACLForResource",
+                "ListEventsByWebACL",
+                "ListResourcesForWebACL",
+                "ListTagsForResource",
+                "PutFirewallManagerRuleGroups",
+                "PutLoggingConfiguration",
+                "PutManagedRuleSetVersions",
+                "PutPermissionPolicy",
+                "TagResource",
+                "UntagResource",
+                "UpdateIPSet",
+                "UpdateRegexPatternSet",
+                "UpdateRuleGroup",
+                "UpdateWebACL"
+            ],
+            "tagging": [
+                "TagResource",
+                "UntagResource"
+            ],
+            "actions": [
+                "AssociateWebACL",
+                "CheckCapacity",
+                "CreateAPIKey",
+                "CreateIPSet",
+                "CreateRegexPatternSet",
+                "CreateRuleGroup",
+                "CreateWebACL",
+                "DeleteAPIKey",
+                "DeleteFirewallManagerRuleGroups",
+                "DeleteIPSet",
+                "DeleteLoggingConfiguration",
+                "DeletePermissionPolicy",
+                "DeleteRegexPatternSet",
+                "DeleteRuleGroup",
+                "DeleteWebACL",
+                "DescribeAllManagedProducts",
+                "DescribeManagedProductsByVendor",
+                "DescribeManagedRuleGroup",
+                "DescribeTopContributorsByEvent",
+                "DisassociateFirewallManager",
+                "DisassociateWebACL",
+                "GenerateMobileSdkReleaseUrl",
+                "GetDecryptedAPIKey",
+                "GetEvent",
+                "GetEventActor",
+                "GetIPSet",
+                "GetLoggingConfiguration",
+                "GetManagedRuleSet",
+                "GetMobileSdkRelease",
+                "GetPermissionPolicy",
+                "GetRateBasedStatementManagedKeys",
+                "GetRegexPatternSet",
+                "GetRevenueStatistics",
+                "GetRevenueStatisticsSummary",
+                "GetRevenueStatisticsTimeSeries",
+                "GetRuleGroup",
+                "GetSampledRequests",
+                "GetTopPathStatisticsByTraffic",
+                "GetWebACL",
+                "GetWebACLForResource",
+                "ListAPIKeys",
+                "ListAvailableManagedRuleGroupVersions",
+                "ListAvailableManagedRuleGroups",
+                "ListEventActors",
+                "ListEvents",
+                "ListEventsByWebACL",
+                "ListIPSets",
+                "ListLoggingConfigurations",
+                "ListManagedRuleSets",
+                "ListMobileSdkReleases",
+                "ListRegexPatternSets",
+                "ListResourcesForWebACL",
+                "ListRuleGroups",
+                "ListSettlementRecords",
+                "ListTagsForResource",
+                "ListWebACLs",
+                "PutFirewallManagerRuleGroups",
+                "PutLoggingConfiguration",
+                "PutManagedRuleSetVersions",
+                "PutPermissionPolicy",
+                "TagResource",
+                "UntagResource",
+                "UpdateIPSet",
+                "UpdateManagedRuleSetVersionExpiryDate",
+                "UpdateRegexPatternSet",
+                "UpdateRuleGroup",
+                "UpdateWebACL",
+                "ValidateNetworkSecurityManagerRuleConfiguration",
+                "ValidateNetworkSecurityManagerWebACLConfiguration"
+            ],
+            "readOnly": [
+                "CheckCapacity",
+                "DescribeAllManagedProducts",
+                "DescribeManagedProductsByVendor",
+                "DescribeManagedRuleGroup",
+                "DescribeTopContributorsByEvent",
+                "GenerateMobileSdkReleaseUrl",
+                "GetDecryptedAPIKey",
+                "GetEvent",
+                "GetEventActor",
+                "GetIPSet",
+                "GetLoggingConfiguration",
+                "GetManagedRuleSet",
+                "GetMobileSdkRelease",
+                "GetPermissionPolicy",
+                "GetRateBasedStatementManagedKeys",
+                "GetRegexPatternSet",
+                "GetRevenueStatistics",
+                "GetRevenueStatisticsSummary",
+                "GetRevenueStatisticsTimeSeries",
+                "GetRuleGroup",
+                "GetSampledRequests",
+                "GetTopPathStatisticsByTraffic",
+                "GetWebACL",
+                "GetWebACLForResource",
+                "ListAPIKeys",
+                "ListAvailableManagedRuleGroupVersions",
+                "ListAvailableManagedRuleGroups",
+                "ListEventActors",
+                "ListEvents",
+                "ListEventsByWebACL",
+                "ListIPSets",
+                "ListLoggingConfigurations",
+                "ListManagedRuleSets",
+                "ListMobileSdkReleases",
+                "ListRegexPatternSets",
+                "ListResourcesForWebACL",
+                "ListRuleGroups",
+                "ListSettlementRecords",
+                "ListTagsForResource",
+                "ListWebACLs",
+                "ValidateNetworkSecurityManagerRuleConfiguration",
+                "ValidateNetworkSecurityManagerWebACLConfiguration"
+            ],
+            "resources": {
+                "agentcore-gateway": [
+                    "arn:${Partition}:bedrock-agentcore:${Region}:${Account}:gateway/${GatewayId}"
+                ],
+                "amplify-app": [
+                    "arn:${Partition}:amplify:${Region}:${Account}:apps/${AppId}"
+                ],
+                "amplifygen3-app": [
+                    "arn:${Partition}:amplifygen3:${Region}:${Account}:app/${AppName}"
+                ],
+                "apigateway": [
+                    "arn:${Partition}:apigateway:${Region}::/restapis/${ApiId}/stages/${StageName}"
+                ],
+                "apprunner": [
+                    "arn:${Partition}:apprunner:${Region}:${Account}:service/${ServiceName}/${ServiceId}"
+                ],
+                "appsync": [
+                    "arn:${Partition}:appsync:${Region}:${Account}:apis/${GraphQLAPIId}"
+                ],
+                "elb-proxy": [
+                    "arn:${Partition}:elasticloadbalancing:${Region}:${Account}:proxy/${ProxyName}:${ProxyId}"
+                ],
+                "ipset": [
+                    "arn:${Partition}:wafv2:${Region}:${Account}:${Scope}/ipset/${Name}/${Id}"
+                ],
+                "loadbalancer/app/": [
+                    "arn:${Partition}:elasticloadbalancing:${Region}:${Account}:loadbalancer/app/${LoadBalancerName}/${LoadBalancerId}"
+                ],
+                "managedruleset": [
+                    "arn:${Partition}:wafv2:${Region}:${Account}:${Scope}/managedruleset/${Name}/${Id}"
+                ],
+                "regexpatternset": [
+                    "arn:${Partition}:wafv2:${Region}:${Account}:${Scope}/regexpatternset/${Name}/${Id}"
+                ],
+                "rulegroup": [
+                    "arn:${Partition}:wafv2:${Region}:${Account}:${Scope}/rulegroup/${Name}/${Id}"
+                ],
+                "userpool": [
+                    "arn:${Partition}:cognito-idp:${Region}:${Account}:userpool/${UserPoolId}"
+                ],
+                "verified-access-instance": [
+                    "arn:${Partition}:ec2:${Region}:${Account}:verified-access-instance/${VerifiedAccessInstanceId}"
+                ],
+                "webacl": [
+                    "arn:${Partition}:wafv2:${Region}:${Account}:${Scope}/webacl/${Name}/${Id}"
+                ]
+            }
+        },
         "xray": {
             "requestTag": [
                 "CreateGroup",

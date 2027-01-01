@@ -62,3 +62,10 @@ TEST-CHANGE: `packages/services/recipe-service/__tests__/integration/publicVersi
 - reason: a bulk create names its channel, so the expected call has `bulk` as its third argument.
 - coverage: this file, stricter than before.
 - reviewer: qse
+
+TEST-CHANGE: `packages/services/recipe-service/__tests__/integration/common/apiExceptionFilter.integration.test.ts` blob=afd465d6c2dc741dd6af04b80e9fb3ea56e89d5b
+
+- kind: assertionEdit
+- reason: the shared logger now writes a failed statement without its values, so these rows read the written line and not what the filter hands over; the error double carries a severity, as PostgreSQL sends it.
+- coverage: this file, with the same expectations. Red when the logger skips the rule.
+- reviewer: qse

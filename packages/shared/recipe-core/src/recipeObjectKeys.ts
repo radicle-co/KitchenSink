@@ -9,9 +9,9 @@
  * different schemes (`versionNumber` vs the internal `versionId`), which would archive one snapshot to
  * two different objects.
  *
- * **Two forms.** An object of one recipe lives under `recipes/{ownerId}/{recipeId}/` (the owner-id form,
- * which every writer uses) or under `recipes/{owner media key}/{recipe media key}/` (the media-key form).
- * Whatever deletes or reads stored objects covers both.
+ * **Two forms.** An object of one recipe lives under `recipes/{owner media key}/{recipe media key}/` (the
+ * media-key form, which writers use) or under `recipes/{ownerId}/{recipeId}/` (the owner-id form, which holds
+ * what was stored before it). Whatever deletes or reads stored objects covers both.
  *
  * **The containment invariant.** Every per-object key MUST live under its recipe prefix, because
  * erasure sweeps exactly the recipe prefixes and nothing else. A key outside it silently survives a
@@ -38,13 +38,21 @@ export function ownerMediaPrefix(ownerKey: MediaKey): string {
 }
 
 /**
+ * The two media keys that name one recipe's objects. One object, so that the two cannot be passed in the wrong
+ * order.
+ */
+export interface RecipeMediaKeys {
+    readonly ownerKey: MediaKey;
+    readonly recipeKey: MediaKey;
+}
+
+/**
  * The media-key form of one recipe's prefix, `recipes/{owner media key}/{recipe media key}/`.
  *
- * @param ownerKey - The owner's media key.
- * @param recipeKey - The recipe's media key.
+ * @param keys - The owner's media key and the recipe's.
  * @returns The prefix. Pure.
  */
-export function recipeMediaPrefix(ownerKey: MediaKey, recipeKey: MediaKey): string {
+export function recipeMediaPrefix({ ownerKey, recipeKey }: RecipeMediaKeys): string {
     return `${ownerMediaPrefix(ownerKey)}${recipeKey}/`;
 }
 
@@ -90,45 +98,27 @@ export function versionArchiveKeyUnder(recipePrefix: string, versionNumber: numb
 }
 
 /**
- * The S3 key prefix under which ALL of one recipe's photo objects live, for a given owner —
- * `recipes/{ownerId}/{recipeId}/photos/`.
+ * The prefix of one recipe's photo objects, `{recipe media prefix}photos/`, slash-terminated. The recipe service
+ * names a new upload under it and accepts at confirm only a name under it, so no upload lands outside the prefix
+ * that an erasure removes.
  *
- * **Containment is structural, not coincidental.** The prefix is DERIVED from {@link ownerIdPrefix}
- * (`recipes/{ownerId}/`) by appending, never re-spelled, so every photo key formed from it necessarily
- * begins with the owner erasure prefix — the exact guarantee the module docstring's containment invariant
- * requires. This is the ONE authoritative definition of where a recipe's photos live: the recipe service
- * builds original keys from it (`{prefix}{uuid}`) AND re-checks a client-echoed key against it at confirm,
- * so a photo original can never escape the GDPR account-erasure sweep. Previously the recipe service
- * hand-rolled this literal locally, so its containment under the erasure prefix was a coincidental string
- * match — if {@link ownerIdPrefix} ever changed, photo originals would silently survive a
- * right-to-erasure request (the `verticals-8` defect). The invariant is pinned in
- * `__tests__/recipeObjectKeys.test.ts`.
- *
- * The trailing slash is load-bearing, for the same reason it is on {@link ownerIdPrefix}: it makes the
- * prefix a delimiter-terminated segment so a `startsWith` scope check on `{recipeId}` cannot match a
- * sibling recipe by a shared leading substring.
- *
- * @param ownerId - The app-user ULID that owns the recipe.
- * @param recipeId - The recipe the photos belong to.
- * @returns The owner+recipe-scoped, slash-terminated photo-object prefix. Pure.
+ * @param keys - The owner's media key and the recipe's.
+ * @returns The prefix. Pure.
  */
-export function recipePhotoKeyPrefix(ownerId: string, recipeId: string): string {
-    return `${recipeIdPrefix(ownerId, recipeId)}photos/`;
+export function recipePhotoKeyPrefix(keys: RecipeMediaKeys): string {
+    return `${recipeMediaPrefix(keys)}photos/`;
 }
 
 /**
- * The deterministic original-object key for one recipe photo, `{prefix}{objectId}` under
- * {@link recipePhotoKeyPrefix}. The server assigns `objectId` (an opaque UUID) — a client never supplies
- * it — and the key is guaranteed under {@link ownerIdPrefix}`(ownerId)`, so the erasure sweep reaches
- * the original. See {@link recipePhotoKeyPrefix} for why containment is structural.
+ * The key of one recipe photo's original, `{prefix}{objectId}` under {@link recipePhotoKeyPrefix}. The server
+ * assigns `objectId`; a client never supplies it.
  *
- * @param ownerId - The app-user ULID that owns the recipe.
- * @param recipeId - The recipe the photo belongs to.
+ * @param keys - The owner's media key and the recipe's.
  * @param objectId - The server-assigned opaque object id (e.g. a UUID).
  * @returns The photo's original object key. Pure.
  */
-export function recipePhotoOriginalKey(ownerId: string, recipeId: string, objectId: string): string {
-    return `${recipePhotoKeyPrefix(ownerId, recipeId)}${objectId}`;
+export function recipePhotoOriginalKey(keys: RecipeMediaKeys, objectId: string): string {
+    return `${recipePhotoKeyPrefix(keys)}${objectId}`;
 }
 
 /**
@@ -146,18 +136,11 @@ export const RECIPE_PHOTO_THUMBNAIL_SUFFIX = '.thumb.jpg';
  * The deterministic key for a recipe photo's thumbnail rendition (FOLLOW-UP-CR-001-A), placed BESIDE the
  * original by appending {@link RECIPE_PHOTO_THUMBNAIL_SUFFIX} to the original object key.
  *
- * **Containment is structural, not coincidental.** A recipe photo's original key is itself built under
- * {@link ownerIdPrefix}`(ownerId)` (`recipes/{ownerId}/{recipeId}/photos/{uuid}`). Deriving the
- * thumbnail by *appending* to that key can only ever produce a longer string with the same leading
- * characters, so the thumbnail is under the owner's erasure prefix whenever the original is — appending
- * cannot remove a prefix. This is the ONE place the thumbnail key is formed, precisely so the GDPR
- * account-erasure sweep (which lists and deletes exactly {@link ownerIdPrefix}) reaches the thumbnail
- * for free. A variant scheme that instead relocated the object (e.g. a `thumbnails/{uuid}` root outside
- * the owner segment) would recreate `verticals-8`: an object that survives a right-to-erasure request.
- * The containment invariant is pinned in `__tests__/recipeObjectKeys.test.ts`.
+ * Appending, and not a folder of its own, keeps the copy under every prefix the original is under, so an erasure
+ * that removes the original removes the copy too.
  *
- * @param originalPhotoKey - The recipe photo's original object key, itself under an owner prefix.
- * @returns The thumbnail object key — the original key plus the thumbnail suffix. Pure.
+ * @param originalPhotoKey - The recipe photo's original object key.
+ * @returns The thumbnail object key: the original key plus the thumbnail suffix. Pure.
  */
 export function recipePhotoThumbnailKey(originalPhotoKey: string): string {
     return `${originalPhotoKey}${RECIPE_PHOTO_THUMBNAIL_SUFFIX}`;
@@ -168,7 +151,7 @@ const RECIPE_PHOTO_LARGE_SUFFIX = '.large.jpg';
 
 /**
  * The key of a recipe photo's large copy, beside the original like {@link recipePhotoThumbnailKey}, so it is
- * under the same owner erasure prefix.
+ * under the same erasure prefix.
  *
  * @param originalPhotoKey - The recipe photo's original object key.
  * @returns The original key followed by {@link RECIPE_PHOTO_LARGE_SUFFIX}. Pure.

@@ -22,7 +22,7 @@ import type { RecipeSnapshot, RecipeVersion } from '@kitchensink/recipe-core';
 import { VersionsDal, type CreateSnapshotInput } from './dal/versions.dal.js';
 import type { RecipeTx } from '../database/unitOfWork.js';
 import { PendingArchivesDal } from './dal/pendingArchives.dal.js';
-import { RecipeMediaKeysDal } from './dal/recipeMediaKeys.dal.js';
+import { RecipeMediaKeysDal } from '../media/recipeMediaKeys.dal.js';
 import { VERSION_ARCHIVE_READER, type VersionArchiveReader } from './versionArchive.storage.js';
 import { upgradeStoredSnapshot } from './snapshotUpgrade.js';
 import { VersionLineRestorer } from './versionLine.restorer.js';
@@ -243,8 +243,7 @@ export class VersionsService {
         ownerId: string,
         versionNumber: number,
     ): Promise<RecipeVersion | undefined> {
-        const { ownerKey, recipeKey } = await this.mediaKeys.findByRecipe(recipeId);
-        const newForm = recipeMediaPrefix(ownerKey, recipeKey);
+        const newForm = recipeMediaPrefix(await this.mediaKeys.findByRecipe(recipeId));
         const oldForm = recipeIdPrefix(ownerId, recipeId);
 
         return (

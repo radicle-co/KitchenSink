@@ -57,6 +57,7 @@ vi.mock('../../detail/CookMarksProvider.js', async (importOriginal) => {
 
 const { RecipeServicesTree } = await import('../RecipeServicesTree.js');
 const { makeKeptStub } = await import('../kept/__fixtures__/keptStoreStub.js');
+const { useKeptSession } = await import('../kept/KeptSessionContext.js');
 
 const clients = { recipe: {}, food: {} } as unknown as RecipeServiceClients;
 
@@ -188,5 +189,32 @@ describe('RecipeServicesTree', () => {
         unmount();
 
         expect(bus.listeners.size).toBe(0);
+    });
+});
+
+describe('RecipeServicesTree kept-session access', () => {
+    it('gives its subtree the kept store it was given', () => {
+        const kept = makeKeptStub();
+        let seen: unknown;
+
+        const Probe = () => {
+            seen = useKeptSession().kept;
+
+            return null;
+        };
+
+        render(
+            <RecipeServicesTree
+                clients={clients}
+                store={createMemoryOutboxStore()}
+                kept={kept}
+                subject="user_a"
+                useQueue={queue().useQueue}
+            >
+                <Probe />
+            </RecipeServicesTree>,
+        );
+
+        expect(seen).toBe(kept);
     });
 });

@@ -167,17 +167,17 @@ describe('factCheck', () => {
         ['5–10 min', '10 min'],
         ['180°', '180 °C'],
         ['250 g flour', 'flour, 250 g'],
-        ['Dust with sugar.', 'Dust with salt.'],
-        ['1.25 s', '1.3 s'],
-        // Known limits: an honest rewrite in these words is refused.
-        ['2–3 eggs', '2 or 3 eggs'],
-        ['180–200 °C', '180 °C–200 °C'],
         ['2–3 eggs', '1–3 eggs'],
         ['2–3 eggs', '2–4 eggs'],
         ['180–200 °C', '170–200 °C'],
         ['180–200 °C', '180–210 °C'],
         ['1.000 g', '1.500 g'],
         ['1.2 s', '1.4 s'],
+        ['Dust with sugar.', 'Dust with salt.'],
+        ['1.25 s', '1.3 s'],
+        // Known limits: an honest rewrite in these words is refused.
+        ['2–3 eggs', '2 or 3 eggs'],
+        ['180–200 °C', '180 °C–200 °C'],
         ['25 min', '25 minutes'],
     ])('holds %s apart from %s', (source, result) => {
         expect(check([source], [result]).kind).toBe('differs');

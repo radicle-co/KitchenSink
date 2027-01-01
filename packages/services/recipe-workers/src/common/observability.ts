@@ -22,7 +22,7 @@
  */
 import * as Sentry from '@sentry/aws-serverless';
 import type { Context } from 'aws-lambda';
-import { scrubEvent, scrubLog } from '@kitchensink/observability-scrubbers';
+import { isObjectStoreUrl, scrubEvent, scrubLog } from '@kitchensink/observability-scrubbers';
 
 /** Whether `Sentry.init` ran. Read by {@link isObservabilityEnabled} and by the logger below. */
 let initialised = false;
@@ -54,7 +54,15 @@ export function initObservability(env: NodeJS.ProcessEnv = process.env): boolean
         tracesSampleRate: Number(env['SENTRY_TRACES_SAMPLE_RATE'] ?? '0'),
         enableLogs: true,
         sendDefaultPii: false,
+        // The SDK records each outgoing request's URL by itself, and an S3 URL is an object's address.
+        integrations: [
+            Sentry.httpIntegration({
+                ignoreOutgoingRequests: isObjectStoreUrl,
+                maxIncomingRequestBodySize: 'none',
+            }),
+        ],
         beforeSend: scrubEvent,
+        beforeSendTransaction: scrubEvent,
         beforeSendLog: scrubLog,
     });
 

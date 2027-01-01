@@ -595,6 +595,39 @@ describe('runLaneRun — a lane run over fakes', () => {
         expect(events.at(-1)).toBe('unlock');
     });
 
+    it('starts no later lane when the operator stops the run during the stagger wait, and exits 130', async () => {
+        const staggerMs = 300;
+        const spawned: string[] = [];
+        let aborted = false;
+        const { deps } = harness({
+            staggerMs,
+            aborted: () => aborted,
+            spawnLane: (lane) => {
+                spawned.push(lane.device);
+
+                return { pid: 0, exit: Promise.resolve(0), stop: () => undefined, running: () => false };
+            },
+        });
+        vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'Date'] });
+
+        try {
+            const run = runLaneRun(deps, { platforms: ['android'], requested: 2, selection: 'all' });
+
+            // The run looks for a loss on the next macrotask, which the fake clock does not drive.
+            await setImmediate();
+            await vi.advanceTimersByTimeAsync(staggerMs / 2);
+            expect(spawned, 'the first lane started and the second is waiting').toHaveLength(1);
+
+            aborted = true;
+            await vi.advanceTimersByTimeAsync(staggerMs);
+
+            expect(await run).toBe(130);
+            expect(spawned, 'the second lane never starts').toHaveLength(1);
+        } finally {
+            vi.useRealTimers();
+        }
+    });
+
     it('stops at the next phase when aborted, cleans up and exits 130', async () => {
         let setups = 0;
         const { events, deps } = harness();

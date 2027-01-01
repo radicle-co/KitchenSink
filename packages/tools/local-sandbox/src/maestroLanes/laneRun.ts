@@ -759,6 +759,11 @@ async function runPlanned(
                         // A loss ends the wait early: the timer must not hold the process for the rest of it.
                         clearTimeout(staggerOver);
                     }
+
+                    // The operator can stop the run during the wait.
+                    if (deps.aborted()) {
+                        break;
+                    }
                 }
 
                 const startedAt = Date.now();

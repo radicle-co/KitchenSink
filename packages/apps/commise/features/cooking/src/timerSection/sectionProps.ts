@@ -57,6 +57,8 @@ export interface DoneBarProps extends ClosedBarProps {
 
 /** A sign-only button of a row. */
 export interface RowControl {
+    /** The id the button answers to when the screen sends focus to it. */
+    readonly focusId?: string;
     readonly accessibilityLabel: string;
     readonly onPress: () => void;
 }
@@ -104,4 +106,14 @@ export interface DoneTrayRowProps {
     readonly stop: RowAction;
     /** The step's words, under the name. */
     readonly children?: ReactNode;
+}
+
+export interface TimerTrayProps {
+    /** "2 timers". */
+    readonly heading: string;
+    readonly close: { readonly label: string; readonly onPress: () => void };
+    /** The most the open section may take; fewer rows take only their own height. */
+    readonly maxHeight: number;
+    /** The rows. */
+    readonly children: ReactNode;
 }

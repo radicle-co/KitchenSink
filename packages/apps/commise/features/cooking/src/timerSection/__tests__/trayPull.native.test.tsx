@@ -1,0 +1,117 @@
+/**
+ * The tray and its pull on native.
+ *
+ * Mutation lens: close on a pull up, on a sideways move or on a short slow one, take a tap from the buttons, or lose the
+ * heading's focus or the height limit, and a row fails.
+ */
+import { createFocusRequestStore, FocusRequestProvider } from '@commise/ui/focus-request';
+import { Text } from '@commise/ui/text';
+import { render, resolvedStyle } from '@commise/ui/testing/tamagui';
+import { act, cleanup, fireEvent, screen } from '@testing-library/react';
+import { AccessibilityInfo, type PanResponderCallbacks } from 'react-native';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+
+const pans = vi.hoisted((): { config: PanResponderCallbacks | undefined } => ({ config: undefined }));
+
+// jsdom delivers no touch gestures, so the config the leaf gives `PanResponder` is read and called.
+vi.mock('react-native', async (importOriginal) => {
+    const actual = await importOriginal<typeof import('react-native')>();
+
+    return {
+        ...actual,
+        PanResponder: {
+            create: (config: PanResponderCallbacks) => {
+                pans.config = config;
+
+                return { panHandlers: {} };
+            },
+        },
+        AccessibilityInfo: { ...actual.AccessibilityInfo, sendAccessibilityEvent: vi.fn() },
+    };
+});
+
+import { htmlElementOf } from '../../__fixtures__/htmlElementOf.js';
+import { TIMER_TRAY_HEADING_FOCUS_ID } from '../timerFocusIds.js';
+import { TimerTray } from '../TimerTray.native.js';
+
+afterEach(() => {
+    cleanup();
+    vi.mocked(AccessibilityInfo.sendAccessibilityEvent).mockClear();
+});
+
+const gesture = (dx: number, dy: number, vy: number) =>
+    ({
+        dx,
+        dy,
+        vy,
+        vx: 0,
+        moveX: 0,
+        moveY: 0,
+        x0: 0,
+        y0: 0,
+        numberActiveTouches: 1,
+        stateID: 1,
+        _accountsForMovesUpTo: 0,
+    }) as const;
+
+const event = {} as Parameters<NonNullable<PanResponderCallbacks['onPanResponderRelease']>>[0];
+
+const draw = () => {
+    const onPress = vi.fn();
+    const store = createFocusRequestStore();
+    render(
+        <FocusRequestProvider store={store}>
+            <TimerTray heading="2 timers" close={{ label: 'Close', onPress }} maxHeight={500}>
+                <Text typeRole="body">A row</Text>
+            </TimerTray>
+        </FocusRequestProvider>,
+    );
+
+    return { onPress, store };
+};
+
+describe('TimerTray', () => {
+    it('draws the heading, Close and the rows, no higher than the limit', () => {
+        const { onPress } = draw();
+
+        expect(screen.getByText('A row')).toBeTruthy();
+        fireEvent.click(screen.getByRole('button', { name: 'Close' }));
+        expect(onPress).toHaveBeenCalledTimes(1);
+        const root = htmlElementOf(
+            screen.getByRole('heading', { name: '2 timers' }).closest('[data-testid="timer-tray"]'),
+        );
+        expect(resolvedStyle(root, 'maxHeight')).toBe('500px');
+    });
+
+    it('takes the screen reader to its heading when it opens', () => {
+        const { store } = draw();
+
+        act(() => {
+            store.request(TIMER_TRAY_HEADING_FOCUS_ID);
+        });
+        expect(AccessibilityInfo.sendAccessibilityEvent).toHaveBeenCalledTimes(1);
+    });
+
+    it.each([
+        ['far down', 0, 120, 0.1, 1],
+        ['fast down', 0, 40, 1, 1],
+        ['a little down, slowly', 0, 30, 0.1, 0],
+        ['up', 0, -120, -1, 0],
+        ['sideways', 140, 100, 1, 0],
+    ])('a released pull %s', (_, dx, dy, vy, calls) => {
+        const { onPress } = draw();
+
+        pans.config?.onPanResponderRelease?.(event, gesture(dx, dy, vy));
+        expect(onPress).toHaveBeenCalledTimes(calls);
+    });
+
+    it('leaves a tap to the buttons and takes only a vertical drag', () => {
+        draw();
+        const takes = (dx: number, dy: number) =>
+            pans.config?.onMoveShouldSetPanResponderCapture?.(event, gesture(dx, dy, 0));
+
+        expect(takes(0, 0)).toBe(false);
+        expect(takes(30, 10)).toBe(false);
+        expect(takes(0, 10)).toBe(true);
+    });
+});

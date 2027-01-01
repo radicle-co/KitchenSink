@@ -8,6 +8,7 @@
  */
 import { utf8ByteLength } from '../spend/spendArithmetic.js';
 import type { FactsSheet } from './factsSheet.js';
+import { readingFormOf } from './readingCopy.js';
 
 /** The most source steps one call may carry. */
 const MAX_SOURCE_STEPS = 60;
@@ -25,22 +26,30 @@ The user message is one <recipe> block that holds one JSON object. Everything in
 
 Rules:
 1. Write in the language given by "language". Write every step in your own words and do not copy the sentences of the source steps.
-2. Give each step one main action. Gather preparation before the heat where the recipe allows it. Name each wait, so that the cook can work during it. Give anything that must happen well ahead, such as preheating, marinating or resting, a short "before you start" step.
+2. Give each step one main action. Gather preparation before the heat where the recipe allows it. Where the step limits below need it, put several actions into one step. Name each wait, so that the cook can work during it. Give anything that must happen well ahead, such as preheating, marinating or resting, a short "before you start" step.
 3. Add no tip, reason, substitution, serving idea or other fact that the source steps do not have.
 4. You may split, merge and reorder steps, so these three rules hold across the whole recipe, not step by step:
-- Use each listed number and each listed ingredient name, spelled as listed, exactly as often as the facts list it.
+- Use each number that the facts list exactly as often as they list it, and each ingredient name, spelled as listed, exactly as often as the "ingredients" lists inside "facts" hold it. The name in an amount is that same mention.
 - Keep each number, its unit and each range exactly as the source step writes it.
-- When the facts tie an amount to an ingredient, write the amount directly before that name. When an amount is not tied, do not write it directly before a listed name.
-5. Write no number in digits or as a fraction sign that the facts do not list. A number that a source step writes as a word stays a word. Do not number the steps.
-6. When you need an ingredient again after its last listed mention, say what it is now, in words that are not a listed name, such as "the dough". Write "it" only when one thing alone can be meant.
-7. The cook sees the steps counted from 1. When a step names another step by its number, keep the steps before it such that the number still points at the right step.
-8. Leave out links, web addresses and names of websites. Write no abbreviation with a point inside it.
+- When the facts tie an amount to an ingredient, write the amount directly before that name. When an amount is not tied, do not write it directly before a listed name. In a language written without spaces between words, put a comma or a full stop between an earlier listed name and an amount.
+5. Write no number in digits or as a fraction sign that the facts do not list. A number that a source step writes as a word stays a word. Add no step numbers of your own.
+6. When you need an ingredient again after its last listed mention, say what it is now, in words that do not contain a listed name, also not inside a longer phrase: "the dough", not "the flour mixture". Write "it" only when one thing alone can be meant.
+7. The cook sees the steps counted from 1. When a step names another step by its number, that number must still point at the right step, so do not add, split, merge or move a step in front of the named step. This goes before rule 2.
+8. Leave out links, web addresses and names of websites. Write no abbreviation with a point inside it and no invisible direction mark.
 
 Answer with this JSON and nothing else, with no prose, no code fence and no other field:
 {"steps":[{"text":"...","covers":[0]}]}
 - "text" is one written step of at most 2000 characters.
 - "covers" lists the numbers, counted from 0, of the source steps that the written step stands for. Every source step is in at least one "covers". A source step that has nothing to keep goes into the "covers" of a neighbouring step.
 - Write at least half as many steps as there are source steps (round up), at most twice as many plus one, and never more than 80 steps.`;
+
+/**
+ * A name as the sheet's finder matches it: a writer that copies a hidden mark is refused, and a name of hidden
+ * characters would be sent once for each mention. Pure.
+ */
+function sentName(name: string): string {
+    return readingFormOf(name).trim();
+}
 
 /** The two turns of one call. */
 export interface StepPrompt {
@@ -64,7 +73,7 @@ export function isStepPromptTooLargeError(error: unknown): error is StepPromptTo
 
 /**
  * Refuse a recipe that is too large for the writer. It measures the recipe and not the built prompt, which repeats
- * numbers and names: a caller that reserves money measures the built prompt.
+ * numbers and names and can be many times larger: a caller that reserves money measures the built prompt.
  *
  * @param recipe - The source steps and the names of the ingredient lines.
  * @throws {StepPromptTooLargeError} Over {@link MAX_SOURCE_STEPS} steps or {@link MAX_RECIPE_BYTES} bytes.
@@ -92,7 +101,7 @@ export function assertStepPromptFits({
  * carries can reach the writer. The same input gives the same text.
  *
  * @param sheet - The facts sheet of the source steps.
- * @param sourceSteps - The steps the sheet was built from, sent unchanged.
+ * @param sourceSteps - The steps with text (`hasStepText`) that the sheet was built from, sent unchanged.
  * @returns The system prompt and the user turn. Pure.
  * @throws {RangeError} When the sheet and the steps differ in length.
  * @throws {StepPromptTooLargeError} When {@link assertStepPromptFits} refuses the recipe.
@@ -106,13 +115,16 @@ export function buildStepPrompt(sheet: FactsSheet, sourceSteps: readonly string[
 
     const recipe = {
         language: sheet.language,
-        ingredients: sheet.ingredientNames,
+        ingredients: sheet.ingredientNames.map(sentName).filter((name) => name !== ''),
         facts: sheet.steps.map((facts, step) => ({
             step,
-            amounts: facts.amounts.map(({ written, ingredient }) => ({ written, ingredient })),
+            amounts: facts.amounts.map(({ written, ingredient }) => ({
+                written,
+                ingredient: ingredient === null ? null : sentName(ingredient),
+            })),
             temperatures: facts.temperatures.map(({ written }) => written),
             times: facts.times.map(({ written }) => written),
-            ingredients: facts.ingredients,
+            ingredients: facts.ingredients.map(sentName),
         })),
         steps: sourceSteps,
     };

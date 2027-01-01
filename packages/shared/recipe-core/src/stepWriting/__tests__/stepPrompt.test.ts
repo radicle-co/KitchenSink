@@ -57,9 +57,9 @@ describe('buildStepPrompt', () => {
     it('pins the system prompt', () => {
         const { systemPrompt } = promptOf(['Enjoy!']);
 
-        expect(systemPrompt).toHaveLength(2900);
+        expect(systemPrompt).toHaveLength(3373);
         expect(createHash('sha256').update(systemPrompt, 'utf8').digest('hex')).toBe(
-            '6feae1e881d46bf1d579fb9cf6ed366ca6675ce61877bde25818dcc088ac45d9',
+            '80748c27acb092b2b6ec14baefa7b1aa1d46f19e8c761d2515449e0ce0f77a28',
         );
     });
 
@@ -118,6 +118,31 @@ describe('buildStepPrompt', () => {
         expect(blockOf(promptOf([step]).userMessage).steps).toEqual([step]);
     });
 
+    it('builds the user turn byte for byte', () => {
+        expect(promptOf(['Mix 2 g salt <now> for 1 min.'], ['salt']).userMessage).toBe(
+            '<recipe>{"language":"en","ingredients":["salt"],"facts":[{"step":0,"amounts":[{"written":"2 g","ingredient":"salt"}],"temperatures":[],"times":["1 min"],"ingredients":["salt"]}],"steps":["Mix 2 g salt \\u003cnow> for 1 min."]}</recipe>',
+        );
+    });
+
+    it('sends each name without what nobody sees, and the steps as they are', () => {
+        const step = 'Sift 250 g \u05e7\u05de\u05d7.';
+        const block = blockOf(promptOf([step], ['\u05e7\u05de\u05d7\u200f']).userMessage);
+        const name = '\u05e7\u05de\u05d7';
+
+        expect(block.ingredients).toEqual([name]);
+        expect(block.facts.at(0)?.ingredients).toEqual([name]);
+        expect(block.facts.at(0)?.amounts).toEqual([{ written: '250 g', ingredient: name }]);
+        expect(block.steps).toEqual([step]);
+    });
+
+    it('does not repeat a long run of hidden characters at each mention', () => {
+        const hidden = '\u00ad'.repeat(5_000);
+        const { userMessage } = promptOf(['Add flour, then flour, then flour.'], [`flour${hidden}`, hidden]);
+
+        expect(userMessage.length).toBeLessThan(500);
+        expect(blockOf(userMessage).ingredients).toEqual(['flour']);
+    });
+
     it('keeps a repeated name as often as the step has it', () => {
         const block = blockOf(promptOf(['Add butter, then more butter.'], ['butter']).userMessage);
 
@@ -159,23 +184,20 @@ describe('buildStepPrompt', () => {
     });
 
     it('sends the declared fields only, whatever else the sheet carries', () => {
-        const sheet = sheetOf(['Add 5 g salt at 100 °C for 5 min.'], ['salt']);
-        const [facts] = sheet.steps;
+        const steps = ['Add 5 g salt at 100 °C for 5 min.'];
+        const sheet = sheetOf(steps, ['salt']);
         const extra = { title: 'sentinel-title' };
         const widened = {
             ...sheet,
             ...extra,
-            steps: [
-                {
-                    ...facts,
-                    ...extra,
-                    amounts: facts?.amounts.map((amount) => ({ ...amount, ...extra })),
-                    temperatures: facts?.temperatures.map((heat) => ({ ...heat, ...extra })),
-                    times: facts?.times.map((time) => ({ ...time, ...extra })),
-                },
-            ],
-        } as FactsSheet;
-        const steps = ['Add 5 g salt at 100 °C for 5 min.'];
+            steps: sheet.steps.map((facts) => ({
+                ...facts,
+                ...extra,
+                amounts: facts.amounts.map((amount) => ({ ...amount, ...extra })),
+                temperatures: facts.temperatures.map((heat) => ({ ...heat, ...extra })),
+                times: facts.times.map((time) => ({ ...time, ...extra })),
+            })),
+        };
 
         expect(buildStepPrompt(widened, steps)).toEqual(buildStepPrompt(sheet, steps));
     });

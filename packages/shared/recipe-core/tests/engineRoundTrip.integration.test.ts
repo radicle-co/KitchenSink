@@ -63,7 +63,7 @@ describe('a recipe through the sheet, the prompt, a stub writer and the answer r
     }
 
     const sheetOf = (steps: readonly string[]): FactsSheet =>
-        buildFactsSheet({ language, ingredientNames: recipe.ingredientNames, steps }, digitTimesOf);
+        buildFactsSheet({ ...recipe, language, steps }, digitTimesOf);
     const promptOf = (): StepPrompt => buildStepPrompt(sheetOf(recipe.steps), recipe.steps);
 
     it('sends none of the rest of the recipe, and the same bytes on a retry', () => {

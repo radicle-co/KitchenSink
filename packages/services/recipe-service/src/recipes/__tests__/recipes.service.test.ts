@@ -1456,7 +1456,9 @@ describe('RecipesService.update', () => {
             update,
         });
 
-        await newService(dal).update(principal(), 'r-1', { ...patch, steps: [{ instruction: 'Stir' }] }, undefined);
+        const edit: UpdateRecipeDto = { expectedVersion: 1, title: 'Renamed', steps: [{ instruction: 'Stir' }] };
+
+        await newService(dal).update(principal(), 'r-1', edit, undefined);
 
         expect(update).toHaveBeenCalledTimes(1);
         expect(update.mock.calls[0]?.[1]).not.toHaveProperty('provenance');

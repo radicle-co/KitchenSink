@@ -90,6 +90,9 @@ const searchOf = async (query = ''): Promise<Searched> => bodyOf<Searched>(`/api
 const collectionOf = async (): Promise<Collected> => bodyOf<Collected>(`/api/v1/collections/${READS_COLLECTION}`);
 const exportOf = async (): Promise<Exported> => bodyOf<Exported>('/api/v1/account/export');
 
+/** What the reads logged as errors. */
+const loggedLines = (): unknown[] => errors.mock.calls.map(([line]): unknown => line);
+
 const idsBut = (n: number): string[] =>
     tenRecipeRows()
         .map((row) => row.id)
@@ -138,14 +141,14 @@ describe('one unknown origin among ten recipes (integration: real pipeline, mock
         const body = await listOf();
 
         expect(body.data.map((recipe) => recipe.id)).toEqual(idsBut(4));
-        expect(errors.mock.calls.map(([line]) => line)).toEqual([lineFor(4)]);
+        expect(loggedLines()).toEqual([lineFor(4)]);
     });
 
     it('leaves it out of search and logs its id', async () => {
         const body = await searchOf();
 
         expect(body.results.map((result) => result.recipe.id)).toEqual(idsBut(4));
-        expect(errors.mock.calls.map(([line]) => line)).toEqual([lineFor(4)]);
+        expect(loggedLines()).toEqual([lineFor(4)]);
     });
 
     it('leaves it out of a collection, counts what it shows, and logs its id', async () => {
@@ -153,14 +156,14 @@ describe('one unknown origin among ten recipes (integration: real pipeline, mock
 
         expect(body.recipes.map((recipe) => recipe.id)).toEqual(idsBut(4));
         expect(body.recipeCount).toBe(9);
-        expect(errors.mock.calls.map(([line]) => line)).toEqual([lineFor(4)]);
+        expect(loggedLines()).toEqual([lineFor(4)]);
     });
 
     it('answers its detail 404 and logs its id', async () => {
         const response = await reads.get(`/api/v1/recipes/${recipeIdOf(4)}`);
 
         expect(response.status).toBe(404);
-        expect(errors.mock.calls.map(([line]) => line)).toEqual([lineFor(4)]);
+        expect(loggedLines()).toEqual([lineFor(4)]);
     });
 
     it('exports all ten, with the stored word, and logs its id', async () => {
@@ -168,7 +171,7 @@ describe('one unknown origin among ten recipes (integration: real pipeline, mock
 
         expect(body.recipes).toHaveLength(10);
         expect(body.recipes[3]?.sourceType).toBe('noSuchOrigin');
-        expect(errors.mock.calls.map(([line]) => line)).toEqual([lineFor(4)]);
+        expect(loggedLines()).toEqual([lineFor(4)]);
     });
 });
 

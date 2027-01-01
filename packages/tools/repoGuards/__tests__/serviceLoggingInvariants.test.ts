@@ -697,7 +697,7 @@ function linesWithoutTheirError(source: SourceFile): string[] {
             /logger\.(?:warn|error)$/iu.test(node.expression.getText(file)) &&
             !node.arguments.some((argument) => usesName(argument, handled))
         ) {
-            lost.push(node.arguments[0]?.getText(file) ?? '');
+            lost.push(node.arguments.at(0)?.getText(file) ?? '');
         }
 
         ts.forEachChild(node, (child) => {

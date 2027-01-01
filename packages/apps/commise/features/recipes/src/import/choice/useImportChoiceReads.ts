@@ -45,7 +45,10 @@ async function readOnce<TData>(queryClient: QueryClient, queryKey: QueryKey, que
     await queryClient.cancelQueries({ queryKey, exact: true });
 
     try {
-        return await queryClient.fetchQuery({ queryKey, queryFn, staleTime: 0, retry: false, networkMode: 'always' });
+        const data = await queryFn();
+        queryClient.setQueryData(queryKey, data);
+
+        return data;
     } catch {
         return undefined;
     }

@@ -81,7 +81,11 @@ export function useImportChoice({ entry, host }: UseImportChoiceOptions) {
 
     const walkBy = (exit: Exit) => {
         if (exit.landing === 'choice') {
-            dispatch({ type: 'wentToChoice' });
+            const shown = reads.job.data;
+            dispatch({
+                type: 'wentToChoice',
+                from: shown === undefined ? null : { jobId: reads.jobId, attempts: shown.attempts },
+            });
         } else if (exit.landing === 'recipe' && privateRecipeId !== undefined) {
             host.openRecipe(privateRecipeId);
         } else {

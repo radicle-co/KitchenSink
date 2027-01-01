@@ -121,8 +121,8 @@ describe('screenOf — a job', () => {
         const facts = makeItemFacts(makeItemRead({ jobState: state }), { job: makeRead(makeJob(state)) });
         const started = { jobId: JOB_ID, path: 'public' } as const;
 
-        expect(kind(screenOf(facts, makeLocal({ atChoice: true })))).toBe(page);
-        expect(kind(screenOf(facts, makeLocal({ atChoice: true, started })))).toBe(page);
+        expect(kind(screenOf(facts, makeLocal({ atChoice: { jobId: JOB_ID, attempts: 1 } })))).toBe(page);
+        expect(kind(screenOf(facts, makeLocal({ atChoice: { jobId: JOB_ID, attempts: 1 }, started })))).toBe(page);
     });
 });
 
@@ -288,7 +288,7 @@ describe('importChoiceReducer — her edits', () => {
         { type: 'noticed', notice: { kind: 'checkUnavailable' } },
         { type: 'ageNeeded', request: { title: 'T', steps: [], shownOffer: OFFERS.choice, shownVersion: 'v1' } },
         { type: 'ageAnswered' },
-        { type: 'wentToChoice' },
+        { type: 'wentToChoice', from: null },
         { type: 'slotsFull', at: 1 },
         { type: 'asked', button: 'back' },
     ])('keeps them through $type', (event) => {
@@ -343,7 +343,7 @@ describe('a discard and the notices of a version', () => {
 
 describe('a Start that finds the attempts used', () => {
     it('shows the ready version again, though she had gone back to the choice', () => {
-        const local = importChoiceReducer(makeLocal({ atChoice: true }), {
+        const local = importChoiceReducer(makeLocal({ atChoice: { jobId: JOB_ID, attempts: 1 } }), {
             type: 'noticed',
             notice: { kind: 'attemptsUsed' },
         });
@@ -379,7 +379,7 @@ describe('a refusal that stands', () => {
     });
 
     it.each<ImportChoiceEvent>([
-        { type: 'wentToChoice' },
+        { type: 'wentToChoice', from: null },
         { type: 'shared' },
         { type: 'started', jobId: 'next', path: 'public' },
     ])('is cleared by $type', (event) => {

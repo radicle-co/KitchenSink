@@ -104,8 +104,8 @@ export interface ImportChoiceLocal {
     readonly ageAsked: boolean;
     /** The job that this visit started or published. */
     readonly started: { readonly jobId: string; readonly path: ImportChoicePath } | null;
-    /** She went back from the reading page. */
-    readonly atChoice: boolean;
+    /** The version she left when she went back to the choice; another version shows. */
+    readonly atChoice: VersionKey | null;
     /** She pressed "Share a public version". */
     readonly shared: boolean;
     readonly published: { readonly recipeId: string; readonly replayed: boolean } | null;
@@ -134,7 +134,7 @@ export const INITIAL_IMPORT_CHOICE: ImportChoiceLocal = {
     ageRequest: null,
     ageAsked: false,
     started: null,
-    atChoice: false,
+    atChoice: null,
     shared: false,
     published: null,
     leftFor: null,
@@ -170,7 +170,7 @@ export type ImportChoiceEvent =
     | { readonly type: 'publishUnanswered'; readonly jobId: string }
     | { readonly type: 'publishSettled' }
     | { readonly type: 'offerChanged'; readonly staleAt?: number }
-    | { readonly type: 'wentToChoice' }
+    | { readonly type: 'wentToChoice'; readonly from: VersionKey | null }
     | { readonly type: 'shared' }
     | { readonly type: 'ageNeeded'; readonly request: PublishPublicVersionRequest }
     | { readonly type: 'ageAnswered' }
@@ -223,7 +223,7 @@ function noticed(state: ImportChoiceLocal, notice: Notice | null): ImportChoiceL
         ...state,
         notice: null,
         standing: notice,
-        atChoice: state.atChoice && notice.kind !== 'attemptsUsed',
+        atChoice: notice.kind === 'attemptsUsed' ? null : state.atChoice,
         leaveOut,
     };
 }
@@ -245,7 +245,7 @@ export function importChoiceReducer(state: ImportChoiceLocal, event: ImportChoic
             return {
                 ...state,
                 started: { jobId: event.jobId, path: event.path },
-                atChoice: false,
+                atChoice: null,
                 notice: null,
                 standing: null,
                 ageAsked: false,
@@ -274,7 +274,7 @@ export function importChoiceReducer(state: ImportChoiceLocal, event: ImportChoic
                 offerStaleAt: event.staleAt ?? null,
             };
         case 'wentToChoice':
-            return { ...state, atChoice: true, notice: null, standing: null };
+            return { ...state, atChoice: event.from, notice: null, standing: null };
         case 'shared':
             // A new visit of the flow: where the last one ended is forgotten.
             return { ...INITIAL_IMPORT_CHOICE, shared: true, leaveOut: state.leaveOut };
@@ -466,8 +466,12 @@ function noticeScreen(
 }
 
 /** Back from a finished or refused version shows the choice again; a writing under way is left by leaving. Pure. */
-const wentBack = (local: ImportChoiceLocal, job: PublicVersionJobResponse): boolean =>
-    local.atChoice && job.state !== 'pending' && job.state !== 'writing' && job.state !== 'published';
+const wentBack = ({ atChoice }: ImportChoiceLocal, jobId: string, job: PublicVersionJobResponse): boolean =>
+    atChoice !== null &&
+    sameVersion(atChoice, { jobId, attempts: job.attempts }) &&
+    job.state !== 'pending' &&
+    job.state !== 'writing' &&
+    job.state !== 'published';
 
 /** The item still names a job that is cancelled: it is older than the job, and never shows the choice. Pure. */
 const behind = (item: Read<ImportItemRead>): ImportChoiceScreen => ({
@@ -499,7 +503,7 @@ function startedScreen(
         return latest?.jobId === jobId && latest.state !== 'cancelled' ? behind(facts.item) : null;
     }
 
-    return wentBack(local, data) ? null : jobScreen({ job: data, jobId, offer, savedRecipeId }, local);
+    return wentBack(local, jobId, data) ? null : jobScreen({ job: data, jobId, offer, savedRecipeId }, local);
 }
 
 /** An item's latest job, unless it is at rest for good or she went back to the choice. Pure. */
@@ -526,7 +530,7 @@ function itemJobScreen(
 
     const page = { job: data, jobId: latest.jobId, offer: read.item.offer, savedRecipeId: read.item.recipeId };
 
-    return wentBack(local, data) ? null : jobScreen(page, local);
+    return wentBack(local, latest.jobId, data) ? null : jobScreen(page, local);
 }
 
 function itemScreen(facts: ImportChoiceFacts, local: ImportChoiceLocal): ImportChoiceScreen {

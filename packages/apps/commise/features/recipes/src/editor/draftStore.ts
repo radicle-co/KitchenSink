@@ -21,6 +21,7 @@
  * @pattern Memento — the form's state, captured and restored by the editor, opaque to everyone else · Repository over
  *     the key/value Port, its read-modify-writes serialized by `createSerialQueue`
  */
+import { dequal } from 'dequal/lite';
 import { z } from 'zod';
 
 import {
@@ -198,11 +199,26 @@ export interface DraftAnswer {
     readonly version: number;
 }
 
+/**
+ * Whether two entries hold the same draft, whenever each was written. Compared as stored (no `undefined`, `NaN` as
+ * `null`) and in any key order: a read answers in the schema's order, the editor builds in the form's.
+ *
+ * @returns Whether only `savedAt` may differ. Pure.
+ */
+export function isSameDraft(a: DraftMemento, b: DraftMemento): boolean {
+    const asStored = (entry: DraftMemento): unknown => JSON.parse(JSON.stringify({ ...entry, savedAt: '' }));
+
+    return dequal(asStored(a), asStored(b));
+}
+
 /** One user's drafts on one device. */
 export interface DraftStore {
     /** The draft for a recipe, or `undefined` when there is none or it could not be read. */
     readonly load: (recipeRef: string) => Promise<DraftMemento | undefined>;
-    /** Write a draft, replacing the recipe's previous one. Rejects when the store cannot write. */
+    /**
+     * Write a draft, replacing the recipe's previous one. An entry the device already holds is not written again, so
+     * `savedAt` is the time of the last real change. Rejects when the store cannot write.
+     */
     readonly save: (memento: DraftMemento) => Promise<void>;
     /** Remove a recipe's draft. */
     readonly discard: (recipeRef: string) => Promise<void>;
@@ -290,15 +306,19 @@ export function createDraftStore(store: OutboxStore, subject: string): DraftStor
         // ⛔ Never lowers the version an answer already recorded: the editor and the outbox observer both write, and
         // whichever writes last must not regress the token.
         save: (memento) =>
-            change((drafts) =>
-                newest({
-                    ...drafts,
-                    [memento.recipeRef]: {
-                        ...memento,
-                        baseVersion: higherVersion(drafts[memento.recipeRef]?.baseVersion ?? null, memento.baseVersion),
-                    },
-                }),
-            ),
+            serialized(async () => {
+                const drafts = await read();
+                const stored = drafts[memento.recipeRef];
+                const entry = {
+                    ...memento,
+                    baseVersion: higherVersion(stored?.baseVersion ?? null, memento.baseVersion),
+                };
+
+                // Compared with what is really stored, so a discarded or evicted draft is always written again.
+                if (stored === undefined || !isSameDraft(stored, entry)) {
+                    await write(newest({ ...drafts, [memento.recipeRef]: entry }));
+                }
+            }),
         discard: (recipeRef) => change((drafts) => without(drafts, recipeRef)),
         adopt: (recipeRef, { serverId, version }) =>
             serialized(async () => {

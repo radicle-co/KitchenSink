@@ -212,8 +212,8 @@ export function useCookingSession(input: UseCookingSessionInput): UseCookingSess
     const restart = async (): Promise<void> => {
         // Finish may still be on its way to storage, so Done stays until the new session is written: the old entry's
         // step is never drawn. A start that fails leaves Done, where the cook can press again.
-        // Finish removed the entry and its servings with it, so the start carries the count the cook chose.
-        await start(entry?.servings);
+        // The start's count wins over the record's, so a count chosen since Finish comes before the finished one.
+        await start(stored?.servings ?? entry?.servings);
         setDone(false);
     };
 

@@ -46,7 +46,7 @@ export type KeptCommand =
      * it is under the lock.
      */
     | { readonly type: 'setPageStep'; readonly recipeId: string; readonly step: StepMark | undefined }
-    /** `servings` is the count to keep when the entry has none, which is "Cook it again" after Finish removed it. */
+    /** A given `servings` is the cook's choice for this start and wins over the entry's; without one the entry's stays. */
     | { readonly type: 'startSession'; readonly recipeId: string; readonly step: StepMark; readonly servings?: number }
     /** Resume's "Start from step 1": ends the session and starts a new one. */
     | { readonly type: 'resetSession'; readonly recipeId: string; readonly step: StepMark }
@@ -208,13 +208,14 @@ function startSession(
         return { kind: 'joined', step: entry.step };
     }
 
+    const count = servings ?? entry?.servings;
     const started: KeptEntry = {
         kind: 'cooking',
         step,
         marks: [],
         lineTicks: [],
         ticks: entry?.ticks ?? [],
-        ...((entry?.servings ?? servings) === undefined ? {} : { servings: entry?.servings ?? servings }),
+        ...(count === undefined ? {} : { servings: count }),
         lastTouch: now,
     };
 

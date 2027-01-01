@@ -1,0 +1,119 @@
+'use client';
+
+/**
+ * @module useEndSession — "End this session" with its Undo, for every surface that offers it. The host holds it, not
+ * the card the control stands on: that card is gone when the cook presses Undo. Nothing here ends with the host either,
+ * so the app-wide snackbar can still undo after a page change.
+ *
+ * @pattern Command — End and Undo are kept-store commands; Undo carries its own copy of what End removed.
+ * @pattern Mediator — the hook stands between the kept store and the snackbar, so neither knows the other.
+ */
+import { commonMessages } from '@commise/features-core/common';
+import { pluralOf } from '@commise/i18n';
+import { useLocale, useMessages } from '@commise/i18n/react';
+import { useSnackbar } from '@commise/ui/snackbar';
+import { TIMER_LIMIT } from '@kitchensink/cooking-core';
+import { useState } from 'react';
+
+import { useKeptSession } from './kept/KeptSessionContext.js';
+import { snapshotForEnd, type EndedSnapshot } from './kept/keptCommands.js';
+import { endSessionMessages } from './messages.js';
+
+/** What the last Undo that ran to an end did. */
+export interface UndoneEnd {
+    readonly recipeId: string;
+    /** `skipped`: a newer session of the recipe exists, so nothing was written. */
+    readonly result: 'restored' | 'skipped';
+    /** What the host's live region says about it; `undefined` when the result shows by itself. */
+    readonly announcement: string | undefined;
+    /** Counts the Undos of this host, so two equal results are two events. */
+    readonly occurrence: number;
+}
+
+export interface EndSession {
+    /** Removes the recipe's session and timers, then offers the Undo. */
+    readonly end: (recipeId: string) => Promise<void>;
+    /** The words of the End control: it counts every kept timer of the recipe, because End removes them all. */
+    readonly endLabelOf: (recipeId: string) => string;
+    /** `undefined` until an Undo restores or is skipped. A refused Undo is still open, so it sets nothing. */
+    readonly undone: UndoneEnd | undefined;
+}
+
+/**
+ * End and Undo over the cook's kept record.
+ *
+ * @param onUndoPress - Runs inside the press on Undo, before anything is awaited: a browser lets only a press make the
+ *   alarm sound ready.
+ * @returns The End command, its words and what the last Undo did.
+ * @throws {Error} Outside a `RecipeServicesTree` or a `SnackbarHost`.
+ * @sideEffect Writes the kept record and shows snackbars.
+ */
+export function useEndSession(onUndoPress?: (recipeId: string) => void): EndSession {
+    const { kept, doc } = useKeptSession();
+    const snackbar = useSnackbar();
+    const copy = useMessages(endSessionMessages);
+    const { undo } = useMessages(commonMessages);
+    const locale = useLocale();
+    const [undone, setUndone] = useState<UndoneEnd>();
+
+    const record = (recipeId: string, result: UndoneEnd['result'], announcement?: string): void => {
+        setUndone((last) => ({ recipeId, result, announcement, occurrence: (last?.occurrence ?? 0) + 1 }));
+    };
+
+    function offerUndo(message: string, snapshot: EndedSnapshot): void {
+        snackbar.show({
+            message,
+            action: {
+                label: undo,
+                onAction: () => {
+                    onUndoPress?.(snapshot.recipeId);
+                    void restore(snapshot);
+                },
+            },
+        });
+    }
+
+    async function restore(snapshot: EndedSnapshot): Promise<void> {
+        const { recipeId } = snapshot;
+        const outcome = await kept.dispatch({ type: 'restoreSession', snapshot, limit: TIMER_LIMIT });
+
+        if (outcome.kind === 'applied') {
+            record(recipeId, 'restored');
+        } else if (outcome.kind === 'refused') {
+            // Not used up: the same copy is offered again, for a whole snackbar's time.
+            offerUndo(copy.limitUndoOne, snapshot);
+        } else {
+            const now = kept.getSnapshot();
+
+            // The store also answers `unchanged` for a write it dropped, as after sign-out.
+            if (now.status === 'ready' && now.doc.entries[recipeId]?.kind === 'cooking') {
+                record(recipeId, 'skipped', copy.restoreSkipped);
+            }
+        }
+    }
+
+    const end = async (recipeId: string): Promise<void> => {
+        // Read at the press, not from the last render.
+        const current = kept.getSnapshot();
+        const snapshot = current.status === 'ready' ? snapshotForEnd(current.doc, recipeId) : undefined;
+
+        if (snapshot === undefined) {
+            return;
+        }
+
+        const outcome = await kept.dispatch({ type: 'endSession', recipeId });
+
+        // Otherwise another tab ended it first, and there is nothing to offer back.
+        if (outcome.kind === 'applied') {
+            offerUndo(copy.ended, snapshot);
+        }
+    };
+
+    const endLabelOf = (recipeId: string): string => {
+        const count = doc?.timers.filter((timer) => timer.recipeId === recipeId).length ?? 0;
+
+        return count === 0 ? copy.end : pluralOf(copy.endWithTimers, count, locale);
+    };
+
+    return { end, endLabelOf, undone };
+}

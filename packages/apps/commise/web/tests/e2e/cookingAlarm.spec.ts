@@ -1,4 +1,4 @@
-import { PSEUDO_LOCALE } from '@commise/i18n';
+import { PSEUDO_LOCALE, pseudoString } from '@commise/i18n';
 import { expect, test, type Locator, type Page } from '@playwright/test';
 
 import { setBrowserFontSize } from './utils/browserFont';
@@ -30,6 +30,9 @@ const STEPS = ['Chop the onion.', 'Roast it for 20 min.', 'Serve.'].map((instruc
 const MINUTE_MS = 60_000;
 
 test.use({ viewport: { width: 390, height: 844 } });
+
+/** “Start” as the pseudo-locale writes it, from the generator the page uses. */
+const PSEUDO_START = new RegExp(pseudoString('Start', 0).slice(1, -1), 'u');
 
 /** Make `play()` refuse until the page has had a user activation, as a strict autoplay policy does. */
 async function strictAutoplay(page: Page): Promise<void> {
@@ -153,7 +156,7 @@ async function openCooking(page: Page, options: OpenOptions = {}): Promise<strin
     );
     // A key press before hydration is lost, and `focus()` does not wait for it: press again until its effect shows.
     // Next step is not idempotent, so a press is made only while the page is still on step 1.
-    const time = page.getByRole('button', { name: pseudo ? /Śtárt/u : 'Start 20 min' });
+    const time = page.getByRole('button', { name: pseudo ? PSEUDO_START : 'Start 20 min' });
 
     await expect(async () => {
         if (!(await time.isVisible())) {
@@ -162,7 +165,7 @@ async function openCooking(page: Page, options: OpenOptions = {}): Promise<strin
 
         await expect(time).toBeVisible({ timeout: 1000 });
     }).toPass();
-    await pressWithKey(page, pseudo ? /Śtárt/u : 'Start 20 min');
+    await pressWithKey(page, pseudo ? PSEUDO_START : 'Start 20 min');
 
     return viewerId;
 }

@@ -168,10 +168,10 @@ TEST-CHANGE: `packages/apps/commise/web/tests/e2e/snackbarRoom.spec.ts` blob=631
 - coverage: the focused Undo and the end title at 200% are in `cookingTimerSection.spec`. The 200% row keeps its claim and also holds the message above the closed section.
 - reviewer: qse
 
-TEST-CHANGE: `packages/apps/commise/web/tests/e2e/cookingAlarm.spec.ts` blob=8a68c4352e77abccefb90cb9b61921fc29362e7a
+TEST-CHANGE: `packages/apps/commise/web/tests/e2e/cookingAlarm.spec.ts` blob=e9f77474b80e5014d5a317df27a7626284580214
 
 - kind: assertionEdit
-- reason: the button says "Start" (R46), and the phone flow proves the start by the started line.
+- reason: the button says "Start" (R46), and the phone flow proves the start by the started line. In the pseudo language the spec now takes the word from `pseudoString`, which also accents the "r".
 - coverage: these files.
 - reviewer: qse
 

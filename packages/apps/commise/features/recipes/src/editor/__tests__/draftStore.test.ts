@@ -264,14 +264,22 @@ describe('createDraftStore', () => {
         },
     );
 
+    /** The second save changes a value: an entry that differs only in `savedAt` is not written (decisions/0210). */
     it('⛔ a save never lowers the version an answer already recorded (whichever writes last)', async () => {
         const drafts = createDraftStore(createMemoryOutboxStore(), 'user_a');
         await drafts.save(memento({ recipeRef: 'srv-1', baseVersion: 4 }));
         await drafts.adopt('srv-1', { serverId: 'srv-1', version: 6 });
 
-        await drafts.save(memento({ recipeRef: 'srv-1', baseVersion: 4, savedAt: '2026-10-08T12:00:05.000Z' }));
+        const moved = { ...memento().values, title: 'moved' };
+        await drafts.save(
+            memento({ recipeRef: 'srv-1', baseVersion: 4, values: moved, savedAt: '2026-10-08T12:00:05.000Z' }),
+        );
 
-        expect(await drafts.load('srv-1')).toMatchObject({ baseVersion: 6, savedAt: '2026-10-08T12:00:05.000Z' });
+        expect(await drafts.load('srv-1')).toMatchObject({
+            baseVersion: 6,
+            savedAt: '2026-10-08T12:00:05.000Z',
+            values: { title: 'moved' },
+        });
     });
 
     it('an answer for a recipe with no draft writes nothing (the cook discarded it)', async () => {
@@ -442,5 +450,65 @@ describe('the unreadable-work ledger', () => {
         await drafts.clear();
 
         expect(unreadableLedgerFor(store, 'user_a').count()).toBe(0);
+    });
+});
+
+describe('a save of what the device already holds (decisions/0210)', () => {
+    const LATER = '2026-10-08T12:00:05.000Z';
+
+    async function held() {
+        const store = createMemoryOutboxStore();
+        const drafts = createDraftStore(store, 'user_a');
+        const values = toDraftValues(makeRecipeFormValues());
+        const line = values.ingredients.at(0);
+
+        if (line === undefined) {
+            throw new Error('fixture has no ingredient');
+        }
+
+        // A line with no amount: stored as `null`, read back as `NaN`.
+        const entry = memento({
+            baseVersion: 4,
+            values: { ...values, ingredients: [{ ...line, quantity: NaN, note: undefined }] },
+        });
+        await drafts.save(entry);
+
+        return { drafts, entry, write: vi.spyOn(store, 'setItem') };
+    }
+
+    it('writes nothing when only the save time differs, and keeps the old time', async () => {
+        const { drafts, entry, write } = await held();
+
+        await drafts.save({ ...entry, savedAt: LATER });
+
+        expect(write).not.toHaveBeenCalled();
+        expect(await drafts.load(LOCAL_REF)).toMatchObject({ savedAt: entry.savedAt });
+    });
+
+    it.each([
+        { when: 'a value changed', change: (e: DraftMemento) => ({ values: { ...e.values, title: 'moved' } }) },
+        {
+            when: 'a re-pick changed',
+            change: () => ({
+                pendingRebinds: [{ lineKey: seedLineKey(1, 0), target: { kind: 'name' as const, name: 'garbanzo' } }],
+            }),
+        },
+        { when: 'the base version is higher', change: () => ({ baseVersion: 5 }) },
+    ])('⛔ writes when $when', async ({ change }) => {
+        const { drafts, entry, write } = await held();
+
+        await drafts.save({ ...entry, savedAt: LATER, ...change(entry) });
+
+        expect(write).toHaveBeenCalledTimes(1);
+        expect(await drafts.load(LOCAL_REF)).toMatchObject({ savedAt: LATER });
+    });
+
+    it('⛔ writes the same entry again once it was discarded', async () => {
+        const { drafts, entry } = await held();
+        await drafts.discard(LOCAL_REF);
+
+        await drafts.save({ ...entry, savedAt: LATER });
+
+        expect(await drafts.load(LOCAL_REF)).toMatchObject({ savedAt: LATER });
     });
 });

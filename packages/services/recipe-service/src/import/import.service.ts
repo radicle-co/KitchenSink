@@ -330,6 +330,10 @@ export class ImportService {
             throw importIdInUse();
         }
 
+        if (outcome.kind === 'evidenceOnBulk') {
+            throw invalid(`items.${String(outcome.ordinal)}.evidence`, 'only a pasted item carries evidence');
+        }
+
         if (outcome.kind === 'storageFull') {
             throw importStorageFull();
         }
@@ -373,5 +377,6 @@ function toUpsertInput(item: CreateImportRequest['items'][number]): UpsertItemIn
         recipe: item.recipe,
         ...(item.statement === undefined ? {} : { statement: item.statement }),
         ...(item.visibility === undefined ? {} : { visibility: item.visibility }),
+        ...(item.evidence === undefined ? {} : { evidence: item.evidence }),
     };
 }

@@ -275,11 +275,17 @@ local_maestro_load_clerk_keys() {
             return 1
         fi
 
+        # A rename: two runs may load the keys at once, and neither may read a half-written file.
         (
             umask 077
-            printf '%s\n' "$secret" >"${secrets}/clerkSecretKey"
-            printf '%s\n' "$publishable" >"${secrets}/clerkPublishableKey"
-        ) || return 1
+            printf '%s\n' "$secret" >"${secrets}/.clerkSecretKey.$$" &&
+                mv -- "${secrets}/.clerkSecretKey.$$" "${secrets}/clerkSecretKey" &&
+                printf '%s\n' "$publishable" >"${secrets}/.clerkPublishableKey.$$" &&
+                mv -- "${secrets}/.clerkPublishableKey.$$" "${secrets}/clerkPublishableKey"
+        ) || {
+            rm -f -- "${secrets}/.clerkSecretKey.$$" "${secrets}/.clerkPublishableKey.$$"
+            return 1
+        }
         secret=''
         publishable=''
     fi

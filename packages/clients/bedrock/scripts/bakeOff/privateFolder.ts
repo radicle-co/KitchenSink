@@ -141,3 +141,34 @@ export function writePrivate(path: string, text: string): void {
 export function writeJson(path: string, value: unknown): void {
     writePrivate(path, JSON.stringify(value, null, 4));
 }
+
+/** @returns The rows as a file of one JSON value a line. Pure. */
+export const jsonLinesOf = (rows: readonly unknown[]): string => rows.map((row) => `${JSON.stringify(row)}\n`).join('');
+
+/**
+ * @returns A file that may not be there yet: `undefined` then. Read without asking first, so that no check stands
+ *   before a later write.
+ * @throws {BakeOffRefusal} When the file is there and does not read.
+ * @sideEffect Reads the file system.
+ */
+export function optionalJson<Schema extends z.ZodType>(
+    path: string,
+    schema: Schema,
+    name: string,
+): z.output<Schema> | undefined {
+    try {
+        const value = readJsonFile(path, schema);
+
+        if (value === undefined) {
+            throw new BakeOffRefusal(`${name} does not read`);
+        }
+
+        return value;
+    } catch (error) {
+        if (error instanceof Error && 'code' in error && error.code === 'ENOENT') {
+            return undefined;
+        }
+
+        throw error;
+    }
+}

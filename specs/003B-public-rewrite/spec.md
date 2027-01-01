@@ -688,7 +688,8 @@ confirmation, make it public, and read it signed out. Revoke it as staff and rea
       version (`GIVER_PERMISSION_TERMS_VERSION`). This spec names the wording by key and version only. The designer's boards own the text.
       A new text is a new version.
     - Every act goes to the append-only record `recipe_giver_permissions`: `granted`, `revoked` and `namingWithdrawn`.
-      No act is updated or deleted, except the erasure scrub of the cook id and the NULLed `recipe_id` of a deleted recipe (`recipe_ref` is kept). Only a recipe whose origin is `person` can take a grant. A recipe that is from another person only by an attestation stays `unstated`, and the grant route refuses it with `NOT_FROM_PERSON`.
+      No act is updated or deleted, except the token that an erasure or a test reset puts for the actor id, and the NULLed `recipe_id` of a deleted recipe (`recipe_ref` is kept). Only a recipe whose origin is `person` can take a grant. A recipe that is from another person only by an attestation stays `unstated`, and the grant route refuses it with `NOT_FROM_PERSON`.
+    - A recipe and the same cook's copies of it are one family. A revoke of one refuses a later grant on any of them.
     - The box is never pre-ticked, on any platform. A grant is only ever the cook's own tick.
     - The confirmation is never a save condition. A from-person recipe saves private without it, and the offer's
       `privateOnly` reason for it asks for none. Only going public needs an open grant (an offer input), and the

@@ -295,6 +295,30 @@ export const serviceAuthConfigMeta: Record<keyof ServiceAuthConfig, ConfigFieldM
 };
 
 // ---------------------------------------------------------------------------
+// Public-reader signing key (003A)
+// ---------------------------------------------------------------------------
+
+/**
+ * The private JWK recipe-service signs public-reader tokens with, from the ECS secret of `PublicReaderKeyStack`'s
+ * signing generation. Any string is accepted, and absent too: a wrong or missing key never stops the service, so
+ * `PublicReaderTokenSigner` judges it.
+ */
+export const publicReaderConfigSchema = z.object({
+    RECIPE_PUBLIC_READER_SIGNING_KEY: z.string().optional(),
+});
+
+/** Typed public-reader configuration. */
+export type PublicReaderConfig = z.infer<typeof publicReaderConfigSchema>;
+
+/** Secret/non-secret metadata for public-reader config fields. */
+export const publicReaderConfigMeta: Record<keyof PublicReaderConfig, ConfigFieldMeta> = {
+    RECIPE_PUBLIC_READER_SIGNING_KEY: {
+        secret: true,
+        description: 'Private Ed25519 JWK signing public-reader tokens to food-service (003A)',
+    },
+};
+
+// ---------------------------------------------------------------------------
 // S3 / Storage Config
 // ---------------------------------------------------------------------------
 
@@ -756,6 +780,7 @@ export const apiConfigSchema = baseConfigSchema
     .merge(databasePoolConfigSchema)
     .merge(clerkConfigSchema)
     .merge(serviceAuthConfigSchema)
+    .extend(publicReaderConfigSchema.shape)
     .merge(storageConfigSchema)
     .extend(fingerprintKeyConfigSchema.shape)
     .merge(rateLimitConfigSchema)

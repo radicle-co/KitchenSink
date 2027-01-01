@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
 import { discoverResources, summarizeRequirements } from '../discoverResources.js';
-import { LOCAL_SUPPORT } from '../localSupport.js';
+import { LOCAL_SUPPORT, localSupportFor } from '../localSupport.js';
 
 const template = (resources: Record<string, { Type: unknown }>): { Resources: typeof resources } => ({
     Resources: resources,
@@ -93,6 +93,10 @@ describe('summarizeRequirements', () => {
 });
 
 describe('the support table itself', () => {
+    it('holds the public-reader signing key as unsupported, so a local run never waits for one', () => {
+        expect(localSupportFor('Custom::PublicReaderSigningKey')?.kind).toBe('unsupported');
+    });
+
     it('is big enough to be a real table, not a stub', () => {
         // Anti-vacuity: an empty table would make every "undecided" assertion above pass for the wrong reason.
         expect(Object.keys(LOCAL_SUPPORT).length).toBeGreaterThan(15);

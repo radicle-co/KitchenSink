@@ -1640,6 +1640,90 @@
       "w": 390,
       "h": 4567,
       "title": "Recipe editor, a change that can’t go public (mobile, iPhone 390, largest text)"
+    },
+    "RecipeEditorPersonResultAndroid384.dc.html": {
+      "x": 0,
+      "y": 47701,
+      "w": 384,
+      "h": 8136,
+      "title": "Recipe editor, from another person, after the save (mobile, Android 384)"
+    },
+    "RecipeEditorPersonResultIpad834.dc.html": {
+      "x": 464,
+      "y": 47701,
+      "w": 834,
+      "h": 10576,
+      "title": "Recipe editor, from another person, after the save (mobile, iPad 834)"
+    },
+    "RecipeEditorPersonResultIphone390.dc.html": {
+      "x": 1378,
+      "y": 47701,
+      "w": 390,
+      "h": 8188,
+      "title": "Recipe editor, from another person, after the save (mobile, iPhone 390)"
+    },
+    "RecipeEditorPersonResultLargeTextIphone390.dc.html": {
+      "x": 1848,
+      "y": 47701,
+      "w": 390,
+      "h": 8763,
+      "title": "Recipe editor, from another person, after the save (mobile, iPhone 390, largest text)"
+    },
+    "RecipeEditorPersonShareAndroid384.dc.html": {
+      "x": 0,
+      "y": 58777,
+      "w": 384,
+      "h": 7585,
+      "title": "Recipe editor, from another person, sharing it (mobile, Android 384)"
+    },
+    "RecipeEditorPersonShareIpad1194.dc.html": {
+      "x": 464,
+      "y": 58777,
+      "w": 1194,
+      "h": 6907,
+      "title": "Recipe editor, from another person, sharing it (mobile, iPad 1194)"
+    },
+    "RecipeEditorPersonShareIpad834.dc.html": {
+      "x": 1738,
+      "y": 58777,
+      "w": 834,
+      "h": 9305,
+      "title": "Recipe editor, from another person, sharing it (mobile, iPad 834)"
+    },
+    "RecipeEditorPersonShareIphone390.dc.html": {
+      "x": 2652,
+      "y": 58777,
+      "w": 390,
+      "h": 7613,
+      "title": "Recipe editor, from another person, sharing it (mobile, iPhone 390)"
+    },
+    "RecipeEditorPersonShareLargeTextIphone390.dc.html": {
+      "x": 3122,
+      "y": 58777,
+      "w": 390,
+      "h": 9609,
+      "title": "Recipe editor, from another person, sharing it (mobile, iPhone 390, largest text)"
+    },
+    "RecipeEditorPersonWayAndroid384.dc.html": {
+      "x": 0,
+      "y": 68886,
+      "w": 384,
+      "h": 2995,
+      "title": "Recipe editor, from another person, the ways in (mobile, Android 384)"
+    },
+    "RecipeEditorPersonWayIphone390.dc.html": {
+      "x": 464,
+      "y": 68886,
+      "w": 390,
+      "h": 3031,
+      "title": "Recipe editor, from another person, the ways in (mobile, iPhone 390)"
+    },
+    "RecipeEditorPersonWayLargeTextIphone390.dc.html": {
+      "x": 934,
+      "y": 68886,
+      "w": 390,
+      "h": 5148,
+      "title": "Recipe editor, from another person, the ways in (mobile, iPhone 390, largest text)"
     }
   },
   "order": [
@@ -1875,7 +1959,19 @@
     "RecipeEditorWordRefusedIphone390.dc.html",
     "RecipeEditorEditRefusedAndroid384.dc.html",
     "RecipeEditorEditRefusedIphone390.dc.html",
-    "RecipeEditorEditRefusedLargeTextIphone390.dc.html"
+    "RecipeEditorEditRefusedLargeTextIphone390.dc.html",
+    "RecipeEditorPersonResultAndroid384.dc.html",
+    "RecipeEditorPersonResultIpad834.dc.html",
+    "RecipeEditorPersonResultIphone390.dc.html",
+    "RecipeEditorPersonResultLargeTextIphone390.dc.html",
+    "RecipeEditorPersonShareAndroid384.dc.html",
+    "RecipeEditorPersonShareIpad1194.dc.html",
+    "RecipeEditorPersonShareIpad834.dc.html",
+    "RecipeEditorPersonShareIphone390.dc.html",
+    "RecipeEditorPersonShareLargeTextIphone390.dc.html",
+    "RecipeEditorPersonWayAndroid384.dc.html",
+    "RecipeEditorPersonWayIphone390.dc.html",
+    "RecipeEditorPersonWayLargeTextIphone390.dc.html"
   ],
   "notes": {
     "row0": {
@@ -1931,6 +2027,27 @@
       "x": 0,
       "y": 42081,
       "text": "Recipe editor, a change that can’t go public: mobile, iPhone 390 and Android 384",
+      "kind": "title1",
+      "maxW": 2400
+    },
+    "rowPersonResult": {
+      "x": 0,
+      "y": 47441,
+      "text": "Recipe editor, from another person: after the save: mobile",
+      "kind": "title1",
+      "maxW": 2400
+    },
+    "rowPersonShare": {
+      "x": 0,
+      "y": 58517,
+      "text": "Recipe editor, from another person: sharing it: mobile",
+      "kind": "title1",
+      "maxW": 2400
+    },
+    "rowPersonWay": {
+      "x": 0,
+      "y": 68626,
+      "text": "Recipe editor, from another person: the ways in: mobile",
       "kind": "title1",
       "maxW": 2400
     }

@@ -268,12 +268,23 @@
         "RecipeSignedOutWordsIpad1194": "a table of words, not a screen",
         "RecipeSignedOutNotAvailableDarkWeb390": "a loading, error, offline, paused or not-available state has no recipe actions",
         "RecipeSignedOutUnavailableDarkWeb1280": "a loading, error, offline, paused or not-available state has no recipe actions",
-        "RecipeSignedOutOfflineDarkIphone390": "a loading, error, offline, paused or not-available state has no recipe actions"
+        "RecipeSignedOutOfflineDarkIphone390": "a loading, error, offline, paused or not-available state has no recipe actions",
+        "RecipeDetailPersonAndroid384": "the line of a recipe from another person; the actions of the page are not drawn and stay as they are",
+        "RecipeDetailPersonIpad834": "the line of a recipe from another person; the actions of the page are not drawn and stay as they are",
+        "RecipeDetailPersonIphone390": "the line of a recipe from another person; the actions of the page are not drawn and stay as they are",
+        "RecipeDetailPersonLargeTextIphone390": "the line of a recipe from another person; the actions of the page are not drawn and stay as they are",
+        "RecipeDetailPersonLargeTextWeb390": "the line of a recipe from another person; the actions of the page are not drawn and stay as they are",
+        "RecipeDetailPersonWeb1280": "the line of a recipe from another person; the actions of the page are not drawn and stay as they are",
+        "RecipeDetailPersonWeb390": "the line of a recipe from another person; the actions of the page are not drawn and stay as they are"
     },
     "noDeviceFrame": {
         "RecipeDetailExitSnackbarMobile": "a figure sheet: each figure draws its own screen",
         "RecipeDetailTimerDockMobile": "a figure sheet: each figure draws its own screen",
-        "RecipeSignedOutWordsIpad1194": "a table of words, not a screen"
+        "RecipeSignedOutWordsIpad1194": "a table of words, not a screen",
+        "RecipeDetailPersonAndroid384": "a figure sheet: each figure draws its own screen",
+        "RecipeDetailPersonIpad834": "a figure sheet: each figure draws its own screen",
+        "RecipeDetailPersonIphone390": "a figure sheet: each figure draws its own screen",
+        "RecipeDetailPersonLargeTextIphone390": "a figure sheet: each figure draws its own screen"
     },
     "topBar": [
         "RecipeDetailScrolledIphone390",

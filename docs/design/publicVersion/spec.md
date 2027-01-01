@@ -457,6 +457,46 @@ Attempts are counted by a holder, 3 in total: the import item while the job is a
 
 ---
 
+### 6.12 A recipe from another person
+
+A cook can share a recipe that another person gave them, once that person agreed (FR-093 of `specs/003B-public-rewrite/spec.md`, ADR-0109). All of this is
+off until its switch is on, and the switch waits until the words are confirmed (§7.5). With the switch off, every
+screen is today’s, with one exception: a recipe confirmed earlier stays public and keeps its name, and its cook still has
+"Remove name", because the switch never turns that off. Today’s screens also stand with the switch on for a recipe whose `giverPermission` is `unavailable`.
+
+**The place.** One place: the Public row of "Who can see it" in the editor. The boxes stand inside the row, outside the label of
+its radio. Nothing is ticked for the cook.
+
+- **Box 1** opens when Public is chosen. **Box 2** appears once box 1 is ticked. **The name field** appears once box 2 is ticked.
+- The ticks and the name live in the open page only. They never enter the device draft or the outbox, so a reload empties them.
+- The boxes stand only where the tick is the last thing missing. If another reason keeps the recipe private, Public is off and
+  shows the line of that reason. An open confirmation does not hide such a reason.
+- What the cook can repair (a private food, a missing field) does not take the boxes away. It keeps its own notice.
+
+**The ways in.**
+
+- Publish on a pasted recipe asks "Where is this recipe from?". For "From another person" the button reads "Continue". The sheet
+  closes, Public stays chosen and box 1 takes the focus. Nothing is stored before the next Publish or Save.
+- After Continue the Source row has "Change". It opens the question with this answer chosen. Closed without a new answer, nothing
+  changes. Another answer removes the boxes, the ticks and the name.
+- "Make public" on the recipe’s page opens the editor with Public chosen and box 1 in focus. After "Continue" there, the cook is not
+  asked again.
+- With no free private place the sheet of today opens with `noSlot.body`. Its "Publish as public" goes to box 1.
+
+**Save.** With no tick or no name, nothing is sent, the field error shows and focus moves to it. A name follows the sign rules of
+`refusedWord.*` (§7.2). After a save that failed, the message comes into view and takes the focus. Nothing is sent later by itself.
+
+**After the save.**
+
+- The confirmation is stored once for each recipe, so no box comes back. With a name, the row shows what readers see, and "Remove name".
+- "Remove name" asks in the same row. Focus starts on "Keep name". If it fails, the name stays and the line says so.
+- No text says that the name is gone at once, because the signed-out page can show it for a few more minutes.
+- If the permission was withdrawn, the recipe is hidden and neither row is chosen. Save keeps the text and the recipe stays hidden.
+  Private asks for a private place.
+
+**The recipe’s page.** The name stands under the name of the cook who shared it. Without a name no line says that somebody gave the
+recipe. The cook of a withdrawn recipe sees the reason above the ingredients.
+
 ## 7. Content
 
 ### 7.1 Content-design pass
@@ -623,6 +663,37 @@ exclamation marks, no reason clauses except in `blocked.*` (S17) and `refusedWor
 | `ended.copy`                             | "Copy text"                                                                                                                                                                                                        | The filled button. Copies the name and the numbered steps as plain text. The way on is the tonal button.                                                |
 | `ended.copied`                           | "Copied"                                                                                                                                                                                                           | The same button for 4 seconds after a copy, and a polite status.                                                                                        |
 | `ended.copyFailed`                       | "We couldn’t copy the text. Press and hold it, or drag over it, to select it."                                                                                                                                     | Alert beside the button.                                                                                                                                |
+
+### 7.5 From another person (§6.12)
+
+All keys stand under `recipeActionMessages`. The words are confirmed before the switch goes on.
+
+| Key                                    | Copy                                                                                                                        | Use                                                                                       |
+| -------------------------------------- | --------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------- |
+| `giver.confirm`                        | "The person who gave me this recipe agreed that I can share it publicly."                                                   | Box 1.                                                                                    |
+| `giver.confirmMissing`                 | "Tick this if they agreed, or choose Private."                                                                              | Field error of box 1. Nothing is sent.                                                    |
+| `giver.named`                          | "They also agreed to be named on this recipe."                                                                              | Box 2.                                                                                    |
+| `giver.nameLabel`                      | "Their name"                                                                                                                | The field after box 2.                                                                    |
+| `giver.nameHint`                       | "Readers will see: Shared with permission from {name}. You can’t add or change the name later."                             | Under the field.                                                                          |
+| `giver.nameMissing`                    | "Add their name, or untick the box."                                                                                        | Field error. Nothing is sent.                                                             |
+| `giver.continue`                       | "Continue"                                                                                                                  | The button of the source question, for this answer only.                                  |
+| `giver.change`                         | "Change"                                                                                                                    | In the Source row, until the answer is stored. Its accessible name adds "the source".     |
+| `giver.offline`                        | "You’re offline, so this recipe isn’t public yet. Your changes are still on this page. Try again when you’re back online."  | Alert.                                                                                    |
+| `giver.failed`                         | "We can’t make this recipe public right now. Your changes are still on this page. Try again in a moment."                   | Alert, for no answer or a fault of the service. A refusal shows its own line.             |
+| `giver.confirmedNotPublic`             | "Your confirmation is saved, but this recipe isn’t public yet. Your changes are still on this page. Try again in a moment." | Alert.                                                                                    |
+| `giver.readersSee`                     | "Readers see"                                                                                                               | Above the credit in the editor.                                                           |
+| `giver.credit`                         | "Shared with permission from {name}"                                                                                        | Editor, recipe page and signed-out page.                                                  |
+| `giver.removeName`                     | "Remove name"                                                                                                               | The control, and the button that confirms.                                                |
+| `giver.removeAsk`                      | "Remove their name?"                                                                                                        | The question in the row.                                                                  |
+| `giver.removeNote`                     | "You can’t add it again on this recipe."                                                                                    | Under the question.                                                                       |
+| `giver.keepName`                       | "Keep name"                                                                                                                 | The filled button.                                                                        |
+| `giver.removeFailed`                   | "We couldn’t remove the name. Try again."                                                                                   | Alert under "Remove name".                                                                |
+| `giver.removed`                        | "Name removed. The public page can show it for a few more minutes."                                                         | Polite status.                                                                            |
+| `giver.hiddenNow`                      | "Hidden now. Only you can see it."                                                                                          | Above the rows, for a withdrawn recipe.                                                   |
+| `publicRefusal.fromPersonNoPermission` | "To make this recipe public, confirm that the person who gave it to you agreed."                                            | The Public row, before the confirmation. With the switch off, `publicRefusal.fromPerson`. |
+| `publicRefusal.fromPersonRevoked`      | "This recipe can’t be public because permission to share it was withdrawn."                                                 | The Public row and the recipe’s page.                                                     |
+| `publicRefusal.sourceCorrected`        | "This recipe stays private because its source was corrected."                                                               | For the service’s flag `sourceCorrected`, for every recipe.                               |
+| `sourceStatement.hintPersonShareable`  | "A recipe someone gave you, like family or a friend. Stays private unless they agreed to share it."                         | The source question, in place of `hintPerson`.                                            |
 
 ## 8. Components and tokens
 
@@ -795,11 +866,18 @@ Added in the second part of T409:
 
 ### 12.2 `recipeEditorWeb` and `recipeEditorMobile`
 
-| Board                   | States drawn                                                                                                                                                                                                                                         | Sizes                                                                  |
-| ----------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------- |
-| RecipeEditorPublicCopy  | The copy guard (FR-062a): the unavailable Public card of a copy of a public recipe with `recipeActionMessages.publicRefusal.publicVersionCopy`, and the refusal alert `editor.publishRefused.copyNotPublic` with `editor.publishRefused.savePrivate` | Web1280, Web390, Iphone390, Android384                                 |
-| RecipeEditorWordRefused | A public version whose new text has a word that can’t go public (§7.2 `refusedWord.*`): two alphabets, the word after `refusedWord.goTo`, a sign in place of a letter, a hidden sign without a word, and a private version made public               | Web1280, Web390, Iphone390, Android384                                 |
-| RecipeEditorEditRefused | A change to a public version that is refused (§7.4 `publicEdit.*`): too close, the same without a free private place, and the check that does not answer, with and without a free place. LargeText: the first and the third                          | Web1280, Web390, Iphone390, Android384, LargeText Web390 and Iphone390 |
+| Board                    | States drawn                                                                                                                                                                                                                                         | Sizes                                                                                                     |
+| ------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------- |
+| RecipeEditorPublicCopy   | The copy guard (FR-062a): the unavailable Public card of a copy of a public recipe with `recipeActionMessages.publicRefusal.publicVersionCopy`, and the refusal alert `editor.publishRefused.copyNotPublic` with `editor.publishRefused.savePrivate` | Web1280, Web390, Iphone390, Android384                                                                    |
+| RecipeEditorWordRefused  | A public version whose new text has a word that can’t go public (§7.2 `refusedWord.*`): two alphabets, the word after `refusedWord.goTo`, a sign in place of a letter, a hidden sign without a word, and a private version made public               | Web1280, Web390, Iphone390, Android384                                                                    |
+| RecipeEditorEditRefused  | A change to a public version that is refused (§7.4 `publicEdit.*`): too close, the same without a free private place, and the check that does not answer, with and without a free place. LargeText: the first and the third                          | Web1280, Web390, Iphone390, Android384, LargeText Web390 and Iphone390                                    |
+| RecipeEditorPersonShare  | From another person, before the save (§6.12): private, Public chosen, both boxes, no tick, no name, a name with two alphabets, another reason                                                                                                        | Web1280, Web768, Web390, Web320, Ipad1194, Ipad834, Iphone390, Android384, LargeText Web390 and Iphone390 |
+| RecipeEditorPersonResult | The same, after the save: offline, failed, confirmed and not public, public with a name, the removal (asked, failed, done), withdrawn                                                                                                                | Web1280, Web390, Ipad834, Iphone390, Android384, LargeText Web390 and Iphone390                           |
+| RecipeEditorPersonWay    | The ways in: the question, after Continue, no free private place                                                                                                                                                                                     | Web390, Iphone390, Android384, LargeText Web390 and Iphone390                                             |
+
+`recipeDetailWeb` and `recipeDetailMobile` have one board of this spec, `RecipeDetailPerson`: a reader with the name, a reader without it,
+and the cook after the permission was withdrawn. Sizes: Web1280, Web390, Ipad834, Iphone390, Android384, LargeText Web390 and Iphone390.
+The boards leave out the actions of the page, which stay as they are: `RecipeDetailReader` draws them for a reader, `RecipeDetail` for its cook.
 
 ### 12.3 Open: where two sheets stand on a wide website
 

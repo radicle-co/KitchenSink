@@ -1115,6 +1115,76 @@
       "w": 390,
       "h": 4680,
       "title": "Recipe editor, a change that can’t go public (web, 390)"
+    },
+    "RecipeEditorPersonResultLargeTextWeb390.dc.html": {
+      "x": 0,
+      "y": 50422,
+      "w": 390,
+      "h": 8743,
+      "title": "Recipe editor, from another person, after the save (web, 390, largest text)"
+    },
+    "RecipeEditorPersonResultWeb1280.dc.html": {
+      "x": 470,
+      "y": 50422,
+      "w": 1280,
+      "h": 7904,
+      "title": "Recipe editor, from another person, after the save (web, 1280)"
+    },
+    "RecipeEditorPersonResultWeb390.dc.html": {
+      "x": 1830,
+      "y": 50422,
+      "w": 390,
+      "h": 7832,
+      "title": "Recipe editor, from another person, after the save (web, 390)"
+    },
+    "RecipeEditorPersonShareLargeTextWeb390.dc.html": {
+      "x": 0,
+      "y": 59665,
+      "w": 390,
+      "h": 9589,
+      "title": "Recipe editor, from another person, sharing it (web, 390, largest text)"
+    },
+    "RecipeEditorPersonShareWeb1280.dc.html": {
+      "x": 470,
+      "y": 59665,
+      "w": 1280,
+      "h": 7039,
+      "title": "Recipe editor, from another person, sharing it (web, 1280)"
+    },
+    "RecipeEditorPersonShareWeb320.dc.html": {
+      "x": 1830,
+      "y": 59665,
+      "w": 320,
+      "h": 7131,
+      "title": "Recipe editor, from another person, sharing it (web, 320)"
+    },
+    "RecipeEditorPersonShareWeb390.dc.html": {
+      "x": 2230,
+      "y": 59665,
+      "w": 390,
+      "h": 7299,
+      "title": "Recipe editor, from another person, sharing it (web, 390)"
+    },
+    "RecipeEditorPersonShareWeb768.dc.html": {
+      "x": 2700,
+      "y": 59665,
+      "w": 768,
+      "h": 8115,
+      "title": "Recipe editor, from another person, sharing it (web, 768)"
+    },
+    "RecipeEditorPersonWayLargeTextWeb390.dc.html": {
+      "x": 0,
+      "y": 69754,
+      "w": 390,
+      "h": 5100,
+      "title": "Recipe editor, from another person, the ways in (web, 390, largest text)"
+    },
+    "RecipeEditorPersonWayWeb390.dc.html": {
+      "x": 470,
+      "y": 69754,
+      "w": 390,
+      "h": 2899,
+      "title": "Recipe editor, from another person, the ways in (web, 390)"
     }
   },
   "order": [
@@ -1275,7 +1345,17 @@
     "RecipeEditorWordRefusedWeb390.dc.html",
     "RecipeEditorEditRefusedLargeTextWeb390.dc.html",
     "RecipeEditorEditRefusedWeb1280.dc.html",
-    "RecipeEditorEditRefusedWeb390.dc.html"
+    "RecipeEditorEditRefusedWeb390.dc.html",
+    "RecipeEditorPersonResultLargeTextWeb390.dc.html",
+    "RecipeEditorPersonResultWeb1280.dc.html",
+    "RecipeEditorPersonResultWeb390.dc.html",
+    "RecipeEditorPersonShareLargeTextWeb390.dc.html",
+    "RecipeEditorPersonShareWeb1280.dc.html",
+    "RecipeEditorPersonShareWeb320.dc.html",
+    "RecipeEditorPersonShareWeb390.dc.html",
+    "RecipeEditorPersonShareWeb768.dc.html",
+    "RecipeEditorPersonWayLargeTextWeb390.dc.html",
+    "RecipeEditorPersonWayWeb390.dc.html"
   ],
   "notes": {
     "row0": {
@@ -1338,6 +1418,27 @@
       "x": 0,
       "y": 44982,
       "text": "Recipe editor, a change that can’t go public: web, 1280 and 390",
+      "kind": "title1",
+      "maxW": 2400
+    },
+    "rowPersonResult": {
+      "x": 0,
+      "y": 50162,
+      "text": "Recipe editor, from another person: after the save: web",
+      "kind": "title1",
+      "maxW": 2400
+    },
+    "rowPersonShare": {
+      "x": 0,
+      "y": 59405,
+      "text": "Recipe editor, from another person: sharing it: web",
+      "kind": "title1",
+      "maxW": 2400
+    },
+    "rowPersonWay": {
+      "x": 0,
+      "y": 69494,
+      "text": "Recipe editor, from another person: the ways in: web",
       "kind": "title1",
       "maxW": 2400
     }

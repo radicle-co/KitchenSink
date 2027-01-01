@@ -7,7 +7,7 @@ TEST-CHANGE: `packages/tools/repoGuards/__tests__/ciVerdict.test.ts` blob=58e25a
 - coverage: this file. Every old row keeps its expected status, with `branch=skip` as its input. New rows hold each preview job under each answer.
 - reviewer: qse
 
-TEST-CHANGE: `packages/tools/repoGuards/__tests__/previewAddressOnPush.test.ts` blob=5d333d6fbf4e894ff997a57e5a231c1f05714bf3
+TEST-CHANGE: `packages/tools/repoGuards/__tests__/previewAddressOnPush.test.ts` blob=f6ec0ae142e268d4604ede7d62480b88285b8a9b
 
 - kind: assertionEdit
 - reason: the address needs an asked preview. If nobody asked, the address is skipped and the deployed tiers still run.

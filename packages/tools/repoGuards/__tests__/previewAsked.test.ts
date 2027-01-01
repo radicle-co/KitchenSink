@@ -62,6 +62,7 @@ function ask({ labels = [], files = [], nextPage = [], pr = '7' }: Read): {
     try {
         writeFileSync(path.join(bin, 'gh'), GH_STUB, { mode: 0o755 });
 
+        // eslint-disable-next-line sonarjs/no-os-command-from-path -- bash is found on PATH in a developer shell and in CI
         const result = spawnSync('bash', [SCRIPT, 'radicle-co/KitchenSink', pr], {
             encoding: 'utf8',
             env: {

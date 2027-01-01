@@ -127,11 +127,11 @@ describe('_ci.yml ci-verdict', () => {
 
     it('names in the script only jobs and outputs this workflow has', () => {
         const script = readFileSync(path.join(repoRoot, '.github/scripts/ciVerdict.sh'), 'utf8');
-        const step = verdict?.steps?.find((candidate) => candidate.env?.['SANDBOX_MAY_SKIP'] !== undefined);
+        const step = verdict.steps?.find((candidate) => candidate.env?.['SANDBOX_MAY_SKIP'] !== undefined);
         const listed = (step?.env?.['SANDBOX_MAY_SKIP'] ?? '').split(/\s+/);
-        const outputs = [...script.matchAll(/\$\(gate ([a-z]+)\)/g)].map(([, name]) => String(name));
+        const outputs = [...script.matchAll(/\$\(gate ([a-z]+)\)/g)].map(([, name]) => name);
         // Every quoted hyphenated word, not a list of the right names: a misspelled job name must be seen too.
-        const named = [...script.matchAll(/'([a-z]+(?:-[a-z]+)+)'/g)].map(([, name]) => String(name));
+        const named = [...script.matchAll(/'([a-z]+(?:-[a-z]+)+)'/g)].map(([, name]) => name);
 
         expect(named.length).toBeGreaterThan(0);
 
@@ -139,7 +139,7 @@ describe('_ci.yml ci-verdict', () => {
             expect(listed).toContain(id);
         }
 
-        expect(outputs.sort((a, b) => a.localeCompare(b))).toStrictEqual(['asked', 'branch', 'must']);
+        expect(outputs.toSorted((a, b) => a.localeCompare(b))).toStrictEqual(['asked', 'branch', 'must']);
         expect(Object.keys(jobs['sandbox-status'].outputs ?? {})).toEqual(expect.arrayContaining(outputs));
     });
 

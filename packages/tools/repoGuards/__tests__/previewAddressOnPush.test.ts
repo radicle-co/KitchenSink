@@ -170,7 +170,7 @@ function tiersRun(text: string, results: Readonly<Partial<Record<string, string>
             const result = /^needs\.([\w-]+)\.result == '(\w+)'$/u.exec(atom);
 
             if (result !== null) {
-                return (results[String(result[1])] ?? 'success') === result[2] ? 'true' : 'false';
+                return (results[result[1]] ?? 'success') === result[2] ? 'true' : 'false';
             }
 
             throw new Error(`unmodelled term in ${TIERS_JOB}'s if: ${atom}`);
@@ -239,7 +239,7 @@ function breachesOfInputs(job: Job | undefined): readonly string[] {
         found.push('run_mobile_maestro must need the asked preview');
     }
 
-    if (readers.sort((a, b) => a.localeCompare(b)).join() !== 'run_mobile_maestro,web_shards') {
+    if (readers.toSorted((a, b) => a.localeCompare(b)).join() !== 'run_mobile_maestro,web_shards') {
         found.push(`only the web shards and the phone tests may read the label, not: ${readers.join()}`);
     }
 
@@ -255,7 +255,7 @@ describe('a push moves the preview address while the sandbox is up', () => {
         expect(
             breachesOfInputs({
                 ...tiers,
-                with: { ...tiers?.with, web_shards: '${{ needs.select-e2e.outputs.web_shards }}' },
+                with: { ...tiers.with, web_shards: '${{ needs.select-e2e.outputs.web_shards }}' },
             }),
         ).toHaveLength(2);
     });

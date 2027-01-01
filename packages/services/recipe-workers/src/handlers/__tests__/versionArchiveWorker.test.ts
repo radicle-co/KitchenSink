@@ -1,5 +1,6 @@
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { ownerIdPrefix, recipeIdPrefix, versionArchiveKeyUnder } from '@kitchensink/recipe-core';
+import { inspect } from 'node:util';
+
+import { afterEach, beforeEach, describe, expect, it, vi, type Mock } from 'vitest';
 
 import type { SQSEvent } from 'aws-lambda';
 import type { SQL } from 'drizzle-orm';
@@ -22,13 +23,8 @@ const { getRecipeDb } = vi.hoisted(() => ({ getRecipeDb: vi.fn() }));
 vi.mock('../../common/db.js', () => ({ getRecipeDb }));
 
 import { getRecipeDb as getRecipeDbMock } from '../../common/db.js';
-import {
-    handler,
-    loadVersionSnapshot,
-    ownerErasureRequested,
-    parseArchiveMessage,
-    snapshotObjectKey,
-} from '../versionArchiveWorker.js';
+import { handler, loadVersionSnapshot, ownerErasureRequested, parseArchiveMessage } from '../versionArchiveWorker.js';
+import { logger } from '../../common/logger.js';
 import { makeArchiveEvent, makeArchiveMessage, makeSqsRecord } from '../__fixtures__/messages.js';
 
 type TestHandler = (event: SQSEvent) => Promise<void>;
@@ -49,6 +45,11 @@ const OWNER = '01J0000000000000000000WN00';
 const OWNER_ERASED = '01J00000000000000000ER5ED0';
 const OWNER_LIVE = '01J000000000000000000V1E00';
 const RECIPE = '00000000-0000-4000-8000-0000000000c1';
+const OWNER_KEY = '6f1c2b7a-3d4e-4f5a-9b6c-7d8e9f0a1b2c';
+const RECIPE_KEY = '0a9b8c7d-6e5f-4a3b-8c2d-1e0f9a8b7c6d';
+/** Where the archive of one version of the recipe goes. */
+const archiveKey = (versionNumber: number): string =>
+    `recipes/${OWNER_KEY}/${RECIPE_KEY}/versions/${String(versionNumber)}.json`;
 const VERSION_1 = '00000000-0000-4000-8000-000000000101';
 const VERSION_2 = '00000000-0000-4000-8000-000000000102';
 const VERSION_9 = '00000000-0000-4000-8000-000000000109';
@@ -67,36 +68,6 @@ const ISO_8601 = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}Z$/;
 
 beforeEach(() => {
     vi.clearAllMocks();
-});
-
-describe('snapshotObjectKey', () => {
-    it('builds the deterministic owner/recipe/version archive key from the version NUMBER', () => {
-        const key = snapshotObjectKey(makeArchiveMessage({ ownerId: OWNER, recipeId: RECIPE, versionNumber: 3 }));
-
-        // ARCH-BE-3: keyed by the client-facing number, matching what recipe-service writes inline.
-        expect(key).toBe(`recipes/${OWNER}/${RECIPE}/versions/3.json`);
-    });
-
-    it('is deterministic and distinct per version', () => {
-        const message = makeArchiveMessage({ ownerId: OWNER, recipeId: RECIPE, versionNumber: 1 });
-
-        expect(snapshotObjectKey(message)).toBe(snapshotObjectKey(message));
-        expect(snapshotObjectKey(message)).not.toBe(snapshotObjectKey({ ...message, versionNumber: 2 }));
-    });
-
-    it('keys the archive identically to recipe-service (one scheme, ARCH-BE-3)', () => {
-        // The regression this pins: the worker and the service must never key the same snapshot to two
-        // different objects. Both now route through the shared versionArchiveKeyUnder.
-        const message = makeArchiveMessage({ ownerId: OWNER, recipeId: RECIPE, versionNumber: 7 });
-
-        expect(snapshotObjectKey(message)).toBe(versionArchiveKeyUnder(recipeIdPrefix(OWNER, RECIPE), 7));
-    });
-
-    it('places the archive under the owner erasure prefix (verticals-8)', () => {
-        const message = makeArchiveMessage({ ownerId: OWNER, recipeId: RECIPE, versionNumber: 2 });
-
-        expect(snapshotObjectKey(message).startsWith(ownerIdPrefix(OWNER))).toBe(true);
-    });
 });
 
 describe('parseArchiveMessage', () => {
@@ -162,13 +133,15 @@ function makeVersionRow(overrides: Record<string, unknown> = {}): Record<string,
     return {
         id: VERSION_1,
         recipe_id: RECIPE,
-        version_number: 3,
+        version_number: 1,
         snapshot: { version: 3, title: 'Soup', description: '', steps: [], ingredients: [] },
         base_version: 2,
         s3_key: null,
         created_by: OWNER,
         change_summary: 'tweaked salt',
         created_at: new Date('2026-07-10T08:30:00.000Z'),
+        owner_media_key: OWNER_KEY,
+        recipe_media_key: RECIPE_KEY,
         ...overrides,
     };
 }
@@ -195,7 +168,11 @@ describe('loadVersionSnapshot', () => {
         const db = dbReturning([makeVersionRow()]);
         const message = makeArchiveMessage({ ownerId: OWNER, recipeId: RECIPE, versionId: VERSION_1 });
 
-        const snapshot = await loadVersionSnapshot(db as never, message);
+        const { body: snapshot, mediaKeys } = await loadVersionSnapshot(db as never, message);
+
+        expect(mediaKeys).toEqual({ ownerKey: OWNER_KEY, recipeKey: RECIPE_KEY });
+        expect(JSON.stringify(snapshot)).not.toContain(OWNER_KEY);
+        expect(JSON.stringify(snapshot)).not.toContain(RECIPE_KEY);
 
         // The regression this pins: the previous stub returned {recipeId, versionId, ownerId,
         // archivedAt} and NO snapshot, so the worker would have archived an empty envelope while
@@ -210,7 +187,7 @@ describe('loadVersionSnapshot', () => {
         expect(snapshot).toMatchObject({
             id: VERSION_1,
             recipeId: RECIPE,
-            versionNumber: 3,
+            versionNumber: 1,
             baseVersion: 2,
             createdBy: OWNER,
             changeSummary: 'tweaked salt',
@@ -221,11 +198,34 @@ describe('loadVersionSnapshot', () => {
     it('omits absent optional columns rather than emitting nulls', async () => {
         const db = dbReturning([makeVersionRow({ base_version: null, s3_key: null, change_summary: null })]);
 
-        const snapshot = await loadVersionSnapshot(db as never, makeArchiveMessage());
+        const { body: snapshot } = await loadVersionSnapshot(db as never, makeArchiveMessage());
 
         expect(snapshot).not.toHaveProperty('baseVersion');
         expect(snapshot).not.toHaveProperty('s3Key');
         expect(snapshot).not.toHaveProperty('changeSummary');
+    });
+
+    it.each([
+        ['the owner has no key', { owner_media_key: null }],
+        ['the recipe has no key', { recipe_media_key: null }],
+    ])('gives no keys when %s', async (_what, missing) => {
+        const db = dbReturning([makeVersionRow(missing)]);
+
+        const { mediaKeys } = await loadVersionSnapshot(db as never, makeArchiveMessage());
+
+        expect(mediaKeys).toBeNull();
+    });
+
+    it('reads the two keys in the statement that loads the version', async () => {
+        const db = dbReturning([makeVersionRow()]);
+
+        await loadVersionSnapshot(db as never, makeArchiveMessage({ versionId: VERSION_1 }));
+
+        expect(db.execute).toHaveBeenCalledTimes(1);
+        const { sql: text } = new PgDialect().sqlToQuery(db.execute.mock.calls[0]?.[0] as SQL);
+        expect(text.replace(/\s+/g, ' ')).toMatch(
+            /LEFT JOIN recipes (\w+) ON \1\.id = \w+\.recipe_id LEFT JOIN owner_media_keys (\w+) ON \2\.owner_id = \1\.owner_id/i,
+        );
     });
 
     it('THROWS when the version row is gone rather than archiving an empty body', async () => {
@@ -304,12 +304,14 @@ describe('ownerErasureRequested', () => {
 });
 
 describe('handler', () => {
-    let dbExecute: ReturnType<typeof vi.fn>;
+    let dbExecute: Mock<(query: SQL) => Promise<{ rows: Array<Record<string, unknown>> }>>;
 
     beforeEach(() => {
         process.env['RECIPE_ARCHIVE_BUCKET'] = 'archive-bucket';
         process.env['STAGE'] = 'pr-91';
-        dbExecute = vi.fn().mockResolvedValue({ rows: [makeVersionRow()] });
+        dbExecute = vi
+            .fn<(query: SQL) => Promise<{ rows: Array<Record<string, unknown>> }>>()
+            .mockResolvedValue({ rows: [makeVersionRow()] });
         vi.mocked(getRecipeDbMock).mockReturnValue({ execute: dbExecute } as never);
         s3Send.mockResolvedValue({});
     });
@@ -330,7 +332,20 @@ describe('handler', () => {
         expect(dbExecute).not.toHaveBeenCalled();
     });
 
+    it('takes the version number of the address from the loaded row, not from the message', async () => {
+        dbExecute.mockResolvedValue({ rows: [makeVersionRow({ version_number: 7 })] });
+
+        await runHandler(makeArchiveEvent({ versionId: VERSION_1, versionNumber: 1 }));
+
+        expect(putInput(s3Send.mock.calls[0][0]).Key).toBe(archiveKey(7));
+    });
+
     it('writes a JSON snapshot to the deterministic key for each record', async () => {
+        dbExecute.mockImplementation((query: SQL) => {
+            const second = new PgDialect().sqlToQuery(query).params.includes(VERSION_2);
+
+            return Promise.resolve({ rows: [makeVersionRow({ version_number: second ? 2 : 1 })] });
+        });
         await runHandler(
             makeArchiveEvent(
                 { ownerId: OWNER, recipeId: RECIPE, versionId: VERSION_1, versionNumber: 1 },
@@ -343,7 +358,7 @@ describe('handler', () => {
 
         const first = putInput(s3Send.mock.calls[0][0]);
         expect(first.Bucket).toBe('archive-bucket');
-        expect(first.Key).toBe(`recipes/${OWNER}/${RECIPE}/versions/1.json`);
+        expect(first.Key).toBe(archiveKey(1));
         expect(first.ContentType).toBe('application/json');
         // The body is the RecipeVersion wire contract — the SAME shape recipe-service PUT inline before
         // T130 relocated the write here, so an archive means the same thing before and after the cutover.
@@ -354,7 +369,27 @@ describe('handler', () => {
         // failure the previous stub had: an envelope with no snapshot that still reported success.
         expect(body.snapshot).toEqual({ version: 3, title: 'Soup', description: '', steps: [], ingredients: [] });
 
-        expect(putInput(s3Send.mock.calls[1][0]).Key).toBe(`recipes/${OWNER}/${RECIPE}/versions/2.json`);
+        expect(putInput(s3Send.mock.calls[1][0]).Key).toBe(archiveKey(2));
+    });
+
+    it('writes nothing and fails the message when the recipe has no key pair, never to an address of ids', async () => {
+        dbExecute.mockResolvedValue({ rows: [makeVersionRow({ recipe_media_key: null })] });
+
+        await expect(runHandler(makeArchiveEvent({ versionId: VERSION_1 }))).rejects.toThrow(/media keys/);
+
+        expect(s3Send).not.toHaveBeenCalled();
+        expect(dbExecute.mock.calls).toHaveLength(2);
+    });
+
+    it('puts no address in the line that says a version was archived', async () => {
+        const info = vi.spyOn(logger, 'info');
+
+        await runHandler(makeArchiveEvent({ ownerId: OWNER, recipeId: RECIPE, versionId: VERSION_1 }));
+
+        const lines = JSON.stringify(info.mock.calls);
+        expect(lines).toContain('archived and pruned');
+        expect(lines).not.toContain(RECIPE_KEY);
+        info.mockRestore();
     });
 
     it('fails fast when RECIPE_ARCHIVE_BUCKET is unset — before touching the DB or S3', async () => {
@@ -380,11 +415,36 @@ describe('handler', () => {
         expect(s3Send).not.toHaveBeenCalled();
     });
 
-    it('propagates an S3 put failure so SQS retries the record', async () => {
+    it('fails the record with the operation, the name and the status of a refused write, and no address', async () => {
         s3Send.mockReset();
-        s3Send.mockRejectedValueOnce(new Error('PutObject failed'));
+        s3Send.mockRejectedValueOnce(
+            Object.assign(new Error(`not allowed on ${archiveKey(1)}`), {
+                name: 'AccessDenied',
+                $metadata: { httpStatusCode: 403 },
+            }),
+        );
 
-        await expect(runHandler(makeArchiveEvent({ versionId: VERSION_1 }))).rejects.toThrow('PutObject failed');
+        const error: unknown = await runHandler(makeArchiveEvent({ versionId: VERSION_1 })).then(
+            () => undefined,
+            (reason: unknown) => reason,
+        );
+
+        expect(error).toMatchObject({
+            name: 'AccessDenied',
+            message: `version-archive-worker: S3 PutObject failed for recipe_versions row ${VERSION_1}: AccessDenied (403)`,
+        });
+        expect(inspect(error)).not.toContain(OWNER_KEY);
+        expect(inspect(error)).not.toContain(RECIPE_KEY);
+        expect(error).not.toHaveProperty('cause');
+    });
+
+    it('says that a refused write had no status', async () => {
+        s3Send.mockReset();
+        s3Send.mockRejectedValueOnce(Object.assign(new Error('refused'), { name: 'AccessDenied', $metadata: {} }));
+
+        await expect(runHandler(makeArchiveEvent({ versionId: VERSION_1 }))).rejects.toThrow(
+            `S3 PutObject failed for recipe_versions row ${VERSION_1}: AccessDenied (no status)`,
+        );
     });
 });
 
@@ -435,7 +495,7 @@ describe('handler — archive-before-prune (FR-007b-i)', () => {
 
         await expect(
             runHandler(makeArchiveEvent({ ownerId: OWNER, recipeId: RECIPE, versionId: VERSION_1, versionNumber: 1 })),
-        ).rejects.toThrow('S3 down');
+        ).rejects.toThrow('S3 PutObject failed');
 
         expect(order).not.toContain('prune');
         // Throwing (rather than swallowing) is what makes SQS redeliver and eventually DLQ the record.
@@ -450,7 +510,10 @@ describe('handler — GDPR archive-resurrection guard (C-007 / D7)', () => {
      * configured flag, the version SELECT returns a row, and DELETE is recorded as a prune. This is what
      * lets a test assert "PUT suppressed but row still pruned" without a real database.
      */
-    function guardDb(ownerHasErasure: boolean): {
+    function guardDb(
+        ownerHasErasure: boolean,
+        row: Record<string, unknown> = {},
+    ): {
         db: { execute: ReturnType<typeof vi.fn> };
         prunedVersionIds: string[];
     } {
@@ -469,7 +532,7 @@ describe('handler — GDPR archive-resurrection guard (C-007 / D7)', () => {
                 return Promise.resolve({ rows: [] });
             }
 
-            return Promise.resolve({ rows: [makeVersionRow()] });
+            return Promise.resolve({ rows: [makeVersionRow(row)] });
         });
 
         return { db: { execute }, prunedVersionIds };
@@ -495,7 +558,7 @@ describe('handler — GDPR archive-resurrection guard (C-007 / D7)', () => {
 
         // No erasure on record → behaves exactly as before this guard existed: PUT, then prune.
         expect(s3Send).toHaveBeenCalledTimes(1);
-        expect(putInput(s3Send.mock.calls[0][0]).Key).toBe(`recipes/${OWNER}/${RECIPE}/versions/1.json`);
+        expect(putInput(s3Send.mock.calls[0][0]).Key).toBe(archiveKey(1));
         expect(prunedVersionIds).toEqual([VERSION_1]);
     });
 
@@ -510,6 +573,15 @@ describe('handler — GDPR archive-resurrection guard (C-007 / D7)', () => {
         // The core assertion: no object is materialised under an erased owner's prefix. Reverting the guard
         // in the worker makes THIS fail — the PUT would fire.
         expect(s3Send).not.toHaveBeenCalled();
+    });
+
+    it('still prunes, and does not fail, when the recipe under erasure has no key pair', async () => {
+        const { db, prunedVersionIds } = guardDb(true, { recipe_media_key: null });
+        vi.mocked(getRecipeDbMock).mockReturnValue(db as never);
+
+        await runHandler(makeArchiveEvent({ ownerId: OWNER_ERASED, recipeId: RECIPE, versionId: VERSION_1 }));
+
+        expect(prunedVersionIds).toEqual([VERSION_1]);
     });
 
     it('still prunes the version row when it suppresses the PUT (clears the outbox debt)', async () => {

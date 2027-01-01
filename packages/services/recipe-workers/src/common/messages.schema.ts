@@ -84,21 +84,17 @@ const isoInstant = (): z.ZodISODateTime => z.iso.datetime();
 /**
  * `RecipeVersionArchiveMessage` — the version-archive queue's contract (FR-007b-i).
  *
- * Every field is validated because every field reaches a sink: `versionId` is the SQL predicate for both the
- * load and the `DELETE`, `ownerId`/`recipeId`/`versionNumber` compose the S3 object Key, and `ownerId` is
- * additionally the subject of the GDPR archive-resurrection guard.
+ * Every field is validated: `versionId` is the SQL predicate for both the load and the `DELETE`, and `ownerId` is
+ * the subject of the GDPR archive-resurrection guard. The object's address comes from the loaded row, not from here.
  *
  * That guard is the reason `ownerId` is ULID-strict rather than merely non-blank. It asks
  * `SELECT EXISTS(SELECT 1 FROM account_erasure_jobs WHERE owner_id = $1)` and treats `false` as "this owner
  * has no erasure on record". A malformed owner id matches no row, so it produces `false` — the guard FAILS
- * OPEN — and the worker then writes a snapshot under a prefix derived from that same malformed id, i.e.
- * outside the prefix both the erasure sweeper and the orphan sweeper scan. The object would be unreachable by
- * every erasure path in the system. Validating the id is what makes the guard's `false` mean "not erased"
- * instead of "unrecognisable".
+ * OPEN. Validating the id is what makes the guard's `false` mean "not erased" instead of "unrecognisable".
  */
 export const recipeVersionArchiveMessageSchema = z.object({
     /**
-     * The recipe the version belongs to; a component of the archive object key.
+     * The recipe the version belongs to.
      *
      * A **UUID**, not a ULID: `recipes.id` is `uuid('id').primaryKey().defaultRandom()`. The two id families are
      * genuinely mixed in this schema — surrogate keys are UUIDs, while owner references are ULIDs minted by
@@ -107,14 +103,14 @@ export const recipeVersionArchiveMessageSchema = z.object({
     recipeId: z.uuid(),
     /** The internal `recipe_versions.id` (a `uuid` column) — the SQL predicate for the load and the prune. */
     versionId: z.uuid(),
-    /** The 1-based client-facing version number; keys the archive object (ARCH-BE-3). */
+    /** The 1-based client-facing version number (ARCH-BE-3). */
     versionNumber: z.number().int().positive().max(INT4_CEILING),
     /**
-     * App-user ULID of the recipe owner — the erasure-guard subject and the key's owner prefix.
+     * App-user ULID of the recipe owner — the subject of the erasure guard.
      *
      * `owner_id`/`created_by` are `varchar(255)` holding the ULID identity mints, so the column's own bound is
-     * far looser than the value's real shape. ULID-strict here because THIS is the field that becomes an S3
-     * prefix and the erasure predicate; `varchar(255)` would admit a path fragment.
+     * far looser than the value's real shape. ULID-strict here because a value that matches no row would read as
+     * "not erased".
      */
     ownerId: ulid(),
     /** ISO 8601 timestamp of when the archive was requested (observational). */

@@ -20,6 +20,7 @@ import {
 import { getSignedUrl } from '@aws-sdk/s3-request-presigner';
 import type { ConfigService } from '@nestjs/config';
 
+import { ObjectStorageError } from '../common/objectStorage.error.js';
 import { DEFAULT_AWS_REGION } from '../config/config.types.js';
 import type {
     PhotoDownload,
@@ -146,7 +147,7 @@ export function createS3PhotoStorage(config: S3PhotoStorageConfig): PhotoStorage
                     return new Uint8Array();
                 }
 
-                throw error;
+                throw new ObjectStorageError('GetObject', error);
             }
         },
 
@@ -162,24 +163,34 @@ export function createS3PhotoStorage(config: S3PhotoStorageConfig): PhotoStorage
                     return false;
                 }
 
-                throw error;
+                throw new ObjectStorageError('HeadObject', error);
             }
         },
 
         async putObject(input: PutObjectInput, signal: AbortSignal): Promise<void> {
-            await client.send(
-                new PutObjectCommand({
-                    Bucket: config.bucket,
-                    Key: input.s3Key,
-                    Body: input.body,
-                    ContentType: input.contentType,
-                }),
-                { abortSignal: signal },
-            );
+            try {
+                await client.send(
+                    new PutObjectCommand({
+                        Bucket: config.bucket,
+                        Key: input.s3Key,
+                        Body: input.body,
+                        ContentType: input.contentType,
+                    }),
+                    { abortSignal: signal },
+                );
+            } catch (error) {
+                throw new ObjectStorageError('PutObject', error);
+            }
         },
 
         async deleteObject(s3Key: string, signal?: AbortSignal): Promise<void> {
-            await client.send(new DeleteObjectCommand({ Bucket: config.bucket, Key: s3Key }), { abortSignal: signal });
+            try {
+                await client.send(new DeleteObjectCommand({ Bucket: config.bucket, Key: s3Key }), {
+                    abortSignal: signal,
+                });
+            } catch (error) {
+                throw new ObjectStorageError('DeleteObject', error);
+            }
         },
     };
 }

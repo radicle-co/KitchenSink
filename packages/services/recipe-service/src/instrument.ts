@@ -1,5 +1,5 @@
 import * as Sentry from '@sentry/nestjs';
-import { scrubEvent, scrubLog } from '@kitchensink/observability-scrubbers';
+import { isObjectStoreUrl, scrubEvent, scrubLog } from '@kitchensink/observability-scrubbers';
 
 /**
  * Sentry initialisation for the recipe-service (plan U17/U22).
@@ -29,7 +29,16 @@ if (sentryDsn) {
         tracesSampleRate: Number(process.env['SENTRY_TRACES_SAMPLE_RATE'] ?? '0'),
         enableLogs: true,
         sendDefaultPii: false,
+        // The SDK records each outgoing request's URL and each incoming request's body by itself. An S3 URL is an
+        // object's address, and a request body can hold one.
+        integrations: [
+            Sentry.httpIntegration({
+                ignoreOutgoingRequests: isObjectStoreUrl,
+                maxIncomingRequestBodySize: 'none',
+            }),
+        ],
         beforeSend: scrubEvent,
+        beforeSendTransaction: scrubEvent,
         beforeSendLog: scrubLog,
     });
 }

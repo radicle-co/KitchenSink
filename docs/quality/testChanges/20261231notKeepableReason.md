@@ -7,7 +7,7 @@ TEST-CHANGE: `packages/services/recipe-workers/src/handlers/__tests__/accountEra
 - coverage: `packages/services/recipe-workers/tests/e2e/erasure/heldErasure.e2e.test.ts`, the table of kinds, on a real database. Red with the order of the rule changed and with each of its lines left out.
 - reviewer: qse
 
-TEST-CHANGE: `packages/services/recipe-workers/tests/e2e/erasure/heldErasure.e2e.test.ts` blob=cd0bc1d30d6027069d8ef48591032aed29453a53
+TEST-CHANGE: `packages/services/recipe-workers/tests/e2e/erasure/heldErasure.e2e.test.ts` blob=fe3b65dbc0a70473e3c37206ee86aba403592145
 
 - kind: fixtureEdit
 - reason: the seed takes a status, a statement and a pasted date. The earlier rows keep the values they had.

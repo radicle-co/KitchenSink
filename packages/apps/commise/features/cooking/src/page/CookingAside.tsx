@@ -27,7 +27,9 @@ export const CookingAside: FC<CookingAsideProps> = ({ label, scrollerLabel, chil
             className="hidden min-h-0 flex-1 flex-col border-s border-line-rule min-[1024px]:min-[62rem]:flex"
         >
             <FadingScroller label={scrollerLabel}>
-                <ScrollerArea ground="readingGround">{children}</ScrollerArea>
+                <ScrollerArea ground="readingGround">
+                    <div className="p-[32px]">{children}</div>
+                </ScrollerArea>
             </FadingScroller>
         </aside>
     );

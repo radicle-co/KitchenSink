@@ -26,7 +26,9 @@ export const CookingAside: FC<CookingAsideProps> = ({ label, scrollerLabel, chil
         borderColor="$lineRule"
     >
         <FadingScroller label={scrollerLabel}>
-            <ScrollerArea ground="readingGround">{children}</ScrollerArea>
+            <ScrollerArea ground="readingGround">
+                <YStack padding="$6">{children}</YStack>
+            </ScrollerArea>
         </FadingScroller>
     </YStack>
 );

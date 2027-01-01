@@ -558,5 +558,22 @@ test.describe('the ingredients in cooking mode', () => {
             await expect(page.getByRole('note')).toContainText('You’re making');
             await expect(page.getByRole('button', { name: 'Ingredients' })).toHaveCount(0);
         });
+
+        // The column is 320 wide and the list is inset 32 on each side: the stepper and the names fit in what is left.
+        test('keeps the ingredient list inside its column', async ({ page }) => {
+            await seed(page);
+
+            await openCooking(page);
+            const column = page.getByRole('complementary', { name: 'Ingredients' });
+
+            await expect(column.getByRole('button', { name: 'More servings' })).toBeInViewport({ ratio: 1 });
+            const overflow = await column.evaluate(
+                (node) =>
+                    [...node.querySelectorAll('*')].filter(
+                        (child) => child.getBoundingClientRect().right > node.getBoundingClientRect().right + 1,
+                    ).length,
+            );
+            expect(overflow).toBe(0);
+        });
     });
 });

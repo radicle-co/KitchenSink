@@ -63,16 +63,16 @@ const bar = () => screen.getByRole('button');
 describe('TimerLine', () => {
     it('is hidden from the screen reader, and as long as the time that is left', () => {
         const { container } = render(<TimerLine fraction={0.25} fill="progressFill" />);
-        const track = htmlElementOf(container.querySelector('[aria-hidden="true"]'));
+        const track = htmlElementOf(container.querySelector('div[aria-hidden="true"]'));
 
         expect(resolvedStyle(htmlElementOf(track.firstElementChild), 'width')).toBe('25%');
     });
 
     it('takes the fill it is given', () => {
         const { container } = render(<TimerLine fraction={1} fill="lineControl" />);
-        const track = htmlElementOf(container.querySelector('[aria-hidden="true"]'));
+        const track = htmlElementOf(container.querySelector('div[aria-hidden="true"]'));
 
-        expect(resolvedStyle(htmlElementOf(track.firstElementChild), 'backgroundColor')).toBe(rgb(role.lineControl));
+        expect(resolvedStyle(htmlElementOf(track.firstElementChild), 'backgroundColor')).toBe(role.lineControl);
     });
 });
 
@@ -138,10 +138,13 @@ describe('DoneBar', () => {
 
         expect(bar().getAttribute('aria-label')).toBe('Timers. Garlic done. Silence and open.');
         expect(bar().getAttribute('aria-expanded')).toBe('false');
-        expect(resolvedStyle(htmlElementOf(container.querySelector('[data-testid], div')), 'backgroundColor')).toBe(
-            rgb(role.ringing),
+        const surface = htmlElementOf(
+            container.querySelector('button')?.closest('[style*="background-color"]') ?? null,
         );
-        expect(bar().querySelector('svg')).not.toBeNull();
+        const bell = htmlElementOf(bar().querySelector('[data-icon-name="bell"]'));
+
+        expect(resolvedStyle(surface, 'backgroundColor')).toBe(rgb(role.ringing));
+        expect(bell.getAttribute('data-icon-color')).toBe(role.onRingingFill);
         expect(bar().textContent).toBe('GarlicdoneTap to silence');
     });
 

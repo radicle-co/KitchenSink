@@ -14,6 +14,7 @@
         "./source-event-names": "./src/sourceEventNames.ts",
         "./food-name": "./src/foodName.ts",
         "./locales/route-locales": "./src/locales/routeLocales.ts",
+        "./locales/route-regions": "./src/locales/routeRegions.generated.ts",
         "./locales/locale-number": "./src/locales/localeNumber.ts",
         "./resolution/normalized-key": "./src/resolution/normalizedKey.ts",
         "./resolution/ranking-terms": "./src/resolution/rankingTerms.ts",
@@ -56,6 +57,8 @@
         "./step-writing/output-language": "./src/stepWriting/outputLanguage.ts",
         "./step-writing/step-answer": "./src/stepWriting/stepAnswer.ts",
         "./step-writing/content-digest": "./src/stepWriting/contentDigest.ts",
+        "./step-writing/digit-times": "./src/stepWriting/digitTimes.ts",
+        "./step-writing/facts-sheet": "./src/stepWriting/factsSheet.ts",
         "./public-version/job-expiry": "./src/publicVersion/jobExpiry.ts"
     },
     "dependencies": {

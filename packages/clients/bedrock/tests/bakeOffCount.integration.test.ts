@@ -28,6 +28,16 @@ const send = vi.fn<ConverseTransport>((input) => {
 
 const printed: string[] = [];
 
+const pairsResult = (folder: string) => {
+    mkdirSync(join(folder, 'readings', 'pairs'), { recursive: true });
+    writeFileSync(join(folder, 'readings', 'pairs', 'result.json'), JSON.stringify({ kind: 'counted', marked: [] }));
+};
+
+const writeChoosing = (folder: string) =>
+    run(['write', folder, ...money, '--model', NOVA_PRO.invocationId, '--part', 'choosing']);
+const probeNova = (folder: string) =>
+    run(['probe', folder, ...money, '--new-ledger', '--already-spent', '0', '--model', NOVA_PRO.invocationId]);
+
 const run = (argv: readonly string[]) =>
     runWriting(
         argv,
@@ -38,15 +48,15 @@ const run = (argv: readonly string[]) =>
 
 const money = ['--limit-dollars', '18', '--logging-checked', '2026-12-31'];
 
-function makeFolder(): string {
-    const recipes = IDS.map((id) =>
+function makeFolder(judging: readonly string[] = []): string {
+    const recipes = [...IDS, ...judging].map((id) =>
         makeRecipe(id, { steps: [sourceStep(id)], ingredients: [`2 cups ${NAME}`], tags: ['soup'] }),
     );
 
     return makeSetFolder({
         recipes,
         written: [],
-        cut: { choosing: IDS, judging: [], planting: [], reserve: [], held: [] },
+        cut: { choosing: IDS, judging, planting: [], reserve: [], held: [] },
     });
 }
 
@@ -145,5 +155,73 @@ describe('the writing half, from the names to the limits', () => {
 
     it('names its commands when it gets none', async () => {
         await expect(run(['nothing'])).rejects.toThrow(/names, probe, write/);
+    });
+
+    it('calls a model that refuses the service tier without it, then and at every later start', async () => {
+        const folder = makeFolder();
+        const honest = send.getMockImplementation() ?? expect.fail('no fake');
+
+        send.mockImplementation((input) =>
+            input.serviceTier === undefined
+                ? honest(input)
+                : Promise.reject(Object.assign(new Error('boom'), { name: 'ValidationException' })),
+        );
+        await run(['names', folder]);
+        await probeNova(folder);
+        await writeChoosing(folder);
+        send.mockClear();
+        await writeChoosing(folder);
+        await run(['count', folder]);
+
+        expect(printed).toContain(`${NOVA_PRO.invocationId}: usable, without the service tier`);
+        expect(send).not.toHaveBeenCalled();
+        expect(printed).toContain('shown within 1, 2, 3 attempts of 10: 10, 10, 10');
+        send.mockImplementation(honest);
+    });
+
+    it('asks a next attempt for five shared words only, and counts what stricter limits leave open as missing', async () => {
+        const folder = makeFolder();
+
+        await run(['names', folder]);
+        writeFileSync(join(folder, 'limits.json'), JSON.stringify({ measured: true, size: 3, whole: 0, step: 0 }));
+        await probeNova(folder);
+        send.mockClear();
+        await writeChoosing(folder);
+        await run(['count', folder]);
+
+        expect(send).toHaveBeenCalledTimes(IDS.length);
+        expect(printed).toContain(`missing an attempt: ${IDS.join(' ')}`);
+    });
+
+    it('refuses a text by hand for a recipe of the judging part, and counts what was refused before', async () => {
+        const folder = makeFolder(['e011']);
+
+        await run(['names', folder]);
+        await probeNova(folder);
+        const honest = send.getMockImplementation() ?? expect.fail('no fake');
+        let calls = 0;
+
+        send.mockImplementation((input) => {
+            calls += 1;
+
+            return calls === 1
+                ? Promise.resolve(
+                      converseResponseWith(JSON.stringify({ steps: [{ text: 'Wait a while.', covers: [0] }] })),
+                  )
+                : honest(input);
+        });
+        await writeChoosing(folder);
+        send.mockImplementation(honest);
+        pairsResult(folder);
+        await run(['limits', folder, '--reading', 'pairs']);
+
+        expect(printed).toContain('answers refused before the wording: facts 1');
+        expect(printed).toContain('recipes with a refused honest answer: 0 of 10');
+
+        writeFileSync(
+            join(folder, 'hand.jsonl'),
+            `${JSON.stringify({ recipeId: 'e011', kind: 'honest', steps: ['Boil.'] })}\n`,
+        );
+        await expect(run(['limits', folder, '--reading', 'pairs'])).rejects.toThrow(/e011 is not in the choosing part/);
     });
 });

@@ -43,13 +43,12 @@
 #   • artipacked — sandbox-identity-deploy `deploy` keeps its git credential ON PURPOSE. `dorny/paths-filter`
 #     only uses the GitHub API on `pull_request`; on `workflow_dispatch` it falls through to
 #     `getChangedFilesFromGit`, which fetches from `origin`. The site carries a `⚠️ DELIBERATE` note AND a
-#     `# zizmor: ignore[artipacked]` on its `- name: Checkout` line. Every other checkout in the repo sets
-#     `persist-credentials: false`, prod-deploy's too, since it counts changes itself (ADR-0010).
+#     `# zizmor: ignore[artipacked]` on its `- name: Checkout` line.
 #
 # ⚠️ artipacked's SEVERITY IS NOT STABLE ACROSS RUNS — this is what broke the first version of the gate,
 #   and it is why the floor was moved off `medium` (it is now `informational`, i.e. no floor at all, which
 #   makes this class unconditionally in-scope). The audit "produces lower-severity findings when v6.0.0 or
-#   higher of actions/checkout is used" (docs.zizmor.sh/audits/#artipacked). Both sites pin checkout by
+#   higher of actions/checkout is used" (docs.zizmor.sh/audits/#artipacked). Checkout is pinned by
 #   SHA (`d23441a4… # v6.1.0`), and resolving a SHA to its tag needs the GitHub API — so the v6 downgrade
 #   only applies in ONLINE mode. Measured on 1.29.0, same tree, same invocation, the ONLY difference being
 #   whether `GITHUB_TOKEN`/`GH_TOKEN` is in the environment:
@@ -348,8 +347,8 @@ jobs:
             #
             # The accepted exceptions are DECLARED AT THEIR SITES rather than left to hide beneath a filter, and
             # `zizmorGateFilters.test.ts` inventories every one: for example `# zizmor: ignore[artipacked]` on the
-            # `- name: Checkout` line of prod-deploy `deploy` and sandbox-identity-deploy `deploy`. Each is scoped
-            # to ONE step and ONE audit. The artipacked two sit on the `name:` line specifically so the `uses:` line's `# v6.1.0` comment — which
+            # `- name: Checkout` line of sandbox-identity-deploy `deploy`. Each is scoped to ONE step and ONE audit.
+            # It sits on the `name:` line specifically so the `uses:` line's `# v6.1.0` comment — which
             # Dependabot parses to bump the pin — stays a lone version comment.
             #
             # VERIFIED BY MUTATION, not by assumption. Each of these reds THIS gate and passes the old

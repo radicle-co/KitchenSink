@@ -8,9 +8,6 @@
 # afterwards compares as unchanged.
 #
 # `decide` is PURE: event, attempt and relation in, verdict out. `evaluate` holds every `gh`, `git` and file access.
-# Tested by packages/tools/repoGuards/__tests__/changedSinceDeploy.test.ts and
-# packages/tools/repoGuards/tests/changedSinceDeploy.integration.test.ts.
-#
 # Usage:
 #     changedSinceDeploy.sh decide   <push|workflow_dispatch> <attempt> <before|same|after|unrelated|unknown>
 #     changedSinceDeploy.sh evaluate
@@ -24,6 +21,7 @@ set -uo pipefail
 CHANGED_SINCE_WORKFLOW='prod-deploy.yml'
 # The name of the job that deploys. A run counts when THIS job ended green, whatever ran after it.
 CHANGED_SINCE_JOB='Deploy Production'
+CHANGED_SINCE_RUNS=50
 CHANGED_SINCE_REPEAT_HINT='if this run replaced a waiting one, start a run by hand on main'
 
 # changed_since_decide <event> <attempt> <relation>
@@ -78,7 +76,7 @@ changed_since_find_deploy() {
     local repo="$GITHUB_REPOSITORY"
     local answer runs id sha status conclusion jobs verdict
 
-    if ! answer=$(gh api "repos/${repo}/actions/workflows/${CHANGED_SINCE_WORKFLOW}/runs?branch=main&per_page=50"); then
+    if ! answer=$(gh api "repos/${repo}/actions/workflows/${CHANGED_SINCE_WORKFLOW}/runs?branch=main&per_page=${CHANGED_SINCE_RUNS}"); then
         WHY='GitHub did not answer with the runs'
         return 1
     fi
@@ -129,7 +127,7 @@ changed_since_find_deploy() {
         esac
     done <<<"$runs"
 
-    WHY="no run among the newest 50 has a green job '${CHANGED_SINCE_JOB}'"
+    WHY="no run among the newest ${CHANGED_SINCE_RUNS} has a green job '${CHANGED_SINCE_JOB}'"
     return 1
 }
 
@@ -255,14 +253,15 @@ changed_since_evaluate() {
     mapfile -t groups <<<"$listed"
 
     local own="$GITHUB_SHA" event="$GITHUB_EVENT_NAME" attempt="$GITHUB_RUN_ATTEMPT"
-    local COUNTED_SHA='' COUNTED_RUN='' OTHER_SHA='' RELATION='unknown' WHY='nobody asked: a run started by hand'
+    local COUNTED_SHA='' COUNTED_RUN='' OTHER_SHA='' RELATION='unknown' WHY=''
     local -a STARTED_SHAS=()
     local verdict
 
     # A first start by hand is the way out, so it asks neither GitHub nor git.
     if ! { [ "$event" = 'workflow_dispatch' ] && [ "$attempt" = '1' ]; }; then
-        WHY=''
         changed_since_relate "$own"
+    else
+        WHY='nobody asked: a run started by hand'
     fi
     verdict=$(changed_since_decide "$event" "$attempt" "$RELATION") || return 2
 

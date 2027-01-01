@@ -38,9 +38,6 @@
  *   3. The script runs under `bash -eu`, so a variable it reads that the step's `env:` block does not
  *      declare aborts with a non-zero status instead of defaulting to empty. Deleting the `env:` block
  *      reds this file rather than turning every flag silently `false`.
- *
- * The trigger check derives its expectation from the paths-filter groups, so adding a new watched path to
- * the `food`/`recipe` filters without also adding it to the push trigger fails here.
  */
 
 import { describe, expect, it } from 'vitest';

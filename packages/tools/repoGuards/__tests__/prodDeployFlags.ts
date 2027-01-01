@@ -1,6 +1,5 @@
 /**
  * The real `Compute deploy flags` step of `prod-deploy.yml`, run as bash at the repository root, as Actions runs it.
- * Shared by the guards that need the six `deploy_*` values a set of inputs produces.
  */
 import { spawnSync } from 'node:child_process';
 import { mkdtempSync, readFileSync, writeFileSync, rmSync } from 'node:fs';
@@ -43,13 +42,13 @@ export function workflow(): Workflow {
     return parse(readFileSync(WORKFLOW, 'utf8')) as Workflow;
 }
 
-/** The `Compute deploy flags` step. This guard is anchored on its name. */
+/** The `Compute deploy flags` step. Found by its name. */
 export function flagsStep(): WorkflowStep & { readonly run: string } {
     const steps = Object.values(workflow().jobs)[0]?.steps ?? [];
     const step = steps.find((candidate) => candidate.name === 'Compute deploy flags');
 
     if (step?.run === undefined) {
-        throw new Error('prod-deploy.yml has no `Compute deploy flags` step — this guard is anchored on its name.');
+        throw new Error('prod-deploy.yml has no `Compute deploy flags` step — it is found by its name.');
     }
 
     return { ...step, run: step.run };
@@ -109,8 +108,7 @@ export function computeFlags(expressions: Readonly<Record<string, string>>): Rec
         //
         // ⚠️ `cwd` is the REPOSITORY ROOT, which is what Actions gives a step. The flags script shells out to
         // `.github/scripts/deployGate.sh` for the deploy-graph closure, so running from vitest's own cwd would
-        // fail on a path that is correct in CI — and running the real script rather than a re-implementation is
-        // the same rule `deployGate.test.ts` and `prScope.test.ts` follow.
+        // fail on a path that is correct in CI.
         const result = spawnSync('bash', ['-eu', scriptPath], {
             cwd: repoRoot,
             env: { ...process.env, ...environment, GITHUB_OUTPUT: outputPath },

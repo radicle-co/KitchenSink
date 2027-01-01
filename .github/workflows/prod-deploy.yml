@@ -142,7 +142,7 @@ jobs:
               id: changes
               env:
                   GH_TOKEN: ${{ github.token }}
-                  # JSON, because the script reads it with `jq`. JSON is also YAML, so the guards read it too.
+                  # JSON, because the script reads it with `jq`.
                   FILTERS: |
                       {
                         "global": [
@@ -227,8 +227,7 @@ jobs:
                             "packages/shared/queue-check/**",
                             "packages/shared/rds-iam-auth/**",
                             "packages/shared/recipe-import-core/**",
-                            "packages/shared/service-logging/**",
-                            "packages/shared/wording-fingerprint/**"
+                            "packages/shared/service-logging/**"
                         ],
                         "search": [
                             "packages/services/remote-search/**",

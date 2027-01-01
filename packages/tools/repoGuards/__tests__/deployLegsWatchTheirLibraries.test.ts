@@ -163,15 +163,19 @@ function watchedBy(text: string): {
 
     const inputFilters = changeSteps[0]?.with?.filters;
     const envFilters = changeSteps[0]?.env?.['FILTERS'];
+    let parsed: unknown;
 
-    if ((inputFilters === undefined) === (typeof envFilters !== 'string')) {
+    if (typeof envFilters === 'string' && inputFilters === undefined) {
+        parsed = JSON.parse(envFilters);
+    } else if (typeof inputFilters === 'string' && envFilters === undefined) {
+        parsed = parse(inputFilters);
+    } else {
         throw new Error(
             'a path-triggered deploy workflow has no `id: changes` step with exactly one path map: ' +
                 '`with.filters` (the change tool) or `env.FILTERS` (the script, as JSON)',
         );
     }
 
-    const parsed: unknown = typeof envFilters === 'string' ? JSON.parse(envFilters) : parse(inputFilters as string);
     const groups = (parsed as Record<string, readonly string[] | null> | null) ?? {};
     const lists = Object.fromEntries(Object.entries(groups).map(([name, patterns]) => [name, patterns ?? []] as const));
 

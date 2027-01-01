@@ -6,7 +6,8 @@
  *
  * L1 to L6 are about a service's logging; L7, on the hooks that clean reports, says on its own docblock what it
  * reads. L7 finds its subjects by the import and the call, not by the manifest, and is proven against its own planted
- * starts rather than the fake service below.
+ * starts rather than the fake service below. L8 reads only `.stack` reads, in the services that write their logs through
+ * the shared sink. L9 reads only whether a logger call of an error handler names its error, in recipe-service alone.
  *
  * Each logging gate catches one shape: **a log line silently goes nowhere, and an absence of logs is what a
  * healthy quiet system looks like.** That is the worst failure mode an observability component has, and this
@@ -626,10 +627,10 @@ const VIOLATING_SERVICE: DiscoveredService = {
     ],
 };
 
-/** The services whose logs must get the error itself, so the sink decides what is written of it. */
-const ERROR_LOGGING_SERVICES: readonly string[] = ['food-service', 'identity', 'recipe-service'];
-
-/** Each `.stack` read of a file: the text of a stack holds what the error's message holds. Pure. */
+/**
+ * Each `.stack` read of a file: the sink writes the stack, so no service does. Other ways to make a text of an error are
+ * not checked here. Pure.
+ */
 function stackReads(source: SourceFile): string[] {
     const reads: string[] = [];
 
@@ -642,22 +643,40 @@ function stackReads(source: SourceFile): string[] {
     return reads;
 }
 
+/** The services that write their logs through the shared sink: their sources under `src/`. Pure. */
+function sinkUserSources(services: readonly DiscoveredService[]): readonly SourceFile[] {
+    return services
+        .filter((service) => usesSink(service))
+        .flatMap((service) => runtimeSources(service).filter((source) => source.file.includes('/src/')));
+}
+
 describe('no service writes a stack itself', () => {
-    const subjects = discoverServices().filter((service) => ERROR_LOGGING_SERVICES.includes(service.name));
-
     it('L8 reads no `.stack` under src/', () => {
-        const sources = subjects.flatMap((service) =>
-            runtimeSources(service).filter((source) => source.file.includes('/src/')),
-        );
+        const sources = sinkUserSources(discoverServices());
 
-        expect(subjects).toHaveLength(ERROR_LOGGING_SERVICES.length);
+        expect(sources).not.toEqual([]);
         expect(sources.flatMap((source) => stackReads(source))).toEqual([]);
     });
 
-    it('L8 reports a read, and not one in a comment', () => {
-        const contents = '// error.stack\nlogger.warn(line, error instanceof Error ? error.stack : String(error));';
+    it('L8 reads a service for its import of the sink, and reports a read but not one in a comment', () => {
+        const planted: DiscoveredService = {
+            name: 'planted-service',
+            packageName: '@kitchensink/planted-service',
+            sources: [
+                {
+                    file: 'packages/services/planted-service/src/a.ts',
+                    contents: [
+                        `import { NestRoutedLogger } from '${PACKAGE}';`,
+                        '// error.stack',
+                        'logger.warn(line, error instanceof Error ? error.stack : String(error));',
+                    ].join('\n'),
+                },
+            ],
+        };
 
-        expect(stackReads({ file: 'a.ts', contents })).toEqual(['a.ts']);
+        expect(sinkUserSources([planted]).flatMap((source) => stackReads(source))).toEqual([
+            'packages/services/planted-service/src/a.ts',
+        ]);
     });
 });
 

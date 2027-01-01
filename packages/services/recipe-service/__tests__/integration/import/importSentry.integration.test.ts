@@ -118,7 +118,7 @@ const job = makeParseJobRecord({
 });
 
 let food: FoodFake;
-let reports: CapturedReports | undefined;
+let reports: CapturedReports;
 let booted: BootedServiceApp;
 const logged: string[] = [];
 let seen = { events: 0, transactions: 0, logs: 0 };
@@ -126,10 +126,10 @@ let seen = { events: 0, transactions: 0, logs: 0 };
 /** Every event, transaction and log line of this case. */
 function written() {
     return {
-        events: (reports?.events ?? []).slice(seen.events),
-        transactions: (reports?.transactions ?? []).slice(seen.transactions),
+        events: reports.events.slice(seen.events),
+        transactions: reports.transactions.slice(seen.transactions),
         // A warning goes to the console, an error to the tracker's own log.
-        log: [...logged, ...(reports?.logs ?? []).slice(seen.logs)].join('\n'),
+        log: [...logged, ...reports.logs.slice(seen.logs)].join('\n'),
     };
 }
 
@@ -210,9 +210,9 @@ beforeAll(async () => {
 beforeEach(async () => {
     await Sentry.flush(5_000);
     seen = {
-        events: reports?.events.length ?? 0,
-        transactions: reports?.transactions.length ?? 0,
-        logs: reports?.logs.length ?? 0,
+        events: reports.events.length,
+        transactions: reports.transactions.length,
+        logs: reports.logs.length,
     };
     logged.length = 0;
     food.down = false;
@@ -227,7 +227,7 @@ beforeEach(async () => {
 afterAll(async () => {
     await booted.close();
     await food.close();
-    await reports?.close();
+    await reports.close();
     vi.restoreAllMocks();
 });
 

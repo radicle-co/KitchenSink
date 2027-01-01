@@ -58,9 +58,11 @@ export function describeResumeSection({ name, render, nameRole, openMenu, expect
         readonly step?: string;
         /** A recipe with no step to cook. */
         readonly stepless?: string;
+        /** Recipes whose read fails. */
+        readonly failing?: readonly string[];
     }
 
-    async function mount({ entries, timers = [], missing = [], cached, stepless, step }: Setup) {
+    async function mount({ entries, timers = [], missing = [], cached, stepless, step, failing = [] }: Setup) {
         const session = await makeKeptSession(
             new Map([[`${KEPT_KEY_PREFIX}user_1`, rawKeptDocument({ entries, timers: [...timers] })]]),
         );
@@ -68,6 +70,10 @@ export function describeResumeSection({ name, render, nameRole, openMenu, expect
         const reads = vi.spyOn(client, 'getRecipeById').mockImplementation(async (id) => {
             if (missing.includes(id)) {
                 throw new NotFoundError('gone');
+            }
+
+            if (failing.includes(id)) {
+                throw new Error('no answer');
             }
 
             return makeRecipeDetail({
@@ -115,7 +121,16 @@ export function describeResumeSection({ name, render, nameRole, openMenu, expect
 
         await advance();
 
-        return { ...session, ...calls, prime, reads, setShown };
+        /** Every recipe is read again, and no read answers any more. */
+        const readAgain = async () => {
+            reads.mockImplementation(() => new Promise(() => {}));
+            act(() => {
+                void queryClient.refetchQueries();
+            });
+            await advance();
+        };
+
+        return { ...session, ...calls, prime, reads, setShown, readAgain };
     }
 
     /** The recipe reads answer through timers. */
@@ -267,6 +282,35 @@ export function describeResumeSection({ name, render, nameRole, openMenu, expect
 
             expect(cards()).toHaveLength(1);
             expect(screen.queryByText(/session ended/)).toBeNull();
+        });
+
+        it('keeps an unavailable card while its recipe is read again', async () => {
+            const { readAgain } = await mount({ entries: { r1: touched(MINUTE) }, missing: ['r1'] });
+
+            await readAgain();
+
+            expect(screen.getByText('This recipe is no longer available.')).not.toBeNull();
+            expect(screen.queryByRole('button', { name: /Continue/ })).toBeNull();
+        });
+
+        it('keeps the card of a read that failed while it is tried again', async () => {
+            const { readAgain } = await mount({ entries: { r1: touched(MINUTE) }, failing: ['r1'] });
+            const before = cards()[0]?.textContent;
+
+            await readAgain();
+
+            expect(cards()[0]?.textContent).toBe(before);
+        });
+
+        it('keeps the focus on an unavailable card that Undo brings back before its read answers', async () => {
+            const { reads } = await mount({ entries: { r1: touched(MINUTE) }, missing: ['r1'] });
+
+            await press(screen.getByRole('button', { name: 'End session' }));
+            reads.mockImplementation(() => new Promise(() => {}));
+            await press(screen.getByRole('button', { name: 'Undo' }));
+
+            expect(screen.getByText('This recipe is no longer available.')).not.toBeNull();
+            expectFocusOn(screen.getByRole('button', { name: 'End session' }));
         });
 
         it('brings back an unavailable card with Undo, with the focus on its End', async () => {

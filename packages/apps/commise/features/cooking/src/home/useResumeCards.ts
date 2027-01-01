@@ -12,13 +12,14 @@ import { useRecipeServiceClient } from '@kitchensink/recipe-service-client/hooks
 import type { Locale } from '@commise/i18n';
 import { useLocale, useMessages } from '@commise/i18n/react';
 import { onlineManager, useQueries, type UseQueryResult } from '@tanstack/react-query';
-import { useSyncExternalStore } from 'react';
+import { dequal } from 'dequal/lite';
+import { useState, useSyncExternalStore } from 'react';
 
 import { cookingReadOf, cookingReadSourceOf } from '../cookingRead.js';
 import { cookingMessages, type CookingMessages } from '../messages.js';
 import { timerNameOf } from '../timer/timerCopy.js';
 import { timerStepOf } from '../timer/timerStep.js';
-import { homeCardOf, type HomeCard } from './homeCard.js';
+import { homeCardOf, settledCardOf, type HomeCard } from './homeCard.js';
 import type { HomeSession } from './homeSessions.js';
 import { homeTimerLineOf } from './homeTimerLine.js';
 import { homeResumeMessages, type HomeResumeMessages } from './messages.js';
@@ -36,6 +37,14 @@ export interface ResumeCardData {
     readonly timer: ResumeTimerView | undefined;
 }
 
+/** The form each recipe's card last settled in, for one viewer. */
+interface SettledCards {
+    readonly viewerId: string | undefined;
+    readonly cards: Readonly<Record<string, HomeCard>>;
+}
+
+const NONE_SETTLED: SettledCards = { viewerId: undefined, cards: {} };
+
 const isOnline = (): boolean => onlineManager.isOnline();
 
 interface ResumeCopy {
@@ -49,6 +58,7 @@ function resumeCardDataOf(
     { recipeId, entry, timers }: HomeSession,
     { data, error, fetchStatus, refetch }: UseQueryResult<RecipeDetail>,
     { viewer, nowMs, online, copy }: { viewer: ResumeViewer; nowMs: number; online: boolean; copy: ResumeCopy },
+    settled: HomeCard | undefined,
 ): ResumeCardData {
     const gone = error !== null && isNotFoundError(error);
 
@@ -69,13 +79,14 @@ function resumeCardDataOf(
               }
             : cookingReadSourceOf(data, viewer, retry, gone),
     );
-    const card = homeCardOf({
+    const answer = homeCardOf({
         entry,
         read,
         ...(data === undefined ? {} : { cover: data }),
         parked: fetchStatus === 'paused',
         online,
     });
+    const card = settledCardOf(settled, answer);
     const recipe = card.kind === 'unavailable' ? undefined : data;
     const line = homeTimerLineOf(
         timers,
@@ -122,12 +133,26 @@ export function useResumeCards(
     const locale = useLocale();
     const context = { viewer, nowMs, online, copy: { cooking, home, locale } };
 
-    return {
-        cards: sessions.flatMap((session, at) => {
-            const result = results[at];
+    const [held, setHeld] = useState(NONE_SETTLED);
+    // Another cook starts from nothing.
+    const kept = held.viewerId === viewer.id ? held.cards : NONE_SETTLED.cards;
+    const cards = sessions.flatMap((session, at) => {
+        const result = results[at];
 
-            return result === undefined ? [] : resumeCardDataOf(session, result, context);
-        }),
-        online,
-    };
+        return result === undefined ? [] : resumeCardDataOf(session, result, context, kept[session.recipeId]);
+    });
+    const settled = { ...kept };
+
+    for (const { recipeId, card } of cards) {
+        if (card.kind !== 'loading') {
+            settled[recipeId] = card;
+        }
+    }
+
+    // State replaced during render, as React allows for state derived from a changed input.
+    if (held.viewerId !== viewer.id || !dequal(settled, kept)) {
+        setHeld({ viewerId: viewer.id, cards: settled });
+    }
+
+    return { cards, online };
 }

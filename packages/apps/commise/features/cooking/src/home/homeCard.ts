@@ -86,3 +86,19 @@ export function homeCardOf({ entry, read, cover, parked, online }: HomeCardInput
         }
     }
 }
+
+/**
+ * The card to draw. A read that is sent again says "pending" once more (an error without data, at Undo, on the return to
+ * the app and on reconnect), so the card keeps the form it last settled in until there is a new answer.
+ *
+ * @param last - The form this recipe's card last settled in.
+ * @param next - The form the read says now.
+ * @returns The form to draw, on the step of `next`. Pure.
+ */
+export function settledCardOf(last: HomeCard | undefined, next: HomeCard): HomeCard {
+    if (next.kind !== 'loading' || last === undefined) {
+        return next;
+    }
+
+    return last.kind === 'unavailable' ? last : { ...last, stepNumber: next.stepNumber };
+}

@@ -206,6 +206,7 @@ describe('RecipesService.create — line composition (T043b)', () => {
         '⛔ freezes the whole-line mark into the version only when it is set (%s)',
         async (isWholeLine) => {
             const versions = makeFakeVersionsService();
+            const createSnapshot = vi.spyOn(versions, 'createSnapshot');
             const service = makeRecipesService({
                 dal: fakeRecipesDal({ create: vi.fn().mockResolvedValue(aggregateWithOnion()) }),
                 lookups: fakeFoodLookupsDal(makeUnresolvedArm({ lookupId: ONION_ID, failure: { isWholeLine } })),
@@ -216,7 +217,7 @@ describe('RecipesService.create — line composition (T043b)', () => {
 
             await service.create(OWNER_PRINCIPAL, CREATE_DTO, undefined);
 
-            const frozen = vi.mocked(versions.createSnapshot).mock.calls[0]?.[0].snapshot.ingredients.at(0);
+            const frozen = createSnapshot.mock.calls[0]?.[0].snapshot.ingredients.at(0);
 
             expect(frozen?.isWholeLine).toBe(isWholeLine ? true : undefined);
         },

@@ -35,6 +35,7 @@ import { importViewVersionOf } from './domain/importViewVersion.js';
 import { visibilityFactsOf } from './domain/importVisibility.js';
 import { PRIVATE_SLOTS, type PrivateSlotsPort } from './privateSlots.port.js';
 import { RECIPE_IMPORT_ITEMS_DAL, RECIPE_IMPORTS_DAL } from './import.tokens.js';
+import { ItemOffers } from './publicVersion/itemOffers.js';
 
 /** A page of items. */
 export interface ItemPage {
@@ -58,6 +59,7 @@ export class ImportViewBuilder {
         @Inject(ImportAllowanceDal) private readonly allowance: Pick<ImportAllowanceDal, 'stateOf'>,
         @Inject(DrizzleProvider) private readonly db: RecipeDrizzle,
         @Inject(PRIVATE_SLOTS) private readonly slots: PrivateSlotsPort,
+        @Inject(ItemOffers) private readonly offers: Pick<ItemOffers, 'offersFor'>,
     ) {}
 
     /**
@@ -69,7 +71,7 @@ export class ImportViewBuilder {
      * @returns The view. @sideEffect Reads; writes nothing.
      */
     public async build(principal: Principal, header: ImportHeader, page: ItemPage): Promise<ImportView> {
-        const [rows, counts, allowance, verdicts, outOfSlots] = await Promise.all([
+        const [rows, counts, allowance, verdicts, hasSlot] = await Promise.all([
             this.items.findPage(header.id, page.after, page.limit + 1),
             this.imports.countsByStage(header.id),
             this.allowance.stateOf(this.db, header.userId, {
@@ -77,14 +79,19 @@ export class ImportViewBuilder {
                 principalKind: principal.principalKind,
             }),
             this.imports.verdictFingerprint(header.id),
-            this.isOutOfSlots(principal, header),
+            this.slots.hasAvailable(principal),
         ]);
         const shown = rows.slice(0, page.limit);
         const last = shown.at(-1);
         const nextAfter = rows.length > page.limit && last !== undefined ? last.ordinal : null;
         const allowanceSpent = allowance.used >= allowance.limit;
+        const outOfSlots = !hasSlot && (await this.imports.countUnsavedPrivate(header.id)) > 0;
+        const offers = await this.offers.offersFor(principal.userId, shown, hasSlot);
         const pause = outOfSlots ? { reason: 'outOfSlots' } : null;
-        const items = shown.map((item) => this.itemOf(principal, header, item, { allowanceSpent, outOfSlots }));
+        const items = shown.map((item) => ({
+            ...this.itemOf(principal, header, item, { allowanceSpent, outOfSlots }),
+            ...offers.get(item.ordinal),
+        }));
         const cursorOrdinal = header.cursorOrdinal >= header.expectedTotal ? null : header.cursorOrdinal;
         const base = {
             id: header.id,
@@ -122,15 +129,6 @@ export class ImportViewBuilder {
                 sha256Hex,
             ),
         };
-    }
-
-    /** Whether the cook has no private slot and something unsaved would use one. Derived, never stored (ADR-0073 §8). */
-    private async isOutOfSlots(principal: Principal, header: ImportHeader): Promise<boolean> {
-        if (await this.slots.hasAvailable(principal)) {
-            return false;
-        }
-
-        return (await this.imports.countUnsavedPrivate(header.id)) > 0;
     }
 
     /** One item as the list shows it, with the issue that keeps it from being saved. Pure given its inputs. */

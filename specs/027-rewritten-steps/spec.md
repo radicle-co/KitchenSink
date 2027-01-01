@@ -483,7 +483,7 @@ Each answer is the best-justified default. Each is **Assumed, owner to confirm**
 - **C-20. No second credit key.** Q: Does this feature keep its own credit for a public version of an imported recipe? → A:
   No. It uses spec 003B's credit keys, so each string has one key. (FR-043) _Assumed, owner to confirm._
 - **C-21. AI disclosure on a public replace.** Q: Does the credit say AI wrote the steps? → A: Yes, in 003B's words
-  ("with AI, checked by {cook}"), so every public page that carries Commise-written steps discloses the same way. (FR-043)
+  ("with AI, read and shared by {cook}"), so every public page that carries Commise-written steps discloses the same way. (FR-043)
   _Assumed, owner to confirm._
 
 ## Conflicts with existing specs (for the owner)

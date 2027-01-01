@@ -34,7 +34,7 @@ const ringing = (id: string, endedAt: number, label?: TimerLabel): RingingTimer 
 });
 
 function mount(...timers: RingingTimer[]): void {
-    const { Wrapper } = makeCookingWrapper(createTimerStore({ timers, undo: undefined }));
+    const { Wrapper } = makeCookingWrapper(createTimerStore({ timers, undo: [] }));
 
     render(
         <CookingScreen

@@ -97,12 +97,20 @@ sandbox_scheduler_answer_is_busy() {
     [ "$verdict" = 'true' ]
 }
 
-# sandbox_scheduler_show <text>
+# sandbox_scheduler_settle_cli <status> <stderr>
 #
-# @sideEffect Writes to stderr, and nothing for an empty text.
-sandbox_scheduler_show() {
-    if [ -n "$1" ]; then
-        printf '%s\n' "$1" >&2
+# After an AWS call: a busy failure returns $SANDBOX_BUSY and keeps Amazon's text, without the annotations of the script
+# that made the call, which blame credentials. Anything else is shown as it came.
+#
+# @sideEffect Writes to stderr, or sets SANDBOX_BUSY_ANSWER.
+sandbox_scheduler_settle_cli() {
+    if [ "$1" -ne 0 ] && sandbox_scheduler_cli_is_busy "$2"; then
+        SANDBOX_BUSY_ANSWER=$(grep -v '^::' <<<"$2" | tr '\n' ' ')
+        return "$SANDBOX_BUSY"
+    fi
+
+    if [ -n "$2" ]; then
+        printf '%s\n' "$2" >&2
     fi
 }
 
@@ -128,14 +136,7 @@ sandbox_scheduler_invoke() {
     cli_error=$(cat "$error_file")
     rm -f "$error_file"
 
-    # cfnExport's status 2 is a lookup that failed; 1 is a real absence, which is never "busy".
-    if [ "$status" -eq 2 ] && sandbox_scheduler_cli_is_busy "$cli_error"; then
-        # Its own annotation blames credentials, so only Amazon's text is kept.
-        SANDBOX_BUSY_ANSWER=$(grep -v '^::' <<<"$cli_error" | tr '\n' ' ')
-        return "$SANDBOX_BUSY"
-    fi
-
-    sandbox_scheduler_show "$cli_error"
+    sandbox_scheduler_settle_cli "$status" "$cli_error" || return
 
     if [ "$status" -ne 0 ]; then
         echo "::error::the sandbox scheduler is not deployed (no export ${SANDBOX_SCHEDULER_EXPORT}) — deploy packages/infra/global at stage sandbox. Until it runs, every scheduled job stays OFF." >&2
@@ -153,12 +154,7 @@ sandbox_scheduler_invoke() {
     cli_error=$(cat "$error_file")
     rm -f "$response_file" "$error_file"
 
-    if [ "$status" -ne 0 ] && sandbox_scheduler_cli_is_busy "$cli_error"; then
-        SANDBOX_BUSY_ANSWER=$(tr '\n' ' ' <<<"$cli_error")
-        return "$SANDBOX_BUSY"
-    fi
-
-    sandbox_scheduler_show "$cli_error"
+    sandbox_scheduler_settle_cli "$status" "$cli_error" || return
 
     if [ "$status" -ne 0 ]; then
         echo "::error::aws lambda invoke failed for ${fn} — the scheduler did not run." >&2
@@ -193,7 +189,7 @@ sandbox_scheduler_invoke() {
 #
 # @sideEffect Calls CloudFormation and Lambda, and sleeps.
 sandbox_scheduler_run() {
-    local region="$1" payload="$2" tries try=1 status
+    local region="$1" payload="$2" tries status
     shift 2
     tries=$(($# + 1))
 
@@ -209,10 +205,9 @@ sandbox_scheduler_run() {
             break
         fi
 
-        echo "Amazon is busy: try ${try} of ${tries} failed, trying again in ${1} seconds: ${SANDBOX_BUSY_ANSWER}"
+        echo "Amazon is busy: try $((tries - $#)) of ${tries} failed, trying again in ${1} seconds: ${SANDBOX_BUSY_ANSWER}"
         sleep "$1"
         shift
-        try=$((try + 1))
     done
 
     echo "::error::Amazon is busy and no try is left (${tries} of ${tries}), so the sandbox scheduler did not finish: ${SANDBOX_BUSY_ANSWER}" >&2

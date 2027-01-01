@@ -51,6 +51,8 @@ import type { CallerToken } from '../auth/CallerToken.js';
 import { WriteRateLimit } from '../common/throttle/throttle.decorators.js';
 import { AnalyticsService } from '../analytics/analytics.service.js';
 import { RecipeDetailAssembler } from './recipeDetail.assembler.js';
+import { RecipeAddressDal } from './dal/recipeAddress.dal.js';
+import { recipeNotFound } from './recipe.error.js';
 import { IngredientRebindService } from './ingredientRebind.service.js';
 
 // Canonically served under the `/api/{version}/` prefix. The bare `v1/...` entry is a DEPRECATED ALIAS:
@@ -70,6 +72,7 @@ export class RecipesController {
         // Plan 002 U5 — the line rebind command. It writes through `RecipesService.update`, so the route stays on
         // this controller beside the other recipe writes.
         private readonly ingredientRebind: IngredientRebindService,
+        private readonly recipeAddress: RecipeAddressDal,
     ) {}
 
     /** `POST /api/v1/recipes` — create a recipe owned by the caller. */
@@ -148,7 +151,8 @@ export class RecipesController {
     }
 
     /**
-     * `GET /api/v1/recipes/{id}` — fetch one recipe (owner, or any public recipe).
+     * `GET /api/v1/recipes/{id}` — fetch one recipe (owner, or any public recipe). `{id}` is the recipe's row id or
+     * its current public id; it is turned into the row id here, once, and everything after takes the row id.
      *
      * ⛔ `private, no-store`: the body differs by viewer (the owner alone receives each line's `sourceLine`,
      * `transcriptionDisclosure.ts`), so no shared cache may store one viewer's answer and serve it to another.
@@ -157,11 +161,18 @@ export class RecipesController {
     @Header('Cache-Control', 'private, no-store')
     public async getById(
         @CurrentPrincipal() principal: Principal,
-        @Param('id', ParseUUIDPipe) id: string,
+        @Param('id', ParseUUIDPipe) address: string,
         // Forwarded so the food service authorizes the nutrition read AS this user (U10). Omitting it
         // degrades every recipe to nutrition-absent, which is indistinguishable from a food outage.
         @CallerBearerToken() caller: CallerToken | undefined,
     ): Promise<RecipeResponse> {
+        const id = await this.recipeAddress.findRowId(address);
+
+        // Refused with the address as asked.
+        if (id === undefined) {
+            throw recipeNotFound(address);
+        }
+
         // The impact read rides in parallel with the domain read (the `viewerRating` shape one layer
         // up): a Promise.all rejection is the domain read's own 404/403, and the counts merge only
         // onto a response the caller was authorized to receive — so the visibility boundary is
@@ -171,7 +182,13 @@ export class RecipesController {
         const ownerId = principal.userId;
         const [response, impact] = await Promise.all([
             // A READ, so the standard food deadline — a slightly slower right answer beats a degraded one.
-            this.recipesService.getById({ viewerId: ownerId, id: id, caller: caller, budget: 'read' }),
+            this.recipesService.getById({
+                viewerId: ownerId,
+                id: id,
+                askedAs: address,
+                caller: caller,
+                budget: 'read',
+            }),
             this.analytics.readImpactSignals(id),
         ]);
 

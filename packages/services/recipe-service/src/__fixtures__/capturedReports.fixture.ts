@@ -5,6 +5,7 @@ import { vi } from 'vitest';
 export interface CapturedReports {
     readonly events: readonly string[];
     readonly transactions: readonly string[];
+    readonly logs: readonly string[];
     /** Close the tracker and restore the environment. @sideEffect Closes the global client. */
     readonly close: () => Promise<void>;
 }
@@ -28,6 +29,7 @@ export async function captureReports(): Promise<CapturedReports> {
 
     const events: string[] = [];
     const transactions: string[] = [];
+    const logs: string[] = [];
 
     transport.send = (envelope) => {
         for (const [header, payload] of envelope[1]) {
@@ -35,6 +37,8 @@ export async function captureReports(): Promise<CapturedReports> {
                 events.push(JSON.stringify(payload));
             } else if (header.type === 'transaction') {
                 transactions.push(JSON.stringify(payload));
+            } else if (header.type === 'log') {
+                logs.push(JSON.stringify(payload));
             }
         }
 
@@ -44,6 +48,7 @@ export async function captureReports(): Promise<CapturedReports> {
     return {
         events,
         transactions,
+        logs,
         close: async () => {
             await Sentry.close(2_000);
             vi.unstubAllEnvs();

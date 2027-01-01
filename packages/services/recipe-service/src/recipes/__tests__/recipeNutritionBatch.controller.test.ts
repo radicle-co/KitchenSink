@@ -27,6 +27,7 @@ import type { AnalyticsService } from '../../analytics/analytics.service.js';
 import type { RecipeNutritionRequestDto } from '../dto/recipeNutrition.dto.js';
 import { SKIP_ERASURE_LOCK } from '../../account/skipErasureLock.decorator.js';
 import type { RecipeDetailAssembler } from '../recipeDetail.assembler.js';
+import type { RecipeAddressDal } from '../dal/recipeAddress.dal.js';
 import type { IngredientRebindService } from '../ingredientRebind.service.js';
 
 /** The caller's opaque bearer, forwarded to the food service so it authorizes the read AS this user. */
@@ -89,6 +90,7 @@ describe('RecipesController.getNutritionBatch', () => {
             { capture: vi.fn() } as unknown as AnalyticsService,
             // The rebind command is off this route's path.
             {} as unknown as IngredientRebindService,
+            {} as unknown as RecipeAddressDal,
         );
         const body = { recipeIds: ['00000000-0000-4000-8000-000000000001'] } as RecipeNutritionRequestDto;
 

@@ -97,4 +97,10 @@ describe('sentry-scrubbers (web)', () => {
 
         expect(out.request).toEqual({ headers: { Cookie: '[redacted]' } });
     });
+
+    it('ends the request path before its query', () => {
+        const out = scrubEvent({ contexts: { nextjs: { request_path: '/recipes/search?q=zanzibar-quince' } } });
+
+        expect(out).toEqual({ contexts: { nextjs: { request_path: '/recipes/search' } } });
+    });
 });

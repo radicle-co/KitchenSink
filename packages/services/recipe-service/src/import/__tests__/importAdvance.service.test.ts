@@ -16,6 +16,7 @@
  *  - **A call is bounded** by its deadline and its ceilings.
  */
 import { HttpException, HttpStatus, Logger } from '@nestjs/common';
+import { DrizzleQueryError } from 'drizzle-orm';
 import { describe, expect, it, vi, type Mock } from 'vitest';
 
 import type { Role } from '@kitchensink/clerk-verify';
@@ -922,6 +923,24 @@ describe('ImportAdvanceService — saving what is ready', () => {
         expect(declared.slice(2)).toEqual(declared.slice(0, 2));
     });
 
+    it('hands the logger the error itself when the save fails', async () => {
+        const logged = vi.spyOn(Logger.prototype, 'error').mockImplementation(() => undefined);
+        const warned = vi.spyOn(Logger.prototype, 'warn').mockImplementation(() => undefined);
+        const built = build(world());
+
+        const failed = new DrizzleQueryError('insert into "recipes" values ($1)', ['zanzibar-quince']);
+        built.recipes.create.mockRejectedValueOnce(failed);
+
+        try {
+            await built.service.advance(built.principal, CALLER, IMPORT_ID);
+
+            expect(logged).toHaveBeenCalledWith(expect.anything(), { error: failed });
+        } finally {
+            logged.mockRestore();
+            warned.mockRestore();
+        }
+    });
+
     it('⛔ binds every food under the call’s signal, the one the line reads take', async () => {
         const { answered, ingredients, lineView } = run(world());
 
@@ -993,6 +1012,21 @@ describe('ImportAdvanceService — saving what is ready', () => {
         await answered;
 
         expect(ingredients.createFreeformOnce.mock.calls.map((call) => call[0])).toEqual(['pepper', 'FOR THE SAUCE']);
+    });
+
+    it('⛔ marks a declared name only when the raw line became it: a line kept whole, or a food with no usable name', async () => {
+        const named = { ...pepper, name: 'cracked pepper' };
+        const nameless = { ...salt, name: '' };
+        const unmatched = { ...matches, 'L-salt': matches['L-pepper'] };
+        const { answered, ingredients } = run(world({ lines: { 0: [milk, nameless, named] }, matches: unmatched }));
+
+        await answered;
+
+        expect(ingredients.createFreeformOnce.mock.calls.map(([name, , isWholeLine]) => [name, isWholeLine])).toEqual([
+            ['1 tsp salt and pepper', true],
+            ['cracked pepper', false],
+            ['FOR THE SAUCE', true],
+        ]);
     });
 
     it('⛔ saves the row the editor saves: the shown words and the note, and a line kept as written under its saved NAME', async () => {

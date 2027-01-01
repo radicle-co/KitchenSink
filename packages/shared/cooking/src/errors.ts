@@ -43,28 +43,6 @@ export function isInvalidStepIndexError(error: unknown): error is InvalidStepInd
     return error instanceof InvalidStepIndexError;
 }
 
-/** Raised when a caller names a line of a step that the step's split does not contain. */
-export class InvalidLineIndexError extends Error {
-    public constructor(
-        public readonly lineIndex: number,
-        public readonly lineCount: number,
-    ) {
-        super(`Line index ${lineIndex} is outside the range [0, ${lineCount - 1}]`);
-        this.name = 'InvalidLineIndexError';
-        Object.setPrototypeOf(this, InvalidLineIndexError.prototype);
-    }
-}
-
-/**
- * Type guard for {@link InvalidLineIndexError}.
- *
- * @param error - The thrown value.
- * @returns `true` when `error` is an {@link InvalidLineIndexError}.
- */
-export function isInvalidLineIndexError(error: unknown): error is InvalidLineIndexError {
-    return error instanceof InvalidLineIndexError;
-}
-
 /** Raised when a timer length is not a whole number of ms between the shortest and the longest timer. */
 export class InvalidTimerDurationError extends Error {
     public constructor(public readonly durationMs: number) {

@@ -107,13 +107,14 @@ describe('the focus the cook did not move', () => {
     it('stays on the box that was ticked', async () => {
         await open();
         await press(/^Next step/u);
-        const box = screen.getByRole('checkbox', { name: 'Add the butter.' });
+        // The second line: the first is the one a move focuses, so it could not tell a tick from a move.
+        const box = screen.getByRole('checkbox', { name: 'Stir well.' });
         box.focus();
         await settle(() => {
             fireEvent.click(box);
         });
 
-        expect(focused()).toBe(screen.getByRole('checkbox', { name: 'Add the butter.' }));
+        expect(focused()).toBe(screen.getByRole('checkbox', { name: 'Stir well.' }));
     });
 
     it('is not asked for by a kept session that opens on step 3 with a ticked line', async () => {
@@ -145,6 +146,38 @@ describe('the focus the cook did not move', () => {
 
         expect(focused()?.id).toBe(COOKING_STEP_FOCUS_ID);
         expect(focused()?.textContent).toContain('Chop the onion.');
+    });
+});
+
+describe('the second tap of a double tap on Cook it again', () => {
+    it('does not leave from Back on step 1 until Done’s wait has passed again', async () => {
+        const onLeave = vi.fn();
+        const recipe = makeCookingRecipe({ id: 'page', status: RecipeStatus.PUBLISHED, steps: STEPS });
+        render(
+            <CookingScreen
+                read={{ kind: 'ready', recipe, viewerIsOwner: false }}
+                recipeId="page"
+                onLeave={onLeave}
+                onEdit={vi.fn()}
+                onHome={vi.fn()}
+            />,
+            { wrapper: Wrapper },
+        );
+        await settle();
+        await settle();
+        await press(/^Next step/u);
+        await press(/^Next step/u);
+        vi.useFakeTimers();
+        await press('Finish');
+        await settle(() => vi.advanceTimersByTime(DONE_SETTLE_MS));
+        await press('Cook it again');
+
+        await press('Back to the recipe');
+        expect(onLeave).not.toHaveBeenCalled();
+
+        await settle(() => vi.advanceTimersByTime(DONE_SETTLE_MS));
+        await press('Back to the recipe');
+        expect(onLeave).toHaveBeenCalledTimes(1);
     });
 });
 

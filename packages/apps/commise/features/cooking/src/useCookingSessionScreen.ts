@@ -101,9 +101,15 @@ export function useCookingSessionScreen({
     // The tap on Finish must not also choose a Done action (S24, D15), so Done ignores a press until it has settled.
     const settled = useDoneSettled(finished);
 
+    const leaveSettled = (): void => {
+        if (settled) {
+            onLeave();
+        }
+    };
+
     const goBack = (): void => {
         if (where.previous === null) {
-            onLeave();
+            leaveSettled();
 
             return;
         }
@@ -112,12 +118,6 @@ export function useCookingSessionScreen({
     };
 
     const pageNav = navOf({ place: where, copy: copy.nav });
-
-    const leaveSettled = (): void => {
-        if (settled) {
-            onLeave();
-        }
-    };
 
     // Starting over lands on step 1 like a Next does, so it counts as a move.
     const cookAgainSettled = (): void => {

@@ -207,6 +207,16 @@ describe('a move the cook did not make', () => {
 });
 
 describe('the page', () => {
+    // A step opens at its first line because it is a new scroller.
+    it('draws a new step in a new scroller', async () => {
+        await open();
+        const first = screen.getByTestId('cooking-step-column');
+
+        await press(/^Next step/u);
+
+        expect(screen.getByTestId('cooking-step-column')).not.toBe(first);
+    });
+
     // A new page would mount the dock again, so its height would read 0 and a shown Undo could fall.
     it('keeps its dock when Finish draws Done', async () => {
         await open();

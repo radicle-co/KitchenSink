@@ -56,11 +56,7 @@ export interface UseCookingSessionResult {
     readonly focusLine: number | null;
     /** Whether one line of the current step is ticked. */
     readonly isTicked: (lineIndex: number) => boolean;
-    /** Tick a line of the current step. */
-    readonly tick: (lineIndex: number) => void;
-    /** Untick a line of the current step. */
-    readonly untick: (lineIndex: number) => void;
-    /** What a press on a line does: tick it, or untick a ticked one. */
+    /** What a press on a line of the current step does: tick it, or untick a ticked one. Never needed to move on. */
     readonly toggleLine: (lineIndex: number) => void;
     /** The next step, or Done from the last. */
     readonly next: () => void;
@@ -164,14 +160,6 @@ export function useCookingSession(input: UseCookingSessionInput): UseCookingSess
 
     const isTicked = (lineIndex: number): boolean => isLineTicked(ticks, { stepIndex, lineIndex });
 
-    const tick = (lineIndex: number): void => {
-        setTick(lineIndex, true);
-    };
-
-    const untick = (lineIndex: number): void => {
-        setTick(lineIndex, false);
-    };
-
     const toggleLine = (lineIndex: number): void => {
         setTick(lineIndex, !isTicked(lineIndex));
     };
@@ -221,8 +209,6 @@ export function useCookingSession(input: UseCookingSessionInput): UseCookingSess
         status,
         focusLine,
         isTicked,
-        tick,
-        untick,
         toggleLine,
         next,
         back,

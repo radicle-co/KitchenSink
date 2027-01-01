@@ -126,7 +126,7 @@ export const CookingSessionScreen: FC<CookingSessionScreenProps> = ({ recipe, on
         focus: focusStore,
         focusAfterGone: timerDock.focusAfterGone,
     });
-    const alarmDialog = alarm === undefined ? null : <CookingAlarm {...alarm} />;
+    const alarmDialog = alarm === undefined ? null : <CookingAlarm key="alarm" {...alarm} />;
     const dock =
         timerDock.rows.length === 0 ? null : <CookingTimerDock>{timerDockRows(timerDock.rows)}</CookingTimerDock>;
     const { loading } = session;

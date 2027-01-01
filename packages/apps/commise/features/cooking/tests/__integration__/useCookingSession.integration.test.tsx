@@ -147,7 +147,7 @@ describe('useCookingSession — walking the steps', () => {
         const { result } = await mount();
 
         await press(() => {
-            result.current.tick(0);
+            result.current.toggleLine(0);
         });
         await press(() => {
             result.current.next();
@@ -208,13 +208,16 @@ describe('useCookingSession — a command is valid only for the step it was draw
 
     it('keeps a tick queued before Next on the step it was drawn on, never on the new one', async () => {
         const { result, data } = await mount();
-        const { next, tick, untick } = result.current;
+        await press(() => {
+            result.current.toggleLine(0);
+        });
+        const { next, toggleLine } = result.current;
 
         await press(() => {
             next();
-            tick(1);
-            tick(0);
-            untick(0);
+            toggleLine(0);
+            toggleLine(1);
+            toggleLine(1);
         });
 
         await waitFor(() => {
@@ -240,7 +243,7 @@ describe('useCookingSession — a command is valid only for the step it was draw
         const stored = data.get(KEY);
 
         await press(() => {
-            result.current.tick(1);
+            result.current.toggleLine(1);
         });
 
         expect(data.get(KEY)).toBe(stored);
@@ -253,14 +256,14 @@ describe('useCookingSession — ticking lines', () => {
         const { result } = await mount();
 
         await press(() => {
-            result.current.tick(0);
+            result.current.toggleLine(0);
         });
         expect(result.current.focusLine).toBe(1);
         expect(result.current.isTicked(0)).toBe(true);
         expect(result.current.isTicked(1)).toBe(false);
 
         await press(() => {
-            result.current.tick(1);
+            result.current.toggleLine(1);
         });
         expect(result.current.focusLine).toBeNull();
         expect(result.current.isTicked(1)).toBe(true);
@@ -284,10 +287,10 @@ describe('useCookingSession — ticking lines', () => {
         const { result } = await mount();
 
         await press(() => {
-            result.current.tick(0);
+            result.current.toggleLine(0);
         });
         await press(() => {
-            result.current.untick(0);
+            result.current.toggleLine(0);
         });
 
         expect(result.current.focusLine).toBe(0);
@@ -298,7 +301,7 @@ describe('useCookingSession — ticking lines', () => {
         const { result } = await mount();
 
         await press(() => {
-            result.current.tick(0);
+            result.current.toggleLine(0);
         });
         await press(() => {
             result.current.next();
@@ -356,10 +359,10 @@ describe('useCookingSession with the real copy — the Back and Next the cook re
         expect(navFor(result).forward).toMatchObject({ kind: 'next', label: 'Next step' });
 
         await press(() => {
-            result.current.tick(0);
+            result.current.toggleLine(0);
         });
         await press(() => {
-            result.current.tick(1);
+            result.current.toggleLine(1);
         });
         expect(navFor(result).forward).toMatchObject({ kind: 'next', label: 'Next step' });
 
@@ -385,13 +388,13 @@ describe('useCookingSession — the cook comes back (CK-008)', () => {
     it('opens at the same step with the same lines ticked over the same storage', async () => {
         const first = await mount();
         await press(() => {
-            first.result.current.tick(0);
+            first.result.current.toggleLine(0);
         });
         await press(() => {
             first.result.current.next();
         });
         await press(() => {
-            first.result.current.tick(0);
+            first.result.current.toggleLine(0);
         });
         first.unmount();
 
@@ -412,7 +415,7 @@ describe('useCookingSession — the cook comes back (CK-008)', () => {
             first.result.current.next();
         });
         await press(() => {
-            first.result.current.tick(0);
+            first.result.current.toggleLine(0);
         });
         first.unmount();
 
@@ -421,7 +424,7 @@ describe('useCookingSession — the cook comes back (CK-008)', () => {
         expect(result.current.step.lines).toEqual(['Stir until golden.']);
         expect(result.current.isTicked(0)).toBe(true);
         await press(() => {
-            result.current.untick(0);
+            result.current.toggleLine(0);
         });
         expect(result.current.isTicked(0)).toBe(false);
     });
@@ -429,7 +432,7 @@ describe('useCookingSession — the cook comes back (CK-008)', () => {
     it('drops the ticks of a step whose words changed', async () => {
         const first = await mount();
         await press(() => {
-            first.result.current.tick(0);
+            first.result.current.toggleLine(0);
         });
         first.unmount();
 
@@ -491,7 +494,7 @@ describe('useCookingSession — the start', () => {
         const first = await mount(twins);
 
         await settle(() => {
-            first.result.current.tick(0);
+            first.result.current.toggleLine(0);
         });
         expect(first.result.current.isTicked(0)).toBe(true);
         await settle(() => {
@@ -529,7 +532,7 @@ describe('useCookingSession — the start', () => {
             old.result.current.next();
         });
         await settle(() => {
-            old.result.current.tick(0);
+            old.result.current.toggleLine(0);
         });
         const added = [{ stepNumber: 0, instruction: 'Wash your hands.' }, ...STEPS];
         const fresh = await mount(added, old.data);
@@ -539,7 +542,7 @@ describe('useCookingSession — the start', () => {
         expect(old.result.current.isTicked(0)).toBe(true);
 
         await settle(() => {
-            old.result.current.untick(0);
+            old.result.current.toggleLine(0);
         });
 
         expect(entryOf(old.data)?.lineTicks).toEqual([]);
@@ -674,7 +677,7 @@ describe('useCookingSession — the start', () => {
             result.current.next();
         });
         await press(() => {
-            result.current.tick(0);
+            result.current.toggleLine(0);
         });
         await press(() => {
             result.current.back();
@@ -785,13 +788,13 @@ describe('useCookingSession — an untick removes only its own line', () => {
     it('leaves the other ticked line of the same step', async () => {
         const { result, data } = await mount();
         await press(() => {
-            result.current.tick(0);
+            result.current.toggleLine(0);
         });
         await press(() => {
-            result.current.tick(1);
+            result.current.toggleLine(1);
         });
         await press(() => {
-            result.current.untick(1);
+            result.current.toggleLine(1);
         });
 
         expect(result.current.isTicked(0)).toBe(true);
@@ -804,16 +807,16 @@ describe('useCookingSession — an untick removes only its own line', () => {
     it('leaves the same line number of another step', async () => {
         const { result } = await mount();
         await press(() => {
-            result.current.tick(0);
+            result.current.toggleLine(0);
         });
         await press(() => {
             result.current.next();
         });
         await press(() => {
-            result.current.tick(0);
+            result.current.toggleLine(0);
         });
         await press(() => {
-            result.current.untick(0);
+            result.current.toggleLine(0);
         });
         await press(() => {
             result.current.back();

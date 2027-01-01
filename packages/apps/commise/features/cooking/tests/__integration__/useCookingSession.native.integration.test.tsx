@@ -28,7 +28,7 @@ describe('useCookingSession on the native lane', () => {
         const { result } = await mount();
 
         await settle(() => {
-            result.current.tick(0);
+            result.current.toggleLine(0);
         });
         expect(result.current.focusLine).toBe(1);
 

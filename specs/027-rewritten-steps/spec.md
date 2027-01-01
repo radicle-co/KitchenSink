@@ -195,7 +195,7 @@ can always cook from the original steps.
 - **FR-003**: Flow Steps MUST be offered only for a recipe that has been saved as a recipe at least once (not a draft),
   has at least one step with text (`008-FR-033a`), and is not under a takedown or content hold. Each refusal MUST have
   its own reason and its own copy.
-- **FR-004**: The steps and ingredient lines sent for rewriting MUST be capped (the plan sets the figures). Over the
+- **FR-004**: The steps and ingredient names sent for rewriting MUST be capped (the plan sets the figures). Over the
   cap the request MUST be refused before anything is generated or reserved. Text MUST NOT be truncated: a cut recipe
   could lose its last steps and still look complete (the same rule as `004-FR-058`).
 - **FR-005**: Flow Steps MUST be made only when the cook asks, recipe by recipe. Nothing generates Flow Steps in the
@@ -299,7 +299,7 @@ can always cook from the original steps.
   in memory from the saved steps. Spec 003B stores one, because its job keeps no source step text once the job ends. Both run the one function.
 - **FR-043**: Flow Steps MUST carry a credit line wherever they are shown:
     - attached, to the owner: "Steps written by Commise from this recipe." (key `recipes.flowSteps.credit.attached`);
-    - after a replace on a public recipe the cook wrote: "Steps written by Commise with AI, checked by {cook}."
+    - after a replace on a public recipe the cook wrote: "Steps written by Commise with AI, read and shared by {cook}."
       (`recipes.flowSteps.credit.publicOwn`);
     - after a replace on a private copy of another site's recipe: "Steps written by Commise. Based on a recipe at
       {site}." (`recipes.flowSteps.credit.privateSourced`). It replaces the copy's "Saved from {site}" wording,
@@ -483,7 +483,7 @@ Each answer is the best-justified default. Each is **Assumed, owner to confirm**
 - **C-20. No second credit key.** Q: Does this feature keep its own credit for a public version of an imported recipe? → A:
   No. It uses spec 003B's credit keys, so each string has one key. (FR-043) _Assumed, owner to confirm._
 - **C-21. AI disclosure on a public replace.** Q: Does the credit say AI wrote the steps? → A: Yes, in 003B's words
-  ("with AI, checked by {cook}"), so every public page that carries Commise-written steps discloses the same way. (FR-043)
+  ("with AI, read and shared by {cook}"), so every public page that carries Commise-written steps discloses the same way. (FR-043)
   _Assumed, owner to confirm._
 
 ## Conflicts with existing specs (for the owner)

@@ -1,6 +1,8 @@
 import { act, cleanup, renderHook } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
+import { makeCookingWrapper } from '../../src/__fixtures__/makeCookingWrapper.js';
+import { settle } from '../../src/__fixtures__/settleKept.js';
 import { useCookingKeepAwake } from '../../src/useCookingKeepAwake.js';
 import { useCookingSession } from '../../src/useCookingSession.js';
 
@@ -17,15 +19,19 @@ const STEPS = [
     { stepNumber: 4, instruction: 'Serve it hot.' },
 ];
 
-const mount = (steps = STEPS) =>
-    renderHook(
+const mount = async (steps = STEPS) => {
+    const view = renderHook(
         (props: { steps: typeof STEPS }) => {
             const session = useCookingSession({ recipeId: 'rec_1', steps: props.steps });
 
             return { ...session, ...useCookingKeepAwake(session.status) };
         },
-        { initialProps: { steps } },
+        { initialProps: { steps }, wrapper: makeCookingWrapper().Wrapper },
     );
+    await settle();
+
+    return view;
+};
 
 describe('useCookingKeepAwake — the screen stays on while cooking and only then', () => {
     const release = vi.fn(() => Promise.resolve());
@@ -45,51 +51,65 @@ describe('useCookingKeepAwake — the screen stays on while cooking and only the
     });
 
     it('holds a wake lock while cooking and lets go on Done', async () => {
-        const { result } = mount();
+        const { result } = await mount();
 
-        await act(async () => undefined);
+        await act(() => Promise.resolve());
         expect(request).toHaveBeenCalledTimes(1);
         expect(release).not.toHaveBeenCalled();
 
-        act(() => result.current.next());
-        act(() => result.current.next());
-        await act(async () => undefined);
+        await settle(() => {
+            result.current.next();
+        });
+        await settle(() => {
+            result.current.next();
+        });
+        await act(() => Promise.resolve());
         expect(release).not.toHaveBeenCalled();
 
-        act(() => result.current.next());
-        await act(async () => undefined);
+        await settle(() => {
+            result.current.next();
+        });
+        await act(() => Promise.resolve());
         expect(release).toHaveBeenCalledTimes(1);
     });
 
     it('holds it again after Cook it again', async () => {
-        const { result } = mount();
+        const { result } = await mount();
 
-        act(() => result.current.next());
-        act(() => result.current.next());
-        act(() => result.current.next());
-        await act(async () => undefined);
-        act(() => result.current.cookAgain());
-        await act(async () => undefined);
+        await settle(() => {
+            result.current.next();
+        });
+        await settle(() => {
+            result.current.next();
+        });
+        await settle(() => {
+            result.current.next();
+        });
+        await act(() => Promise.resolve());
+        await settle(() => {
+            result.current.cookAgain();
+        });
+        await act(() => Promise.resolve());
 
         expect(request).toHaveBeenCalledTimes(2);
     });
 
     it('lets go when the cook leaves, which unmounts the screen', async () => {
-        const { unmount } = mount();
+        const { unmount } = await mount();
 
-        await act(async () => undefined);
+        await act(() => Promise.resolve());
         unmount();
-        await act(async () => undefined);
+        await act(() => Promise.resolve());
 
         expect(release).toHaveBeenCalledTimes(1);
     });
 
-    it('says whether the screen can be kept on, so the shell shows no promise it cannot keep', () => {
-        const { result } = mount();
+    it('says whether the screen can be kept on, so the shell shows no promise it cannot keep', async () => {
+        const { result } = await mount();
 
         expect(result.current.keepAwakeAvailable).toBe(true);
 
         Reflect.deleteProperty(navigator, 'wakeLock');
-        expect(mount().result.current.keepAwakeAvailable).toBe(false);
+        expect((await mount()).result.current.keepAwakeAvailable).toBe(false);
     });
 });

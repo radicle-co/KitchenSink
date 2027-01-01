@@ -6,19 +6,13 @@
  * @sideEffect Reads Postgres via the injected Drizzle client.
  */
 import { Inject, Injectable } from '@nestjs/common';
-import { parseMediaKey, type MediaKey } from '@kitchensink/recipe-core';
+import { parseMediaKey, type RecipeMediaKeys } from '@kitchensink/recipe-core';
 import { eq } from 'drizzle-orm';
 
-import { DrizzleProvider } from '../../database/database.module.js';
-import type { RecipeDrizzle } from '../../database/client.js';
-import { ownerMediaKeys, recipes } from '../../database/schema/index.js';
+import { DrizzleProvider } from '../database/database.module.js';
+import type { RecipeDrizzle } from '../database/client.js';
+import { ownerMediaKeys, recipes } from '../database/schema/index.js';
 import { RecipeMediaKeysMissingError } from './recipeMediaKeys.error.js';
-
-/** The two keys that name a recipe's objects. */
-export interface RecipeMediaKeys {
-    readonly ownerKey: MediaKey;
-    readonly recipeKey: MediaKey;
-}
 
 @Injectable()
 export class RecipeMediaKeysDal {

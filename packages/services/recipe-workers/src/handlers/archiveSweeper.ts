@@ -56,8 +56,7 @@ export function toArchiveMessage(row: PendingArchiveRow, requestedAt: string): R
     return {
         recipeId: row.recipe_id,
         versionId: row.recipe_version_id,
-        // Both are required: `versionNumber` keys the archive object (ARCH-BE-3) and `ownerId` scopes it
-        // under the prefix GDPR erasure sweeps (verticals-8).
+        // Both are required by the message's contract, and `ownerId` is what the erasure guard asks with.
         versionNumber: row.version_number,
         ownerId: row.created_by,
         requestedAt,

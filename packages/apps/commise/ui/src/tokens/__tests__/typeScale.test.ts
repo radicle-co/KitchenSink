@@ -30,6 +30,10 @@ const ROLE_NAMES = [
     'figureInline',
     'figureStat',
     'figureLarge',
+    'stepText',
+    'timerFigure',
+    'timerName',
+    'stepLabel',
 ];
 
 const roles = Object.entries(typeRole as Record<string, TypeRoleSpec>);

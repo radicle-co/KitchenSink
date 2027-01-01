@@ -68,7 +68,7 @@ export type DeletedRecipesProps = { readonly groups: ErasureLists<DonatableRecip
 
 /** Props for the `EraseConfirmWait` leaves. */
 export interface ConfirmWaitProps {
-    /** The line seen while the confirm action waits. */
+    /** The line at the button: why the confirm action waits, or what a press deletes without a list. */
     readonly line: string | undefined;
     /** What is heard besides it: the end of a shown wait, or the locked sentence, else empty. */
     readonly spoken: string;
@@ -88,7 +88,7 @@ export interface AccountEraseDialogProps {
     readonly confirm: { readonly disabled: boolean; readonly busy: boolean; readonly onPress: () => void };
     /** Cancel, Escape, the backdrop and Back: all refused while `disabled`. */
     readonly cancel: { readonly disabled: boolean; readonly onPress: () => void };
-    /** Why the confirm action waits, seen and said as its description; absent when it does not wait. */
+    /** The line at the button (why it waits, or what a press deletes), also its description; absent otherwise. */
     readonly waitLine?: string;
     /** The end of a wait that was on the screen, or the locked sentence, heard once; else empty. */
     readonly announcement: string;

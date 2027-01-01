@@ -13,7 +13,6 @@ const report = bannedCopyIn({
     editor: await loadDictionary(`${RECIPES}/editor/messages.ts`, 'editorMessages'),
     imports: await loadDictionary(`${RECIPES}/import/messages.ts`, 'importMessages'),
 });
-const absentGroups = report.absent.length === 0 ? 'none' : report.absent.join(', ');
 
 type Fixture = Readonly<Record<string, unknown>>;
 
@@ -74,8 +73,10 @@ describe('bannedCopyIn (the rule, over fixtures)', () => {
 });
 
 describe('the recipe dictionaries', () => {
-    it(`hold no banned word (watched groups that do not exist: ${absentGroups})`, () => {
+    it('hold no banned word', () => {
         expect(report.breaches).toEqual([]);
         expect(report.read).toContain('en.source.rightsLabel');
+        expect(report.absent).toEqual([]);
+        expect(report.read).toContain('en.choice.title');
     });
 });

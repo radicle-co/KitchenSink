@@ -18,7 +18,7 @@ Each metric is tied to a Must Have story. Signals should be queryable via teleme
 
 ### US-001: Enter and Read Step
 
-**Story**: As a cook, I can enter Cooking Mode and see one instruction step at a time in large readable text.
+**Story**: As a cook, I can enter Cooking Mode and see the current step in large readable text, with the coming steps below it.
 
 **FRs**: [FR-032](../spec.md#fr-032)
 

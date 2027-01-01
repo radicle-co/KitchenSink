@@ -8,13 +8,14 @@
  * route; the effect line is always drawn in the footer.
  */
 import { reportResize, resizeObserver as observer } from '@commise/ui/testing/resize-observer';
-import { act, cleanup, screen, within } from '@testing-library/react';
+import { act, cleanup, screen, waitFor, within } from '@testing-library/react';
 import { fireEvent } from '@testing-library/dom';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 // Explicit `.native.js` — tsc and the native config's resolver both map it to the `.native.tsx` leaf.
 import { initialSheet, type StatementSheetState, type StatementSurface } from '../sourceStatement.js';
 import { SourceStatementSheet } from '../SourceStatementSheet.native.js';
+import { useStatementSheet } from '../useStatementSheet.js';
 import { pressFrameOf, render, renderWithTamagui, resolvedStyle } from '@commise/ui/testing/tamagui';
 
 afterEach(cleanup);
@@ -403,5 +404,60 @@ describe('SourceStatementSheet (native) — the footer actions', () => {
         layOut(rowOf('Keep as draft'), 416);
 
         expect(resolvedStyle(rowOf('Keep as draft'), 'flexDirection')).toBe('column-reverse');
+    });
+});
+
+describe('SourceStatementSheet (native) — Return in the field', () => {
+    /** The sheet wired to its real state, as a host wires it. */
+    function Hosted() {
+        const sheet = useStatementSheet({ locale: 'en', onAnswer: vi.fn() });
+
+        return (
+            <SourceStatementSheet
+                open
+                surface="editor"
+                state={sheet.state}
+                dispatch={sheet.dispatch}
+                onConfirm={sheet.confirm}
+                onDismiss={vi.fn()}
+            />
+        );
+    }
+
+    function pressReturn(field: HTMLElement): void {
+        act(() => {
+            field.focus();
+        });
+        fireEvent.keyDown(field, { key: 'Enter' });
+    }
+
+    it.each([
+        ['publicWeb', 'Link to the page', 'https://example.com/r'],
+        ['paidSite', 'Website name or address', 'Sam'],
+        ['book', 'Book or magazine title', 'Joy'],
+    ] as const)('%s: the key says done, closes the field and publishes nothing', async (answer, label, typed) => {
+        const { dispatch, onConfirm, onDismiss } = renderSheet({
+            state: { answer, link: typed, paidSite: typed, bookTitle: typed },
+        });
+        const field = screen.getByLabelText(label);
+
+        pressReturn(field);
+
+        expect(onConfirm).not.toHaveBeenCalled();
+        expect(onDismiss).not.toHaveBeenCalled();
+        expect(dispatch).not.toHaveBeenCalled();
+        expect(field).toHaveProperty('value', typed);
+        await waitFor(() => {
+            expect(document.activeElement).not.toBe(field);
+        });
+        expect(field.getAttribute('enterkeyhint')).toBe('done');
+    });
+
+    it('does nothing in an empty field, and shows no message', () => {
+        render(<Hosted />);
+        fireEvent.click(screen.getByRole('radio', { name: /From a cookbook or magazine/u }));
+        pressReturn(screen.getByLabelText('Book or magazine title'));
+
+        expect(screen.queryByText('Add the book or magazine title.')).toBeNull();
     });
 });

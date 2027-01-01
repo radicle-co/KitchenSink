@@ -2257,7 +2257,7 @@
                             "text": "page/CookingDockFoot (web) — the place of the buttons in the dock."
                         }
                     ],
-                    "description": "The place of the buttons in `DockBody`: upright with the dock's pads. In a sideways row it holds the buttons' least width, also\nfor the question, whose long words would take the timer section's place. On a desktop it is no box at all.",
+                    "description": "The place of the buttons in `DockBody`: upright with the dock's pads. In a sideways row it holds the buttons' least\nwidth, also for the question, whose long words would take the timer section's place. On a desktop it is no box.",
                     "tags": [
                         {
                             "name": "componentKind",
@@ -2297,7 +2297,7 @@
                             "text": "Policy — the page's layout rule places the parts"
                         }
                     ],
-                    "description": "The place of the buttons in `DockBody`: upright with the dock's pads. In a one-row dock it holds the buttons' place, also for\nthe question, whose long words would take the timer section's place.",
+                    "description": "The place of the buttons in `DockBody`: upright with the dock's pads. In a one-row dock it holds the buttons' place,\nalso for the question, whose long words would take the timer section's place.",
                     "tags": [
                         {
                             "name": "pattern",

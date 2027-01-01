@@ -17,6 +17,8 @@ import { makeKeptStore } from '../__fixtures__/makeKeptStore.js';
 import { settle } from '../__fixtures__/settleKept.js';
 import { COOKING_STEP_FOCUS_ID } from '../cookingFocusIds.js';
 import { AlarmSoundContext } from '../timer/alarmSound.js';
+import type { TimerStore } from '../timer/timerStore.js';
+import { staleTab } from '../timerSection/__fixtures__/makeStaleTab.js';
 import { CookingScreen } from '../CookingScreen.js';
 import { DONE_SETTLE_MS } from '../doneSettle.js';
 
@@ -25,8 +27,8 @@ const STEPS = [
     { stepNumber: 2, instruction: 'Serve.' },
 ];
 
-async function setup(steps = STEPS) {
-    const { Wrapper, store } = makeCookingWrapper();
+async function setup(steps = STEPS, timers?: TimerStore) {
+    const { Wrapper, store } = makeCookingWrapper(timers);
     const read = {
         kind: 'ready' as const,
         recipe: makeCookingRecipe({ id: 'r1', status: RecipeStatus.PUBLISHED, steps }),
@@ -465,24 +467,24 @@ describe('a control that had the focus leaves the page with no press', () => {
         expect([next(), button('Start 20 min')]).toContain(document.activeElement);
     });
 
-    it('goes to the heading when a resize draws the dock again, both ways', async () => {
+    it('stays on the row’s Pause when a resize draws the dock again, both ways', async () => {
         await page(1280, 800);
         await press(/Open\.$/u);
         focus(button(/^Pause /u));
 
         await resize(844, 390);
 
-        expect(document.activeElement).not.toBe(document.body);
+        expect(document.activeElement).toBe(button(/^Pause /u));
 
         focus(button(/^Pause /u));
         await resize(390, 844);
 
-        expect(document.activeElement).toBe(heading());
+        expect(document.activeElement).toBe(button(/^Pause /u));
 
         focus(button(/^Pause /u));
         await resize(1280, 800);
 
-        expect(document.activeElement).toBe(heading());
+        expect(document.activeElement).toBe(button(/^Pause /u));
     });
 
     it('stays with the Finish question when a resize draws the dock again', async () => {
@@ -496,6 +498,47 @@ describe('a control that had the focus leaves the page with no press', () => {
 
         expect(keep.isConnected).toBe(false);
         expect(document.activeElement).toBe(screen.getByRole('heading', { name: /still running/u }));
+    });
+
+    it('goes back to Start when the record refuses the start late', async () => {
+        const { one, other } = await staleTab();
+        await setup(STEPS, one);
+        await settle(other);
+
+        await press('Start 20 min');
+
+        expect(document.activeElement).toBe(button('Start 20 min'));
+    });
+
+    it('goes back to the row’s Undo when the record refuses it late', async () => {
+        const { one, other } = await staleTab();
+        await setup(STEPS, one);
+        await press('Start 20 min');
+        await press(/Open\.$/u);
+        await press('Cancel Roast timer');
+        await settle(other);
+        const undo = focus(button(/^Undo, /u));
+
+        await press(/^Undo, /u);
+
+        // The press took the row to running and the refusal brought it back, so this is a new Undo.
+        expect(undo.isConnected).toBe(false);
+        expect(document.activeElement).toBe(button(/^Undo, /u));
+    });
+
+    it('keeps its claim in a window that is not active, which gets no focus event', async () => {
+        const { ids, end } = await page(390, 844, 2);
+        await press(/Open\.$/u);
+        vi.spyOn(document, 'hasFocus').mockReturnValue(false);
+        const silence = (event: Event) => event.stopPropagation();
+        focus(screen.getAllByRole('button', { name: /^Pause /u })[0]!);
+        window.addEventListener('focusin', silence, true);
+
+        await end(ids[0]!);
+        await end(ids[1]!);
+        window.removeEventListener('focusin', silence, true);
+
+        expect([next(), button('Start 20 min')]).toContain(document.activeElement);
     });
 
     it('takes the focus from nobody who stands outside the dock', async () => {

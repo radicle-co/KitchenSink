@@ -145,12 +145,12 @@ export function useTimerSection(input: TimerSectionInput): TimerSectionModel {
     // the page (the started line, the row's Pause) had the focus.
     const refused = useEffectEvent((refusal: RefusedTimer): void => {
         // A press made since keeps its focus: ask only where what the refusal takes away held it, or nothing did.
-        const held = focus.focusedId();
+        const focused = focus.focusedId();
         const taken =
             refusal.kind === 'start'
                 ? [TIMER_STARTED_FOCUS_ID]
                 : [timerPrimaryFocusId(refusal.id), timerCancelFocusId(refusal.id)];
-        const free = held === null || taken.includes(held);
+        const free = focused === null || taken.includes(focused);
 
         if (refusal.kind === 'restore') {
             setRefusedUndo((held) => new Set(held).add(refusal.id));

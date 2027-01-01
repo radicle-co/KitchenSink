@@ -1,9 +1,9 @@
 'use client';
 
 /**
- * @module useLostFocus — web: a control of the page had the focus and left the page with no press: a row or the bar that
- * changes its kind, another tab's cancel, or a resize that builds another dock. The phone has no such hook: it has no
- * other tab, and nothing there can read where a screen reader stands.
+ * @module useLostFocus — web: a control of the page had the focus and left the page with no press: a row or the bar
+ * that changes its kind, another tab's cancel, or a resize that builds another dock. The phone has no such hook: it
+ * has no other tab, and nothing there can read where a screen reader stands.
  *
  * @pattern Observer — an effect after each commit over the control that holds the focus
  */
@@ -39,11 +39,14 @@ const createClaim = () => {
 
 /**
  * @param focusedId - The focus id of the control that holds the focus, or `null`.
- * @param place - Asks for the place the focus goes to, given the id of the control that left.
+ * @param place - Asks for the place the focus goes to, given the id of the control that left. Returns that id.
  * @returns The handlers of the page's root.
  * @sideEffect Reads the focused element after each commit, and asks for focus only when a control left it empty.
  */
-export function useLostFocus(focusedId: () => string | null, place: (lost: string | null) => void): LostFocusHandlers {
+export function useLostFocus(
+    focusedId: () => string | null,
+    place: (lost: string | null) => string | undefined,
+): LostFocusHandlers {
     const [claim] = useState(createClaim);
     const goOn = useEffectEvent((): void => {
         if (document.activeElement !== null && document.activeElement !== document.body) {
@@ -52,8 +55,15 @@ export function useLostFocus(focusedId: () => string | null, place: (lost: strin
 
         const lost = claim.take();
 
-        if (lost !== undefined) {
-            place(lost.id);
+        if (lost === undefined) {
+            return;
+        }
+
+        const asked = place(lost.id);
+
+        // A window that is not active gets no focus event, so the claim on the new place is made here.
+        if (asked !== undefined && !document.hasFocus()) {
+            claim.hold(asked);
         }
     });
 

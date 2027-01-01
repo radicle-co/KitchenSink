@@ -12,7 +12,7 @@ import { cookingStepsOf, stepDigestsOf } from '@kitchensink/cooking-core';
 import { useState } from 'react';
 
 import { quoteLanguageOf } from './alarm/quoteLanguage.js';
-import { COOKING_DONE_TITLE_FOCUS_ID, COOKING_FORWARD_FOCUS_ID, COOKING_STEP_FOCUS_ID } from './cookingFocusIds.js';
+import { COOKING_DONE_TITLE_FOCUS_ID, COOKING_STEP_FOCUS_ID } from './cookingFocusIds.js';
 import type { CookingRecipe } from './cookingViewProps.js';
 import { cookingMessages } from './messages.js';
 import type { CookingDockActionsProps } from './page/dockProps.js';
@@ -23,13 +23,8 @@ import type { FinishChoiceProps } from './timerSection/sectionProps.js';
 import { sectionLayoutOf } from './timerSection/sectionLayout.js';
 import { startOffer } from './timerSection/startOffer.js';
 import type { SectionRoom } from './timerSection/timerSectionElement.js';
-import {
-    TIMER_FINISH_FOCUS_ID,
-    TIMER_SECTION_FOCUS_ID,
-    TIMER_TRAY_HEADING_FOCUS_ID,
-    TIMER_START_FOCUS_ID,
-} from './timerSection/timerFocusIds.js';
 import { timerSectionMessages } from './timerSection/timerSectionMessages.js';
+import { focusSuccessor } from './focusSuccessor.js';
 import { useTimerSection, type TimerSectionModel, type TimerSectionInput } from './timerSection/useTimerSection.js';
 import { useCookingFocus } from './useCookingFocus.js';
 import { useFinishQuestion } from './useFinishQuestion.js';
@@ -69,7 +64,7 @@ export interface CookingSectionScreen {
     readonly goBack: () => void;
     /** Where the focus goes once no timer is left to hold it. */
     readonly focusAfterGone: () => void;
-    readonly placeLostFocus: (lost: string | null) => void;
+    readonly placeLostFocus: (lost: string | null) => string | undefined;
 }
 
 /**
@@ -95,19 +90,6 @@ export function useCookingSectionScreen(recipe: CookingRecipe, model: CookingSes
     const step = stepOf(recipe, model.session.place.position - 1);
 
     const focusAfterGone = (): void => {
-        // The question stands where the buttons were.
-        if (question !== undefined) {
-            focusStore.request(TIMER_FINISH_FOCUS_ID);
-
-            return;
-        }
-
-        if (finished) {
-            focusStore.request(COOKING_DONE_TITLE_FOCUS_ID);
-
-            return;
-        }
-
         // The offer of the list as it is now, which the render that holds this press has not seen.
         const offer = startOffer({
             recipeId: recipe.id,
@@ -118,7 +100,15 @@ export function useCookingSectionScreen(recipe: CookingRecipe, model: CookingSes
             duration: copy.duration,
         });
 
-        focusStore.request(offer.kind === 'start' ? TIMER_START_FOCUS_ID : COOKING_FORWARD_FOCUS_ID);
+        focusStore.request(
+            focusSuccessor(null, {
+                question: question !== undefined,
+                finished,
+                section: 'none',
+                rowIds: [],
+                offer: offer.kind,
+            }),
+        );
     };
 
     const section = useTimerSection({
@@ -133,25 +123,29 @@ export function useCookingSectionScreen(recipe: CookingRecipe, model: CookingSes
         step,
     });
 
-    /** Where the focus goes when the control that held it left the page with no press. */
-    const placeLostFocus = (lost: string | null): void => {
-        // A move to a step or to the end has chosen its own place, and the store keeps only the latest request.
+    /**
+     * Asks for focus where a control that held it left the page with no press.
+     *
+     * @param lost - The focus id of that control, or `null`.
+     * @returns The id it asked for, or nothing where a move has chosen its own place.
+     * @sideEffect Requests focus.
+     */
+    const placeLostFocus = (lost: string | null): string | undefined => {
+        // The store keeps only the latest request, so a move to a step or to the end keeps its own.
         if (focusStore.isPending(COOKING_STEP_FOCUS_ID) || focusStore.isPending(COOKING_DONE_TITLE_FOCUS_ID)) {
-            return;
+            return undefined;
         }
 
-        // The same button again: another one under a held Enter would do what nobody pressed.
-        if (lost === COOKING_FORWARD_FOCUS_ID && question === undefined) {
-            focusStore.request(COOKING_FORWARD_FOCUS_ID);
-        } else if (question !== undefined) {
-            focusStore.request(TIMER_FINISH_FOCUS_ID);
-        } else if (section.view.kind === 'open') {
-            focusStore.request(TIMER_TRAY_HEADING_FOCUS_ID);
-        } else if (section.view.kind === 'closed') {
-            focusStore.request(TIMER_SECTION_FOCUS_ID);
-        } else {
-            focusAfterGone();
-        }
+        const next = focusSuccessor(lost, {
+            question: question !== undefined,
+            finished,
+            section: section.view.kind,
+            rowIds: section.view.kind === 'open' ? section.view.rows.map((row) => row.id) : [],
+            offer: section.offer.kind,
+        });
+        focusStore.request(next);
+
+        return next;
     };
 
     const held = section.view.kind === 'open' && section.view.rows.some((row) => row.kind === 'cancelled');

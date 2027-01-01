@@ -6,11 +6,11 @@
  */
 import { NO_TIMER, reduceTimer, type TimerState } from '@kitchensink/cooking-core';
 import { makeSectionFocus } from '../__fixtures__/makeSectionFocus.js';
+import { nineOthers, staleTab } from '../__fixtures__/makeStaleTab.js';
 import { makeEndedAway, makePaused, makeRunning, makeRinging } from '../__fixtures__/makeSectionTimers.js';
 import { act, cleanup, renderHook } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { makeKeptStore } from '../../__fixtures__/makeKeptStore.js';
 import { settle as settleKept } from '../../__fixtures__/settleKept.js';
 import { makeCookingWrapper } from '../../__fixtures__/makeCookingWrapper.js';
 import { timerPrimaryFocusId } from '../../cookingFocusIds.js';
@@ -46,13 +46,6 @@ afterEach(() => {
 });
 
 const STEP = { stepIndex: 0, lines: ['Bring the water to the boil for 5 min.'], timerSeconds: 300, stepDigest: 'd' };
-
-/** Nine long timers of another recipe, so one more fills the list of ten. */
-const nineOthers = () =>
-    Array.from({ length: 9 }, (_, n) => ({
-        ...makeRunning({ id: `other${String(n)}`, endsAt: Date.now() + 3_600_000 }),
-        recipeId: 'other',
-    }));
 
 const makeHint = (shown = false) => ({
     wasShown: vi.fn(async () => Promise.resolve(shown)),
@@ -647,45 +640,6 @@ describe('the width a done row’s words are fitted to', () => {
         expect(vi.mocked(trayRows).mock.lastCall?.[0].space.width).toBe(width);
     });
 });
-
-/** A tab whose list is behind the record: another tab's tenth timer is kept, and this tab has not read it. */
-const staleTab = async () => {
-    const data = new Map<string, string>();
-
-    const tab = async (): Promise<TimerStore> => {
-        const { kept } = makeKeptStore(data);
-        const store = createTimerStore(undefined, kept);
-
-        store.connect();
-        await kept.scope('A');
-        await settleKept();
-
-        return store;
-    };
-
-    const one = await tab();
-
-    // Nine of the ten places are taken before the second tab reads the record.
-    for (const { recipeId, stepIndex, stepDigest, origin } of nineOthers()) {
-        one.start({ recipeId, stepIndex, stepDigest, origin, label: undefined, durationMs: 3_600_000 });
-    }
-
-    await settleKept();
-    const two = await tab();
-
-    const other = () => {
-        two.start({
-            recipeId: 'r1',
-            stepIndex: 5,
-            stepDigest: 'e',
-            label: undefined,
-            origin: { kind: 'added' },
-            durationMs: 60_000,
-        });
-    };
-
-    return { one, other };
-};
 
 const press = async (drawn: Drawn, action: (model: Drawn['hook']['result']['current']) => void) => {
     await settleKept(() => {

@@ -1,6 +1,6 @@
 // @vitest-environment node
 /**
- * Labels fit by arithmetic (plan 0019, KTD5): the SemiBold widths are the font files' own, a digit has one width, and
+ * Labels fit by arithmetic (`specs/008-cooking-mode/plan.md` section 11): the SemiBold widths are the font files' own, a digit has one width, and
  * the first label that fits wins.
  *
  * Mutation lens: measure a SemiBold label with the Regular table, give digits their proportional widths, compare with

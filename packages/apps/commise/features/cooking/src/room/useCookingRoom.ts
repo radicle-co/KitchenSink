@@ -2,7 +2,7 @@
 
 /**
  * @module room/useCookingRoom — the web room: the window and the root font size, which is the cook's text size. A change
- * of the browser's font setting with no resize is read at the next resize or reload (plan 0019, KTD4).
+ * of the browser's font setting with no resize is read at the next resize or reload (`specs/008-cooking-mode/plan.md` section 11).
  *
  * @pattern Adapter — the window and the root font size in, a room out
  */

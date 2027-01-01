@@ -40,6 +40,7 @@ export function initObservability(env: SourceEnvironment): boolean {
         enableLogs: true,
         sendDefaultPii: false,
         beforeSend: scrubEvent,
+        beforeSendTransaction: scrubEvent,
         beforeSendLog: scrubLog,
     });
 

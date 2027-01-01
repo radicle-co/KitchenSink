@@ -1,33 +1,94 @@
-import { Text } from '@commise/ui/text';
+import { Text, useTextScale } from '@commise/ui/text';
 import type { FC } from 'react';
+import { useWindowDimensions } from 'react-native';
 import { XStack, YStack } from 'tamagui';
 
+import { isNarrowestPage, isNarrowPage } from './narrowPage.js';
 import type { LiveRowLayoutProps } from './sectionProps.js';
+import { timeParts } from './timeParts.js';
 import { TimerLine } from './TimerLine.native.js';
 
+/** The column of the time at 100% text (6.25rem). */
+const TIME_COLUMN_PX = 100;
+
 /**
- * A live row: the time, who the timer is, its buttons, and its line under them.
+ * A live row: the time in its own column, who the timer is, its buttons, and its line under them. On a narrow page the
+ * words take the first line, and the time and the buttons the second.
  *
  * @componentKind render
  */
-export const LiveRowLayout: FC<LiveRowLayoutProps> = ({ time, name, line, spoken, fraction, fill, children }) => (
-    <YStack gap="$2">
-        <XStack alignItems="center" gap="$3">
-            <XStack accessible aria-label={spoken} flex={1} alignItems="center" gap="$3">
-                <Text typeRole="timerFigure" color="$ink">
-                    {time}
+export const LiveRowLayout: FC<LiveRowLayoutProps> = ({
+    time,
+    timeInk,
+    name,
+    line,
+    spoken,
+    fraction,
+    fill,
+    children,
+}) => {
+    const { width } = useWindowDimensions();
+    const scale = useTextScale();
+    const narrow = isNarrowPage(width, scale);
+    const unitRole = isNarrowestPage(width, scale) ? 'label' : 'timerFigure';
+    const ink = timeInk === 'ink' ? '$ink' : '$inkSoft';
+    // The row's spoken name says the time.
+    const figure = (
+        <Text
+            aria-hidden
+            typeRole="timerFigure"
+            color={ink}
+            numberOfLines={1}
+            minWidth={TIME_COLUMN_PX * scale}
+            flexShrink={0}
+            flexGrow={narrow ? 1 : 0}
+        >
+            {timeParts(time).map((part, index) => (
+                <Text key={index} typeRole={part.unit ? unitRole : 'timerFigure'} color={ink}>
+                    {part.text}
                 </Text>
-                <YStack flex={1}>
-                    <Text typeRole="bodyStrong" color="$ink">
-                        {name}
-                    </Text>
-                    <Text typeRole="meta" color="$inkMuted">
-                        {line}
-                    </Text>
-                </YStack>
-            </XStack>
-            {children}
+            ))}
+        </Text>
+    );
+    const words = (
+        <XStack
+            accessible
+            aria-label={spoken}
+            flexWrap="wrap"
+            flexDirection={narrow ? 'row' : 'column'}
+            alignItems={narrow ? 'baseline' : 'flex-start'}
+            columnGap={Math.ceil(Math.max(16, 12 * scale) / 4) * 4}
+            flexGrow={1}
+            flexShrink={1}
+            flexBasis={narrow ? '100%' : 0}
+        >
+            <Text typeRole="bodyStrong" color="$ink">
+                {name}
+            </Text>
+            <Text typeRole="meta" color="$inkMuted">
+                {line}
+            </Text>
         </XStack>
-        <TimerLine fraction={fraction} fill={fill} />
-    </YStack>
-);
+    );
+
+    return (
+        <YStack gap="$2">
+            {narrow ? (
+                <YStack gap={4} marginBottom={4}>
+                    {words}
+                    <XStack alignItems="center" gap="$3">
+                        {figure}
+                        {children}
+                    </XStack>
+                </YStack>
+            ) : (
+                <XStack alignItems="center" gap="$3">
+                    {figure}
+                    {words}
+                    {children}
+                </XStack>
+            )}
+            <TimerLine fraction={fraction} fill={fill} />
+        </YStack>
+    );
+};

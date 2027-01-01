@@ -35,7 +35,10 @@ describe.each([
         const { container } = render(<Row {...props()} />);
         const group = screen.getByRole('group', { name: 'Water, 3 minutes 12 seconds left, step 3' });
 
-        expect(group.textContent).toBe('3:12WaterStep 3');
+        expect(group.textContent).toBe('WaterStep 3');
+        expect(screen.getByText('3:12').parentElement?.className.split(' ')).toContain(
+            Row === PausedTrayRow ? 'text-ink-soft' : 'text-ink',
+        );
         expect(fillOf(container)).toBe(fill);
     });
 

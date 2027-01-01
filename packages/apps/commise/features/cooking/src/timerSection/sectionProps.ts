@@ -87,6 +87,8 @@ export interface LiveTrayRowProps {
 
 /** What both live rows are laid out from. The buttons are children. */
 export interface LiveRowLayoutProps extends Pick<LiveTrayRowProps, 'time' | 'name' | 'line' | 'spoken' | 'fraction'> {
+    /** `inkSoft` while paused. */
+    readonly timeInk: 'ink' | 'inkSoft';
     readonly fill: TimerLineFill;
     readonly children: ReactNode;
 }

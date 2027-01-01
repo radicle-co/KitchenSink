@@ -10,7 +10,7 @@ import type { LiveTrayRowProps } from './sectionProps.js';
  * @componentKind render
  */
 export const PausedTrayRow: FC<LiveTrayRowProps> = ({ toggle, cancel, ...row }) => (
-    <LiveRowLayout {...row} fill="lineControl">
+    <LiveRowLayout {...row} fill="lineControl" timeInk="inkSoft">
         <Button variant="soft" size="mdSnug" icon="play" {...toggle}>
             {null}
         </Button>

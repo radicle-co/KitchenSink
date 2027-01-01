@@ -763,16 +763,16 @@ export function parseJobQueries(client: RecipeServiceClient) {
 const PUBLIC_VERSION_POLL_INTERVAL_MS = 4000;
 
 /**
- * When to read a public-version job again, or `false` to stop. Only `pending` and `writing` move. A read answered
+ * When to read a public-version job again, or `0` to stop. Only `pending` and `writing` move. A read answered
  * "not found" stops it too: the last answer held still says `writing`. Any other failed read keeps polling while an
  * answer is held; a first read that fails is the page's own "try again". Pure.
  */
-function publicVersionPollIntervalOf(job: PublicVersionJobResponse | undefined, error: unknown): number | false {
+function publicVersionPollIntervalOf(job: PublicVersionJobResponse | undefined, error: unknown): number {
     if (isNotFoundError(error)) {
-        return false;
+        return 0;
     }
 
-    return job?.state === 'pending' || job?.state === 'writing' ? PUBLIC_VERSION_POLL_INTERVAL_MS : false;
+    return job?.state === 'pending' || job?.state === 'writing' ? PUBLIC_VERSION_POLL_INTERVAL_MS : 0;
 }
 
 /**

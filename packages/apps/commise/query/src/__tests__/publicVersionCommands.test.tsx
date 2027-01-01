@@ -121,9 +121,9 @@ describe('the offer read through the app query client', () => {
         let failed: boolean | undefined;
 
         act(() => {
-            void result.current().then((answer) => {
-                failed = answer.isError;
-            });
+            void (async () => {
+                failed = (await result.current()).isError;
+            })();
         });
         await act(() => vi.runAllTimersAsync());
 

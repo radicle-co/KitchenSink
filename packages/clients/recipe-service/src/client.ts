@@ -852,8 +852,8 @@ export class RecipeServiceClient {
     }
 
     /**
-     * Send a public-version command (a `POST` unless said otherwise) with one deadline over the token, its replay and the request. The request's own
-     * limit starts after the token, so a slow token would send a command long after the press.
+     * Send a command (a `POST` unless said otherwise) with one deadline over the token, its replay and the request.
+     * The request's own limit starts after the token, so a slow token would send a command long after the press.
      *
      * @sideEffect Performs an authenticated HTTP request.
      */

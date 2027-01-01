@@ -55,8 +55,9 @@ export function useImportChoiceReads(entry: ImportChoiceEntry, local: ImportChoi
     const shareOffer = usePublicVersionOffer(recipeId);
     // The later route's offer, once for each version that becomes ready; a new render asks nothing.
     const attempts = job.data?.state === 'ready' ? job.data.attempts : undefined;
+    const versionOfferKey = [...recipeServiceKeys.publicVersionOffer(recipeId), jobId, attempts];
     const versionOffer = useQuery({
-        queryKey: [...recipeServiceKeys.publicVersionOffer(recipeId), jobId, attempts],
+        queryKey: versionOfferKey,
         queryFn: () => client.getPublicVersionOffer(recipeId),
         enabled: entry.kind === 'recipe' && attempts !== undefined,
         staleTime: Infinity,
@@ -83,7 +84,7 @@ export function useImportChoiceReads(entry: ImportChoiceEntry, local: ImportChoi
     /** Put a changed offer in the item's read, so the old one is never sent again. @sideEffect Writes the cache. */
     const holdOffer = (offer: PublicVersionOffer) => {
         if (entry.kind === 'recipe') {
-            queryClient.setQueryData([...recipeServiceKeys.publicVersionOffer(recipeId), jobId, attempts], { offer });
+            queryClient.setQueryData(versionOfferKey, { offer });
         } else if (item.data !== undefined) {
             queryClient.setQueryData(recipeServiceKeys.importItem(importId, ordinal), {
                 ...item.data,

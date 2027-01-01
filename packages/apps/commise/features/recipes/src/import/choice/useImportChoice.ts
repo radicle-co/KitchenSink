@@ -19,6 +19,7 @@ import {
     pathOf,
     sameVersion,
     screenOf,
+    versionOf,
 } from './importChoiceMachine.js';
 import type { ExitButton, ImportChoiceEntry, VersionEdits } from './importChoiceMachine.js';
 import { shownOfferOf, useImportChoiceCommands } from './useImportChoiceCommands.js';
@@ -54,7 +55,7 @@ export function useImportChoice({ entry, host }: UseImportChoiceOptions) {
 
     const screen = screenOf(facts, local);
     const path = pathOf(entry, local);
-    const standing = slotStandingOf(slots.data, slots.isPending);
+    const standing = slotStandingOf(slots.data);
     const freeSlot =
         (standing.kind === 'open' || standing.kind === 'unlimited') &&
         (local.slotsFullAt === null || slots.dataUpdatedAt > local.slotsFullAt);
@@ -73,7 +74,6 @@ export function useImportChoice({ entry, host }: UseImportChoiceOptions) {
         privateRecipeId,
     });
 
-    /** An exit that sends nothing moves her, offline and while a command runs too. */
     const walkBy = (exit: Exit) => {
         if (exit.landing === 'choice') {
             dispatch({ type: 'wentToChoice' });
@@ -111,7 +111,7 @@ export function useImportChoice({ entry, host }: UseImportChoiceOptions) {
             return;
         }
 
-        const version = 'version' in screen ? screen.version : null;
+        const version = versionOf(screen);
         const edited = local.edits !== null && version !== null && sameVersion(local.edits.of, version);
 
         if (edited && asksFirst(button)) {
@@ -135,7 +135,7 @@ export function useImportChoice({ entry, host }: UseImportChoiceOptions) {
         share,
         toggleLeaveOut: (place: number) => dispatch({ type: 'leaveOutToggled', place }),
         edit: (edits: Pick<VersionEdits, 'title' | 'steps'>) => {
-            const version = 'version' in screen ? screen.version : null;
+            const version = versionOf(screen);
 
             if (version !== null) {
                 dispatch({ type: 'edited', of: version, ...edits });

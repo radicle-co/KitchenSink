@@ -24,6 +24,7 @@ import type {
 } from '@kitchensink/schema-recipe';
 
 import type { Exit } from './exits.js';
+import { versionOf } from './importChoiceMachine.js';
 import type {
     ImportChoiceEvent,
     ImportChoiceLocal,
@@ -53,8 +54,6 @@ export function shownOfferOf(offer: PublicVersionOffer | undefined): ShownPublic
         ? { kind: offer.kind, credit: offer.credit }
         : undefined;
 }
-
-const versionOf = (screen: ImportChoiceScreen) => ('version' in screen ? (screen.version ?? undefined) : undefined);
 
 const jobOf = (screen: ImportChoiceScreen): string =>
     (screen.kind === 'oneWay' ? screen.jobId : versionOf(screen)?.jobId) ?? '';
@@ -89,7 +88,7 @@ export function useImportChoiceCommands(context: ImportChoiceCommandContext) {
         networkMode: 'always',
     });
 
-    const noticed = (kind: 'offline' | 'pickOne' | 'laterFailed') => dispatch({ type: 'noticed', notice: { kind } });
+    const noticed = (kind: 'offline' | 'laterFailed') => dispatch({ type: 'noticed', notice: { kind } });
 
     /** Apply what a failed command means to the page. */
     const failed = async (
@@ -97,7 +96,11 @@ export function useImportChoiceCommands(context: ImportChoiceCommandContext) {
         name: PublicVersionCommandName,
         request?: PublishPublicVersionRequest,
     ): Promise<() => void> => {
-        const reaction = reactionTo(error, { command: name, version: versionOf(screen), ageAsked: local.ageAsked });
+        const reaction = reactionTo(error, {
+            command: name,
+            version: versionOf(screen) ?? undefined,
+            ageAsked: local.ageAsked,
+        });
 
         if (name === 'cancel' || name === 'delete') {
             dispatch({ type: 'discardNotDone' });
@@ -117,11 +120,13 @@ export function useImportChoiceCommands(context: ImportChoiceCommandContext) {
         return () => {
             const { offerChanged, offer, askAge, slotsFull, notice, openRecipe } = reaction;
 
-            if (offerChanged === true && offer === undefined) {
-                dispatch({ type: 'offerChanged', staleAt: reads.offerReadAt });
-            } else if (offerChanged === true && offer !== undefined) {
-                reads.holdOffer(offer);
-                dispatch({ type: 'offerChanged' });
+            if (offerChanged === true) {
+                if (offer === undefined) {
+                    dispatch({ type: 'offerChanged', staleAt: reads.offerReadAt });
+                } else {
+                    reads.holdOffer(offer);
+                    dispatch({ type: 'offerChanged' });
+                }
             } else if (askAge === true && request !== undefined) {
                 dispatch({ type: 'ageNeeded', request });
             } else if (slotsFull === true) {
@@ -167,7 +172,7 @@ export function useImportChoiceCommands(context: ImportChoiceCommandContext) {
     };
 
     /** Whether the offer on the page is one the server called changed; it is read again first. */
-    const isOfferStale = (): boolean => {
+    const rereadIfOfferStale = (): boolean => {
         const stale = local.offerStaleAt !== null && reads.offerReadAt <= local.offerStaleAt;
 
         if (stale) {
@@ -200,7 +205,7 @@ export function useImportChoiceCommands(context: ImportChoiceCommandContext) {
     const startChoice = (choice: 'public' | 'both') => {
         const offer = shownOfferOf(reads.item.data?.item.offer);
 
-        if (offer !== undefined && !isOfferStale()) {
+        if (offer !== undefined && !rereadIfOfferStale()) {
             send('start', () => startFrom(choice, offer));
         }
     };
@@ -246,7 +251,7 @@ export function useImportChoiceCommands(context: ImportChoiceCommandContext) {
 
         const shownOffer = shownOfferOf(screen.offer);
 
-        if (shownOffer !== undefined && !isOfferStale()) {
+        if (shownOffer !== undefined && !rereadIfOfferStale()) {
             const { job: ready, edits } = screen;
 
             publishVersion({
@@ -305,9 +310,7 @@ export function useImportChoiceCommands(context: ImportChoiceCommandContext) {
                     return () => {
                         if (state === 'published') {
                             dispatch({ type: 'discardNotDone' });
-                        }
-
-                        if (state !== 'published' && exit.landing === 'recipe' && privateRecipeId !== undefined) {
+                        } else if (exit.landing === 'recipe' && privateRecipeId !== undefined) {
                             dispatch({ type: 'leftFor', recipeId: privateRecipeId });
                         }
                     };

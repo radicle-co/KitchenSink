@@ -4,7 +4,7 @@
  *
  * @pattern Specification - one pure table from page, path and private places to the command, landing and announcement
  */
-import { PUBLIC_VERSION_ATTEMPT_LIMIT } from './importChoiceMachine.js';
+import { MAX_PUBLIC_ATTEMPTS } from '@kitchensink/recipe-core/public-version/job-expiry';
 import type { ExitButton, ImportChoicePath, ImportChoiceScreen } from './importChoiceMachine.js';
 
 export interface Exit {
@@ -38,28 +38,8 @@ export function asksFirst(button: ExitButton): boolean {
     return button === 'back' || button === 'retry' || button === 'keepPrivate';
 }
 
-/** Whether the page stands on a job that is not cancelled. Pure. */
-function hasJob(screen: ImportChoiceScreen): boolean {
-    switch (screen.kind) {
-        case 'writing':
-        case 'review':
-        case 'budget':
-        case 'unknown':
-            return true;
-        case 'blocked':
-        case 'failed':
-            return screen.version !== null;
-        case 'oneWay':
-            return screen.jobId !== null;
-        default:
-            return false;
-    }
-}
-
 /** "Keep it just for me" with a free private place, else "Discard this import". Pure. */
-function keepOrDiscard(screen: ImportChoiceScreen, freeSlot: boolean): Exits {
-    const live = hasJob(screen);
-
+function keepOrDiscard(live: boolean, freeSlot: boolean): Exits {
     if (freeSlot) {
         return { keepPrivate: live ? exit('keepPrivate', 'recipe') : exit('save', 'stay') };
     }
@@ -76,14 +56,14 @@ function publicExits(screen: ImportChoiceScreen, freeSlot: boolean): Exits {
             return { discard: exit('cancel', 'myRecipes', 'discardDone') };
         case 'review':
             return {
-                ...keepOrDiscard(screen, freeSlot),
-                ...retryUnlessFinal(screen.version.attempts >= PUBLIC_VERSION_ATTEMPT_LIMIT),
+                ...keepOrDiscard(true, freeSlot),
+                ...retryUnlessFinal(screen.version.attempts >= MAX_PUBLIC_ATTEMPTS),
             };
         case 'blocked':
         case 'failed':
-            return { ...keepOrDiscard(screen, freeSlot), ...retryUnlessFinal(screen.final) };
+            return { ...keepOrDiscard(screen.version !== null, freeSlot), ...retryUnlessFinal(screen.final) };
         case 'budget':
-            return keepOrDiscard(screen, freeSlot);
+            return keepOrDiscard(true, freeSlot);
         case 'choice':
             return freeSlot ? { saveCopy: exit('save', 'stay') } : {};
         case 'oneWay':
@@ -112,7 +92,7 @@ function savedExits(screen: ImportChoiceScreen): Exits {
         case 'budget':
             return { stop };
         case 'review':
-            return { stop, ...retryUnlessFinal(screen.version.attempts >= PUBLIC_VERSION_ATTEMPT_LIMIT) };
+            return { stop, ...retryUnlessFinal(screen.version.attempts >= MAX_PUBLIC_ATTEMPTS) };
         case 'blocked':
         case 'failed':
             return { stop, ...retryUnlessFinal(screen.final) };

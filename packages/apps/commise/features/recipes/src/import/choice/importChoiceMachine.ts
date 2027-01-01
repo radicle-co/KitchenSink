@@ -6,6 +6,7 @@
  * @pattern State - the pages are the states, and `screenOf` with the reducer name every transition
  */
 import { PUBLIC_VERSION_LIVE_JOB_STATES } from '@kitchensink/recipe-core';
+import { MAX_PUBLIC_ATTEMPTS } from '@kitchensink/recipe-core/public-version/job-expiry';
 import type { ImportItemRead } from '@kitchensink/recipe-service-client';
 import type {
     PublicVersionJobResponse,
@@ -13,9 +14,6 @@ import type {
     PublicVersionRefusal,
     PublishPublicVersionRequest,
 } from '@kitchensink/schema-recipe';
-
-/** The attempts a cook has for one version before the page says it is the last. */
-export const PUBLIC_VERSION_ATTEMPT_LIMIT = 3;
 
 /** Where the flow was opened: an import item, or a saved recipe with its latest job. */
 export type ImportChoiceEntry =
@@ -342,7 +340,7 @@ interface JobPage {
 function jobScreen(page: JobPage, local: ImportChoiceLocal): ImportChoiceScreen {
     const { job, jobId, offer, savedRecipeId } = page;
     const version = { jobId, attempts: job.attempts };
-    const final = job.attempts >= PUBLIC_VERSION_ATTEMPT_LIMIT;
+    const final = job.attempts >= MAX_PUBLIC_ATTEMPTS;
     const similar =
         local.notice?.kind === 'tooSimilar' && local.notice.of !== undefined && sameVersion(local.notice.of, version);
 
@@ -375,28 +373,40 @@ const isLive = (job: PublicVersionJobResponse): boolean =>
     PUBLIC_VERSION_LIVE_JOB_STATES.some((state) => state === job.state);
 
 /** The notices that stand as a page of their own. Pure. */
-function noticeScreen(local: ImportChoiceLocal, jobId: string | null): ImportChoiceScreen | null {
+function noticeScreen(
+    local: ImportChoiceLocal,
+    jobId: string | null,
+    job: PublicVersionJobResponse | undefined,
+): ImportChoiceScreen | null {
     const { notice } = local;
 
-    if (notice?.kind === 'publicExists') {
-        const offer = { kind: 'publicExists', status: 'published', recipeId: notice.recipeId } as const;
+    switch (notice?.kind) {
+        case 'publicExists': {
+            const offer = { kind: 'publicExists', status: 'published', recipeId: notice.recipeId } as const;
 
-        return { kind: 'oneWay', offer, jobId };
+            return { kind: 'oneWay', offer, jobId };
+        }
+
+        case 'unreadLines':
+            return { kind: 'unreadLines', lines: notice.lines };
+        // A refused Start leaves no version to show, unless one is ready.
+        case 'attemptsUsed':
+            return job?.state === 'ready' ? null : { kind: 'failed', version: null, final: true };
+        default:
+            return null;
     }
-
-    return notice?.kind === 'unreadLines' ? { kind: 'unreadLines', lines: notice.lines } : null;
 }
-
-/** Whether a refused Start leaves no version to show. Pure. */
-const isUsedUp = (local: ImportChoiceLocal, job: PublicVersionJobResponse | undefined): boolean =>
-    local.notice?.kind === 'attemptsUsed' && job?.state !== 'ready';
 
 /** Back from a finished or refused version shows the choice again; a writing under way is left by leaving. Pure. */
 const wentBack = (local: ImportChoiceLocal, job: PublicVersionJobResponse): boolean =>
     local.atChoice && job.state !== 'pending' && job.state !== 'writing' && job.state !== 'published';
 
 /** The job of this visit, which goes before everything else the item says while it is not `cancelled`. Pure. */
-function startedScreen(facts: ImportChoiceFacts, local: ImportChoiceLocal): ImportChoiceScreen | null {
+function startedScreen(
+    facts: ImportChoiceFacts,
+    local: ImportChoiceLocal,
+    read: ImportItemRead,
+): ImportChoiceScreen | null {
     if (local.started === null) {
         return null;
     }
@@ -407,14 +417,11 @@ function startedScreen(facts: ImportChoiceFacts, local: ImportChoiceLocal): Impo
         return unread(facts.job);
     }
 
-    const item = facts.item.data?.item;
+    const { offer, recipeId: savedRecipeId } = read.item;
 
     return data.state === 'cancelled' || wentBack(local, data)
         ? null
-        : jobScreen(
-              { job: data, jobId: local.started.jobId, offer: item?.offer, savedRecipeId: item?.recipeId ?? null },
-              local,
-          );
+        : jobScreen({ job: data, jobId: local.started.jobId, offer, savedRecipeId }, local);
 }
 
 /** An item's latest job, unless it is at rest for good or she went back to the choice. Pure. */
@@ -452,7 +459,7 @@ function itemScreen(facts: ImportChoiceFacts, local: ImportChoiceLocal): ImportC
         return unread(facts.item, local.discarding);
     }
 
-    const started = startedScreen(facts, local);
+    const started = startedScreen(facts, local, read);
 
     if (started !== null) {
         return started;
@@ -470,17 +477,23 @@ function itemScreen(facts: ImportChoiceFacts, local: ImportChoiceLocal): ImportC
     }
 
     const restingJob = item.publicVersionJob?.jobId ?? null;
-    const notice = noticeScreen(local, restingJob);
+    const notice = noticeScreen(local, restingJob, facts.job.data);
 
     if (notice !== null) {
         return notice;
     }
 
-    if (isUsedUp(local, facts.job.data)) {
-        return { kind: 'failed', version: null, final: true };
-    }
-
     return itemJobScreen(facts, local, read) ?? offerScreen(item.offer, restingJob);
+}
+
+/** A saved recipe's job, with the offer its route answers. Pure. */
+function recipeJobScreen(
+    facts: ImportChoiceFacts,
+    local: ImportChoiceLocal,
+    job: PublicVersionJobResponse,
+    jobId: string,
+): ImportChoiceScreen {
+    return jobScreen({ job, jobId, offer: facts.versionOffer.data?.offer, savedRecipeId: null }, local);
 }
 
 /** After "Share a public version": only a live job goes before the offer's answer. Pure. */
@@ -492,7 +505,7 @@ function sharedScreen(facts: ImportChoiceFacts, local: ImportChoiceLocal, jobId:
     }
 
     if (job !== undefined && isLive(job)) {
-        return jobScreen({ job, jobId, offer: facts.versionOffer.data?.offer, savedRecipeId: null }, local);
+        return recipeJobScreen(facts, local, job, jobId);
     }
 
     const { data, failed } = facts.shareOffer;
@@ -511,14 +524,10 @@ function sharedScreen(facts: ImportChoiceFacts, local: ImportChoiceLocal, jobId:
 
 function recipeScreen(facts: ImportChoiceFacts, local: ImportChoiceLocal): ImportChoiceScreen {
     const jobId = jobIdOf(facts.entry, local, undefined);
-    const notice = noticeScreen(local, jobId ?? null);
+    const notice = noticeScreen(local, jobId ?? null, facts.job.data);
 
     if (notice !== null) {
         return notice;
-    }
-
-    if (isUsedUp(local, facts.job.data)) {
-        return { kind: 'failed', version: null, final: true };
     }
 
     if (local.shared && local.started === null) {
@@ -539,7 +548,7 @@ function recipeScreen(facts: ImportChoiceFacts, local: ImportChoiceLocal): Impor
         return { kind: 'idle' };
     }
 
-    return jobScreen({ job: data, jobId, offer: facts.versionOffer.data?.offer, savedRecipeId: null }, local);
+    return recipeJobScreen(facts, local, data, jobId);
 }
 
 /** The page that stands for these facts and what the cook did. Pure. */
@@ -559,13 +568,18 @@ export function screenOf(facts: ImportChoiceFacts, local: ImportChoiceLocal): Im
     return facts.entry.kind === 'item' ? itemScreen(facts, local) : recipeScreen(facts, local);
 }
 
+/** The version a page stands on, if it stands on one. Pure. */
+export function versionOf(screen: ImportChoiceScreen): VersionKey | null {
+    return 'version' in screen ? screen.version : null;
+}
+
 /** The notice to show on a page: one about another version is dropped. Pure. */
 export function noticeFor(screen: ImportChoiceScreen, notice: Notice | null): Notice | null {
     if (notice?.of === undefined) {
         return notice;
     }
 
-    const version = 'version' in screen ? screen.version : null;
+    const version = versionOf(screen);
 
     return version !== null && sameVersion(notice.of, version) ? notice : null;
 }

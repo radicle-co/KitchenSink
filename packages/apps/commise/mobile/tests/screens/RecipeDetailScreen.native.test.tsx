@@ -7,7 +7,7 @@
  * Covers EVERY UI path: loading, error, ready, the back affordance, owner-only actions, the tier-gated
  * visibility option, the delete flow, and the clone action for a public recipe the viewer does not own.
  */
-import { CookMarksProvider, recipeActionMessages } from '@commise/features-recipes';
+import { recipeActionMessages } from '@commise/features-recipes';
 import { recipeLoadMessages } from '@commise/features-recipes/detail';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { commonMessages } from '@commise/features-core/common';
@@ -34,6 +34,7 @@ import {
 import { createFakeRecipeServiceClient } from '@kitchensink/recipe-service-client/testing';
 import { RecipeVisibility, type RecipeDetail } from '@kitchensink/recipe-core';
 
+import { KeptScope } from '../__fixtures__/keptScope.js';
 import { RecipeDetailScreen } from '../../src/screens/RecipeDetailScreen.js';
 import { useSessionClaims } from '../../src/hooks/useSessionClaims.js';
 import { useUserProfile } from '../../src/hooks/useUserProfile.js';
@@ -124,7 +125,7 @@ function render(ui: ReactElement) {
     return renderWithRecipeClient(
         withFoodClient(
             <SnackbarHost>
-                <CookMarksProvider subject="user_test">{ui}</CookMarksProvider>
+                <KeptScope>{ui}</KeptScope>
             </SnackbarHost>,
         ),
         client,
@@ -892,17 +893,21 @@ describe('RecipeDetailScreen — owner actions', () => {
         expect(screen.getByRole('heading', { name: 'Weeknight Pasta' }).parentElement?.contains(notice)).toBe(true);
     });
 
-    it('offers Clear checks once a row is checked, and it clears them', () => {
+    it('offers Clear checks once a row is checked, and it clears them', async () => {
         render(<RecipeDetailScreen recipeId="rec_1" />);
 
         const row = screen.getAllByRole('checkbox')[0] as HTMLElement;
         fireEvent.click(row);
-        expect(row.getAttribute('aria-checked')).toBe('true');
+        await waitFor(() => {
+            expect(row.getAttribute('aria-checked')).toBe('true');
+        });
 
         fireEvent.click(screen.getByRole('button', { name: /^More actions for /u }));
         fireEvent.click(screen.getByRole('menuitem', { name: 'Clear checks' }));
 
-        expect(screen.getAllByRole('checkbox')[0]?.getAttribute('aria-checked')).toBe('false');
+        await waitFor(() => {
+            expect(screen.getAllByRole('checkbox')[0]?.getAttribute('aria-checked')).toBe('false');
+        });
     });
 });
 
@@ -1204,9 +1209,9 @@ describe('RecipeDetailScreen — rating error does not leak across a recipeId ch
         rerender(
             withFoodClient(
                 <SnackbarHost>
-                    <CookMarksProvider subject="user_test">
+                    <KeptScope>
                         <RecipeDetailScreen recipeId="rec_2" />
-                    </CookMarksProvider>
+                    </KeptScope>
                 </SnackbarHost>,
             ),
         );
@@ -1354,9 +1359,9 @@ describe('RecipeDetailScreen — the refused Private, said inline (§6.4)', () =
         rerender(
             withFoodClient(
                 <SnackbarHost>
-                    <CookMarksProvider subject="user_test">
+                    <KeptScope>
                         <RecipeDetailScreen recipeId="rec_1" refusalArrived onFinishRefusalSeen={onFinishRefusalSeen} />
-                    </CookMarksProvider>
+                    </KeptScope>
                 </SnackbarHost>,
             ),
         );

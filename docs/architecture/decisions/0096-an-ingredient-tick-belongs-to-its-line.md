@@ -27,6 +27,7 @@ not stable across edits. A version does not help either, because a never-publish
 3. **Keys come from the stored, unscaled lines, in one place.** `useCookMarks(recipeId, lines)` is the only code that
    turns a position into a key and back. Render components and cooking mode see positions. The store sees keys. A
    position that no line has does nothing and writes nothing.
+   Since 2026-12-31 (0003 T2b) the hook is `useCookMarks(recipeId, lines, steps)`, because it also holds the step mark.
 4. **Nothing reconciles or moves a tick.** Servings, a reorder, an insert and an unchanged version keep ticks. An edit
    to a covered field drops that line's tick.
 5. **The kept record stays version 1.** Its `ticks` accept the same JSON as before. The parse keeps a key of any
@@ -34,6 +35,7 @@ not stable across edits. A version does not help either, because a never-publish
    The writer builds `l1` keys only.
 6. **The cook-marks prefix stays `cook.v1.`.** The kept record owns `cook.v2.`, and a test pins that neither prefix
    matches the other.
+   Since 2026-12-31 (0003 T2b) the `cook.v1.` store and the test of the two prefixes are removed, and the marks are in the kept record.
 
 ## Consequences
 

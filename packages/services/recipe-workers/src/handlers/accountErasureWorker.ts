@@ -914,30 +914,20 @@ export const eraseRecipeRows = async (
         // 1. Donate-flip (U3b): elected recipes → community-visible. BOTH columns; scoped to the owner.
         //    ⛔ NEVER a recipe the cook deleted (`deleted_at`): the choice can be older than the deletion, so it stays
         //    owner-only and is removed with its files below.
-        //    ⛔ ONLY a recipe that holds no private food (ADR-0029 section 6): a public recipe may not hold one (migration
-        //    0064 would roll this whole transaction back, stranding the erasure), and a dead author's private foods must
-        //    stay unreferenced so they are deleted. Such an elected recipe is removed with the owner-only set below.
-        //    ⛔ AND ONLY a recipe the read rule does not hold from readers (ADR-0105): the one database function
-        //    `recipe_held_from_readers` answers the correction hold, cook-captured third-party evidence (`sourceConflictOf`'s
-        //    read-side twin) and a private-only label (ADR-0089: a book, a paid-site recipe or a copy of a web page), the labels
-        //    bound as ONE jsonb parameter from recipe-core. A donation makes a recipe public, so a held one would be published
-        //    as the cook's own; it is removed with the owner-only set below, exactly as one that holds a private food is.
-        //    ⛔ AND ONLY a recipe whose cook owes no statement (`statementRequiredOf`, recipe-core): pasted content the
-        //    cook never said was theirs would be published as theirs by a donation, so it is removed with the owner-only
-        //    set. The database function is `recipe_needs_statement` (migration 0087); it adds no SQL parameter.
-        //    ⛔ AND ONLY a recipe the cook did not say is another person's (`fromPersonOf`, recipe-core): a donation publishes
-        //    it, and "from another person" is private at every route. The database function is `recipe_is_from_person`
-        //    (migration 0087), a separate rule from the statement rule on purpose, and it adds no SQL parameter either.
+        //    ⛔ AND ONLY a recipe that `recipe_not_keepable_reason` (migration 0114) says nothing about, the one rule the
+        //    owner's list also reads, so what the cook is offered is what is donated. It refuses a recipe the cook said is
+        //    another person's (ADR-0095), one the read rule holds from readers (ADR-0105: a donation would publish it as the
+        //    cook's own), one that holds a private food (ADR-0029 section 6: migration 0064 would roll this whole transaction
+        //    back, and a dead author's private foods must stay unreferenced so they are deleted) and one whose cook owes a
+        //    statement. A refused recipe is removed with the owner-only set below. The private-only labels are bound as ONE
+        //    jsonb parameter from recipe-core.
         await tx.execute(sql`
             UPDATE recipes
             SET visibility = 'public', status = 'published', updated_at = now()
             WHERE id IN (SELECT jsonb_array_elements_text(${publishElectionJson}::jsonb)::uuid)
               AND owner_id = ${ownerId}
               AND deleted_at IS NULL
-              AND NOT recipe_holds_private_food(id)
-              AND NOT ${heldFromReaders}
-              AND NOT recipe_needs_statement(id)
-              AND NOT recipe_is_from_person(id)
+              AND recipe_not_keepable_reason(recipes, ${PRIVATE_ONLY_SOURCE_KEYS_JSON}::jsonb) IS NULL
         `);
 
         // 4. Ratings root (CR-001) — before the recipe delete; the statement trigger re-derives survivors.

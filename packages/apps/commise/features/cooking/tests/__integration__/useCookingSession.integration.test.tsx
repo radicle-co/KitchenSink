@@ -7,6 +7,8 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { settle } from '../../src/__fixtures__/settleKept.js';
 import { makeKeptStore } from '../../src/__fixtures__/makeKeptStore.js';
 import { makeKeptSession } from '../../src/__fixtures__/makeKeptSession.js';
+import { makeRecipeIngredientView } from '../../src/__fixtures__/makeRecipeIngredientView.js';
+import { useCookingIngredients } from '../../src/ingredients/useCookingIngredients.js';
 import { navOf } from '../../src/cookingCopy.js';
 import { cookingMessages } from '../../src/messages.js';
 import { useCookingSession } from '../../src/useCookingSession.js';
@@ -85,7 +87,7 @@ const mount = async (
         expect(view.result.current.loading).toBe(false);
     });
 
-    return { ...view, kept, data };
+    return { ...view, kept, data, wrapper };
 };
 
 describe('useCookingSession — walking the steps', () => {
@@ -167,6 +169,80 @@ describe('useCookingSession — walking the steps', () => {
         expect(result.current.place.position).toBe(1);
         expect(result.current.tickedCount).toBe(0);
         expect(result.current.isTicked(0)).toBe(false);
+    });
+});
+
+/** The servings the ingredients list shows for the recipe, over the same kept session. */
+const listServings = (wrapper: Awaited<ReturnType<typeof mount>>['wrapper']): number | undefined => {
+    const { result } = renderHook(
+        () =>
+            useCookingIngredients({
+                recipe: {
+                    id: 'rec_1',
+                    ingredients: [makeRecipeIngredientView({ ingredientId: 'ing_1', name: 'oil' })],
+                    servings: 4,
+                },
+                copy: resolveMessages(cookingMessages, 'en'),
+                locale: 'en',
+            }),
+        { wrapper },
+    );
+    const { view } = result.current;
+
+    return view.kind === 'list' ? view.servings : undefined;
+};
+
+describe('useCookingSession — the chosen servings outlive Finish', () => {
+    it('Cook it again keeps the count the cook chose, on screen and after a reload (mutant: dropped with the entry)', async () => {
+        const { result, kept, data, wrapper } = await mount();
+        await act(async () => {
+            await kept.dispatch({ type: 'setServings', recipeId: 'rec_1', servings: 6 });
+        });
+
+        for (let press = 0; press < 3; press++) {
+            await act(() => {
+                result.current.next();
+
+                return Promise.resolve();
+            });
+        }
+
+        const write = vi.spyOn(data, 'set');
+        await settle(() => {
+            result.current.cookAgain();
+        });
+
+        // One write, so no close between two can leave the session without its count.
+        expect(write).toHaveBeenCalledTimes(1);
+        expect(result.current.status).toBe('cooking');
+        expect(JSON.parse(data.get(KEY) ?? '{}')).toMatchObject({ entries: { rec_1: { servings: 6 } } });
+        expect(listServings(wrapper)).toBe(6);
+        const reloaded = await mount(STEPS, data);
+        expect(listServings(reloaded.wrapper)).toBe(6);
+    });
+
+    it('Cook it again leaves a count chosen elsewhere during Done as it is', async () => {
+        const { result, kept, data } = await mount();
+        await act(async () => {
+            await kept.dispatch({ type: 'setServings', recipeId: 'rec_1', servings: 6 });
+        });
+
+        for (let press = 0; press < 3; press++) {
+            await act(() => {
+                result.current.next();
+
+                return Promise.resolve();
+            });
+        }
+
+        await act(async () => {
+            await kept.dispatch({ type: 'setServings', recipeId: 'rec_1', servings: 8 });
+        });
+        await settle(() => {
+            result.current.cookAgain();
+        });
+
+        expect(JSON.parse(data.get(KEY) ?? '{}')).toMatchObject({ entries: { rec_1: { servings: 8 } } });
     });
 });
 
@@ -672,6 +748,48 @@ describe('useCookingSession — the start', () => {
         expect(entryOf(data)).toBeUndefined();
         expect(data.get(KEY)).toBe(stored);
         expect(result.current.place.position).toBe(2);
+    });
+
+    it('keeps this tab’s step when another tab ends the session and the recipe page marks one', async () => {
+        const { result, kept } = await mount();
+        await press(() => {
+            result.current.next();
+        });
+        await press(() => {
+            result.current.next();
+        });
+
+        await act(async () => {
+            await kept.dispatch({ type: 'endSession', recipeId: 'rec_1' });
+            await kept.dispatch({
+                type: 'setPageStep',
+                recipeId: 'rec_1',
+                step: { index: 1, digest: stepDigest('Stir until golden.') },
+            });
+        });
+
+        expect(result.current.place.position).toBe(3);
+    });
+
+    it('loads again when the same cook comes back after a sign-out that beat the first answer', async () => {
+        const { kept, data, wrapper } = await makeKeptSession();
+        const seen: { loading: boolean; written: boolean }[] = [];
+        renderHook(
+            () => {
+                const session = useCookingSession({ recipeId: 'rec_1', steps: STEPS });
+                seen.push({ loading: session.loading, written: entryOf(data) !== undefined });
+
+                return session;
+            },
+            { wrapper },
+        );
+        await settle(() => kept.scope(null));
+        seen.length = 0;
+
+        await settle(() => kept.scope('user_1'));
+
+        expect(seen.filter((render) => !render.loading && !render.written)).toEqual([]);
+        expect(seen.at(-1)).toEqual({ loading: false, written: true });
     });
 
     it.each([

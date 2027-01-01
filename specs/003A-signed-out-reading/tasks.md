@@ -38,7 +38,7 @@ goes through `@commise/i18n` (`publicRecipe.*` keys).
 
 U12 merges first, as its own PR. U0, U15 and U1 can be built beside it, in parallel, and merge after it. U2 needs U1,
 because T029 round-trips a token from U1's real signer. Then U4 (needs U12, U0, U1, U2 and U15),
-then U13 (needs U4), then U6 (needs U12 and U13). Then U7 (needs U6), U5 (needs U4) and U11 (needs U6), in
+then U13 (needs U4a, the public ids in T038 and T039), then U6 (needs U12 and U13). Then U7 (needs U6), U5 (needs U4) and U11 (needs U6), in
 any order. U8 needs U5 and U6. U9 and U10 each need U6 and U7, because each is one PR with a native half. U14 is last
 and needs every other unit.
 
@@ -262,7 +262,7 @@ the full recipe, with no cookie set. While dark, the page shows not available, a
     - Seed the cook's name in the title, so the erasure renews the id.
     - A read that starts after the commit is wholly "a former member" at the new id. The old id answers `410`.
 - [ ] T038 {U4} [P] [US1] LOCAL e2e migration test: the primary key, `UNIQUE (recipe_id)`, the cascade and the trigger on `recipes`. The retired table has no recipe column, no foreign key and no time. A renewal in one transaction leaves one current row, in `RS/tests/e2e/database/publicIds.e2e.test.ts`.
-- [ ] T039 {U4} [US1] Migration at the next free recipe-service number: `recipe_public_ids`, `recipe_retired_public_ids` and the trigger on `recipes`, per `data-model.md`. Add both tables to `RS/src/database/schema/index.ts`.
+- [ ] T039 {U4} [US1] Migration `0118`: `recipe_public_ids`, `recipe_retired_public_ids` and the trigger on `recipes`, per `data-model.md`. Add both tables to `RS/src/database/schema/index.ts`.
 - [ ] T039a {U4} [P] [US1] Unit tests first for the food credential Strategy, in the new `RS/src/ingredients/__tests__/foodCredential.test.ts`: the public read sends the `publicReader` token and never the caller's bearer, and the in-app read sends the caller's bearer.
     - The existing `FoodServiceClients.factory.test.ts`, `foodRefs.gateway.test.ts` and `foodNutrition.gateway.test.ts` gain the rows for the credential they are given.
 - [ ] T040 {U4} [US1] Implement `RS/src/publicRead/domain/publicRecipeProjection.ts`, `dal/publicRecipes.dal.ts` (one snapshot. `RecipesDal.readConflict` is the house REPEATABLE READ read), `publicRecipes.service.ts`, `publicRecipes.controller.ts`, `publicRecipes.schema.ts` and `publicRead.module.ts`. `RS/src/ingredients/foodCredential.ts` (Strategy) and the changes to `FoodServiceClients.factory.ts`, `foodRefs.gateway.ts` and `foodNutrition.gateway.ts`. The module and the one exclusion in `RS/src/app.module.ts`.
@@ -304,7 +304,7 @@ the full recipe, with no cookie set. While dark, the page shows not available, a
 - [ ] T047 {U13} [US1] Implement the lookups:
     - the routes in `contracts/publicAddressAndAppLinks.md`, in `RS/src/internalLookups/publicIdLookups.controller.ts` and `internalLookups.module.ts`
     - register `InternalLookupsModule` in `RS/src/app.module.ts`. Exclude its three routes from `AuthMiddleware` on their `api/v1/` paths, with the reason in the comment. The new controller declares no deprecated `v1/` alias, so there is no second spelling to exclude. Among the internal controllers, only `ServiceErasureController` declares one. The caller sends a secret, not a Clerk token, so without the exclusion every call answers `401`.
-    - the lookups read `recipe_public_ids`, the retired table and the erasure marker through U4's `publicRead` DAL (T040). They keep no second DAL for those tables. The direction is one way: `internalLookups` imports from `publicRead`, and `publicRead` imports nothing from `internalLookups` (T047a guards it). Each lookup runs its own short read on the pool, not the public read's snapshot transaction. `publicIdForRow`, `publicIdState` and `noticeTarget` are each one SQL statement over the id, retired and marker tables, so no erasure can land between two reads.
+    - the lookups read `recipe_public_ids`, the retired table and the erasure marker through U4's `publicRead` DAL (T040). They keep no second DAL for those tables. The in-app read of U4a has its own `RecipeAddressDal` in `recipes/`. The direction is one way: `internalLookups` imports from `publicRead`, and `publicRead` imports nothing from `internalLookups` (T047a guards it). Each lookup runs its own short read on the pool, not the public read's snapshot transaction. `publicIdForRow`, `publicIdState` and `noticeTarget` are each one SQL statement over the id, retired and marker tables, so no erasure can land between two reads.
     - `publicId` on every in-app recipe response, inside one read snapshot of `getById`, which U13 ships itself
     - the same field joined into the one statement at `RS/src/search/dal/search.dal.ts:445-457`
     - the caller-secret guard, `RS/src/internalLookups/callerSecret.guard.ts`, and each caller's secret (`contracts/publicAddressAndAppLinks.md`, internal lookups). It is one `CallerSecretGuard`, and each route names its caller as data: `@AcceptsCaller('web')`, from the closed list `['web', 'noticeIntake']`. A route without a name is refused, never open. The controller's docblock says why it carries `@SkipThrottle()`. Add `WEB_CALLER_SECRET` and `NOTICE_INTAKE_CALLER_SECRET` to `RS/src/config/config.types.ts` and `loadConfig.ts`, with failing rows first in `loadConfig.test.ts`.
@@ -464,7 +464,7 @@ without credentials.
 answers not available. A retired id answers `410`.
 **Independent test**: LOCAL e2e for the retired id. The 5-minute bound on a deployed sandbox only after 016 and 020 ship.
 
-- [ ] T071 {U4} [US6] LOCAL e2e: a retired id answers `410` and reads no recipe. The in-app read answers `404` for a retired id and for a marked recipe's row id, in `RS/tests/e2e/publicRecipeRead.e2e.test.ts`.
+- [ ] T071 {U4} [US6] LOCAL e2e: a retired id answers `410` and reads no recipe. The in-app read answers `404` for a retired id and for a marked recipe's row id, in `RS/tests/e2e/publicRecipeRead.e2e.test.ts`. The in-app part ships with the ids, in `RS/tests/e2e/database/publicIds.e2e.test.ts`.
     - The in-app read resolves a current public id.
     - A row-id read on the public read answers `404`. This row moves here from T059, because a mocked DAL cannot show the lookup key.
 - [ ] T072 {U6} [US6] Unit test in `WEB/tests/middleware.test.ts`.
@@ -540,7 +540,7 @@ These tasks edit assertions in existing tests. Each unit's PR carries a test-cha
 
 - U12 merges first. U0, U1 and U15 have no unit dependency, so they are built beside U12 and merge after it.
 - U2 needs U1: T029 round-trips a token from U1's real signer through food's verifier.
-- U4 needs U12, U0, U1, U2 and U15. U13 needs U4. U6 needs U12 and U13.
+- U4 needs U12, U0, U1, U2 and U15. U13 needs U4a. U6 needs U12 and U13.
 - U7 needs U6 (`PublicRecipeBody`, `publicDetailModel` and the association files). U5 needs U4. U11 needs U6.
 - U8 needs U5 (it extends U5's web ACL in `EdgeStack.ts`) and U6 (`publicRecipeLoader`).
 - U9 and U10 need U6 and U7. Each is one PR, and its native tasks (T062, T062a, T077) need U7's native view.

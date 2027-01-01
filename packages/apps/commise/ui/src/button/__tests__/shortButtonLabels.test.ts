@@ -63,6 +63,10 @@ const REGISTER: Readonly<Record<string, Entry>> = {
         name: 'endShortWithTimers.one',
         button: { icon: false, outlined: true },
     },
+    'packages/apps/commise/features/cooking/src/timerSection/timerSectionMessages.ts#timerSectionMessages.start.doneShort':
+        { notALabel: 'the done line under a step, a status and not a control' },
+    'packages/apps/commise/features/cooking/src/timerSection/timerSectionMessages.ts#timerSectionMessages.start.startedShort':
+        { notALabel: 'the started line under a step, a status and not a control' },
     'packages/apps/commise/features/recipes/src/editor/messages.ts#editorMessages.index.photosShort': {
         // A link in the section index, not a Button: its width is the index's to hold.
         name: 'index.sections.photos',

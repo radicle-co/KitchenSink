@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<title>Recipe importing, paste, waiting (web, 390)</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<!-- Drawn from docs/design/publicVersion/spec.md in the look the owner approved on 2026-12-31 (T409). Design artifact, not app code. The recipe and its site are invented. -->
+<x-dc><helmet><link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Manrope:wght@600&display=swap" rel="stylesheet" />
+<style>
+
+
+
+*{box-sizing:border-box;margin:0;padding:0}ul,ol{list-style:none}a{color:inherit;text-decoration:none}
+body{margin:0}
+
+
+.f{position:relative;overflow:hidden;color:var(--ink);background:var(--canvas)}.ph{width:390px;height:844px;border-radius:40px}
+[data-theme='light']{--canvas:#eff3f6;--paper:#fcfdff;--ink:#171b20;--mut:#5c646e;--ctl:#80878f;--div:#dfe3e8;--act:#325c7f;--onact:#fff;--sel:#e4eef7;--att:#8c5a00;--attT:#fbeed6;--dan:#a53e27;--card:#fff;--muted:#e9edf2;--scrim:rgba(10,16,24,.42);--g1:#D3E3F0;--g2:#E6EEF4;--g3:#F4F3F0;--ground:#FAF6EF;--path:#BCD0E0;--sh:30 60 90;--w0:#f4f8fb;--w1:#cbdde7;--w2:#b4cedb;--w3:#97b9ca;--sand:#f3e4cd;--bar:#fcfdff}
+[data-theme='dark']{--canvas:#0e161e;--paper:#172029;--ink:#ebeff2;--mut:#a3acb6;--ctl:#7d8792;--div:#2c3843;--act:#96bcde;--onact:#0e161e;--sel:#1f3548;--att:#efba64;--attT:#3b2f1b;--dan:#ec8e76;--card:#212b36;--muted:#26313d;--scrim:rgba(0,0,0,.66);--g1:#213A50;--g2:#192A39;--g3:#131B22;--ground:#12171C;--path:#4A657C;--sh:0 0 0;--w0:#3a5064;--w1:#2B455C;--w2:#36506A;--w3:#466A8A;--sand:#5A5142;--bar:#172029}
+.ic{width:20px;height:20px;flex:none;stroke:currentColor;fill:none;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}.s16{width:16px;height:16px}
+h2.t{font:600 28px/36px 'Manrope',sans-serif;letter-spacing:-.022em;text-wrap:balance}.m{color:var(--mut)}.s{font-size:14px;line-height:20px}.w6{font-weight:600}.a{color:var(--act);font-weight:600}p{text-wrap:pretty}
+.flow{background:linear-gradient(180deg,var(--g1) 0,var(--g2) 300px,var(--g3) 760px,var(--ground) 1100px)}
+.st{position:absolute;z-index:9;top:0;left:0;right:0;height:50px;display:flex;justify-content:space-between;align-items:center;padding:6px 26px 0 40px;font:600 16px/24px 'Inter',sans-serif}.st i{display:flex;gap:5px;align-items:center}.st .ic{stroke-width:2.2}
+.home{position:absolute;z-index:9;bottom:8px;left:50%;width:134px;height:5px;margin-left:-67px;border-radius:9px;background:var(--ink)}
+.in{position:absolute;left:0;right:0;top:0;padding:54px 20px 0}
+.btn{display:flex;align-items:center;justify-content:center;gap:8px;min-height:48px;padding:0 20px;border-radius:99px;font-weight:600;white-space:nowrap}.pri{background:var(--act);color:var(--onact)}.sec{background:var(--sel);color:var(--act)}
+.pin{position:absolute;z-index:5;left:0;right:0;bottom:0;padding:12px 20px 30px;background:var(--bar);backdrop-filter:blur(16px);box-shadow:0 -1px var(--div),0 -16px 30px -20px rgb(var(--sh)/.35);display:grid;gap:4px}
+.card{background:var(--card);border-radius:24px;box-shadow:0 1px 2px rgb(var(--sh)/.05),0 22px 36px -28px rgb(var(--sh)/.5)}
+.field{border:1px solid var(--ctl);border-radius:12px;background:var(--card);padding:11px 14px;min-height:48px}.lab{font:600 14px/20px 'Inter',sans-serif;margin-bottom:6px;display:block}
+
+.row{display:flex;gap:12px;align-items:flex-start}.mid{align-items:center}
+.tile{flex:none;width:40px;height:40px;border-radius:12px;display:grid;place-items:center;background:var(--sel);color:var(--act)}
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+mark{background:var(--attT);color:inherit;border-radius:4px;padding:0 3px;font-weight:600}
+button{font:inherit;color:inherit;border:0;background:none;text-align:inherit}.pin>.btn,section>.btn,aside>.btn{width:100%}
+.board{background:var(--canvas);color:var(--ink);font:400 16px/24px 'Inter',sans-serif;-webkit-font-smoothing:antialiased}.sep{padding:24px 20px 12px;font:600 14px/20px 'Inter',sans-serif;border-top:1px solid var(--div)}.keys{padding:12px 20px 28px;font-size:14px;line-height:20px;color:var(--mut);overflow-wrap:anywhere;max-width:760px}
+.board .f{border-radius:0;height:auto;display:flex;flex-direction:column}.board .in{position:static;flex:1;padding-bottom:28px}.board .pin{position:static}
+.noBar .st,.noBar .home{display:none}.noBar.f .in{padding-top:12px}
+.board .f{width:390px;min-height:800px}
+</style></helmet>
+<main class="board" style="width:390px;--fh:800px">
+<section aria-label="Reading, over 1 second (S2)"><p class="sep">Reading, over 1 second (S2)</p><div class="f ph flow noBar"><div class="st ">9:41<i><svg class="ic s16" viewBox="0 0 24 24" aria-hidden="true"><path d="M2 20h.01"/><path d="M7 20v-4"/><path d="M12 20v-8"/><path d="M17 20V8"/><path d="M22 4v16"/></svg><svg class="ic s16" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20h.01"/><path d="M2 8.82a15 15 0 0 1 20 0"/><path d="M5 12.859a10 10 0 0 1 14 0"/><path d="M8.5 16.429a5 5 0 0 1 7 0"/></svg><svg class="ic " viewBox="0 0 24 24" aria-hidden="true"><path d="M10 10v4"/><path d="M14 10v4"/><path d="M22 14v-4"/><path d="M6 10v4"/><rect x="2" y="6" width="16" height="12" rx="2"/></svg></i></div><div class="in"><a href="#" class="row mid w6" style="gap:4px;height:24px;margin-bottom:16px"><svg class="ic " viewBox="0 0 24 24" aria-hidden="true"><path d="m15 18-6-6 6-6"/></svg>Recipes</a><div style="max-width:640px"><h2 class="t">Paste a recipe</h2><p class="s m" style="margin-top:6px">Paste the whole web page. We read it here and never visit the site.</p><label class="lab" style="margin-top:20px">Recipe</label><div class="field " style="height:216px;overflow:hidden"></div><p class="s m row" role="status" style="gap:8px;margin-top:16px"><svg class="ic s16" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/></svg><span>Reading what you pasted…</span></p></div></div><div class="pin"><button type="button" class="btn pri">Import recipe</button></div><span class="home"></span></div><p class="keys"><code>paste.reading</code>, a polite status. Import recipe is busy (<code>aria-busy</code>) and keeps its label. The clock does not move.</p></section>
+<section aria-label="Importing, over 1 second (S6)"><p class="sep">Importing, over 1 second (S6)</p><div class="f ph flow noBar"><div class="st ">9:41<i><svg class="ic s16" viewBox="0 0 24 24" aria-hidden="true"><path d="M2 20h.01"/><path d="M7 20v-4"/><path d="M12 20v-8"/><path d="M17 20V8"/><path d="M22 4v16"/></svg><svg class="ic s16" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20h.01"/><path d="M2 8.82a15 15 0 0 1 20 0"/><path d="M5 12.859a10 10 0 0 1 14 0"/><path d="M8.5 16.429a5 5 0 0 1 7 0"/></svg><svg class="ic " viewBox="0 0 24 24" aria-hidden="true"><path d="M10 10v4"/><path d="M14 10v4"/><path d="M22 14v-4"/><path d="M6 10v4"/><rect x="2" y="6" width="16" height="12" rx="2"/></svg></i></div><div class="in"><a href="#" class="row mid w6" style="gap:4px;height:24px;margin-bottom:16px"><svg class="ic " viewBox="0 0 24 24" aria-hidden="true"><path d="m15 18-6-6 6-6"/></svg>Recipes</a><div style="max-width:640px"><h2 class="t">Paste a recipe</h2><p class="s m" style="margin-top:6px">Paste the whole web page. We read it here and never visit the site.</p><section class="card row" style="padding:16px;margin-top:20px"><span class="tile"><svg class="ic " viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M12 2a14.5 14.5 0 0 0 0 20 14.5 14.5 0 0 0 0-20"/><path d="M2 12h20"/></svg></span><div style="flex:1;min-width:0"><p class="s m">Web page pasted · 640 kB</p><p class="w6">Harbor leek pie</p><p class="s m" style="margin-top:2px">From harborkitchen.example</p></div><a href="#" aria-label="Clear the pasted page" class="a s w6 row mid" style="min-height:44px">Clear</a></section><p class="s m row" role="status" style="gap:8px;margin-top:16px"><svg class="ic s16" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/></svg><span>Getting the recipe ready…</span></p></div></div><div class="pin"><button type="button" class="btn pri">Import recipe</button></div><span class="home"></span></div><p class="keys"><code>paste.importing</code>.</p></section>
+<section aria-label="Importing, over 10 seconds (S7)"><p class="sep">Importing, over 10 seconds (S7)</p><div class="f ph flow noBar"><div class="st ">9:41<i><svg class="ic s16" viewBox="0 0 24 24" aria-hidden="true"><path d="M2 20h.01"/><path d="M7 20v-4"/><path d="M12 20v-8"/><path d="M17 20V8"/><path d="M22 4v16"/></svg><svg class="ic s16" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20h.01"/><path d="M2 8.82a15 15 0 0 1 20 0"/><path d="M5 12.859a10 10 0 0 1 14 0"/><path d="M8.5 16.429a5 5 0 0 1 7 0"/></svg><svg class="ic " viewBox="0 0 24 24" aria-hidden="true"><path d="M10 10v4"/><path d="M14 10v4"/><path d="M22 14v-4"/><path d="M6 10v4"/><rect x="2" y="6" width="16" height="12" rx="2"/></svg></i></div><div class="in"><a href="#" class="row mid w6" style="gap:4px;height:24px;margin-bottom:16px"><svg class="ic " viewBox="0 0 24 24" aria-hidden="true"><path d="m15 18-6-6 6-6"/></svg>Recipes</a><div style="max-width:640px"><h2 class="t">Paste a recipe</h2><p class="s m" style="margin-top:6px">Paste the whole web page. We read it here and never visit the site.</p><section class="card row" style="padding:16px;margin-top:20px"><span class="tile"><svg class="ic " viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M12 2a14.5 14.5 0 0 0 0 20 14.5 14.5 0 0 0 0-20"/><path d="M2 12h20"/></svg></span><div style="flex:1;min-width:0"><p class="s m">Web page pasted · 640 kB</p><p class="w6">Harbor leek pie</p><p class="s m" style="margin-top:2px">From harborkitchen.example</p></div><a href="#" aria-label="Clear the pasted page" class="a s w6 row mid" style="min-height:44px">Clear</a></section><p class="s m row" role="status" style="gap:8px;margin-top:16px"><svg class="ic s16" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/></svg><span>This is taking longer than usual. You can cancel, and your paste stays here.</span></p></div></div><div class="pin"><button type="button" class="btn sec">Cancel import</button><button type="button" class="btn pri">Import recipe</button></div><span class="home"></span></div><p class="keys"><code>paste.importingSlow</code>, <code>paste.cancel</code>.</p></section>
+</main></x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview": {"width": 390, "height": 2799}}'>
+class Component extends DCLogic {
+renderVals() {
+return {};
+}
+}
+</script>
+</body>
+</html>

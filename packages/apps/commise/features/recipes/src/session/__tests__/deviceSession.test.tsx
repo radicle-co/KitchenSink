@@ -1,6 +1,6 @@
 /**
  * The device session's end, for both apps (ADR-0057, ADR-0054, owner D7/D18): what the device kept for one cook — their
- * editor drafts, their outbox journal, each with its quarantine, and the tab's cook marks — removed through each store's
+ * editor drafts, their outbox journal, each with its quarantine, and the kept cooking session — removed through each store's
  * ONE writer, and removed whenever the signed-in cook changes, not only on our own sign-out path.
  *
  * Written from three review findings (code-reviewer High 2 and Medium 6, staff-code-quality major): the clear ran only on
@@ -24,7 +24,6 @@ import { afterEach, describe, expect, it } from 'vitest';
 
 import { makeRecipeFormValues } from '../../__fixtures__/index.js';
 import { recentSearchesKeyFor, type RecentSearchStore } from '../../discovery/recentSearches.js';
-import { cookMarksKey } from '../../detail/cookMarks.js';
 import { draftQuarantineKeyFor, draftStoreFor, draftStoreKeyFor, toDraftValues } from '../../editor/draftStore.js';
 import { endDeviceSession, useDeviceSessionScope } from '../deviceSession.js';
 import { makeKeptStub } from '../kept/__fixtures__/keptStoreStub.js';
@@ -45,7 +44,7 @@ function makeRecentStore(): RecentSearchStore & { readonly data: Map<string, str
     };
 }
 
-/** Seed everything the device keeps for a cook: a draft, a queued write, both quarantines, and a cook mark. */
+/** Seed everything the device keeps for a cook: a draft, a queued write, and both quarantines. */
 async function seedCook(store: OutboxStore, subject: string, recents?: RecentSearchStore): Promise<void> {
     await recents?.setItem(recentSearchesKeyFor(subject), JSON.stringify(['soup']));
     await draftStoreFor(store, subject).save({
@@ -66,7 +65,6 @@ async function seedCook(store: OutboxStore, subject: string, recents?: RecentSea
     );
     await store.setItem(draftQuarantineKeyFor(subject), JSON.stringify(['bad draft']));
     await store.setItem(quarantineKeyFor(subject), JSON.stringify(['bad outbox']));
-    window.sessionStorage.setItem(cookMarksKey(subject, 'rec_1'), '{}');
 }
 
 /** Whether anything the device kept for `subject` is still there. */
@@ -131,15 +129,6 @@ describe('endDeviceSession', () => {
         );
 
         expect(await keptFor(store, 'user_a')).toEqual([]);
-    });
-
-    it('removes every cook mark in the tab (D18: whoever made them)', async () => {
-        const store = createMemoryOutboxStore();
-        window.sessionStorage.setItem(cookMarksKey('user_b', 'rec_2'), '{}');
-
-        await endDeviceSession(store, undefined, makeRecentStore(), makeKeptStub());
-
-        expect(window.sessionStorage.length).toBe(0);
     });
 
     it('⛔ clears the kept record of the cook who ended (red first: the kept store is a required argument)', async () => {
@@ -301,13 +290,14 @@ describe('useDeviceSessionScope across a reload', () => {
         '⛔ ends the first cook`s device session when Clerk`s first value after it is %s',
         async (_case, next) => {
             const after = await signedInThenReloaded();
-            const view = render(<Scope store={after} subject={undefined} />);
+            const kept = makeKeptStub();
+            const view = render(<Scope store={after} subject={undefined} kept={kept} />);
 
-            view.rerender(<Scope store={after} subject={next} />);
+            view.rerender(<Scope store={after} subject={next} kept={kept} />);
             await flush();
 
             expect(await keptFor(after, 'user_a')).toEqual([]);
-            expect(window.sessionStorage.getItem(cookMarksKey('user_a', 'rec_1'))).toBeNull();
+            expect(kept.clear).toHaveBeenCalledWith('user_a');
         },
     );
 

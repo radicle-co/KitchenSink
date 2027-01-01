@@ -583,7 +583,7 @@ describe('runReading, the comparison with the source', () => {
         ['four harder controls', [...controls, { ...controls.at(0), model: 'harder3' }]],
         ['a fault kind', [...controls, { ...plant, model: 'hand' }]],
     ])('refuses a comparison with %s', (_, planted) => {
-        expect(() => compare(makeComparisonFolder(planted))).toThrow('three planted ones of each kind');
+        expect(() => compare(makeComparisonFolder(planted))).toThrow('planted ones of each kind');
     });
 
     it('refuses two models, and another list than the choice', () => {

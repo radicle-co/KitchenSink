@@ -167,7 +167,7 @@ function requirePlants(kind: 'reading' | 'compare', plants: ReturnType<typeof re
 
         if (!controlsOnly || !CONTROL_KINDS.every((control) => countOf(control) === CONTROLS_OF_A_KIND)) {
             throw new BakeOffRefusal(
-                `a comparison takes three planted ones of each kind, ${CONTROL_KINDS.join(' and ')}, and no other`,
+                `a comparison takes ${String(CONTROLS_OF_A_KIND)} planted ones of each kind, ${CONTROL_KINDS.join(' and ')}, and no other`,
             );
         }
 

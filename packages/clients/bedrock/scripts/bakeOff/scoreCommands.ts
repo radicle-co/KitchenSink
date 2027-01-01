@@ -70,7 +70,10 @@ function scoreFirstReader(digest: string, scored: Scored, print: Print): void {
     print([...countLines(outcome.counts), ...marked].join('\n'));
 }
 
-/** @throws {BakeOffRefusal} When these are no fresh reader's answers, or a second one has answered already. */
+/**
+ * @throws {BakeOffRefusal} When these are no fresh reader's answers, or a second one has answered already.
+ * @sideEffect Reads the first reading.
+ */
 function requireSecondReader(firstPath: string, digest: string): z.output<typeof firstSchema> {
     const first = requireJson(firstPath, firstSchema, FIRST_FILE);
 
@@ -85,6 +88,7 @@ function requireSecondReader(firstPath: string, digest: string): z.output<typeof
     return first;
 }
 
+/** @sideEffect Reads and writes the reading's files, and prints. */
 function scoreSecondReader(digest: string, scored: Scored, print: Print, options: Options): void {
     const { target, items, answers } = scored;
     const firstPath = join(target, FIRST_FILE);
@@ -119,7 +123,11 @@ function scoreSecondReader(digest: string, scored: Scored, print: Print, options
     );
 }
 
-/** A comparison has no marks to settle, so its first reading keeps none. */
+/**
+ * A comparison has no marks to settle, so its first reading keeps none.
+ *
+ * @sideEffect Reads and writes the reading's files, and prints.
+ */
 function scoreComparisonReader(digest: string, scored: Compared, print: Print): void {
     const { target, items, answers } = scored;
     const firstPath = join(target, FIRST_FILE);

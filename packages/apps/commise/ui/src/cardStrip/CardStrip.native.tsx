@@ -9,14 +9,15 @@
  * @pattern Compound Component — the list, its cards and its closing tile nest as plain children
  * @pattern Policy — the layout is the shared `containerClassOf` rule over the content width
  */
-import { createContext, useContext, type FC } from 'react';
+import type { FC } from 'react';
 import { useWindowDimensions } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { ScrollView, styled, XStack, YStack } from 'tamagui';
+import { ScrollView, styled, XStack } from 'tamagui';
 
 import { containerClassOf, contentWidthOf } from '../layout/containerClass.js';
-import { CardWidthContext, useCardWidth } from './cardStripContext.js';
-import type { CardStripItemProps, CardStripProps } from './props.js';
+import { CardWidthContext } from './cardStripContext.js';
+import { GRID, GridContext } from './gridContext.js';
+import type { CardStripProps } from './props.js';
 
 /** The gap between cards in the sideways strip. */
 const STRIP_GAP = 12;
@@ -24,15 +25,6 @@ const STRIP_GAP = 12;
 const PEEK = 24;
 /** How far the strip reaches over its column at each side, and above and below, with the same room inside. */
 const ROOM = { side: 16, edge: 8 } as const;
-
-/** The grid of each wide class: its columns, its gap, and a column's share of the row. */
-const GRID = {
-    regular: { columns: 2, gap: 16, column: '50%' },
-    wide: { columns: 3, gap: 24, column: '33.3333%' },
-} as const;
-
-/** The grid the cards are cells of; `undefined` in the sideways strip. */
-const GridContext = createContext<(typeof GRID)[keyof typeof GRID] | undefined>(undefined);
 
 /** The sideways row: the cards stretch to the tallest. */
 const Row = styled(XStack, {
@@ -96,48 +88,5 @@ export const CardStrip: FC<CardStripProps> = ({ label, children }) => {
                 )}
             </CardWidthContext.Provider>
         </GridContext.Provider>
-    );
-};
-
-/**
- * One card of the strip.
- *
- * @componentKind render
- */
-export const CardStripItem: FC<CardStripItemProps> = ({ children }) => {
-    const grid = useContext(GridContext);
-    const cardWidth = useCardWidth();
-
-    return grid === undefined ? (
-        <YStack role="listitem" collapsable={false} width={cardWidth} flexGrow={1}>
-            {children}
-        </YStack>
-    ) : (
-        // Half the gap on each side, so a column is a plain percentage of whatever width the grid has.
-        <YStack role="listitem" collapsable={false} width={grid.column} paddingHorizontal={grid.gap / 2}>
-            {children}
-        </YStack>
-    );
-};
-
-/**
- * The closing tile: a card in the strip, a whole row under the grid.
- *
- * @componentKind render
- */
-export const CardStripWide: FC<CardStripItemProps> = ({ children }) => {
-    const grid = useContext(GridContext);
-    const cardWidth = useCardWidth();
-
-    return (
-        <YStack
-            role="listitem"
-            collapsable={false}
-            width={grid === undefined ? cardWidth : '100%'}
-            flexGrow={grid === undefined ? 1 : 0}
-            paddingHorizontal={grid === undefined ? 0 : grid.gap / 2}
-        >
-            {children}
-        </YStack>
     );
 };

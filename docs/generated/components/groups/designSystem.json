@@ -1398,8 +1398,7 @@
             "layer": "design-system",
             "dir": "packages/apps/commise/ui/src/cardStrip",
             "patterns": [
-                "Compound Component — the list, its cards and its closing tile nest as plain children",
-                "Policy — the layout is the shared `containerClassOf` rule over the content width"
+                "Compound Component — a card nests in the list as a plain child"
             ],
             "platforms": [
                 "web",
@@ -1412,17 +1411,17 @@
                 {
                     "name": "CardStripItem",
                     "platform": "web",
-                    "sourcePath": "packages/apps/commise/ui/src/cardStrip/CardStrip.tsx",
+                    "sourcePath": "packages/apps/commise/ui/src/cardStrip/CardStripItem.tsx",
                     "dir": "packages/apps/commise/ui/src/cardStrip",
-                    "moduleDoc": "@commise/ui/card-strip — the web {@link CardStrip} (`specs/008-cooking-mode`, Home cards).\n\nOne `ul`, laid out by CSS alone, with no measuring and no state. Below the `main` container's regular width it scrolls\nsideways and settles on one card for each swipe, the next card's edge being the only hint; from the regular width it is\na grid of two columns, and of three from the wide one. The strip reaches over the page's own gutter at each side (16, 24\nor 32 px with the window) and keeps that room inside, so a card rests on the column's edge and the next card is cut at\nthe page's edge; 8 px above and below keep its shadow and focus ring.",
+                    "moduleDoc": "cardStrip/CardStripItem — one card of the web `CardStrip`.",
                     "moduleTags": [
                         {
                             "name": "module",
-                            "text": "@commise/ui/card-strip — the web {@link CardStrip} (`specs/008-cooking-mode`, Home cards)."
+                            "text": "cardStrip/CardStripItem — one card of the web `CardStrip`."
                         },
                         {
                             "name": "pattern",
-                            "text": "Compound Component — the list, its cards and its closing tile nest as plain children"
+                            "text": "Compound Component — a card nests in the list as a plain child"
                         }
                     ],
                     "description": "One card of the strip.",
@@ -1452,21 +1451,17 @@
                 {
                     "name": "CardStripItem",
                     "platform": "native",
-                    "sourcePath": "packages/apps/commise/ui/src/cardStrip/CardStrip.native.tsx",
+                    "sourcePath": "packages/apps/commise/ui/src/cardStrip/CardStripItem.native.tsx",
                     "dir": "packages/apps/commise/ui/src/cardStrip",
-                    "moduleDoc": "@commise/ui/card-strip — the native {@link CardStrip} (`specs/008-cooking-mode`, Home cards).\n\nBelow the regular container width, a sideways `ScrollView` that settles on one card for each swipe, the next card's\nedge being the only hint; from it, a wrapped row of two columns, and of three from the wide one. The strip works out the\nlayout and the card width from the window and gives both to its cards by context. It reaches 16 dp over each side of\nits column and keeps 16 dp of room inside; 8 dp above and below keep the card's shadow.",
+                    "moduleDoc": "cardStrip/CardStripItem — one card of the native `CardStrip`.",
                     "moduleTags": [
                         {
                             "name": "module",
-                            "text": "@commise/ui/card-strip — the native {@link CardStrip} (`specs/008-cooking-mode`, Home cards)."
+                            "text": "cardStrip/CardStripItem — one card of the native `CardStrip`."
                         },
                         {
                             "name": "pattern",
-                            "text": "Compound Component — the list, its cards and its closing tile nest as plain children"
-                        },
-                        {
-                            "name": "pattern",
-                            "text": "Policy — the layout is the shared `containerClassOf` rule over the content width"
+                            "text": "Compound Component — a card nests in the list as a plain child"
                         }
                     ],
                     "description": "One card of the strip.",
@@ -1503,8 +1498,7 @@
             "layer": "design-system",
             "dir": "packages/apps/commise/ui/src/cardStrip",
             "patterns": [
-                "Compound Component — the list, its cards and its closing tile nest as plain children",
-                "Policy — the layout is the shared `containerClassOf` rule over the content width"
+                "Compound Component — the tile nests in the list as a plain child"
             ],
             "platforms": [
                 "web",
@@ -1517,17 +1511,17 @@
                 {
                     "name": "CardStripWide",
                     "platform": "web",
-                    "sourcePath": "packages/apps/commise/ui/src/cardStrip/CardStrip.tsx",
+                    "sourcePath": "packages/apps/commise/ui/src/cardStrip/CardStripWide.tsx",
                     "dir": "packages/apps/commise/ui/src/cardStrip",
-                    "moduleDoc": "@commise/ui/card-strip — the web {@link CardStrip} (`specs/008-cooking-mode`, Home cards).\n\nOne `ul`, laid out by CSS alone, with no measuring and no state. Below the `main` container's regular width it scrolls\nsideways and settles on one card for each swipe, the next card's edge being the only hint; from the regular width it is\na grid of two columns, and of three from the wide one. The strip reaches over the page's own gutter at each side (16, 24\nor 32 px with the window) and keeps that room inside, so a card rests on the column's edge and the next card is cut at\nthe page's edge; 8 px above and below keep its shadow and focus ring.",
+                    "moduleDoc": "cardStrip/CardStripWide — the closing tile of the web `CardStrip`.",
                     "moduleTags": [
                         {
                             "name": "module",
-                            "text": "@commise/ui/card-strip — the web {@link CardStrip} (`specs/008-cooking-mode`, Home cards)."
+                            "text": "cardStrip/CardStripWide — the closing tile of the web `CardStrip`."
                         },
                         {
                             "name": "pattern",
-                            "text": "Compound Component — the list, its cards and its closing tile nest as plain children"
+                            "text": "Compound Component — the tile nests in the list as a plain child"
                         }
                     ],
                     "description": "The closing tile: a card in the strip, a whole row under the grid.",
@@ -1557,21 +1551,17 @@
                 {
                     "name": "CardStripWide",
                     "platform": "native",
-                    "sourcePath": "packages/apps/commise/ui/src/cardStrip/CardStrip.native.tsx",
+                    "sourcePath": "packages/apps/commise/ui/src/cardStrip/CardStripWide.native.tsx",
                     "dir": "packages/apps/commise/ui/src/cardStrip",
-                    "moduleDoc": "@commise/ui/card-strip — the native {@link CardStrip} (`specs/008-cooking-mode`, Home cards).\n\nBelow the regular container width, a sideways `ScrollView` that settles on one card for each swipe, the next card's\nedge being the only hint; from it, a wrapped row of two columns, and of three from the wide one. The strip works out the\nlayout and the card width from the window and gives both to its cards by context. It reaches 16 dp over each side of\nits column and keeps 16 dp of room inside; 8 dp above and below keep the card's shadow.",
+                    "moduleDoc": "cardStrip/CardStripWide — the closing tile of the native `CardStrip`.",
                     "moduleTags": [
                         {
                             "name": "module",
-                            "text": "@commise/ui/card-strip — the native {@link CardStrip} (`specs/008-cooking-mode`, Home cards)."
+                            "text": "cardStrip/CardStripWide — the closing tile of the native `CardStrip`."
                         },
                         {
                             "name": "pattern",
-                            "text": "Compound Component — the list, its cards and its closing tile nest as plain children"
-                        },
-                        {
-                            "name": "pattern",
-                            "text": "Policy — the layout is the shared `containerClassOf` rule over the content width"
+                            "text": "Compound Component — the tile nests in the list as a plain child"
                         }
                     ],
                     "description": "The closing tile: a card in the strip, a whole row under the grid.",

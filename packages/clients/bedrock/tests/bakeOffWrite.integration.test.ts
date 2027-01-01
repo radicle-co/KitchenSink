@@ -144,6 +144,11 @@ describe('writing the answers', () => {
 
         expect(send).toHaveBeenCalledTimes(5);
         expect(printed.at(-2)).toContain('five errors in a row');
+
+        // Those five left no answer, so the next run asks the same five again.
+        await writeAnswers(optionsOf(folder), contextOf(send), '2027-01-02');
+
+        expect(printed.at(-1)).toContain('calls: 5; asked again: 5;');
     });
 
     it('keeps the judging part closed without measured limits', async () => {

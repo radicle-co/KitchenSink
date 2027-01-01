@@ -109,3 +109,6 @@ export const ResumeSection: FC<ResumeSectionProps> = ({ recipeHref, cookHref, on
         </>
     );
 };
+
+/** The widget contract loads a module's default export. */
+export default ResumeSection;

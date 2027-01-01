@@ -17,6 +17,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { makeKeptSession } from '../../__fixtures__/makeKeptSession.js';
 import { settle } from '../../__fixtures__/settleKept.js';
+import { AlarmSoundContext, NULL_ALARM_SOUND } from '../../timer/alarmSound.js';
 import { ResumeSection } from '../ResumeSection.js';
 
 const MINUTE = 60_000;
@@ -86,14 +87,23 @@ export function describeResumeSection({ name, render, nameRole, openMenu, expect
         }
 
         const calls = { onContinue: vi.fn(), onOpenRecipe: vi.fn(), focusAfterSection: vi.fn() };
+        const prime = vi.fn();
+        const sound = { ...NULL_ALARM_SOUND, prime };
 
         const tree = (shown: boolean) => (
             <QueryClientProvider client={queryClient}>
                 <RecipeServiceProvider client={client}>
                     <session.wrapper>
-                        <SnackbarHost>
-                            <ResumeSection visit={0} viewer={{ id: 'usr_1', known: true }} shown={shown} {...calls} />
-                        </SnackbarHost>
+                        <AlarmSoundContext value={sound}>
+                            <SnackbarHost>
+                                <ResumeSection
+                                    visit={0}
+                                    viewer={{ id: 'usr_1', known: true }}
+                                    shown={shown}
+                                    {...calls}
+                                />
+                            </SnackbarHost>
+                        </AlarmSoundContext>
                     </session.wrapper>
                 </RecipeServiceProvider>
             </QueryClientProvider>
@@ -107,7 +117,7 @@ export function describeResumeSection({ name, render, nameRole, openMenu, expect
 
         await advance();
 
-        return { ...session, ...calls, reads, setShown };
+        return { ...session, ...calls, prime, reads, setShown };
     }
 
     /** The recipe reads answer through timers. */
@@ -202,7 +212,9 @@ export function describeResumeSection({ name, render, nameRole, openMenu, expect
         });
 
         it('moves the focus to the next card on End, and brings the card back with Undo', async () => {
-            const { focusAfterSection } = await mount({ entries: { r1: touched(MINUTE), r2: touched(2 * MINUTE) } });
+            const { focusAfterSection, prime } = await mount({
+                entries: { r1: touched(MINUTE), r2: touched(2 * MINUTE) },
+            });
 
             openMenu(screen.getByRole('button', { name: 'More actions for Dish r1' }));
             await advance();
@@ -213,8 +225,12 @@ export function describeResumeSection({ name, render, nameRole, openMenu, expect
             expectFocusOn(screen.getByRole('button', { name: 'More actions for Dish r2' }));
             expect(focusAfterSection).not.toHaveBeenCalled();
 
+            expect(prime).not.toHaveBeenCalled();
+
             await press(screen.getByRole('button', { name: 'Undo' }));
 
+            // A browser lets only a press make the alarm sound ready.
+            expect(prime).toHaveBeenCalledTimes(1);
             expect(cards()).toHaveLength(2);
             expectFocusOn(screen.getByRole('button', { name: 'More actions for Dish r1' }));
         });

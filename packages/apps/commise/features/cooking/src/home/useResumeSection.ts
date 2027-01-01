@@ -11,6 +11,7 @@ import { useEndSession, useKeptSession, type EndSession } from '@commise/feature
 import { useMessages } from '@commise/i18n/react';
 import { useState } from 'react';
 
+import { useAlarmSound } from '../timer/alarmSound.js';
 import { NOTHING_SEEN, seenAfter, type HomeSeen } from './homeSeen.js';
 import { homeResumeMessages, type HomeResumeMessages } from './messages.js';
 import { useHomeSessions } from './useHomeSessions.js';
@@ -28,8 +29,6 @@ export interface ResumeSectionInput {
     readonly focusAfterSection: () => void;
     /** Whether Home is on the screen. While it is not, nothing is said and no card takes the focus. */
     readonly shown: boolean;
-    /** Runs inside the press on Undo. */
-    readonly onUndoPress?: (recipeId: string) => void;
 }
 
 export interface ResumeSectionCard extends ResumeCardData {
@@ -58,23 +57,21 @@ export interface ResumeSectionState {
 /**
  * The section's state.
  *
- * @param input - The visit, the viewer and the host's two callbacks.
+ * @param input - The visit, the viewer and where the focus goes at the end.
  * @returns What to draw and what the cards can do.
  * @sideEffect Reads the recipes; End and Undo write the kept record.
  */
-export function useResumeSection({
-    visit,
-    viewer,
-    shown,
-    focusAfterSection,
-    onUndoPress,
-}: ResumeSectionInput): ResumeSectionState {
+export function useResumeSection({ visit, viewer, shown, focusAfterSection }: ResumeSectionInput): ResumeSectionState {
     const { doc } = useKeptSession();
     const { sessions, nowMs, stripKey } = useHomeSessions(visit);
     const [expanded, setExpanded] = useState(false);
     const drawn = expanded ? sessions : sessions.slice(0, FIRST_CARDS);
     const { cards, online } = useResumeCards(drawn, viewer, nowMs);
-    const { end, endLabelOf, shortEndOf, undone } = useEndSession(onUndoPress);
+    const sound = useAlarmSound();
+    // A browser lets only a press make the alarm sound ready, and Undo brings a dish's timers back.
+    const { end, endLabelOf, shortEndOf, undone } = useEndSession(() => {
+        sound.prime();
+    });
     const copy = useMessages(homeResumeMessages);
     const [focusFor, setFocusFor] = useState<string>();
     const [seen, setSeen] = useState(NOTHING_SEEN);

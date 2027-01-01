@@ -1,0 +1,5 @@
+/**
+ * @module @commise/features-cooking/home — what an app registers and hosts on Home. A package-export entry.
+ */
+export { addCookingFeature, RESUME_COOKING_WIDGET_ID } from './descriptor.js';
+export { ResumeSection, type ResumeSectionProps } from './ResumeSection.js';

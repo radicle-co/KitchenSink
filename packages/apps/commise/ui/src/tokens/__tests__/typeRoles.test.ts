@@ -43,16 +43,20 @@ describe('typeRole — the §1.5 table', () => {
             figureInline: { face: 'body', size: 'inherit', weight: 'semibold', lineHeight: 'inherit', figure: true },
             figureStat: { face: 'body', size: 18, weight: 'semibold', lineHeight: 24, figure: true },
             figureLarge: { face: 'body', size: 28, weight: 'semibold', lineHeight: 32, figure: true },
+            stepText: { face: 'display', size: 28, weight: 'semibold', lineHeight: 36 },
+            timerFigure: { face: 'display', size: 28, weight: 'semibold', lineHeight: 36, figure: true },
+            timerName: { face: 'display', size: 18, weight: 'semibold', lineHeight: 24 },
+            stepLabel: { face: 'display', size: 14, weight: 'semibold', lineHeight: 20 },
         });
     });
 
-    // §1.5: "Manrope sets names only … It never sets a number."
-    it('sets every figure in the body face, never Manrope', () => {
-        for (const spec of Object.values(typeRole)) {
-            if ('figure' in spec) {
-                expect(spec.face).toBe('body');
-            }
-        }
+    // §1.5: "Manrope sets names only … It never sets a number." Cooking mode is the one exception (D172): its countdown.
+    it('sets every figure in the body face, except the cooking countdown in Manrope (D172)', () => {
+        const outsideBody = Object.entries(typeRole)
+            .filter(([, spec]) => 'figure' in spec && spec.face !== 'body')
+            .map(([name]) => name);
+
+        expect(outsideBody).toEqual(['timerFigure']);
     });
 
     // §1.5: "Inputs never go below 16 px, so iOS Safari does not zoom." The body role is what an input is set in.
@@ -151,6 +155,10 @@ describe('webTypeRoles — the --text-{role} projection', () => {
                 'caption',
                 'figure-stat',
                 'figure-large',
+                'step-text',
+                'timer-figure',
+                'timer-name',
+                'step-label',
             ].sort(),
         );
     });
@@ -231,6 +239,7 @@ describe('nativeTokens.type — a face per weight, a pixel leading', () => {
         expect(nativeTokens.type.figureStat.fontVariant).toEqual(['tabular-nums', 'lining-nums']);
         expect(nativeTokens.type.figureInline.fontVariant).toEqual(['tabular-nums', 'lining-nums']);
         expect(nativeTokens.type.figureLarge.fontVariant).toEqual(['tabular-nums', 'lining-nums']);
+        expect(nativeTokens.type.timerFigure.fontVariant).toEqual(['tabular-nums', 'lining-nums']);
     });
 
     // React Native nests a figure inside the line it qualifies, and a nested Text inherits the size of its parent.

@@ -1,7 +1,17 @@
 import { describe, expect, it } from 'vitest';
 
 import { runHasher } from '../limits.js';
-import { copiesOf, everyNthChanged, lengthLimitsOf, pickPairs, reportOf, tableOf, type PairSource } from '../table.js';
+import {
+    copiesOf,
+    everyNthChanged,
+    languageRates,
+    lengthLimitsOf,
+    pickPairs,
+    reportOf,
+    tableOf,
+    type PairSource,
+    weigh,
+} from '../table.js';
 
 const SOURCE = [
     'Pour the water into a large pot and set it on the stove over high heat until it boils hard.',
@@ -218,5 +228,54 @@ describe('the edges of the table', () => {
         const rows = tableOf([{ id: 'a', source: SOURCE, honest, synonyms: [] }], hasher);
 
         expect(rowAt(rows, 3, 0, 0)).toMatchObject({ honestRefused: 2, honestJudged: 3 });
+    });
+});
+
+describe('weigh', () => {
+    const answers = (count: number, over: { shares?: boolean; read?: boolean; marked?: boolean; bad?: boolean }) =>
+        Array.from({ length: count }, () => ({
+            model: 'm',
+            shares: false,
+            read: false,
+            marked: false,
+            bad: false,
+            ...over,
+        }));
+
+    const rate = (shareless: number, marked = false) => {
+        const { unit, counted } = weigh([
+            ...answers(1, { shares: true, read: true, marked, bad: true }),
+            ...answers(4, { shares: true, read: true }),
+            ...answers(5, { shares: true }),
+            ...answers(shareless, {}),
+        ]);
+        const sum = (some: typeof counted) => some.reduce((total, { weight }) => total + weight, 0) / unit;
+
+        return [sum(counted.filter((answer) => answer.bad)), sum(counted)];
+    };
+
+    it('lets each read pair stand for its like, and a marked one leave with its weight', () => {
+        expect(rate(190)).toEqual([2, 200]);
+        expect(rate(180)).toEqual([2, 190]);
+        expect(rate(190, true)).toEqual([0, 198]);
+    });
+});
+
+describe('languageRates', () => {
+    const text = (language: string, recipeId: string, refused: boolean) => ({
+        language,
+        recipeId,
+        weight: 1,
+        measured: true,
+        refused,
+    });
+
+    it('never hides one language inside a larger one', () => {
+        const english = Array.from({ length: 500 }, (_, index) => text('en', `e${String(index)}`, false));
+
+        expect(languageRates([...english, text('de', 'd1', true)])).toMatchObject([
+            { language: 'de', refused: 1, judged: 1, word: 'does not hold' },
+            { language: 'en', refused: 0, judged: 500, word: 'proved' },
+        ]);
     });
 });

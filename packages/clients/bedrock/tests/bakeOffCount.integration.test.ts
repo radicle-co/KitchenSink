@@ -80,6 +80,7 @@ const linesOf = (folder: string, file: string) =>
         .filter((line) => line !== '');
 
 const pairShape = z.object({ recipeId: z.string(), model: z.string(), attempt: z.number() });
+const ratioShape = z.object({ characters: z.object({ most: z.number() }) });
 const limitsShape = z.object({ measured: z.boolean(), size: z.number(), whole: z.number(), step: z.number() });
 
 describe('the writing half, from the names to the limits', () => {
@@ -400,5 +401,78 @@ describe('the writing half, from the names to the limits', () => {
         await probeNova(folder);
         await run(['count', folder]);
         expect(printed).toContain('ingredient names repaired by hand: 1');
+    });
+
+    it('asks once when the limits given pass an answer that shares five words', async () => {
+        const folder = makeFolder();
+        const honest = send.getMockImplementation() ?? expect.fail('no fake');
+
+        await run(['names', folder]);
+        await probeNova(folder);
+        writeFileSync(join(folder, 'limits.json'), JSON.stringify({ measured: true, size: 5, whole: 0.5, step: 0.5 }));
+        send.mockReset();
+        send.mockImplementation(() =>
+            Promise.resolve(
+                converseResponseWith(
+                    JSON.stringify({
+                        steps: [{ text: `Set it on the stove, heat 2 cups ${NAME}, 11 minutes.`, covers: [0] }],
+                    }),
+                ),
+            ),
+        );
+        await run([
+            'write',
+            folder,
+            ...money,
+            '--model',
+            NOVA_PRO.invocationId,
+            '--part',
+            'choosing',
+            '--id',
+            'e001',
+            '--with-limits',
+        ]);
+        expect(send).toHaveBeenCalledTimes(1);
+        send.mockImplementation(honest);
+    });
+
+    it('keeps the last cut: an id that a later cut released cannot move on', async () => {
+        const folder = makeFolder();
+        const cutFile = join(folder, 'cut.json');
+        const cut = z.looseObject({}).parse(JSON.parse(readFileSync(cutFile, 'utf8')));
+
+        const write = (groups: Record<string, string[]>) => {
+            writeFileSync(cutFile, JSON.stringify({ ...cut, choosing: IDS.slice(0, 9), ...groups }));
+        };
+
+        write({ held: ['e010'] });
+        await run(['names', folder]);
+        await probeNova(folder);
+        await writeChoosing(folder);
+        write({ held: [], planting: ['e010'] });
+        await run(['names', makeFolder()]);
+        await writeChoosing(folder);
+        write({ held: [], planting: [], judging: ['e010'] });
+        await expect(run(['count', folder])).rejects.toThrow(/e010/);
+    });
+
+    it('takes no reading of results for one of pairs, and no length from an answer nobody read', async () => {
+        const folder = makeFolder();
+        const long = { recipeId: 'e001', kind: 'honest', steps: ['Nothing shared here at all. '.repeat(20)] };
+
+        await run(['names', folder]);
+        await probeNova(folder);
+        await writeChoosing(folder);
+        writeFileSync(join(folder, 'hand.jsonl'), `${JSON.stringify(long)}\n`);
+        await run(['pairs', folder]);
+        pairsResult(folder);
+        await run(['limits', folder, '--reading', 'pairs']);
+
+        const limits = ratioShape.safeParse(JSON.parse(readFileSync(join(folder, 'limits.json'), 'utf8')));
+
+        expect(limits.data?.characters.most ?? 0).toBeLessThan(2);
+
+        writeFileSync(join(folder, 'readings', 'pairs', 'key.json'), JSON.stringify({ kind: 'reading', items: [] }));
+        await expect(run(['limits', folder, '--reading', 'pairs'])).rejects.toThrow(/not a reading of pairs/);
     });
 });

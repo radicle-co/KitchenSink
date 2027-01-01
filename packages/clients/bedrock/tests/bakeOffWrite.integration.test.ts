@@ -1,9 +1,11 @@
-import { appendFileSync, writeFileSync } from 'node:fs';
+import { appendFileSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 
 import { describe, expect, it, vi } from 'vitest';
 
 import { MARKER, makeRecipe, makeSetFolder } from '../scripts/bakeOff/__tests__/makeSet.js';
+import { PROBES_FILE, readProbes } from '../scripts/bakeOff/asked.js';
+import { CANDIDATES } from '../scripts/bakeOff/candidates.js';
 import { NOVA_PRO } from '../scripts/bakeOff/__fixtures__/makePaidRequest.js';
 import { probeModels, writeAnswers, type WriteOptions } from '../scripts/bakeOff/writeAnswers.js';
 import { createBedrockTransport, type ConverseTransport } from '../src/BedrockConverseClient.js';
@@ -84,6 +86,42 @@ const probe = (folder: string, send: ConverseTransport) =>
         { ...base, folder, newLedger: true, alreadySpentDollars: '0', modelIds: [NOVA_PRO.invocationId] },
         contextOf(send),
     );
+
+describe('a test call judged again', () => {
+    it('reads a stored fenced answer without a new call, and still refuses an unknown field', async () => {
+        const folder = makeFolder();
+        const fenced = NOVA_PRO.invocationId;
+        const extra = CANDIDATES.at(0)?.invocationId ?? expect.fail('no first candidate');
+        const good = JSON.stringify({ steps: [{ text: 'Boil water.', covers: [0] }] });
+        const send = vi.fn<ConverseTransport>((input) =>
+            Promise.resolve(
+                converseResponseWith(
+                    input.modelId === fenced
+                        ? `\`\`\`json\n${good}\n\`\`\``
+                        : JSON.stringify({ steps: [{ text: 'Boil water.', covers: [0] }], note: 'changed' }),
+                ),
+            ),
+        );
+        const options = { ...base, folder, modelIds: [fenced, extra] };
+        const ledger = () => readFileSync(join(folder, 'ledger.jsonl'), 'utf8');
+
+        await probeModels({ ...options, newLedger: true, alreadySpentDollars: '0' }, contextOf(send));
+        // A later line wins, so the second call has a refusal to overturn.
+        appendFileSync(
+            join(folder, PROBES_FILE),
+            `${JSON.stringify({ model: fenced, usable: false, serviceTier: true })}\n`,
+        );
+        send.mockClear();
+        const before = ledger();
+
+        await probeModels(options, contextOf(send));
+
+        expect(send).not.toHaveBeenCalled();
+        expect(ledger()).toBe(before);
+        expect(readProbes(folder).get(fenced)?.usable).toBe(true);
+        expect(readProbes(folder).get(extra)?.usable).toBe(false);
+    });
+});
 
 describe('writing the answers', () => {
     it('asks each recipe once, again for a lost fact, and nothing at a second start', async () => {

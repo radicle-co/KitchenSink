@@ -1,12 +1,13 @@
 /**
- * The writer's answer, read as data. Nothing is guessed, repaired or trimmed to fit.
+ * The writer's answer, read as data. Nothing is guessed or repaired. White space at the ends and one code fence
+ * around the whole answer are taken off, and every check runs on what stands between.
  *
  * The answer is one JSON object, `{ "steps": [{ "text": "…", "covers": [0] }] }`, where `covers` names the source
  * steps that a written step stands for, counted from 0.
  *
  * The reasons for a refusal:
  * - `unsafeText`: a direction control, or a step that holds an address or a control character;
- * - `outsideList`: a good answer with something beside it, such as prose, a code fence or a field nobody asked for;
+ * - `outsideList`: a good answer with something beside it, such as prose or a field nobody asked for;
  * - `unreadable`: longer than any answer can be, not JSON, or not the shape asked for;
  * - `overCap`: more steps than the source can give;
  * - `badCovers`: a step names a source step that does not exist, or a source step is in no `covers`.
@@ -15,6 +16,7 @@
  */
 import { z } from 'zod';
 
+import { unfence } from '../unfence.js';
 import { holdsAddress } from './holdsAddress.js';
 import { holdsControlCharacter, holdsDirectionControl, withoutInvisible } from './invisibleCharacters.js';
 import { stepCountRange } from './stepCountRange.js';
@@ -103,7 +105,7 @@ export function parseStepAnswer(raw: string, sourceStepCount: number): StepAnswe
         return refuse('unsafeText');
     }
 
-    const json = readJson(raw);
+    const json = readJson(unfence(raw.trim()));
 
     if (json === undefined) {
         return refuse(wrapsAnswer(raw) ? 'outsideList' : 'unreadable');

@@ -26,7 +26,12 @@ const attemptSchema = z.strictObject({
     attempt: z.int().positive(),
     answer: z.discriminatedUnion('kind', [
         z.strictObject({ kind: z.literal('text'), text: z.string() }),
-        z.strictObject({ kind: z.literal('none'), why: z.string() }),
+        z.strictObject({
+            kind: z.literal('none'),
+            why: z.string(),
+            /** Our client's own message of an error that it could not place: it names the exception, nothing else. */
+            unplaced: z.string().optional(),
+        }),
     ]),
     /** `null` when the answer carried no readable count. */
     inputTokens: count.nullable(),

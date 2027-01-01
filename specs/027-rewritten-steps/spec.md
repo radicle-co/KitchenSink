@@ -322,7 +322,7 @@ can always cook from the original steps.
   The engine takes its time reader and its keyed hash as injected inputs, and its fingerprint functions take sets, so the
   shared package needs no dependency on a package that depends on it. The plan says where the engine lives.
 - **FR-046**: The writer's output MUST be read as data. An answer that cannot be read, holds more steps than 2n+1 for n source steps (the upper bound of
-  FR-040's range, under the hard ceiling of the plan), or holds text outside the step list MUST be refused, and the job ends failed. Nothing is guessed.
+  FR-040's range, under the hard ceiling of the plan), or holds text outside the step list MUST be refused, and the job ends failed. One code fence around the whole answer is not text outside the list. Nothing is guessed.
 
 #### E. Cost
 

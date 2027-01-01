@@ -6,6 +6,7 @@
 import { comparisonForm, comparisonWords } from '@kitchensink/wording-fingerprint/comparison-words';
 import { goldenMismatches } from '@kitchensink/wording-fingerprint/golden-set';
 import { keyedShingleHash } from '@kitchensink/wording-fingerprint/keyed-shingle-hash';
+import { newestKeyOf } from '@kitchensink/wording-fingerprint/keyring';
 import { mixedScriptWords } from '@kitchensink/wording-fingerprint/script-mix';
 import { isStandInSign } from '@kitchensink/wording-fingerprint/stand-ins';
 import { containment, fingerprint, stepsText, titleHash } from '@kitchensink/wording-fingerprint/word-shingles';
@@ -36,6 +37,10 @@ describe('the public surface of @kitchensink/wording-fingerprint', () => {
         expect(source.hashes).toEqual(new Set([-242874792579891283n, -2102396391838921496n]));
         expect(containment(fingerprint('HEAT the pan add the', 5, hasher), source)).toBe(1);
         expect(titleHash('Tomato Soup!', hasher)).toBe(-3736219625811738564n);
+    });
+
+    it('reads the newest key of a keyring', () => {
+        expect(newestKeyOf(JSON.stringify({ 1: 'k'.repeat(43) }))).toEqual({ keyVersion: 1, key: 'k'.repeat(43) });
     });
 
     it('finds no golden mismatch', () => {

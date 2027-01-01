@@ -66,6 +66,7 @@ import {
     isInvalidRequestError,
     isNotFoundError,
     isParseJobExpiredError,
+    isPublicVersionRefusedError,
     isVersionLineUnrestorableError,
     isPullDriftError,
     isRecipeServiceClientError,
@@ -141,6 +142,7 @@ export function shouldRetryRecipeServiceFailure(error: unknown): boolean {
         isPullDriftError(error) ||
         isGoneError(error) ||
         isParseJobExpiredError(error) ||
+        isPublicVersionRefusedError(error) ||
         // ⛔ A 429 that is NOT a throttle: the daily allowance stays spent until `resetsAt`, hours away, so a backoff retry
         // only hammers the server and hides the quota notice (004 FR-022). Checked before any status rule can see a 429.
         isImportQuotaExceededError(error) ||

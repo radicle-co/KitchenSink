@@ -10,6 +10,7 @@
         "./script-mix": "./src/scriptMix.ts",
         "./golden-set": "./src/format1/goldenSet.ts",
         "./word-shingles": "./src/wordShingles.ts",
+        "./keyring": "./src/keyring.ts",
         "./keyed-shingle-hash": "./src/keyedShingleHash.ts"
     },
     "scripts": {

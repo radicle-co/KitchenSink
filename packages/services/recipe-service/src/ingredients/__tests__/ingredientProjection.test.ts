@@ -29,6 +29,7 @@ function unresolved(reasonCode: UnresolvedArm['failure']['reasonCode']): Unresol
             tiersUnavailable: [],
             attempts: 1,
             settledLookupId: null,
+            isWholeLine: false,
         },
     };
 }

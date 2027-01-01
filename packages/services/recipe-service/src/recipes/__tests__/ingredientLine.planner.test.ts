@@ -33,6 +33,7 @@ const DECLARED: FoodLookupArm = {
         tiersUnavailable: [],
         attempts: 1,
         settledLookupId: null,
+        isWholeLine: false,
     },
 };
 
@@ -52,6 +53,7 @@ const SETTLED: FoodLookupArm = {
         tiersUnavailable: [],
         attempts: 1,
         settledLookupId: 'l-root',
+        isWholeLine: false,
     },
 };
 

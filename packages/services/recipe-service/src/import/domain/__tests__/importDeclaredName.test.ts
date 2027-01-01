@@ -8,7 +8,9 @@
 import { describe, expect, it } from 'vitest';
 
 import { sha256Hex } from '../../../common/sha256.js';
-import { importDeclaredNameIdsOf, type DeclaredNameSlot } from '../importDeclaredName.js';
+import { MAX_INGREDIENT_NAME_LENGTH } from '../../../ingredients/ingredients.schema.js';
+
+import { importDeclaredNameIdsOf, usableNameOf, type DeclaredNameSlot } from '../importDeclaredName.js';
 
 const SLOT: DeclaredNameSlot = {
     importId: '11111111-1111-4111-8111-111111111111',
@@ -49,5 +51,19 @@ describe('importDeclaredNameIdsOf', () => {
 
         expect(idsOf().failureId).toMatch(uuidV8);
         expect(idsOf().lookupId).toMatch(uuidV8);
+    });
+});
+
+describe('usableNameOf', () => {
+    it('answers the text in canonical form', () => {
+        expect(usableNameOf('  plain flour  ')).toBe('plain flour');
+    });
+
+    it.each(['', '   ', '\u200b'])('⛔ answers nothing for text with no visible content (%j)', (text) => {
+        expect(usableNameOf(text)).toBeUndefined();
+    });
+
+    it('cuts to what a declared name may be', () => {
+        expect(usableNameOf('a'.repeat(MAX_INGREDIENT_NAME_LENGTH + 1))).toHaveLength(MAX_INGREDIENT_NAME_LENGTH);
     });
 });

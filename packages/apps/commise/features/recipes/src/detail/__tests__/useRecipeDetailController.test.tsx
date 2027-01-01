@@ -22,8 +22,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { recipeActionMessages } from '../../actions/messages.js';
 import { makeIngredientView, makeRecipeDetail } from '../../__fixtures__/index.js';
-import { CookMarksProvider } from '../CookMarksProvider.js';
-import { memoryCookMarksBackend } from '../cookMarksStore.js';
+import { CookMarksTestProvider } from '../../__fixtures__/cookMarks.js';
 import { useCookMarks, type CookMarksBinding } from '../useCookMarks.js';
 import {
     useRecipeDetailController,
@@ -87,7 +86,6 @@ function mount(
         slots === 'unlimited' ? { kind: 'unlimited' } : { kind: 'limited', ...slots },
     );
     const queryClient = new QueryClient({ defaultOptions: { mutations: { retry: false } } });
-    const backend = memoryCookMarksBackend();
     const marks: { current: CookMarksBinding | undefined } = { current: undefined };
     const nav = { onVersions: vi.fn(), onCloned: vi.fn(), onDeleted: vi.fn(), onOpenFood: vi.fn() };
     const reportError = vi.fn();
@@ -95,9 +93,7 @@ function mount(
     const wrapper = ({ children }: { readonly children: ReactNode }) => (
         <QueryClientProvider client={queryClient}>
             <RecipeServiceProvider client={client}>
-                <CookMarksProvider subject="user_test" backend={backend}>
-                    {children}
-                </CookMarksProvider>
+                <CookMarksTestProvider>{children}</CookMarksTestProvider>
             </RecipeServiceProvider>
         </QueryClientProvider>
     );
@@ -111,7 +107,7 @@ function mount(
     });
     const { result, rerender } = renderHook(
         (shown: RecipeDetail) => {
-            marks.current = useCookMarks('rec_1', shown.ingredients);
+            marks.current = useCookMarks('rec_1', shown.ingredients, shown.steps);
 
             rendered.current = useRecipeDetailController({
                 id: 'rec_1',

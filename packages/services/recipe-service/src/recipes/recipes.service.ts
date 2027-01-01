@@ -113,6 +113,7 @@ import type { ListRecipesQueryDto } from './dto/listRecipes.query.dto.js';
 import type { PaginatedRecipesResponse, RecipeResponse } from './dto/recipeResponse.dto.js';
 import {
     isUserEnteredOf,
+    isWholeLineOf,
     shareableLineNameOf,
     shareableVariantPartsOf,
     type IngredientLineIdentity,
@@ -327,6 +328,7 @@ function aggregateToSnapshot(aggregate: RecipeAggregate, identities: LineIdentit
                 // Curated U9: history, like the name — a restore follows the binding, never these parts.
                 ...(variantParts !== undefined ? { variantParts: [...variantParts] } : {}),
                 isUserEntered: identity !== undefined && isUserEnteredOf(identity),
+                ...(identity !== undefined && isWholeLineOf(identity) ? { isWholeLine: true } : {}),
                 ...userNutritionFromColumns(line),
             };
         }),
@@ -418,8 +420,10 @@ export interface SnapshotDirective {
 export interface GetRecipeRequest {
     /** The user viewing the recipe — its owner, or anyone for a `public` recipe. */
     readonly viewerId: string;
-    /** The recipe's id. */
+    /** The recipe's row id. */
     readonly id: string;
+    /** The id the caller asked with, when it may differ from the row id: a refusal names this one only. */
+    readonly askedAs?: string;
     /** The caller's token, forwarded to the food service for nutrition; absent for an internal re-read. */
     readonly caller: CallerToken | undefined;
     /** How long the nutrition read may take. */
@@ -1201,7 +1205,7 @@ export class RecipesService {
             this.logger.error(
                 `failed to enqueue ${requests.length} verification request(s) for recipe ${recipeId}; ` +
                     'the lines publish unverified, which is the behaviour that predates the gate',
-                error instanceof Error ? error.stack : String(error),
+                { error },
             );
         }
     }
@@ -1231,7 +1235,7 @@ export class RecipesService {
             (error) =>
                 this.logger.warn(
                     `recipe ${recipeId}: verdict dedup read failed; asking about all ${String(requests.length)} line(s)`,
-                    error instanceof Error ? error.stack : String(error),
+                    { error },
                 ),
         );
     }
@@ -1342,16 +1346,17 @@ export class RecipesService {
      */
     public async getById(request: GetRecipeRequest): Promise<RecipeResponse> {
         const { viewerId: ownerId, id, caller, budget } = request;
+        const askedAs = request.askedAs ?? id;
         const aggregate = await this.dal.findById(id);
 
         if (!aggregate) {
-            throw recipeNotFound(id);
+            throw recipeNotFound(askedAs);
         }
 
         // W8-a.4 (IDOR): a recipe the caller can't see (private/draft, not owned) is 404 — indistinguishable
         // from a missing id — not 403, which would confirm the id exists. getById is the hottest such path.
         if (!isRecipeViewableBy(aggregate.recipe, { kind: 'user', id: ownerId })) {
-            throw recipeNotFound(id);
+            throw recipeNotFound(askedAs);
         }
 
         // After the viewability 404, so an unreadable row of another cook logs nothing; before any further read.

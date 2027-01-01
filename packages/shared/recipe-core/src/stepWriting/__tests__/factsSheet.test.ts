@@ -4,7 +4,7 @@ import { describe, expect, it } from 'vitest';
 import { makeFactsSheet as sheetOf } from '../__fixtures__/makeFactsSheet.js';
 import { makeOutputLanguage } from '../__fixtures__/makeOutputLanguage.js';
 import { digitTimesOf, type DigitTime } from '../digitTimes.js';
-import { buildFactsSheet } from '../factsSheet.js';
+import { buildFactsSheet, stepReader } from '../factsSheet.js';
 
 type FactName = 'amounts' | 'temperatures' | 'times' | 'ingredients';
 
@@ -286,5 +286,33 @@ describe('buildFactsSheet', () => {
         ['-18C', '-18F'],
     ])('gives %s and %s the same facts', (one, other) => {
         expect(same(one, other)).toBe(true);
+    });
+});
+
+describe('stepReader', () => {
+    it('says where in the reading copy each fact stands, and reads no number of a time a second time', () => {
+        const read = stepReader({ language: makeOutputLanguage('en'), ingredientNames: ['eggs'] }, digitTimesOf);
+        const { copy, facts: found } = read('Boil 2\u00a0eggs for 1 h 30 min at 180 °C.');
+
+        expect(found.map(({ kind, at, length }) => [kind, copy.slice(at, at + length)])).toStrictEqual([
+            ['amount', '2'],
+            ['temperature', '180 °C'],
+            ['time', '1 h 30 min'],
+            ['ingredient', 'eggs'],
+        ]);
+    });
+
+    it('gives the sheet every fact it read, of every kind', () => {
+        const step = 'Boil 2 eggs and 3 l of water for 1 h 30 min at 180 °C, then 5 min.';
+        const source = { language: makeOutputLanguage('en'), ingredientNames: ['eggs', 'water'] };
+        const read = stepReader(source, digitTimesOf)(step).facts;
+        const sheet = buildFactsSheet({ ...source, steps: [step] }, digitTimesOf).steps.at(0);
+        const kept = [sheet?.amounts, sheet?.temperatures, sheet?.times, sheet?.ingredients].reduce(
+            (count, facts) => count + (facts?.length ?? 0),
+            0,
+        );
+
+        expect(new Set(read.map((hit) => hit.kind)).size).toBe(4);
+        expect(kept).toBe(read.length);
     });
 });

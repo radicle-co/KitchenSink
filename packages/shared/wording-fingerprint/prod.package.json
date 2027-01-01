@@ -24,6 +24,10 @@
             "types": "./dist/wordShingles.d.ts",
             "default": "./dist/wordShingles.js"
         },
+        "./keyring": {
+            "types": "./dist/keyring.d.ts",
+            "default": "./dist/keyring.js"
+        },
         "./keyed-shingle-hash": {
             "types": "./dist/keyedShingleHash.d.ts",
             "default": "./dist/keyedShingleHash.js"

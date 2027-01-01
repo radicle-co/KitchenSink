@@ -331,8 +331,8 @@ describe('FoodLookupsDal (real Postgres)', () => {
 
         it('never converges two declarations, even with the same key', async () => {
             const name = `${SCOPE} spice mix`;
-            const first = await dal.recordFailure(declaredFailure(name, name));
-            const second = await dal.recordFailure(declaredFailure(name, name));
+            const first = await dal.recordFailure(declaredFailure(name, name, false));
+            const second = await dal.recordFailure(declaredFailure(name, name, false));
 
             expect(second.lookupId).not.toBe(first.lookupId);
         });
@@ -345,8 +345,8 @@ describe('FoodLookupsDal (real Postgres)', () => {
                 failureId: 'eeeeeeee-0000-8000-8000-000000000001',
                 lookupId: 'eeeeeeee-0000-8000-8000-000000000002',
             };
-            const first = await dal.declareOnce(declaredFailure(name, name), ids);
-            const second = await dal.declareOnce(declaredFailure(name, name), ids);
+            const first = await dal.declareOnce(declaredFailure(name, name, false), ids);
+            const second = await dal.declareOnce(declaredFailure(name, name, false), ids);
             const { rows } = await pool.query<{ failures: number; bindings: number }>(
                 `SELECT (SELECT count(*)::int FROM unresolved_foods WHERE id = $1) AS failures,
                         (SELECT count(*)::int FROM food_lookups WHERE unresolved_food_id = $1) AS bindings`,
@@ -372,11 +372,11 @@ describe('FoodLookupsDal (real Postgres)', () => {
                 lookupId: 'eeeeeeee-0000-8000-8000-000000000008',
             };
 
-            await dal.declareOnce(declaredFailure(name, name), ids);
+            await dal.declareOnce(declaredFailure(name, name, false), ids);
 
-            await expect(dal.declareOnce(declaredFailure(`${name} renamed`, `${name} renamed`), ids)).rejects.toThrow(
-                /holds another name/u,
-            );
+            await expect(
+                dal.declareOnce(declaredFailure(`${name} renamed`, `${name} renamed`, false), ids),
+            ).rejects.toThrow(/holds another name/u);
 
             const { rows } = await pool.query<{ name: string }>(`SELECT name FROM unresolved_foods WHERE id = $1`, [
                 ids.failureId,
@@ -387,11 +387,11 @@ describe('FoodLookupsDal (real Postgres)', () => {
 
         it('declares a separate record under other ids, as a declaration always is', async () => {
             const name = `${SCOPE} declared twice`;
-            const a = await dal.declareOnce(declaredFailure(name, name), {
+            const a = await dal.declareOnce(declaredFailure(name, name, false), {
                 failureId: 'eeeeeeee-0000-8000-8000-000000000003',
                 lookupId: 'eeeeeeee-0000-8000-8000-000000000004',
             });
-            const b = await dal.declareOnce(declaredFailure(name, name), {
+            const b = await dal.declareOnce(declaredFailure(name, name, false), {
                 failureId: 'eeeeeeee-0000-8000-8000-000000000005',
                 lookupId: 'eeeeeeee-0000-8000-8000-000000000006',
             });
@@ -659,7 +659,7 @@ describe('FoodLookupsDal (real Postgres)', () => {
     describe('deleting an orphaned failure (R14)', () => {
         it('refuses while a line references it, and deletes the lookup and its record once none does', async () => {
             const name = `${SCOPE} orphan`;
-            const failure = await dal.recordFailure(declaredFailure(name, name));
+            const failure = await dal.recordFailure(declaredFailure(name, name, false));
             const recipe = await makeRecipe('orphan');
 
             await addLine(recipe, failure.lookupId);

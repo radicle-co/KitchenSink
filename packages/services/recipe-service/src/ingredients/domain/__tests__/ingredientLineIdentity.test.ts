@@ -44,6 +44,7 @@ function unresolved(
             tiersUnavailable: [],
             attempts: 1,
             settledLookupId: null,
+            isWholeLine: false,
         },
     };
 }

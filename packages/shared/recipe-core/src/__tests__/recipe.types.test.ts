@@ -258,6 +258,13 @@ describe('recipeVersionSchema — the version-history read contract', () => {
         });
     });
 
+    it('keeps a snapshot line`s whole-line mark through the parse', () => {
+        const wire = wireVersion('tbsp') as { snapshot: { ingredients: Record<string, unknown>[] } };
+        Object.assign(wire.snapshot.ingredients[0], { isWholeLine: true });
+
+        expect(recipeVersionSchema.parse(wire).snapshot.ingredients[0]?.isWholeLine).toBe(true);
+    });
+
     it('rejects an empty snapshot note, as it rejects an empty displayText', () => {
         const wire = wireVersion('tbsp') as { snapshot: { ingredients: Record<string, unknown>[] } };
         (wire.snapshot.ingredients[0] as Record<string, unknown>)['note'] = '';

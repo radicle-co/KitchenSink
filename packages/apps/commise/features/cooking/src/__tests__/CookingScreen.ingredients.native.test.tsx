@@ -13,6 +13,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { settle } from '../__fixtures__/settleKept.js';
 import { makeCookingRecipe } from '../__fixtures__/makeCookingRecipe.js';
+import { makeKeptStore } from '../__fixtures__/makeKeptStore.js';
 import { makeCookingWrapper } from '../__fixtures__/makeCookingWrapper.native.js';
 import { makeRecipeIngredientView } from '../__fixtures__/makeRecipeIngredientView.js';
 import { CookingScreen } from '../CookingScreen.native.js';
@@ -34,8 +35,6 @@ vi.mock('react-native', async (importOriginal) => {
         AccessibilityInfo: { ...actual.AccessibilityInfo, sendAccessibilityEvent: vi.fn() },
     };
 });
-
-const { Wrapper } = makeCookingWrapper();
 
 let counter = 0;
 
@@ -61,6 +60,11 @@ async function open(options: { readonly width: number; readonly servings?: numbe
     };
 
     viewport.width = options.width;
+
+    // One kept store for the press and the screen, as one app has.
+    const { kept } = makeKeptStore();
+    void kept.scope('user_test');
+    const { Wrapper } = makeCookingWrapper(undefined, kept);
 
     if (options.servings !== undefined) {
         renderHook(() => useServingScale(id, 2), { wrapper: Wrapper }).result.current.setServings(options.servings);

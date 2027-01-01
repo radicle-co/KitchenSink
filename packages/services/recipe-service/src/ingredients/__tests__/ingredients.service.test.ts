@@ -9,7 +9,7 @@
  * collaborator issues is covered against a real Postgres in `tests/e2e/foodLookupsDal.e2e.test.ts`.
  */
 import { describe, expect, it, vi, type Mock } from 'vitest';
-import { HttpStatus, type HttpException } from '@nestjs/common';
+import { HttpStatus, Logger, type HttpException } from '@nestjs/common';
 import { RecipeErrorCode } from '@kitchensink/recipe-core';
 
 import {
@@ -63,6 +63,7 @@ function failure(overrides: Partial<UnresolvedArm['failure']> = {}, lookupId = '
             tiersUnavailable: [],
             attempts: 1,
             settledLookupId: null,
+            isWholeLine: false,
             ...overrides,
         },
     };
@@ -371,6 +372,24 @@ describe('addByNameThroughCascade — the settled tiers first, then food, and ev
         expect(ingredient.foodResolutionStatus).toBe('PENDING');
     });
 
+    it('logs a mapping that is not bindable without the ingredient’s words', async () => {
+        const warned = vi.spyOn(Logger.prototype, 'warn').mockImplementation(() => undefined);
+        const h = build([hit('food-stale')]);
+        h.refs.resolveForBind.mockResolvedValueOnce({ outcome: 'absent' });
+        h.food.addByName.mockResolvedValue({ id: 'food-pending', status: 'PENDING' });
+
+        try {
+            await h.service.addByNameThroughCascade(CALLER, NAME, COOK);
+
+            const said = warned.mock.calls.flat().join('\n');
+
+            expect(said).toContain('food-stale');
+            expect(said).not.toContain(NAME);
+        } finally {
+            warned.mockRestore();
+        }
+    });
+
     it('records a PENDING answer as awaiting the source, carrying food’s handle', async () => {
         const h = build([miss]);
         h.food.addByName.mockResolvedValue({ id: 'food-pending', status: 'PENDING' });
@@ -430,13 +449,23 @@ describe('createFreeform — a cook’s declared name', () => {
     it('records a declaration and answers it as user-entered, with no status', async () => {
         const h = build();
 
-        const ingredient = await h.service.createFreeform(makeCanonicalName('grandma’s spice mix'));
+        const ingredient = await h.service.createFreeform(makeCanonicalName('grandma’s spice mix'), false);
 
         expect(h.lookups.recordFailure).toHaveBeenCalledWith(
             expect.objectContaining({ reasonCode: 'author_declared' }),
         );
         expect(ingredient).toMatchObject({ isUserEntered: true, name: 'grandma’s spice mix' });
         expect(ingredient.foodResolutionStatus).toBeUndefined();
+    });
+});
+
+describe('a declaration’s whole-line mark', () => {
+    it.each([true, false])('writes %s for a declared name', async (isWholeLine) => {
+        const h = build();
+
+        await h.service.createFreeform(makeCanonicalName('for the sauce'), isWholeLine);
+
+        expect(h.lookups.recordFailure).toHaveBeenCalledWith(expect.objectContaining({ isWholeLine }));
     });
 });
 

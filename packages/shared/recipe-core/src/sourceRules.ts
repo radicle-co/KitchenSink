@@ -144,3 +144,6 @@ export type SourceCorrectionGround = (typeof SOURCE_CORRECTION_GROUNDS)[number];
 
 /** The longest reason a correction records. The reason is stored for audit and never logged. */
 export const SOURCE_CORRECTION_REASON_MAX_LENGTH = 1000;
+
+/** The months that a paid page is held before a public version of it can be made (ADR-0093 section 5). */
+export const PAID_CONTENT_HOLD_MONTHS = 6;

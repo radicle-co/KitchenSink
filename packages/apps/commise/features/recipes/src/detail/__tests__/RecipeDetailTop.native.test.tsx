@@ -26,7 +26,6 @@ import { idleUnreachableRetry, makeRecipeDetail } from '../../__fixtures__/index
 import { CookMarksTestProvider } from '../../__fixtures__/cookMarks.js';
 import { recipeActionMessages } from '../../actions/messages.js';
 import { recipeMessages } from '../../messages.js';
-import { resetServingScale } from '../servingScale.js';
 import { START_COOKING_GLYPH } from '../startCookingGlyph.js';
 import { RecipeDetailView } from '../RecipeDetailView.native.js';
 
@@ -51,7 +50,6 @@ vi.mock('react-native', async (importOriginal) => {
 beforeEach(() => {
     device.width = 390;
     device.fontScale = 1;
-    resetServingScale();
 });
 
 afterEach(cleanup);

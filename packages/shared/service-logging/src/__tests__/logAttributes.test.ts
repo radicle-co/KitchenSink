@@ -2,16 +2,16 @@ import { describe, expect, it } from 'vitest';
 
 import { renderLogAttributes, renderThrowable } from '../logAttributes.js';
 
-/** The shape `pg` raises: an `Error` carrying SQLSTATE fields as own properties. */
-function pgError(message: string, code: string): Error {
-    return Object.assign(new Error(message), { code, severity: 'FATAL' });
+/** An `Error` with a code and no severity, so it is not read as a database refusal. */
+function codedError(message: string, code: string): Error {
+    return Object.assign(new Error(message), { code });
 }
 
 describe('renderThrowable', () => {
     it('includes the CAUSE, which a bare `.stack` never does', () => {
         // Drizzle wraps the driver error as `cause`, and a stack-only log line says only "Failed query"
         // because `Error.prototype.stack` is the outer error's alone.
-        const driver = pgError('terminating connection due to administrator command', '57P01');
+        const driver = codedError('terminating connection due to administrator command', '57P01');
         const wrapped = new Error('Failed query: select 1', { cause: driver });
 
         const rendered = renderThrowable(wrapped);
@@ -23,7 +23,7 @@ describe('renderThrowable', () => {
     });
 
     it('follows a cause chain more than one level deep', () => {
-        const root = pgError('password authentication failed', '28P01');
+        const root = codedError('password authentication failed', '28P01');
         const middle = new Error('connect failed', { cause: root });
         const outer = new Error('Failed query', { cause: middle });
 

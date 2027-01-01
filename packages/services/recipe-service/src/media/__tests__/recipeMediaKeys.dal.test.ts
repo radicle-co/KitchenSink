@@ -3,11 +3,11 @@ import { describe, expect, it } from 'vitest';
 import type { SQL } from 'drizzle-orm';
 import { PgDialect } from 'drizzle-orm/pg-core';
 
-import { makeFakeDrizzle, type FakeDrizzle } from '../../../__testing__/makeFakeDrizzle.js';
+import { makeFakeDrizzle, type FakeDrizzle } from '../../__testing__/makeFakeDrizzle.js';
 import { RecipeMediaKeysDal } from '../recipeMediaKeys.dal.js';
 import { isRecipeMediaKeysMissingError } from '../recipeMediaKeys.error.js';
-import type { RecipeDrizzle } from '../../../database/client.js';
-import { ownerMediaKeys, recipes } from '../../../database/schema/index.js';
+import type { RecipeDrizzle } from '../../database/client.js';
+import { ownerMediaKeys, recipes } from '../../database/schema/index.js';
 
 const OWNER_KEY = '6f1c2b7a-3d4e-4f5a-9b6c-7d8e9f0a1b2c';
 const RECIPE_KEY = '0a9b8c7d-6e5f-4a3b-8c2d-1e0f9a8b7c6d';

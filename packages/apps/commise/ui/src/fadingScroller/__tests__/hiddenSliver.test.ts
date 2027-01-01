@@ -74,3 +74,24 @@ describe('hiddenSliver: a line that shows less than half is covered', () => {
         expect(hiddenSliver({ top: 0, bottom: 200 }, lines).bottom).toBe(18);
     });
 });
+
+describe('hiddenSliver: a neighbour that starts inside the edge, and is cut by the cover', () => {
+    it('covers it at the top', () => {
+        // 70..100 shows 10 of 30 px: covered. 92..102 starts inside the edge and then shows nothing whole: covered too.
+        const lines = [
+            { top: 70, bottom: 100 },
+            { top: 92, bottom: 102 },
+        ];
+
+        expect(hiddenSliver({ top: 90, bottom: 500 }, lines).top).toBe(12);
+    });
+
+    it('covers it at the bottom', () => {
+        const lines = [
+            { top: 190, bottom: 220 },
+            { top: 188, bottom: 198 },
+        ];
+
+        expect(hiddenSliver({ top: 0, bottom: 200 }, lines).bottom).toBe(12);
+    });
+});

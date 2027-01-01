@@ -83,10 +83,6 @@ explicit Deny refuses any rule tagged `Environment=production`. Discovery uses t
 `ListTagsForResource`. It does not use the tagging API, because the index of that API can be behind a rule that a
 deploy made seconds earlier.
 
-When Amazon answers "too many requests", `sandboxScheduler.sh` tries `sync` again a few times, with a longer wait
-each time. A second `sync` does no harm, because it reads what is up and writes what follows from it. `start` is
-called once, and every other fault ends the step red at once.
-
 ### 5. The clock goes
 
 `isAwake`, `NIGHTLY_START_HOUR` and every clock gate in the queue checks are deleted. The scheduler switches off a job

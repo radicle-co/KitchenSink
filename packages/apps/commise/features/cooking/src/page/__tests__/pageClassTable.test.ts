@@ -143,6 +143,7 @@ describe('the web classes of the step', () => {
         ['a desktop', 1280, 800, 1, 80, -48],
         ['a phone at 150%, without the number', 390, 844, 1.5, 16, 0],
         ['the smallest phone, without the number', 320, 568, 1, 16, 0],
+        ['a small window sideways at 200%, without the number', 640, 360, 2, 24, 0],
     ] as const)('widen the margin of twelve steps on %s', (_name, width, height, scale, start, tick) => {
         const window = { width, height, scale };
 

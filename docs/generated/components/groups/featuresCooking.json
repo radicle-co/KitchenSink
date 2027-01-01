@@ -4,16 +4,16 @@
     "packageName": "@commise/features-cooking",
     "layer": "feature",
     "coverage": {
-        "components": 33,
-        "implementations": 61,
+        "components": 34,
+        "implementations": 63,
         "props": 162,
-        "documentedComponents": 33,
-        "implementationsWithModuleDoc": 61,
-        "implementationsWithComponentDoc": 61,
+        "documentedComponents": 34,
+        "implementationsWithModuleDoc": 63,
+        "implementationsWithComponentDoc": 63,
         "documentedProps": 143,
-        "implementationsWithKind": 61,
-        "componentsWithPatternTag": 23,
-        "crossPlatformComponents": 29
+        "implementationsWithKind": 63,
+        "componentsWithPatternTag": 24,
+        "crossPlatformComponents": 30
     },
     "components": [
         {
@@ -2446,6 +2446,86 @@
                             "declaredIn": "packages/apps/commise/features/cooking/src/page/dockProps.ts"
                         }
                     ],
+                    "usesRefApi": [],
+                    "booleanPropsSelectingSubtree": [],
+                    "kind": "orchestration"
+                }
+            ]
+        },
+        {
+            "id": "featuresCooking/page/CookingDockSingle",
+            "name": "CookingDockSingle",
+            "group": "featuresCooking",
+            "packageName": "@commise/features-cooking",
+            "layer": "feature",
+            "dir": "packages/apps/commise/features/cooking/src/page",
+            "patterns": [
+                "Template — the pair's place around the host's button"
+            ],
+            "platforms": [
+                "web",
+                "native"
+            ],
+            "crossPlatform": true,
+            "propsDiverge": false,
+            "documented": true,
+            "implementations": [
+                {
+                    "name": "CookingDockSingle",
+                    "platform": "web",
+                    "sourcePath": "packages/apps/commise/features/cooking/src/page/CookingDockSingle.tsx",
+                    "dir": "packages/apps/commise/features/cooking/src/page",
+                    "moduleDoc": "page/CookingDockSingle — the place of the dock's one button: where the pair stands, so the main button never\nchanges its side (D206).",
+                    "moduleTags": [
+                        {
+                            "name": "module",
+                            "text": "page/CookingDockSingle — the place of the dock's one button: where the pair stands, so the main button never"
+                        },
+                        {
+                            "name": "pattern",
+                            "text": "Template — the pair's place around the host's button"
+                        }
+                    ],
+                    "description": "The one button's place.",
+                    "tags": [
+                        {
+                            "name": "componentKind",
+                            "text": "orchestration"
+                        }
+                    ],
+                    "detectedBy": "react-docgen-typescript",
+                    "exportKind": "named",
+                    "props": [],
+                    "usesRefApi": [],
+                    "booleanPropsSelectingSubtree": [],
+                    "kind": "orchestration"
+                },
+                {
+                    "name": "CookingDockSingle",
+                    "platform": "native",
+                    "sourcePath": "packages/apps/commise/features/cooking/src/page/CookingDockSingle.native.tsx",
+                    "dir": "packages/apps/commise/features/cooking/src/page",
+                    "moduleDoc": "page/CookingDockSingle (native) — the place of the dock's one button: where the pair stands on a desktop, so\nthe main button never changes its side (D206). Everywhere else it takes the whole width.",
+                    "moduleTags": [
+                        {
+                            "name": "module",
+                            "text": "page/CookingDockSingle (native) — the place of the dock's one button: where the pair stands on a desktop, so"
+                        },
+                        {
+                            "name": "pattern",
+                            "text": "Template — the pair's place around the host's button"
+                        }
+                    ],
+                    "description": "The one button's place.",
+                    "tags": [
+                        {
+                            "name": "componentKind",
+                            "text": "orchestration"
+                        }
+                    ],
+                    "detectedBy": "react-docgen-typescript",
+                    "exportKind": "named",
+                    "props": [],
                     "usesRefApi": [],
                     "booleanPropsSelectingSubtree": [],
                     "kind": "orchestration"

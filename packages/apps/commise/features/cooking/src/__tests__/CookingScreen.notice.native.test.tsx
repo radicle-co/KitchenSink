@@ -11,12 +11,14 @@ import userEvent from '@testing-library/user-event';
 import { AccessibilityInfo } from 'react-native';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
+const viewport = vi.hoisted(() => ({ width: 1280, height: 800 }));
+
 vi.mock('react-native', async (importOriginal) => {
     const actual = await importOriginal<typeof import('react-native')>();
 
     return {
         ...actual,
-        useWindowDimensions: () => ({ ...actual.useWindowDimensions(), width: 1280, height: 800 }),
+        useWindowDimensions: () => ({ ...actual.useWindowDimensions(), ...viewport }),
         AccessibilityInfo: { ...actual.AccessibilityInfo, sendAccessibilityEvent: vi.fn() },
     };
 });
@@ -26,6 +28,7 @@ import { makeCookingWrapper } from '../__fixtures__/makeCookingWrapper.native.js
 import { settle } from '../__fixtures__/settleKept.js';
 import { CookingScreen } from '../CookingScreen.native.js';
 import type { CookingScreenProps, CookingScreenRead } from '../cookingViewProps.js';
+import { dockPairRoom } from '../page/dockFit.js';
 
 const user = userEvent.setup({ delay: null });
 const { Wrapper } = makeCookingWrapper();
@@ -89,10 +92,36 @@ describe.each(NOTICES)('%s (native)', (_name, read, way) => {
     });
 });
 
+describe('a notice’s one button (native)', () => {
+    it('stands in the pair’s place on a desktop, as wide as the pair', async () => {
+        const { container } = await open({ kind: 'gone' });
+        const width = `${String(dockPairRoom({ width: 1280, height: 800, scale: 1 }))}px`;
+        const button = screen.getByRole('button', { name: 'Go to Home' });
+        const places = Array.from(container.querySelectorAll<HTMLElement>('div')).filter(
+            (node) => node.contains(button) && resolvedStyle(node, 'width') === width,
+        );
+
+        expect(places).toHaveLength(1);
+        expect(resolvedStyle(places[0] as HTMLElement, 'marginInlineStart')).toBe('auto');
+    });
+});
+
 describe('the loading frame (native)', () => {
-    it('has the calm ground behind the dock and a box at the place’s right', async () => {
+    it('has the calm ground behind the dock on a desktop', async () => {
         await open({ kind: 'pending', retry: vi.fn() });
 
         expect(groundOf('cooking-beyond-dock')).toBe(groundOf('cooking-behind-dock'));
+    });
+
+    it('has the line and a box at the place’s right on a phone', async () => {
+        Object.assign(viewport, { width: 390, height: 844 });
+        const { container } = await open({ kind: 'pending', retry: vi.fn() });
+        // The empty box as wide as Exit, which keeps "Step –" in the middle.
+        const boxes = Array.from(container.querySelectorAll<HTMLElement>('[aria-hidden="true"]')).filter(
+            (node) => resolvedStyle(node, 'width') === '48px' && node.textContent === '',
+        );
+
+        expect(lines(container)).toHaveLength(1);
+        expect(boxes).toHaveLength(1);
     });
 });

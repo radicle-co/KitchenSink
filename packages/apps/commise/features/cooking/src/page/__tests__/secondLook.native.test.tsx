@@ -12,7 +12,7 @@ import { cleanup, screen } from '@testing-library/react';
 import type { ReactElement } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
-const viewport = vi.hoisted(() => ({ width: 844, height: 390 }));
+const viewport = vi.hoisted(() => ({ width: 844, height: 390, fontScale: 1 }));
 
 vi.mock('react-native', async (importOriginal) => {
     const actual = await importOriginal<typeof import('react-native')>();
@@ -28,7 +28,7 @@ import { PreviousStep } from '../PreviousStep.native.js';
 
 afterEach(() => {
     cleanup();
-    Object.assign(viewport, { width: 844, height: 390 });
+    Object.assign(viewport, { width: 844, height: 390, fontScale: 1 });
 });
 
 const provided = (node: ReactElement) =>
@@ -66,6 +66,36 @@ describe('the space around the step (native)', () => {
             `${String(nativeTokens.type.body.fontSize)}px`,
         );
         expect(resolvedStyle(screen.getByText('Boil.').parentElement as HTMLElement, 'paddingBottom')).toBe('28px');
+    });
+
+    it.each([1, 2])('stands the tick of the step before on the middle of its first line, at scale %i', (scale) => {
+        viewport.fontScale = scale;
+        const { container } = provided(
+            <PreviousStep stepCount={6} step={{ number: 1, lines: ['Stir.'], time: undefined }} />,
+        );
+        const line = nativeTokens.type.body.lineHeight * scale;
+        const boxes = Array.from(container.querySelectorAll<HTMLElement>('div')).filter(
+            (node) => resolvedStyle(node, 'height') === `${String(line)}px`,
+        );
+
+        expect(boxes).toHaveLength(1);
+        expect(resolvedStyle(boxes[0] as HTMLElement, 'justifyContent')).toBe('center');
+    });
+
+    it('keeps both gaps to the text’s size at a font scale of 2', () => {
+        viewport.fontScale = 2;
+        provided(
+            <>
+                <PreviousStep stepCount={6} step={{ number: 1, lines: ['Stir.'], time: undefined }} />
+                <NowStepText
+                    stepCount={6}
+                    line={{ text: 'Boil.', ticked: false, current: true, focus: true, time: undefined }}
+                />
+            </>,
+        );
+
+        expect(resolvedStyle(screen.getByText('Stir.').parentElement as HTMLElement, 'paddingBottom')).toBe('56px');
+        expect(resolvedStyle(screen.getByLabelText('Boil.').parentElement as HTMLElement, 'marginBottom')).toBe('28px');
     });
 
     it('stands the words of a one-line step 20 above what follows', () => {

@@ -22,6 +22,7 @@ import type { CookingScreenProps } from './cookingViewProps.js';
 import { CookingBody } from './page/CookingBody.native.js';
 import { CookingDock } from './page/CookingDock.native.js';
 import { CookingDockActions } from './page/CookingDockActions.native.js';
+import { CookingDockSingle } from './page/CookingDockSingle.native.js';
 import { CookingEndReading } from './page/CookingEndReading.native.js';
 import { CookingHeading } from './page/CookingHeading.native.js';
 import { CookingPage } from './page/CookingPage.native.js';
@@ -56,9 +57,11 @@ const noticeFrame = ({ title, body, primary, secondary }: CookingNotice, copy: C
 /** The dock's buttons for a notice: the pair, its first action described by the body, or the one way out alone. */
 const noticeActions = ({ body, primary, secondary }: CookingNotice) =>
     primary === undefined ? (
-        <Button size="lgSnug" width="fill" icon={null} onPress={secondary.onPress}>
-            {secondary.label}
-        </Button>
+        <CookingDockSingle>
+            <Button size="lgSnug" width="fill" icon={null} onPress={secondary.onPress}>
+                {secondary.label}
+            </Button>
+        </CookingDockSingle>
     ) : (
         <CookingDockActions
             quiet={secondary}

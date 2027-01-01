@@ -23,7 +23,8 @@ export const PreviousStep: FC<PreviousStepProps> = ({ step, stepCount }) => {
 
     return (
         <div className={`relative pb-[1.75rem] ${pageClass(stepCount).previous}`}>
-            <span className={`absolute ${pageClass(stepCount).number}`}>
+            {/* As high as a body line, so the tick stands on the middle of the first line. */}
+            <span className={`absolute flex h-[1.5rem] items-center ${pageClass(stepCount).number}`}>
                 <Icon name="check" size={16} tone="inkMuted" />
             </span>
             <p className="break-words text-body text-ink-muted">

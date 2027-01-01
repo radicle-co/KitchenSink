@@ -63,6 +63,15 @@ describe('the space around the step', () => {
         expect(container.firstElementChild?.className).toContain('pb-[1.75rem]');
     });
 
+    it('stands the tick of the step before on the middle of its first line, at any text size', () => {
+        const { container } = render(<PreviousStep stepCount={6} step={{ number: 1, lines: ['Boil.'], time: '' }} />);
+
+        // The box is as high as a body line (1.5rem), so it grows with the words.
+        expect(container.querySelector('svg')?.parentElement?.className.split(' ')).toEqual(
+            expect.arrayContaining(['flex', 'h-[1.5rem]', 'items-center']),
+        );
+    });
+
     it('stands the words of a one-line step 20 above what follows, 36 at 200%', () => {
         const { container } = render(<NowStepText stepCount={6} line={LINE} />);
 

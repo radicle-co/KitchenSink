@@ -560,9 +560,16 @@ TEST-CHANGE: `packages/apps/commise/ui/src/button/__tests__/shortButtonLabels.te
 - coverage: this file, which measures the label.
 - reviewer: qse
 
+TEST-CHANGE: `packages/apps/commise/features/cooking/src/page/__tests__/pageClassTable.test.ts` blob=0fd43ba4e81fbf92fc4c4fde71f7149a153e3e48
+
+- kind: assertionEdit
+- reason: two sideways rows go from 16 to 24 (D203); the file comes from #832.
+- coverage: this file.
+- reviewer: qse
+
 TEST-CHANGE: `packages/apps/commise/features/cooking/src/page/__tests__/pageLayout.test.ts` blob=04913fda0ce335400ad3254e371afcb40208565c
 
 - kind: assertionEdit
-- reason: new rows for the ground behind the dock (D202).
+- reason: new rows for the ground behind the dock (D202). Three answers changed with D203: the small pad sideways (16 to 24), the two text widths (812 to 796), and what `behindDock` answers.
 - coverage: this file.
 - reviewer: qse

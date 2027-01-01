@@ -11,8 +11,8 @@ import type { CookingDockFootProps } from './dockProps.js';
 import { frameEdges, pageLayout, SIDEWAYS_DOCK_PX } from './pageLayout.js';
 
 /**
- * The place of the buttons in `DockBody`: upright with the dock's pads. In a one-row dock it holds the buttons' place, also for
- * the question, whose long words would take the timer section's place.
+ * The place of the buttons in `DockBody`: upright with the dock's pads. In a one-row dock it holds the buttons' place,
+ * also for the question, whose long words would take the timer section's place.
  *
  * @pattern Policy — `pageLayout` says whether the dock is one row
  * @componentKind orchestration

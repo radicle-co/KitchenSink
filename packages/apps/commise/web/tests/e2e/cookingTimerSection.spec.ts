@@ -193,6 +193,64 @@ test('the Finish question leaves the closed bar its width on a sideways phone', 
     expect((await closedBar(page).boundingBox())?.width).toBe(424);
 });
 
+/** Starts a timer on each of the first `count` steps and opens the section over them. */
+async function openOver(page: Page, count: number): Promise<void> {
+    await startOnStepOne(page, FOUR_TIMERS);
+
+    for (const step of [2, 3].slice(0, count - 1)) {
+        await press(page.getByRole('button', { name: `Next step, step ${String(step)}` }));
+        await press(page.getByRole('button', { name: 'Start 20 min' }));
+    }
+
+    await press(closedBar(page));
+    await expect(cancel(page)).toHaveCount(count);
+}
+
+for (const { width, height, font, timers } of [
+    { width: 667, height: 375, font: 16, timers: 3 },
+    { width: 844, height: 390, font: 32, timers: 1 },
+]) {
+    test(`Close, Back and Next step stay whole at ${String(width)} by ${String(height)}`, async ({ page }) => {
+        await setBrowserFontSize(page, font);
+        await page.setViewportSize({ width, height });
+        await openOver(page, timers);
+
+        await expectWhole(page.getByRole('button', { name: 'Close' }));
+        await expectWhole(page.getByRole('button', { name: /^Back/u }));
+        await expectWhole(page.getByRole('button', { name: /^Next step/u }));
+    });
+}
+
+test('the focus stays on a control while another page cancels the timers', async ({ page, context }) => {
+    await openOver(page, 2);
+    const viewerId = await readViewerAppId(page);
+    const other = await context.newPage();
+    await mockRecipeApi(other, {
+        viewerId,
+        recipes: [makeRecipeDetail({ id: RECIPE_ID, ownerId: viewerId, title: 'Sunday dinner', steps: FOUR_TIMERS })],
+    });
+
+    // Playwright lets every page believe that it is active; this one must know that it is not.
+    const session = await context.newCDPSession(page);
+    await session.send('Emulation.setFocusEmulationEnabled', { enabled: false });
+    await page
+        .getByRole('button', { name: /^Pause /u })
+        .first()
+        .focus();
+    await other.goto(route(`/recipes/${RECIPE_ID}/cook`));
+    await other.bringToFront();
+    expect(await page.evaluate(() => document.hasFocus())).toBe(false);
+    await press(closedBar(other));
+    await expect(cancel(other)).toHaveCount(2);
+
+    for (const left of [1, 0]) {
+        await press(cancel(other).first());
+
+        await expect(cancel(page)).toHaveCount(left);
+        await expect.poll(async () => page.evaluate(() => document.activeElement?.tagName)).not.toBe('BODY');
+    }
+});
+
 test('AE45: Cancel during the question shows the end screen, with the focus on Undo', async ({ page }) => {
     await setBrowserFontSize(page, 32);
     await page.setViewportSize({ width: 320, height: 568 });

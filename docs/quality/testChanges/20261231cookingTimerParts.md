@@ -97,3 +97,24 @@ TEST-CHANGE: `packages/apps/commise/features/cooking/src/page/__tests__/pageClas
 - reason: three new classes for the closed timer bar and its grab bar. Only added rows.
 - coverage: this file. Red when a class of the bar loses its value in a window.
 - reviewer: qse
+
+TEST-CHANGE: `packages/apps/commise/features/cooking/src/timerSection/__tests__/barFit.test.ts` blob=363adb3e2b8634bb53e894161589cc6d50db84eb
+
+- kind: assertionEdit
+- reason: the ringing name on a narrow page is set in `timerNameNarrow` (D198), not in body. The count clock is measured at the 16 px it is drawn at.
+- coverage: this file. Red when the narrow name takes another role, or the clock is measured at another size.
+- reviewer: qse
+
+TEST-CHANGE: `packages/apps/commise/features/cooking/src/timerSection/__tests__/openLayout.test.ts` blob=0afa840e525417edf3275f3eca495ec2e5571804
+
+- kind: assertionEdit
+- reason: new rows for the inset of a done row's words. Only added rows.
+- coverage: this file. Red when the inset changes on a page.
+- reviewer: qse
+
+TEST-CHANGE: `packages/apps/commise/features/cooking/src/timerSection/__tests__/startOffer.test.ts` blob=19f4bb357558014911173594d5f6f3c3556717ee
+
+- kind: assertionEdit
+- reason: the started and done offers also give the spoken words. Each expected object gains them.
+- coverage: this file. Red when an offer loses its spoken words.
+- reviewer: qse

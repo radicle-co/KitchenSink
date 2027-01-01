@@ -128,10 +128,7 @@ describe('what a row says', () => {
     });
 
     it('says the limit only on the row whose Undo was refused', () => {
-        const result = rows({
-            state: { timers: [], undo: [water, roast] },
-            refused: new Set(['roast']),
-        });
+        const result = rows({ state: { timers: [], undo: [water, roast] }, refused: new Set(['roast']) });
 
         expect(result.map((row) => row.kind === 'cancelled' && row.refusal)).toEqual([
             undefined,

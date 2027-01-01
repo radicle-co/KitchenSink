@@ -9,14 +9,18 @@ const { storage } = vi.hoisted(() => ({ storage: new Map<string, string>() }));
 
 vi.mock('@react-native-async-storage/async-storage', () => ({
     default: {
-        getItem: async (key: string) => storage.get(key) ?? null,
-        setItem: async (key: string, value: string) => {
+        getItem: (key: string) => Promise.resolve(storage.get(key) ?? null),
+        setItem: (key: string, value: string) => {
             storage.set(key, value);
+
+            return Promise.resolve();
         },
-        removeItem: async (key: string) => {
+        removeItem: (key: string) => {
             storage.delete(key);
+
+            return Promise.resolve();
         },
-        getAllKeys: async () => [...storage.keys()],
+        getAllKeys: () => Promise.resolve([...storage.keys()]),
     },
 }));
 vi.mock('expo-localization', () => ({ getLocales: () => [{ regionCode: 'GB' }] }));

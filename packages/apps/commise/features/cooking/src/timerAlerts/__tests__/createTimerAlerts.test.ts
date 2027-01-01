@@ -177,7 +177,7 @@ describe('createTimerAlerts: failures', () => {
         await endAndReturn(world);
 
         expect(world.report).toHaveBeenCalledTimes(1);
-        expect(String(world.report.mock.calls[0]?.[0])).not.toContain('library says no');
+        expect(String(world.report.mock.calls[0][0])).not.toContain('library says no');
         expect(world.session.alerted).not.toHaveBeenCalled();
     });
 

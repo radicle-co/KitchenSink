@@ -84,7 +84,9 @@ async function mountWithAlerts() {
     const go = async (next: string) => {
         await act(async () => {
             state = next;
-            listeners.forEach((listener) => listener(next));
+            listeners.forEach((listener) => {
+                listener(next);
+            });
             await vi.advanceTimersByTimeAsync(0);
         });
     };

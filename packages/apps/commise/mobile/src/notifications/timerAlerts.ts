@@ -32,7 +32,9 @@ export const nativeTimerAlerts: ReturnType<typeof createTimerAlerts> = createTim
         subscribe: (listener) => {
             const subscription = AppState.addEventListener('change', listener);
 
-            return () => subscription.remove();
+            return () => {
+                subscription.remove();
+            };
         },
     },
     now: () => Date.now(),

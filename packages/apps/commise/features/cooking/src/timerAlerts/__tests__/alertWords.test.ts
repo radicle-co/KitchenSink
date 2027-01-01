@@ -14,7 +14,7 @@ const recipe = { title: 'Roast chicken', steps };
 const running = { kind: 'running', endsAt: 1 } as const;
 const offered = {
     ...makeActiveTimer({ ...running, origin: { kind: 'offer', lineIndex: 0 } }),
-    stepDigest: stepDigestsOf(steps)[1] ?? '',
+    stepDigest: stepDigestsOf(steps)[1],
 };
 
 describe('alertWords', () => {

@@ -63,10 +63,10 @@ describe('TimerAlerts', () => {
         const listener = vi.fn();
 
         render(<Wrapper>{null}</Wrapper>);
-        const session = connect.mock.calls[0]?.[0];
-        session?.onEnded(listener);
+        const session = connect.mock.calls[0][0];
+        session.onEnded(listener);
 
         expect(onEnded).toHaveBeenCalledWith(listener);
-        expect(session?.copy().alerts.channel).toBe('Timers');
+        expect(session.copy().alerts.channel).toBe('Timers');
     });
 });

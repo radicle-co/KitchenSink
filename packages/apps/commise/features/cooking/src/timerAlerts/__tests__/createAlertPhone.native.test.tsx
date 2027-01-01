@@ -54,15 +54,21 @@ const OURS = request({ run: ALERT.run, endsAt: ALERT.endsAt });
 const STRANGE = request({ url: 'https://example.com' }, 'someone-else');
 
 const response = (of: unknown, date = 1) => ({ notification: { date, request: of } });
-const emit = (listeners: Set<Listener>, event: unknown) => listeners.forEach((listener) => listener(event));
+const emit = (listeners: Set<Listener>, event: unknown) => {
+    listeners.forEach((listener) => {
+        listener(event);
+    });
+};
 
 /** The phone's memory of its own question. It outlives an adapter, as the device's storage outlives the app. */
 let remembered = false;
 const asked = {
-    wasShown: vi.fn(async () => remembered),
-    markShown: vi.fn(async () => {
+    wasShown: vi.fn(() => Promise.resolve(remembered)),
+    markShown: vi.fn(() => {
         library.calls.push('remember');
         remembered = true;
+
+        return Promise.resolve();
     }),
 };
 
@@ -76,9 +82,9 @@ beforeEach(() => {
     library.calls.length = 0;
     library.received.clear();
     library.responses.clear();
-    library.setNotificationChannelAsync.mockImplementation(async () => library.calls.push('channel'));
-    library.scheduleNotificationAsync.mockImplementation(async () => library.calls.push('schedule'));
-    library.requestPermissionsAsync.mockImplementation(async () => library.calls.push('ask'));
+    library.setNotificationChannelAsync.mockImplementation(() => Promise.resolve(library.calls.push('channel')));
+    library.scheduleNotificationAsync.mockImplementation(() => Promise.resolve(library.calls.push('schedule')));
+    library.requestPermissionsAsync.mockImplementation(() => Promise.resolve(library.calls.push('ask')));
     library.getNotificationChannelAsync.mockResolvedValue({ importance: 6 });
     library.getPermissionsAsync.mockResolvedValue({ status: 'granted', granted: true, canAskAgain: true });
     library.getLastNotificationResponse.mockReturnValue(null);

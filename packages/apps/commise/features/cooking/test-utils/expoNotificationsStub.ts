@@ -10,21 +10,25 @@ export const AndroidImportance = { NONE: 2, HIGH: 6 };
 export const SchedulableTriggerInputTypes = { DATE: 'date' };
 
 const subscription = { remove: () => undefined };
-const record = (call: string) => async () => {
+const record = (call: string) => () => {
     expoNotificationsCalls.push(call);
+
+    return Promise.resolve();
 };
 
 export const addNotificationReceivedListener = () => subscription;
 export const addNotificationResponseReceivedListener = () => subscription;
 export const getLastNotificationResponse = () => null;
 export const clearLastNotificationResponse = () => undefined;
-export const getPermissionsAsync = async () => ({ status: 'undetermined', granted: false, canAskAgain: true });
+export const getPermissionsAsync = () => Promise.resolve({ status: 'undetermined', granted: false, canAskAgain: true });
 export const requestPermissionsAsync = record('requestPermissionsAsync');
-export const getNotificationChannelAsync = async () => null;
-export const setNotificationChannelAsync = async (_id: string, { name }: { readonly name: string }) => {
+export const getNotificationChannelAsync = () => Promise.resolve(null);
+export const setNotificationChannelAsync = (_id: string, { name }: { readonly name: string }) => {
     expoNotificationsCalls.push(`setNotificationChannelAsync:${name}`);
+
+    return Promise.resolve();
 };
-export const getAllScheduledNotificationsAsync = async () => [];
+export const getAllScheduledNotificationsAsync = () => Promise.resolve([]);
 export const scheduleNotificationAsync = record('scheduleNotificationAsync');
 export const cancelScheduledNotificationAsync = record('cancelScheduledNotificationAsync');
 export const cancelAllScheduledNotificationsAsync = record('cancelAllScheduledNotificationsAsync');

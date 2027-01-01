@@ -29,13 +29,17 @@ vi.mock('@react-native-async-storage/async-storage', () => ({
 
             return storage.get(key) ?? null;
         },
-        setItem: async (key: string, value: string) => {
+        setItem: (key: string, value: string) => {
             storage.set(key, value);
+
+            return Promise.resolve();
         },
-        removeItem: async (key: string) => {
+        removeItem: (key: string) => {
             storage.delete(key);
+
+            return Promise.resolve();
         },
-        getAllKeys: async () => [...storage.keys()],
+        getAllKeys: () => Promise.resolve([...storage.keys()]),
     },
 }));
 vi.mock('../../src/observability/sentryErrorReporter.js', () => ({ reportErrorToSentry: vi.fn() }));
@@ -115,8 +119,12 @@ const mount = () =>
 const routes = () => (navigationRef.getRootState()?.routes ?? []).map(({ name, params }) => ({ name, params }));
 
 const tap = async (id = TIMER) => {
-    await act(async () => {
-        taps.forEach((listener) => listener({ id, run: 1 }));
+    await act(() => {
+        taps.forEach((listener) => {
+            listener({ id, run: 1 });
+        });
+
+        return Promise.resolve();
     });
 };
 
@@ -155,8 +163,12 @@ describe('useTimerAlertTap', () => {
         await startTimer();
         mount();
         await waitFor(() => expect(taps.size).toBe(1));
-        act(() => navigationRef.navigate('CookingMode', { recipeId: 'rec_2' }));
-        act(() => navigationRef.navigate('RecipeEdit', { recipeId: 'rec_2' }));
+        act(() => {
+            navigationRef.navigate('CookingMode', { recipeId: 'rec_2' });
+        });
+        act(() => {
+            navigationRef.navigate('RecipeEdit', { recipeId: 'rec_2' });
+        });
 
         await tap();
 
@@ -176,7 +188,9 @@ describe('useTimerAlertTap', () => {
         await startTimer();
         const kept = new Map(storage);
         await nativeKeptSessionStore.scope(null);
-        kept.forEach((value, key) => storage.set(key, value));
+        kept.forEach((value, key) => {
+            storage.set(key, value);
+        });
         // The record is held in `loading`: the storage does not answer yet.
         let release = (): void => undefined;
         reads.held = new Promise((resolve) => (release = resolve));
@@ -203,7 +217,9 @@ describe('useTimerAlertTap', () => {
         await startTimer();
         mount();
         await waitFor(() => expect(taps.size).toBe(1));
-        act(() => navigationRef.navigate('RecipeEdit', { recipeId: 'rec_1' }));
+        act(() => {
+            navigationRef.navigate('RecipeEdit', { recipeId: 'rec_1' });
+        });
         fireEvent.change(screen.getByRole('textbox', { name: 'editor rec_1' }), { target: { value: 'More salt' } });
         await tap();
         await waitFor(() => expect(names()).toEqual(['Tabs', 'RecipeEdit', 'CookingMode']));
@@ -218,7 +234,9 @@ describe('useTimerAlertTap', () => {
         await startTimer();
         mount();
         await waitFor(() => expect(taps.size).toBe(1));
-        act(() => navigationRef.navigate('RecipeEdit', { recipeId: 'rec_2' }));
+        act(() => {
+            navigationRef.navigate('RecipeEdit', { recipeId: 'rec_2' });
+        });
         await tap();
         await waitFor(() => expect(names()).toEqual(['Tabs', 'RecipeEdit', 'CookingMode']));
 
@@ -236,7 +254,9 @@ describe('useTimerAlertTap', () => {
         await startTimer();
         mount();
         await waitFor(() => expect(taps.size).toBe(1));
-        act(() => navigationRef.navigate('RecipeEdit', { recipeId: 'rec_photo' }));
+        act(() => {
+            navigationRef.navigate('RecipeEdit', { recipeId: 'rec_photo' });
+        });
         await tap();
         await waitFor(() => expect(names()).toEqual(['Tabs', 'RecipeEdit', 'CookingMode']));
         expect(asked).not.toHaveBeenCalled();

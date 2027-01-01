@@ -34,9 +34,18 @@ export function makeFakeAlertPhone(start: AlertPermission = 'on') {
             }),
         openSettings: () => answer('openSettings', () => undefined),
         list: () => answer('list', () => [...pending.values()]),
-        set: (alert) => answer('set', () => void pending.set(alert.id, alert)),
-        cancel: (id) => answer('cancel', () => void pending.delete(id)),
-        dismissAll: () => answer('dismissAll', () => void shown.splice(0)),
+        set: (alert) =>
+            answer('set', () => {
+                pending.set(alert.id, alert);
+            }),
+        cancel: (id) =>
+            answer('cancel', () => {
+                pending.delete(id);
+            }),
+        dismissAll: () =>
+            answer('dismissAll', () => {
+                shown.splice(0);
+            }),
         removeAll: () =>
             answer('removeAll', () => {
                 pending.clear();

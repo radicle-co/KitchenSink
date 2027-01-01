@@ -72,7 +72,9 @@ export function setup({
 
     const tell = (next: KeptSnapshot): void => {
         snapshot = next;
-        keptListeners.forEach((listener) => listener());
+        keptListeners.forEach((listener) => {
+            listener();
+        });
     };
 
     const record = (...next: KeptTimer[]): void =>
@@ -93,7 +95,15 @@ export function setup({
         };
         const unmount = alerts.connect(session);
 
-        return { session, unmount, end: (run = 1) => ended.forEach((listener) => listener({ id: ID, run })) };
+        return {
+            session,
+            unmount,
+            end: (run = 1) => {
+                ended.forEach((listener) => {
+                    listener({ id: ID, run });
+                });
+            },
+        };
     }
 
     const tree = mount();
@@ -113,7 +123,9 @@ export function setup({
         at: (ms: number) => (clock = ms),
         to: (state: string) => {
             appState = state;
-            appListeners.forEach((listener) => listener(state));
+            appListeners.forEach((listener) => {
+                listener(state);
+            });
         },
     };
 }

@@ -25,7 +25,11 @@ export function alertSessionOf(
         labelOf: (id) => store.getSnapshot().timers.find((timer) => timer.id === id)?.label,
         recipeOf,
         copy,
-        alerted: (id, run) => store.command({ kind: 'alerted', id, run }),
-        alertMissed: (id, run) => store.command({ kind: 'alertMissed', id, run }),
+        alerted: (id, run) => {
+            store.command({ kind: 'alerted', id, run });
+        },
+        alertMissed: (id, run) => {
+            store.command({ kind: 'alertMissed', id, run });
+        },
     };
 }

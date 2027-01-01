@@ -130,7 +130,7 @@ export function createAlertPhone(channelName: () => string, asked: AlertsAsked):
                     return;
                 }
 
-                const tap = `${alert.id}:${response.notification.date}`;
+                const tap = `${alert.id}:${String(response.notification.date)}`;
 
                 // Cleared before the listener, so a restart of the tree cannot use it again.
                 clearLastNotificationResponse();
@@ -148,7 +148,9 @@ export function createAlertPhone(channelName: () => string, asked: AlertsAsked):
                 take(launched);
             }
 
-            return () => subscription.remove();
+            return () => {
+                subscription.remove();
+            };
         },
         onReceived(listener) {
             const subscription = addNotificationReceivedListener(({ request }) => {
@@ -159,7 +161,9 @@ export function createAlertPhone(channelName: () => string, asked: AlertsAsked):
                 }
             });
 
-            return () => subscription.remove();
+            return () => {
+                subscription.remove();
+            };
         },
     };
 }

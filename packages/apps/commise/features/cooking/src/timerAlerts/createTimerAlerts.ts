@@ -54,8 +54,8 @@ export interface TimerAlerts {
     /** Connects the tree. Returns the way to let go. */
     connect(session: AlertSession): () => void;
     /** Whether an alert can show, as last read. `undefined` before the first answer. */
-    getSnapshot(): AlertPermission | undefined;
-    subscribe(listener: () => void): () => void;
+    readonly getSnapshot: () => AlertPermission | undefined;
+    readonly subscribe: (listener: () => void) => () => void;
     /** The Profile row's press: the phone's question when it was never asked, else its settings. */
     press(): Promise<void>;
     /** The cook tapped an alert, which proves that it arrived. */
@@ -232,7 +232,9 @@ export function createTimerAlerts({ phone, kept, appState, now, report }: TimerA
 
         if (next !== permission) {
             permission = next;
-            listeners.forEach((listener) => listener());
+            listeners.forEach((listener) => {
+                listener();
+            });
         }
 
         if (wipe) {

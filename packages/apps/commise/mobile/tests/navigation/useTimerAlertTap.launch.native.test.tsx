@@ -26,13 +26,17 @@ vi.mock('@react-native-async-storage/async-storage', () => ({
 
             return storage.get(key) ?? null;
         },
-        setItem: async (key: string, value: string) => {
+        setItem: (key: string, value: string) => {
             storage.set(key, value);
+
+            return Promise.resolve();
         },
-        removeItem: async (key: string) => {
+        removeItem: (key: string) => {
             storage.delete(key);
+
+            return Promise.resolve();
         },
-        getAllKeys: async () => [...storage.keys()],
+        getAllKeys: () => Promise.resolve([...storage.keys()]),
     },
 }));
 vi.mock('../../src/observability/sentryErrorReporter.js', () => ({ reportErrorToSentry: vi.fn() }));
@@ -97,7 +101,9 @@ describe('the tap that started the app', () => {
         });
         const kept = new Map(storage);
         await nativeKeptSessionStore.scope(null);
-        kept.forEach((value, key) => storage.set(key, value));
+        kept.forEach((value, key) => {
+            storage.set(key, value);
+        });
         let release = (): void => undefined;
         reads.held = new Promise((resolve) => (release = resolve));
         const ready = nativeKeptSessionStore.scope('user_1');
@@ -125,7 +131,7 @@ describe('the tap that started the app', () => {
             expect(navigationRef.getRootState()?.routes.map(({ name }) => name)).toEqual(['Tabs', 'CookingMode']),
         );
         expect(tapped).toHaveBeenCalledWith(TIMER, 1);
-        expect(connect.mock.invocationCallOrder[0]).toBeLessThan(tapped.mock.invocationCallOrder[0] ?? 0);
+        expect(connect.mock.invocationCallOrder[0]).toBeLessThan(tapped.mock.invocationCallOrder[0]);
         const snapshot = nativeKeptSessionStore.getSnapshot();
         expect(snapshot.status === 'ready' && snapshot.doc.timers.map((timer) => timer.state)).toEqual(['endedAway']);
         expect(play).not.toHaveBeenCalled();

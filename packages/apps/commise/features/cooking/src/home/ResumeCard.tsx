@@ -8,7 +8,6 @@
  */
 import { useMessages } from '@commise/i18n/react';
 import { ActionMenu } from '@commise/ui/action-menu';
-import { Button } from '@commise/ui/button';
 import { RecipeCover } from '@commise/ui/recipe-cover';
 import { fillTemplate } from '@commise/i18n';
 import type { FC, ReactNode } from 'react';
@@ -27,6 +26,7 @@ import {
     ResumeCardPressablePhoto,
     ResumeCardTimer,
     ResumeContinue,
+    ResumeEnd,
 } from './ResumeCardParts.js';
 import type { ResumeSectionCard } from './useResumeSection.js';
 
@@ -175,7 +175,7 @@ export const FullResumeFace: FC<ResumeFaceProps & { readonly recipeId: string; r
 
 /** The recipe can no longer be cooked: only End is left. @componentKind orchestration */
 export const GoneResumeCard: FC<ResumeCardProps> = ({
-    data: { shortEnd, focusRequested },
+    data: { endLabel, shortEnd, focusRequested },
     onEnd,
     onFocusRequestHandled,
 }) => {
@@ -188,15 +188,14 @@ export const GoneResumeCard: FC<ResumeCardProps> = ({
             </ResumeCardPhoto>
             <ResumeCardGone name={copy.unnamed} line={copy.unavailable} />
             <ResumeCardFooter>
-                <Button
-                    variant="secondary"
+                <ResumeEnd
+                    full={endLabel}
+                    short={shortEnd.label}
+                    shortSpoken={shortEnd.accessibilityLabel}
                     onPress={onEnd}
-                    accessibilityLabel={shortEnd.accessibilityLabel}
                     focusRequested={focusRequested}
                     onFocusRequestHandled={onFocusRequestHandled}
-                >
-                    {shortEnd.label}
-                </Button>
+                />
             </ResumeCardFooter>
         </ResumeCardFrame>
     );

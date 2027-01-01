@@ -183,7 +183,7 @@ export function describeResumeSection({ name, render, nameRole, openMenu, expect
             expect(card.queryByRole('button', { name: /Continue/ })).toBeNull();
             expect(card.queryByRole('button', { name: /More actions/ })).toBeNull();
 
-            await press(card.getByRole('button', { name: 'End session' }));
+            await press(card.getByRole('button', { name: /^End/ }));
 
             expect(cards()).toHaveLength(0);
             expect(focusAfterSection).toHaveBeenCalledTimes(1);
@@ -305,22 +305,22 @@ export function describeResumeSection({ name, render, nameRole, openMenu, expect
         it('keeps the focus on an unavailable card that Undo brings back before its read answers', async () => {
             const { reads } = await mount({ entries: { r1: touched(MINUTE) }, missing: ['r1'] });
 
-            await press(screen.getByRole('button', { name: 'End session' }));
+            await press(screen.getByRole('button', { name: /^End/ }));
             reads.mockImplementation(() => new Promise(() => {}));
             await press(screen.getByRole('button', { name: 'Undo' }));
 
             expect(screen.getByText('This recipe is no longer available.')).not.toBeNull();
-            expectFocusOn(screen.getByRole('button', { name: 'End session' }));
+            expectFocusOn(screen.getByRole('button', { name: /^End/ }));
         });
 
         it('brings back an unavailable card with Undo, with the focus on its End', async () => {
             await mount({ entries: { r1: touched(MINUTE) }, missing: ['r1'] });
 
-            await press(screen.getByRole('button', { name: 'End session' }));
+            await press(screen.getByRole('button', { name: /^End/ }));
             await press(screen.getByRole('button', { name: 'Undo' }));
 
             expect(screen.getByText('This recipe is no longer available.')).not.toBeNull();
-            expectFocusOn(screen.getByRole('button', { name: 'End session' }));
+            expectFocusOn(screen.getByRole('button', { name: /^End/ }));
         });
 
         it('gives the focus to the End of an unavailable neighbour', async () => {
@@ -328,7 +328,7 @@ export function describeResumeSection({ name, render, nameRole, openMenu, expect
 
             await endDish('r1');
 
-            expectFocusOn(screen.getByRole('button', { name: 'End session' }));
+            expectFocusOn(screen.getByRole('button', { name: /^End/ }));
         });
 
         it('gives the focus to the card before, on End of the last one', async () => {

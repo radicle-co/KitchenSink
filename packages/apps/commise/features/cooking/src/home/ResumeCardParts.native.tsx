@@ -193,3 +193,32 @@ export const ResumeContinue: FC<
         </Button>
     );
 };
+
+/** The one button of an unavailable card. */
+export interface ResumeEndProps {
+    readonly full: string;
+    readonly short: string;
+    /** What a screen reader hears while the short words show. It holds them (WCAG 2.5.3). */
+    readonly shortSpoken: string;
+    readonly focusRequested: boolean;
+    readonly onFocusRequestHandled?: () => void;
+    readonly onPress: () => void;
+}
+
+/**
+ * "End this session", or "End session" where that does not fit the card (D213).
+ *
+ * @componentKind render
+ */
+export const ResumeEnd: FC<ResumeEndProps> = ({ full, short, shortSpoken, ...button }) => {
+    const label = nativeButtonLabel([full, short], (useCardWidth() ?? 0) - BESIDE_BUTTON, useTextScale(), {
+        icon: false,
+        outlined: true,
+    });
+
+    return (
+        <Button variant="secondary" accessibilityLabel={label === full ? full : shortSpoken} {...button}>
+            {label}
+        </Button>
+    );
+};

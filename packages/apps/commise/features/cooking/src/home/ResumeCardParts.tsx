@@ -7,7 +7,7 @@
  *
  * @pattern Compound Component — the parts nest in the frame as plain children
  */
-import { buttonSurfaceClass } from '@commise/ui/button';
+import { Button, buttonSurfaceClass } from '@commise/ui/button';
 import { Icon } from '@commise/ui/icon';
 import { RouteAction } from '@commise/ui/route-link';
 import type { FC, ReactNode } from 'react';
@@ -161,4 +161,30 @@ export const ResumeContinue: FC<
             <Icon name="chevronRight" size={20} />
         </span>
     </RouteAction>
+);
+
+/** The one button of an unavailable card. */
+export interface ResumeEndProps {
+    readonly full: string;
+    readonly short: string;
+    /** What a screen reader hears while the short words show. It holds them (WCAG 2.5.3). */
+    readonly shortSpoken: string;
+    readonly focusRequested: boolean;
+    readonly onFocusRequestHandled?: () => void;
+    readonly onPress: () => void;
+}
+
+/**
+ * "End this session", or "End session" where that does not fit the card (D213).
+ *
+ * @componentKind render
+ */
+export const ResumeEnd: FC<ResumeEndProps> = ({ full, short, shortSpoken, ...button }) => (
+    <Button variant="secondary" {...button}>
+        <span className="@[20.125rem]:hidden">
+            <span aria-hidden="true">{short}</span>
+            <span className="sr-only">{shortSpoken}</span>
+        </span>
+        <span className="hidden @[20.125rem]:inline">{full}</span>
+    </Button>
 );

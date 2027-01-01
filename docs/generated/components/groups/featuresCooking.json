@@ -5429,7 +5429,7 @@
             "dir": "packages/apps/commise/features/cooking/src/timer",
             "patterns": [
                 "Composition root (Facade) over the timer store, which a hook reads through context",
-                "Observer — the store is read with `useSyncExternalStore` in `useCookingTimers`"
+                "Observer — the store is read with `useSyncExternalStore`, here for the screen-on hold and in `useCookingTimers`"
             ],
             "platforms": [
                 "web"
@@ -5443,11 +5443,11 @@
                     "platform": "web",
                     "sourcePath": "packages/apps/commise/features/cooking/src/timer/TimerProvider.tsx",
                     "dir": "packages/apps/commise/features/cooking/src/timer",
-                    "moduleDoc": "TimerProvider — makes the session's one timer store and ends it with the cook (S3a.U3, ADR-0094).\n\nMounted once, high in the app (web `RecipeProviders`, mobile `RecipeServiceGate`), fed Clerk's raw `userId`, so a\ntimer outlives every screen and every route and ends only with the cook who started it: a change from a cook to\nnobody or to another cook clears it, and Clerk's loading `undefined` changes nothing.\n\nIt renders only its children. What it constructs is the point: the store, its connection to the clock and the app\nfocus, and the rule that ends it. The alarm sound is built by the app root and handed down, so the one instance the\ncook's tap primes is the one that rings, across every exit from and return to cooking mode.",
+                    "moduleDoc": "TimerProvider — makes the session's one timer store and ends it with the cook (S3a.U3, ADR-0094), and holds\nthe screen on, on every page, while a timer counts down. A ringing timer holds it only in cooking mode (the screen's\nown hold): no other page can stop the alarm yet.\n\nMounted once, high in the app (web `RecipeProviders`, mobile `RecipeServiceGate`), fed Clerk's raw `userId`, so a\ntimer outlives every screen and every route and ends only with the cook who started it: a change from a cook to\nnobody or to another cook clears it, and Clerk's loading `undefined` changes nothing.\n\nIt renders only its children. What it constructs is the point: the store, its connection to the clock and the app\nfocus, the rule that ends it, and the screen-on hold (its own, beside the cooking screen's). The alarm sound is built\nby the app root and handed down, so the one instance the cook's tap primes is the one that rings, across every exit\nfrom and return to cooking mode.",
                     "moduleTags": [
                         {
                             "name": "module",
-                            "text": "TimerProvider — makes the session's one timer store and ends it with the cook (S3a.U3, ADR-0094)."
+                            "text": "TimerProvider — makes the session's one timer store and ends it with the cook (S3a.U3, ADR-0094), and holds"
                         },
                         {
                             "name": "pattern",
@@ -5455,7 +5455,7 @@
                         },
                         {
                             "name": "pattern",
-                            "text": "Observer — the store is read with `useSyncExternalStore` in `useCookingTimers`"
+                            "text": "Observer — the store is read with `useSyncExternalStore`, here for the screen-on hold and in `useCookingTimers`"
                         }
                     ],
                     "description": "Provide the timer store to the subtree. It constructs the store and decides when it ends, and draws\nonly its children.",
@@ -5470,7 +5470,7 @@
                         },
                         {
                             "name": "sideEffect",
-                            "text": "Connects the store to the clock and the app focus while mounted, and tells it who is signed in."
+                            "text": "Connects the store to the clock and the app focus while mounted, tells it who is signed in, and holds\nand releases a screen-on lock."
                         },
                         {
                             "name": "componentKind",

@@ -905,6 +905,8 @@ describe('useImportChoice — after a command', () => {
 
     it('ends an old published job with "Done"', async () => {
         const setup = await opened(RECIPE, { job: makeJob('published') });
+        // The service answers a cancel of that job with "published", which would keep her on the page.
+        setup.spies.cancel.mockResolvedValue({ state: 'published' });
         setup.spies.offer.mockResolvedValue({ offer: OFFERS.publicExists });
         await press(setup, (choice) => {
             choice.actions.share();

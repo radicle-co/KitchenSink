@@ -138,6 +138,11 @@ export function isUserEnteredOf(identity: IngredientLineIdentity): boolean {
     return identity.arm.kind === 'unresolved' && identity.arm.failure.reasonCode === 'author_declared';
 }
 
+/** Whether the line's name is a whole line kept as written — DERIVED from the binding, like {@link isUserEnteredOf}. Pure. */
+export function isWholeLineOf(identity: IngredientLineIdentity): boolean {
+    return identity.arm.kind === 'unresolved' && identity.arm.failure.isWholeLine;
+}
+
 /**
  * The catalog status the line's binding reports: `RESOLVED` for a bound line, the failure's status for an
  * unresolved one, and none for a declared line, which is not resolving.

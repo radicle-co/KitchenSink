@@ -541,6 +541,15 @@
                 "secretsmanager:GetSecretValue"
             ],
             "resources": [
+                "arn:aws:secretsmanager:us-east-1:123456789012:secret:kitchensink-recipe-prod-fingerprint-keyring-??????"
+            ]
+        },
+        {
+            "actions": [
+                "secretsmanager:DescribeSecret",
+                "secretsmanager:GetSecretValue"
+            ],
+            "resources": [
                 "arn:aws:secretsmanager:us-east-1:123456789012:secret:kitchensink/prod/food/usda-api-key-??????"
             ]
         },

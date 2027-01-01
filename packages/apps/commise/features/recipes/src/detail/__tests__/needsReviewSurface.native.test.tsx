@@ -20,7 +20,6 @@ import { FoodResolutionStatus } from '@kitchensink/recipe-core';
 import { makeIngredientView, makeNutrition, makeRecipeDetail, idleUnreachableRetry } from '../../__fixtures__/index.js';
 // Explicit `.native.js` — tsc and the native config's resolver both map it to the `.native.tsx` leaf.
 import { RecipeDetailView } from '../RecipeDetailView.native.js';
-import { resetServingScale } from '../servingScale.js';
 import { recipeMessages } from '../../messages.js';
 import type { ReactElement } from 'react';
 import { CookMarksTestProvider } from '../../__fixtures__/cookMarks.js';
@@ -41,7 +40,6 @@ const en = recipeMessages.en.detail;
 
 afterEach(() => {
     cleanup();
-    resetServingScale();
 });
 
 /** A recipe whose ONE line the gate contradicted. */

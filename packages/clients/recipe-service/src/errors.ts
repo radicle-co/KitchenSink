@@ -25,7 +25,7 @@ import type {
     VersionConflictSide,
 } from '@kitchensink/recipe-core';
 
-import type { INVALID_VISIBILITY_REASONS } from '@kitchensink/schema-recipe';
+import type { INVALID_VISIBILITY_REASONS, PublicVersionRefusal } from '@kitchensink/schema-recipe';
 
 import type { PullDiff } from './types.js';
 
@@ -567,6 +567,27 @@ export class InvalidRequestError extends RecipeServiceClientError {
 /** Type guard for {@link InvalidRequestError}. */
 export function isInvalidRequestError(error: unknown): error is InvalidRequestError {
     return error instanceof InvalidRequestError;
+}
+
+/**
+ * A refusal of a public-version route: one class for every code of the contract's refusal list, with the parsed
+ * `refusal` to switch on by `code`. The status is the response's own, because the routes use several. Terminal for the
+ * retry policy: the cook decides whether to send again.
+ */
+export class PublicVersionRefusedError extends RecipeServiceClientError {
+    public readonly refusal: PublicVersionRefusal;
+
+    public constructor(status: number, refusal: PublicVersionRefusal) {
+        super(refusal.message, status, refusal.code);
+        this.name = 'PublicVersionRefusedError';
+        this.refusal = refusal;
+        Object.setPrototypeOf(this, PublicVersionRefusedError.prototype);
+    }
+}
+
+/** Type guard for {@link PublicVersionRefusedError}. */
+export function isPublicVersionRefusedError(error: unknown): error is PublicVersionRefusedError {
+    return error instanceof PublicVersionRefusedError;
 }
 
 /** Any unmapped/unexpected response status (a contract drift the caller should surface, not swallow). */

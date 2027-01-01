@@ -73,7 +73,14 @@ export function createKeptSessionStore(deps: KeptSessionStoreDeps): KeptSessionS
     const { port } = deps;
     const listeners = new Set<() => void>();
     let state: StoreState = { subject: undefined, generation: 0, snapshot: { status: 'loading' } };
-    let hydrating: Promise<void> | undefined;
+    // Until the first `scope` with a cook or `null`, a press waits: auth still loading is not "signed out", and the
+    // page is already drawn.
+    // Assigned before it is read: a promise runs its executor at once.
+    let release!: (loaded?: Promise<void>) => void;
+    let hydrating: Promise<void> | undefined = new Promise<void>((resolve) => {
+        release = resolve;
+    });
+    let firstScope = true;
     let warnedNoLocks = false;
     let reportedWriteFailure = false;
     let reportedPortFailure = false;
@@ -260,8 +267,16 @@ export function createKeptSessionStore(deps: KeptSessionStoreDeps): KeptSessionS
 
     const clear = async (subject: string | undefined): Promise<void> => {
         // Clearing another cook (a switch of cook ends the old one's session) must not reset the cook now scoped.
-        if (subject === undefined || subject === state.subject || state.subject === undefined) {
-            hydrating = undefined;
+        // Once signed out, memory already holds nothing: a later clear only removes the key. Raising the generation here
+        // would cancel the removal of every key that a waiting sign-out still has to make (ADR-0094 section 5).
+        const current = subject === undefined || subject === state.subject || state.subject === undefined;
+
+        if (current && state.snapshot.status !== 'signedOut') {
+            // Before the first scope, presses go on waiting for it.
+            if (state.subject !== undefined || state.snapshot.status !== 'loading') {
+                hydrating = undefined;
+            }
+
             pending = undefined;
             unsaved = [];
             lastRaw = undefined;
@@ -285,9 +300,19 @@ export function createKeptSessionStore(deps: KeptSessionStoreDeps): KeptSessionS
         }
 
         if (subject === null) {
-            await clear(state.subject);
+            const clearing = clear(state.subject);
             set({ snapshot: { status: 'signedOut' } });
-            await removeKeys(undefined);
+            hydrating = undefined;
+            // A press that waited is dropped now, before another cook can be scoped.
+            firstScope = false;
+            release();
+            const { generation } = state;
+            await clearing;
+
+            // A cook scoped while the removal waited for the lock keeps their record.
+            if (state.generation === generation) {
+                await removeKeys(undefined);
+            }
 
             return;
         }
@@ -310,7 +335,18 @@ export function createKeptSessionStore(deps: KeptSessionStoreDeps): KeptSessionS
         lastRaw = undefined;
         set({ subject, generation, snapshot: { status: 'loading' } });
         // Assigned before the first await, so a dispatch made while the cook loads waits for it.
-        hydrating = removeKeys(keptKeyFor(subject)).then(() => hydrate(subject, generation));
+        const load = removeKeys(keptKeyFor(subject)).then(() => hydrate(subject, generation));
+
+        if (firstScope) {
+            // Every press goes on waiting in ONE line, the first promise, so presses made before and during this
+            // first load are written in the order made.
+            firstScope = false;
+            release(load);
+        } else {
+            hydrating = load;
+        }
+
+        // The first load is awaited through the first promise, so its failure always has a listener.
         await hydrating;
     };
 

@@ -17,7 +17,6 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { idleUnreachableRetry, makeIngredientView, makeRecipeDetail } from '../../__fixtures__/index.js';
 import { CookMarksTestProvider } from '../../__fixtures__/cookMarks.js';
 import { recipeMessages } from '../../messages.js';
-import { resetServingScale } from '../servingScale.js';
 import { DetailSection, DetailStack } from '../detailFrames.native.js';
 import { RecipeDetailView } from '../RecipeDetailView.native.js';
 
@@ -53,7 +52,6 @@ beforeEach(() => {
     device.width = 390;
     device.fontScale = 1;
     scrollers.props.length = 0;
-    resetServingScale();
 });
 
 afterEach(cleanup);

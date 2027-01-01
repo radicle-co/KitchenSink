@@ -352,11 +352,12 @@ export class IngredientsService {
      * converges with another cook's declaration and is never retried.
      *
      * @param name - The display name, already canonical.
+     * @param isWholeLine - Whether the name is a whole line, kept as written.
      * @returns The user-entered ingredient.
      * @sideEffect Inserts a failure record and its binding.
      */
-    public async createFreeform(name: CanonicalIngredientName): Promise<Ingredient> {
-        const arm = await this.lookups.recordFailure(declaredFailure(name, keyOf(name)));
+    public async createFreeform(name: CanonicalIngredientName, isWholeLine: boolean): Promise<Ingredient> {
+        const arm = await this.lookups.recordFailure(declaredFailure(name, keyOf(name), isWholeLine));
 
         return toIngredient(deriveIngredientLineIdentity(arm, new Map()));
     }
@@ -368,14 +369,16 @@ export class IngredientsService {
      *
      * @param name - The display name, already canonical.
      * @param ids - The failure record's id and its binding's id.
+     * @param isWholeLine - Whether the name is a whole line, kept as written.
      * @returns The user-entered ingredient.
      * @sideEffect Inserts a failure record and its binding, each only when its id is new.
      */
     public async createFreeformOnce(
         name: CanonicalIngredientName,
         ids: { readonly failureId: string; readonly lookupId: string },
+        isWholeLine: boolean,
     ): Promise<Ingredient> {
-        const arm = await this.lookups.declareOnce(declaredFailure(name, keyOf(name)), ids);
+        const arm = await this.lookups.declareOnce(declaredFailure(name, keyOf(name), isWholeLine), ids);
 
         return toIngredient(deriveIngredientLineIdentity(arm, new Map()));
     }
@@ -744,11 +747,11 @@ export class IngredientsService {
             { key, phrase: name },
             { userId, caller, signal: undefined },
             {
-                onTierFailure: (tier, error) =>
-                    this.logger.warn(
-                        `Resolution tier '${tier}' failed; falling through to the food service.`,
-                        error instanceof Error ? error.stack : String(error),
-                    ),
+                onTierFailure: (tier, error) => {
+                    this.logger.warn(`Resolution tier '${tier}' failed; falling through to the food service.`, {
+                        error,
+                    });
+                },
             },
         );
 
@@ -769,7 +772,7 @@ export class IngredientsService {
         if (!isAdmission(admission)) {
             // The stale-mapping case: expected traffic after a reseed, logged so a sustained rate is visible.
             this.logger.warn(
-                `Mapping for '${name}' names ${outcome.food.kind} '${outcome.food.id}', which is not bindable ` +
+                `A mapping names ${outcome.food.kind} '${outcome.food.id}', which is not bindable ` +
                     `(${admission.refused}); falling through to the food service.`,
             );
 
@@ -808,7 +811,7 @@ export class IngredientsService {
         } catch (error) {
             this.logger.warn(
                 `Resolution provenance write failed for binding '${foodLookupId}' (tier '${outcome.tier}').`,
-                error instanceof Error ? error.stack : String(error),
+                { error },
             );
         }
     }

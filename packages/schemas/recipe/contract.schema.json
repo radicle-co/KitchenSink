@@ -1246,6 +1246,9 @@
                     ],
                     "type": "string"
                 },
+                "notKeepableReason": {
+                    "type": "string"
+                },
                 "ownerId": {
                     "minLength": 1,
                     "type": "string"
@@ -1629,6 +1632,9 @@
                                     "dessert",
                                     "drink"
                                 ],
+                                "type": "string"
+                            },
+                            "notKeepableReason": {
                                 "type": "string"
                             },
                             "ownerId": {
@@ -13988,6 +13994,9 @@
                     ],
                     "type": "string"
                 },
+                "notKeepableReason": {
+                    "type": "string"
+                },
                 "nutrition": {
                     "additionalProperties": false,
                     "properties": {
@@ -15236,6 +15245,9 @@
                     ],
                     "type": "string"
                 },
+                "notKeepableReason": {
+                    "type": "string"
+                },
                 "ownerId": {
                     "minLength": 1,
                     "type": "string"
@@ -15755,6 +15767,9 @@
                                             "dessert",
                                             "drink"
                                         ],
+                                        "type": "string"
+                                    },
+                                    "notKeepableReason": {
                                         "type": "string"
                                     },
                                     "ownerId": {
@@ -16995,6 +17010,9 @@
                                 "dessert",
                                 "drink"
                             ],
+                            "type": "string"
+                        },
+                        "notKeepableReason": {
                             "type": "string"
                         },
                         "nutrition": {

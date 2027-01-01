@@ -419,6 +419,12 @@ export interface Recipe {
      */
     hiddenReason?: string;
     /**
+     * Why this recipe cannot stay public when the account is erased (`NotKeepableReason`, recipe-state). ⛔ OWNER-ONLY, and
+     * only on the owner's own list (`GET /api/v1/recipes`); absent when there is nothing to say. An OPEN string on the wire,
+     * so an older client reads a newer word.
+     */
+    notKeepableReason?: string;
+    /**
      * Soft-delete tombstone (C-007). When set, the recipe is excluded from every
      * production read path. Hard removal happens only via the user-initiated
      * GDPR erasure flow.
@@ -527,6 +533,7 @@ export const recipeSchema = z.object({
     coverPhotoUrl: z.string().url().optional(),
     holdsPrivateFood: z.boolean().optional(),
     hiddenReason: z.string().optional(),
+    notKeepableReason: z.string().optional(),
     deletedAt: isoDateTimeStringSchema.optional(),
     createdAt: isoDateTimeStringSchema,
     updatedAt: isoDateTimeStringSchema,

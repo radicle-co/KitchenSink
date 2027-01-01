@@ -873,6 +873,23 @@ describe('RecipesService.list', () => {
         expect(response.data.map((item) => item.holdsPrivateFood)).toEqual([true, false]);
     });
 
+    it('carries the reason from the DAL on the list item that has one, and on no other (ERASELIST 2A)', async () => {
+        const dal = fakeRecipesDal({
+            findAll: vi.fn().mockResolvedValue({
+                rows: [
+                    { recipe: aggregate().recipe, notKeepableReason: 'statementMissing' },
+                    { recipe: aggregate().recipe },
+                ],
+                total: 2,
+            }),
+        });
+
+        const response = await newService(dal).list(OWNER, { page: 1, pageSize: 2, sortBy: 'updatedAt' });
+
+        expect(response.data.map((item) => item.notKeepableReason)).toStrictEqual(['statementMissing', undefined]);
+        expect(response.data[1]).not.toHaveProperty('notKeepableReason');
+    });
+
     it('reports hasMore=false on a SHORT final page (fewer rows than pageSize, nothing left)', async () => {
         // S-R8 correctness fix: `total: 2` here was internally inconsistent with `rows: [aggregate()]`
         // (1 row) under the OLD `page * pageSize < total` formula, which ignored the actual row count —

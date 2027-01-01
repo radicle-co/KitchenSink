@@ -60,6 +60,7 @@
         "./step-writing/content-digest": "./src/stepWriting/contentDigest.ts",
         "./step-writing/digit-times": "./src/stepWriting/digitTimes.ts",
         "./step-writing/facts-sheet": "./src/stepWriting/factsSheet.ts",
+        "./step-writing/fact-check": "./src/stepWriting/factCheck.ts",
         "./step-writing/language-vote": "./src/stepWriting/languageVote.ts",
         "./step-writing/sentence-detector": "./src/stepWriting/sentenceDetector.ts",
         "./public-version/job-expiry": "./src/publicVersion/jobExpiry.ts"

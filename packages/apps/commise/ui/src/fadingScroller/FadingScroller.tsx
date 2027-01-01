@@ -4,9 +4,10 @@
  * @module @commise/ui/fading-scroller — the web vertical scroller: an edge fades while more content lies past it, and
  * no line shows less than half. Both are layers over the content, in the colour of the area under that edge.
  */
-import type { FC } from 'react';
+import type { CSSProperties, FC } from 'react';
 
 import { FOCUS_RING_CLASS } from '../focusRing/focusRingClass.js';
+import { fadeLengthCss } from './edges.js';
 import type { FadingScrollerProps } from './props.js';
 import { ScrollerEdge } from './ScrollerEdge.js';
 import { useLineRects } from './useLineRects.js';
@@ -29,7 +30,8 @@ export const FadingScroller: FC<FadingScrollerProps> = ({ children, label }) => 
                 // The padding keeps a control the browser scrolls to clear of the fade. `relative`: text for screen
                 // readers only scrolls with the content.
                 data-snackbar-region
-                className="peer relative min-h-0 flex-1 overflow-y-auto scroll-py-[max(28px,1.25rem)] scroll-pb-[max(28px,1.25rem,var(--snackbar-block,0px))] focus-visible:outline-none"
+                style={{ '--fade': fadeLengthCss(0) } as CSSProperties}
+                className="peer relative min-h-0 flex-1 overflow-y-auto scroll-py-[var(--fade)] scroll-pb-[max(var(--fade),var(--snackbar-block,0px))] focus-visible:outline-none"
             >
                 <div ref={setContent} className="flex min-h-full flex-col">
                     {children}

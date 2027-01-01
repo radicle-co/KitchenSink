@@ -1,5 +1,5 @@
 /**
- * @module room/cookingRoom — the room the cooking page has, as one value (plan 0019, KTD4). Pure rules decide every fit
+ * @module room/cookingRoom — the room the cooking page has, as one value (`specs/008-cooking-mode/plan.md` section 11). Pure rules decide every fit
  * from it.
  *
  * @pattern Value Object — the three facts every cooking fit reads

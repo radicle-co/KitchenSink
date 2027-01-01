@@ -37,6 +37,7 @@ function unresolved(reasonCode: UnresolvedArm['failure']['reasonCode']): Unresol
             tiersUnavailable: [],
             attempts: 1,
             settledLookupId: null,
+            isWholeLine: false,
         },
     };
 }
@@ -81,13 +82,13 @@ describe('decideRestoreLine — the binding still stands', () => {
             '⛔ a withdrawn food comes back UNBOUND under its frozen name: no stand-in is picked for the cook',
             line({ ingredientName: 'Beef brisket' }),
             bound(ROOT, 'withdrawn', 'Beef brisket'),
-            { kind: 'declare', name: canonical('Beef brisket') },
+            { kind: 'declare', name: canonical('Beef brisket'), isWholeLine: false },
         ],
         [
             '⛔ a food food no longer shows comes back UNBOUND under its frozen name',
             line({ ingredientName: 'Beef brisket' }),
             bound(ROOT, 'gone'),
-            { kind: 'declare', name: canonical('Beef brisket') },
+            { kind: 'declare', name: canonical('Beef brisket'), isWholeLine: false },
         ],
         [
             '⛔ a gone food with NO frozen name keeps its binding, which renders honestly as removed',
@@ -123,12 +124,12 @@ describe('decideRestoreLine — the binding is gone', () => {
         [
             'a declared line is declared again under its frozen name',
             line({ ingredientName: 'Yuzu kosho', isUserEntered: true }),
-            { kind: 'declare', name: canonical('Yuzu kosho') },
+            { kind: 'declare', name: canonical('Yuzu kosho'), isWholeLine: false },
         ],
         [
             '⛔ any other line comes back unbound under its frozen name, never resolved to another food',
             line({ ingredientName: 'Beef brisket' }),
-            { kind: 'declare', name: canonical('Beef brisket') },
+            { kind: 'declare', name: canonical('Beef brisket'), isWholeLine: false },
         ],
         ['⛔ a line with no binding and no name cannot be restored', line(), { kind: 'unrestorable' }],
         [
@@ -138,5 +139,20 @@ describe('decideRestoreLine — the binding is gone', () => {
         ],
     ])('%s', (_case, snapshotLine, expected) => {
         expect(decideRestoreLine(snapshotLine, undefined)).toStrictEqual(expected);
+    });
+});
+
+describe('decideRestoreLine — a line that was kept whole', () => {
+    it.each<[string, IngredientLineIdentity | undefined]>([
+        ['its binding is gone', undefined],
+        ['its food is gone', bound(ROOT, 'gone')],
+    ])('⛔ declares it again with its mark when %s', (_case, identity) => {
+        expect(decideRestoreLine(line({ ingredientName: 'For the sauce', isWholeLine: true }), identity)).toStrictEqual(
+            {
+                kind: 'declare',
+                name: canonical('For the sauce'),
+                isWholeLine: true,
+            },
+        );
     });
 });

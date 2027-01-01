@@ -3,33 +3,24 @@
  * to every insert in the same transaction, and a save that holds a recipe lets the migration finish.
  */
 import { randomUUID } from 'node:crypto';
-import { dirname, join } from 'node:path';
-import { fileURLToPath } from 'node:url';
 
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import pg from 'pg';
 
-import { DATABASE_ROLES, readMigrationManifest } from '@kitchensink/db-schema-guard';
-import {
-    poolForDroppableDatabase,
-    provisionRdsLikeDatabase,
-    type RdsLikeDatabase,
-} from '@kitchensink/service-test-harness';
-
 import { createRecipeDrizzle } from '../../../src/database/client.js';
-import { ensureDatabaseExists, runMigrations } from '../../../src/lambdas/migrate/handler.js';
 import { RecipeAddressDal } from '../../../src/recipes/dal/recipeAddress.dal.js';
 import { insertRow } from '../../support/insertRow.js';
 import { migrateThrough } from '../../support/migrateThrough.js';
 import { recipeDb } from '../../support/roleDb.js';
+import { createScratchDatabase, type ScratchDatabase } from '../../support/scratchDatabase.js';
 import { PUBLIC_CONFIRMATION_AS_SHOWN } from '../../../src/__fixtures__/index.js';
 import { bootRecipeApp, type BootedRecipeApp } from '../harness.js';
 
 const DATABASE = 'kitchensink_recipes_public_ids';
-const sourceMigrationsDir = join(dirname(fileURLToPath(import.meta.url)), '../../../src/database/migrations');
 
-/** The last file before the public ids. */
-const BEFORE = '0114_recipe_not_keepable_reason.sql';
+/** Sorts after every file numbered below the public ids, and before theirs. */
+const BEFORE = '0118';
+const AFTER = '0118_recipe_public_ids.sql';
 const OWNER = '01JPUBLICIDS00000000000001';
 const VERSION_4 = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/u;
 const CHECK_VIOLATION = '23514';
@@ -61,6 +52,9 @@ async function renew(pool: pg.Pool, recipeId: string): Promise<void> {
         await client.query('DELETE FROM recipe_public_ids WHERE recipe_id = $1', [recipeId]);
         await client.query('INSERT INTO recipe_public_ids (recipe_id) VALUES ($1)', [recipeId]);
         await client.query('COMMIT');
+    } catch (error) {
+        await client.query('ROLLBACK');
+        throw error;
     } finally {
         client.release();
     }
@@ -79,9 +73,8 @@ async function publicIdsOf(pool: pg.Pool, recipeId: string): Promise<string[]> {
 const ERASED = { owner_id: `erased_${'a'.repeat(32)}`, author_erased: true } as const;
 
 describe('public ids', () => {
-    let provisioned: RdsLikeDatabase;
+    let scratch: ScratchDatabase;
     let master: pg.Pool;
-    let maintenancePool: pg.Pool;
     let migrator: pg.Pool;
     let service: pg.Pool;
 
@@ -113,26 +106,13 @@ describe('public ids', () => {
     }
 
     beforeAll(async () => {
-        provisioned = await provisionRdsLikeDatabase({
-            roles: DATABASE_ROLES.recipe,
-            database: DATABASE,
-            createDatabase: false,
-        });
-        master = new pg.Pool({ connectionString: provisioned.masterUrl, max: 1 });
-        await master.query(`DROP DATABASE IF EXISTS "${DATABASE}" WITH (FORCE)`);
-        maintenancePool = new pg.Pool({ connectionString: provisioned.migratorMaintenanceUrl, max: 1 });
-        await ensureDatabaseExists({ maintenancePool, databaseName: DATABASE });
-        migrator = poolForDroppableDatabase(provisioned.urlFor(DATABASE_ROLES.recipe.migrator, DATABASE));
-        service = poolForDroppableDatabase(provisioned.urlFor(DATABASE_ROLES.recipe.app, DATABASE));
+        scratch = await createScratchDatabase(DATABASE);
+        ({ master, migrator, service } = scratch);
         await migrateThrough({ pool: migrator, database: DATABASE, last: BEFORE, expectedTables: ['recipes'] });
     });
 
     afterAll(async () => {
-        await service.end();
-        await migrator.end();
-        await maintenancePool.end();
-        await master.query(`DROP DATABASE IF EXISTS "${DATABASE}" WITH (FORCE)`);
-        await master.end();
+        await scratch.drop();
     });
 
     describe('the migration over recipes that exist, while a save holds one of them', () => {
@@ -160,17 +140,14 @@ describe('public ids', () => {
                 await save.query('BEGIN');
                 await save.query('SELECT id FROM recipes WHERE id = $1 FOR UPDATE', [heldRecipe]);
                 const migration = Promise.allSettled([
-                    runMigrations({
-                        pool: migrator,
-                        migrationsDir: sourceMigrationsDir,
-                        expectManifestSha: readMigrationManifest(sourceMigrationsDir).sha,
-                        database: DATABASE,
-                    }),
+                    migrateThrough({ pool: migrator, database: DATABASE, last: AFTER, expectedTables: ['recipes'] }),
                 ]);
-                await vi.waitFor(async () => expect(await waitingForALock()).toBeGreaterThan(0), {
-                    timeout: 20_000,
-                    interval: 20,
-                });
+                await vi.waitFor(
+                    async () => {
+                        expect(await waitingForALock()).toBeGreaterThan(0);
+                    },
+                    { timeout: 20_000, interval: 20 },
+                );
                 const [saved] = await Promise.allSettled([
                     save
                         .query('UPDATE recipes SET title = title WHERE id = $1', [heldRecipe])
@@ -255,6 +232,7 @@ describe('public ids', () => {
 
                 return rows.at(0)?.n ?? -1;
             };
+
             const before = await count();
             await migrator.query('ALTER TABLE recipe_public_ids ADD CONSTRAINT refuse CHECK (false) NOT VALID');
 
@@ -289,6 +267,8 @@ describe('public ids', () => {
             const current = await publicIdsOf(service, id);
             expect(current).toHaveLength(1);
             expect(current).not.toContain(old);
+            const ended = await service.query('SELECT 1 FROM recipe_retired_public_ids WHERE public_id = $1', [old]);
+            expect(ended.rows).toHaveLength(1);
         });
     });
 

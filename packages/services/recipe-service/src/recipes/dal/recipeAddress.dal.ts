@@ -4,7 +4,6 @@
  *
  * It decides no right; the read rule still runs on the row it names.
  *
- * @pattern Data Access Object
  * @sideEffect Reads Postgres.
  */
 import { sql } from 'drizzle-orm';

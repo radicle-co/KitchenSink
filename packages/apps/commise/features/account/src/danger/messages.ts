@@ -52,6 +52,8 @@ export interface AccountEraseMessages {
     readonly donateHelp: string;
     /** Shown when the owner has no owner-only recipes to offer for donation. */
     readonly donateEmpty: string;
+    /** Shown in that place when there are private recipes and none of them can be kept. */
+    readonly donateNoneKeepable: string;
     /** Heading of the list of recipes the erasure deletes whatever is chosen. */
     readonly deletedHeading: string;
     /** How many recipes that list holds. */
@@ -136,12 +138,37 @@ export const accountDangerMessages: LocalizedMessages<AccountDangerMessages> = {
                 'Recipes you choose here become public and are permanently unremovable by you once your ' +
                 'account is erased. Everything you don’t choose is deleted.',
             donateEmpty: 'You have no private recipes to publish. Everything will be deleted.',
+            donateNoneKeepable: 'None of your private recipes can be kept as they are.',
             deletedHeading: 'These will be deleted',
             deletedCount: {
                 one: '{count} recipe can’t be kept as it is.',
                 other: '{count} recipes can’t be kept as they are.',
             },
             deletedReason: {
+                unsaidFixable: {
+                    one:
+                        'You haven’t said where it’s from. If you wrote it, you can keep it: before you erase your ' +
+                        'data, open it and make it public.',
+                    other:
+                        'You haven’t said where these are from. If you wrote one, you can keep it: before you erase ' +
+                        'your data, open it and make it public.',
+                },
+                unsaid: {
+                    one: 'You haven’t said where it’s from, so it can’t be public.',
+                    other: 'You haven’t said where these are from, so they can’t be public.',
+                },
+                source: {
+                    one: 'It was saved with a source, such as a web page or a book, so it can’t be public.',
+                    other: 'These were saved with a source, such as a web page or a book, so they can’t be public.',
+                },
+                fromPerson: {
+                    one: 'You said that it’s from another person, so it can’t be public.',
+                    other: 'You said that these are from another person, so they can’t be public.',
+                },
+                other: {
+                    one: 'It can’t be public.',
+                    other: 'These can’t be public.',
+                },
                 hidden: {
                     one: 'It’s hidden, so only you can see it. A hidden recipe can’t be kept.',
                     other: 'These are hidden, so only you can see them. A hidden recipe can’t be kept.',

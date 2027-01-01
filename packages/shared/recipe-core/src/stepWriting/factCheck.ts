@@ -15,23 +15,11 @@
  *
  * @pattern Specification
  */
-import {
-    buildFactsSheet,
-    type AmountFact,
-    type FactsSheet,
-    type TemperatureFact,
-    type TimeFact,
-    type TimeReader,
-} from './factsSheet.js';
+import { buildFactsSheet, type Fact, type FactsSheet, type TimeReader } from './factsSheet.js';
 import { stepCountRange } from './stepCountRange.js';
 
 /** One fact of a sheet and the step it stands in, counted from 0. The fact is the sheet's own entry. */
-type PlacedFact = { readonly stepIndex: number } & (
-    | { readonly kind: 'amount'; readonly fact: AmountFact }
-    | { readonly kind: 'temperature'; readonly fact: TemperatureFact }
-    | { readonly kind: 'time'; readonly fact: TimeFact }
-    | { readonly kind: 'ingredient'; readonly fact: string }
-);
+type PlacedFact = { readonly stepIndex: number } & Fact;
 
 export type FactKind = PlacedFact['kind'];
 
@@ -40,6 +28,16 @@ type FactCheck = { readonly stepCountInRange: boolean } & (
     | { readonly kind: 'faithful' }
     | { readonly kind: 'differs'; readonly missing: readonly PlacedFact[]; readonly added: readonly PlacedFact[] }
 );
+
+type Unwritten<Each extends Fact> = Each extends Fact
+    ? {
+          readonly kind: Each['kind'];
+          readonly fact: Each['fact'] extends string ? string : Omit<Each['fact'], 'written'>;
+      }
+    : never;
+
+/** A fact without its step and its written words: a reader's hit has these too. */
+export type FactValue = Unwritten<Fact>;
 
 /** Every fact of a sheet: by step, then amount, temperature, time and name, then reading order. Pure. */
 function placedFacts(sheet: FactsSheet): PlacedFact[] {
@@ -55,7 +53,7 @@ function placedFacts(sheet: FactsSheet): PlacedFact[] {
  * What makes two facts equal: never the written words or the step. Each value is picked one by one, because a stored
  * sheet can come back with its fields in another order. Pure.
  */
-function keyOf(placed: PlacedFact): string {
+export function factKey(placed: FactValue): string {
     switch (placed.kind) {
         case 'amount': {
             const { low, high, unit, ingredient } = placed.fact;
@@ -86,12 +84,12 @@ function surplus(from: readonly PlacedFact[], against: readonly PlacedFact[]): P
     const unmatched = new Map<string, number>();
 
     for (const placed of against) {
-        const key = keyOf(placed);
+        const key = factKey(placed);
         unmatched.set(key, (unmatched.get(key) ?? 0) + 1);
     }
 
     return from.filter((placed) => {
-        const key = keyOf(placed);
+        const key = factKey(placed);
         const left = unmatched.get(key) ?? 0;
         unmatched.set(key, left - 1);
 

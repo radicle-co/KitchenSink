@@ -9,6 +9,8 @@
 import { Template } from 'aws-cdk-lib/assertions';
 import { describe, it, expect } from 'vitest';
 
+import { fingerprintKeyringSecretName } from '@kitchensink/recipe-core/public-version/fingerprint-keyring-name';
+
 import { DataStack } from '../lib/platform/DataStack.js';
 import { NetworkStack } from '../lib/platform/NetworkStack.js';
 import { mediaDeliveryProps } from './mediaDeliveryProps.js';
@@ -315,5 +317,44 @@ describe('DataStack platform observability (plan U18)', () => {
         // correctly in general, since such a pattern matches `evil-ingest.sentry.io.attacker.test` too.
         // Saying "does this text contain this literal" directly is both what the test means and unflaggable.
         expect(body).not.toContain('ingest.sentry.io');
+    });
+});
+
+describe('DataStack fingerprint keyring (FR-050a)', () => {
+    /** The one keyring of a stage's template, found by the name both apps derive. */
+    const keyring = (stage: string) =>
+        Object.values(
+            dataTemplate(stage).findResources('AWS::SecretsManager::Secret', {
+                Properties: { Name: fingerprintKeyringSecretName(stage) },
+            }),
+        );
+
+    it.each(['prod', 'sandbox'])('makes one at %s, under the name the recipe service is given', (stage) => {
+        expect(keyring(stage)).toHaveLength(1);
+    });
+
+    /**
+     * ⛔ The WHOLE property, by equality: CloudFormation answers any later change of it with a NEW value, and every
+     * stored fingerprint is then lost with the old key.
+     */
+    it('generates its first key exactly this way', () => {
+        expect(keyring('prod').at(0)).toHaveProperty('Properties.GenerateSecretString', {
+            SecretStringTemplate: '{}',
+            GenerateStringKey: '1',
+            PasswordLength: 64,
+            ExcludePunctuation: true,
+            IncludeSpace: false,
+        });
+    });
+
+    it('is kept in prod at a delete and a replacement, but not when its first deploy rolls back', () => {
+        expect(keyring('prod').at(0)).toMatchObject({
+            DeletionPolicy: 'RetainExceptOnCreate',
+            UpdateReplacePolicy: 'Retain',
+        });
+    });
+
+    it('goes with its stack outside prod', () => {
+        expect(keyring('sandbox').at(0)).toMatchObject({ DeletionPolicy: 'Delete', UpdateReplacePolicy: 'Delete' });
     });
 });

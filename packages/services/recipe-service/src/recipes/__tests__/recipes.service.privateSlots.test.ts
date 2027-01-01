@@ -25,6 +25,7 @@ import {
     PUBLIC_CONFIRMATION_AS_SHOWN,
 } from '../../__fixtures__/index.js';
 import { FREE_PRIVATE_SLOT_LIMIT } from '../domain/privateSlotPolicy.js';
+import { resolveStatementProvenance } from '../domain/provenancePolicy.js';
 import { CURATOR_IMPORT_SCOPE } from '../recipes.schema.js';
 import type { ReadableRecipeAggregate, RecipeAggregate, RecipesDal } from '../dal/recipes.dal.js';
 import type { CreateRecipeDto } from '../dto/createRecipe.dto.js';
@@ -111,6 +112,66 @@ function dalHolding(used: number, overrides: Partial<RecipesDal> = {}) {
 
     return { dal, lockAndCountPrivateSlots, create };
 }
+
+describe('RecipesService.create - the order of what its transaction takes', () => {
+    /** The byline read, the caller's locks and the slot lock, each recorded as it happens. */
+    async function orderOf(imported: boolean): Promise<string[]> {
+        const taken: string[] = [];
+        const dal = fakeRecipesDal({
+            lockAndCountPrivateSlots: vi.fn(() => {
+                taken.push('slot lock');
+
+                return Promise.resolve(0);
+            }),
+            create: vi.fn().mockResolvedValue(aggregate({ visibility: 'private' })),
+        });
+        const service = makeRecipesService({
+            dal,
+            foodNutrition: nutritionGatewayDouble,
+            authorHandles: {
+                findByline: () => {
+                    taken.push('byline');
+
+                    return Promise.resolve(undefined);
+                },
+            },
+        });
+
+        const provenance = resolveStatementProvenance({ kind: 'authored' });
+
+        if (provenance === undefined) {
+            throw new Error('an authored statement resolves');
+        }
+
+        await service.create(
+            principal(),
+            { ...CREATE_DTO, visibility: 'private' },
+            undefined,
+            imported
+                ? {
+                      provenance,
+                      lineOrigins: [{ kind: 'cook' }],
+                      beforeLocks: (tx) => {
+                          expect(tx).toBe(FAKE_TX);
+                          taken.push('import locks');
+
+                          return Promise.resolve();
+                      },
+                  }
+                : undefined,
+        );
+
+        return taken;
+    }
+
+    it('⛔ reads the byline first, then takes the caller’s locks, then the slot lock', async () => {
+        expect(await orderOf(true)).toStrictEqual(['byline', 'import locks', 'slot lock']);
+    });
+
+    it('⛔ a create that is no import reads its byline before the slot lock too', async () => {
+        expect(await orderOf(false)).toStrictEqual(['byline', 'slot lock']);
+    });
+});
 
 describe('RecipesService.create - private slots (ADR-0073)', () => {
     it.each(WITH_A_FREE_SLOT)('lets a free cook holding %i private recipes create one more private', async (used) => {

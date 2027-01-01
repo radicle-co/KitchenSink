@@ -146,6 +146,10 @@ describe('previewAsked.sh', () => {
         expect(ask({ labels: ['mobile-e2e'] }).out).toBe(answer(false, true));
     });
 
+    it('takes no other label for `mobile-e2e`', () => {
+        expect(ask({ labels: ['no-mobile-e2e', 'mobile-e2e-old'] }).out).toBe(answer(false, false));
+    });
+
     it('answers false twice for an event with no pull request, without reading anything', () => {
         expect(ask({ pr: '', labels: 'fail', files: 'fail' })).toEqual({ status: 0, out: answer(false, false) });
     });

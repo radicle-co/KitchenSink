@@ -192,6 +192,13 @@ describe('ciVerdict.sh: which preview job may skip, by what `sandbox-status` ans
         );
     });
 
+    it('names the label as the reason when the phone build was skipped because nobody asked', () => {
+        const { summary } = skipping(['mobile-app-build'], UP_NOT_ASKED);
+
+        expect(summary).toContain('no preview was asked for');
+        expect(summary).not.toContain('depends on the sandbox');
+    });
+
     it.each([
         ['depends on the sandbox', 'no preview was asked for', DOWN],
         ['no preview was asked for', 'depends on the sandbox', UP_NOT_ASKED],

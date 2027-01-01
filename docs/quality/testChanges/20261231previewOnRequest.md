@@ -1,6 +1,6 @@
 # Test change: a web preview is built only for a pull request that asks (#848)
 
-TEST-CHANGE: `packages/tools/repoGuards/__tests__/ciVerdict.test.ts` blob=58e25a8d065d99e50d87bdd0dbbff051241fc37b
+TEST-CHANGE: `packages/tools/repoGuards/__tests__/ciVerdict.test.ts` blob=cf51253fcf422a501d04cac099c1dcca177f76e0
 
 - kind: assertionEdit
 - reason: the verdict now reads what `sandbox-status` answered, so an old row without it described a state that no longer exists.

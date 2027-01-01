@@ -9,8 +9,6 @@
  * integration specs).
  */
 import { describe, it, expect, beforeEach } from 'vitest';
-import { is, SQL } from 'drizzle-orm';
-import { PgDialect } from 'drizzle-orm/pg-core';
 
 import { PRIVATE_ONLY_SOURCE_KEYS_JSON } from '@kitchensink/recipe-core';
 
@@ -20,6 +18,7 @@ import { RecipesDal } from '../dal/recipes.dal.js';
 import type { RecipeDrizzle } from '../../database/client.js';
 import type { RecipeTx } from '../../database/unitOfWork.js';
 import { selectedSql } from '../../__testing__/selectedSql.js';
+import { statements } from '../../__testing__/statements.js';
 import { makeFakeDrizzle, type FakeDrizzle } from '../../__testing__/makeFakeDrizzle.js';
 import { makeRecipeRow, makeRecipeStepRow } from '../../__fixtures__/index.js';
 
@@ -266,18 +265,12 @@ describe('RecipesDal.findAll: why a recipe cannot stay public (ERASELIST 2A)', (
         ]);
         expect(rows[1]).not.toHaveProperty('notKeepableReason');
 
-        const statements = control.calls
-            .filter((call) => call.method === 'execute')
-            .map((call) => call.args[0])
-            .filter((statement) => is(statement, SQL))
-            .map((statement) => new PgDialect().sqlToQuery(statement));
-        const asked = statements.filter((statement) => statement.sql.includes('recipe_not_keepable_reason'));
+        const asked = statements(control).filter(({ text }) => text.includes('recipe_not_keepable_reason'));
 
         expect(asked).toStrictEqual([
             {
-                sql: 'SELECT id, recipe_holds_private_food(id) AS holds, recipe_not_keepable_reason(recipes, $1::jsonb) AS reason FROM recipes WHERE id = ANY($2::uuid[])',
+                text: 'SELECT id, recipe_holds_private_food(id) AS holds, recipe_not_keepable_reason(recipes, $1::jsonb) AS reason FROM recipes WHERE id = ANY($2::uuid[])',
                 params: [PRIVATE_ONLY_SOURCE_KEYS_JSON, ['a', 'b']],
-                typings: ['none', 'none'],
             },
         ]);
     });
@@ -291,13 +284,7 @@ describe('RecipesDal.findAll: why a recipe cannot stay public (ERASELIST 2A)', (
 
         expect(rows).toStrictEqual([]);
 
-        const statements = control.calls
-            .filter((call) => call.method === 'execute')
-            .map((call) => call.args[0])
-            .filter((statement) => is(statement, SQL))
-            .map((statement) => new PgDialect().sqlToQuery(statement).sql);
-
-        expect(statements.filter((statement) => statement.includes('recipe_not_keepable_reason'))).toStrictEqual([]);
+        expect(statements(control).filter(({ text }) => text.includes('recipe_not_keepable_reason'))).toStrictEqual([]);
     });
 });
 

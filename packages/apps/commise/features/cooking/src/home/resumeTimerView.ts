@@ -14,6 +14,7 @@ import type { HomeResumeMessages } from './messages.js';
 
 const MINUTE_MS = 60_000;
 
+/** The words of a timer: its name, or "left", with its note. */
 export interface ResumeTimerPlace {
     readonly name: string | undefined;
     /** "paused", after the name. */

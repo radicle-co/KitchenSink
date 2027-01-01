@@ -10,13 +10,11 @@ describe('what stands in the row of a web card timer (D222)', () => {
     const roast = { name: 'Roast', note: undefined };
 
     it.each([
-        ['beside the time', { beside: roast, below: undefined }, true],
-        ['under the row', { beside: undefined, below: roast }, false],
-    ])('draws a name %s, and the count stays in the row', (_case, words, inRow) => {
+        ['beside the time', { beside: roast, below: undefined }, '43 minRoast2 timers'],
+        ['under the row', { beside: undefined, below: roast }, '43 min2 timers'],
+    ])('draws a name %s, and the count stays in the row', (_case, words, rowText) => {
         render(<ResumeCardTimer timer={makeTimerView(words)} />);
-        const row = screen.getByText('43 min').parentElement;
-
-        expect(row?.contains(screen.getByText('2 timers'))).toBe(true);
-        expect(row?.contains(screen.getByText('Roast'))).toBe(inRow);
+        expect(screen.getByText('43 min').parentElement?.textContent).toBe(rowText);
+        expect(screen.getByText('Roast')).toBeDefined();
     });
 });

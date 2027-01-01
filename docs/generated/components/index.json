@@ -6,11 +6,11 @@
         "implementations": 828,
         "props": 4913,
         "documentedComponents": 556,
-        "implementationsWithModuleDoc": 781,
+        "implementationsWithModuleDoc": 780,
         "implementationsWithComponentDoc": 661,
         "documentedProps": 3762,
         "implementationsWithKind": 653,
-        "componentsWithPatternTag": 340,
+        "componentsWithPatternTag": 339,
         "crossPlatformComponents": 268
     },
     "groups": [
@@ -82,11 +82,11 @@
                 "implementations": 83,
                 "props": 273,
                 "documentedComponents": 46,
-                "implementationsWithModuleDoc": 60,
+                "implementationsWithModuleDoc": 59,
                 "implementationsWithComponentDoc": 77,
                 "documentedProps": 172,
                 "implementationsWithKind": 83,
-                "componentsWithPatternTag": 27,
+                "componentsWithPatternTag": 26,
                 "crossPlatformComponents": 36
             }
         },

@@ -1,8 +1,3 @@
-/**
- * @module home/ResumeCardTimer — the timer of a card.
- *
- * @pattern Compound Component — one part of the Home card, nested by its orchestrator
- */
 import { Text } from '@commise/ui/text';
 import type { FC } from 'react';
 import { XStack, YStack } from 'tamagui';
@@ -14,7 +9,7 @@ import { ResumeTimerWords } from './ResumeTimerWords.native.js';
 /**
  * The timer that matters now: its time, its name, how many there are and the line that empties.
  *
- * @componentKind orchestration
+ * @componentKind render
  */
 export const ResumeCardTimer: FC<{ readonly timer: ResumeTimerView }> = ({ timer }) => (
     <YStack marginHorizontal={10} marginTop={16} accessible accessibilityLabel={timer.spoken}>

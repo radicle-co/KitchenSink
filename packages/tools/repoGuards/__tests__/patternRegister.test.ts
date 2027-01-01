@@ -474,7 +474,6 @@ const MIXED_KIND_IDS: readonly string[] = [
     'featuresCooking/home/ResumeCardGone',
     'featuresCooking/home/ResumeCardName',
     'featuresCooking/home/ResumeCardPressablePhoto',
-    'featuresCooking/home/ResumeCardTimer',
     'featuresCooking/home/ResumeContinue',
     'featuresCooking/home/ResumeEnd',
     'featuresCooking/home/ResumeTimerWords',

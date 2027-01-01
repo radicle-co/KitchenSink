@@ -4,7 +4,7 @@
         "boolean-prop-selects-subtree": 8,
         "cross-platform-props-diverge": 34,
         "missing-component-doc": 167,
-        "missing-module-doc": 47,
+        "missing-module-doc": 48,
         "platform-singleton": 136,
         "ref-api": 26,
         "undeclared-kind": 175,
@@ -7461,6 +7461,14 @@
             "evidence": [
                 "onPress"
             ]
+        },
+        {
+            "rule": "missing-module-doc",
+            "severity": "gap",
+            "component": "featuresCooking/home/ResumeCardTimer",
+            "sourcePath": "packages/apps/commise/features/cooking/src/home/ResumeCardTimer.native.tsx",
+            "message": "the file has no module docblock",
+            "evidence": []
         },
         {
             "rule": "missing-module-doc",

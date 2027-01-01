@@ -102,7 +102,7 @@ _(Owner ruling 2026-11-21.)_ A recipe's public id is stored in its own table, `r
 - Renewal (`016-FR-037`, a name scrubbed from the title) is one transaction: insert the old id into `recipe_retired_public_ids`, delete the old row, insert a new row. The `UNIQUE` is not deferrable, so the delete comes before the insert.
 - `recipe_retired_public_ids` has one column, `public_id uuid` primary key. It has no recipe id, no foreign key and no time, so nothing links it to a recipe. Neither table has a timestamp.
 - Two reads resolve an `{id}`. The public read and the public address accept only a current public id. A retired id answers `410` there, and a row id or anything else answers `404`. `/{locale}/recipe/{rowId}/…` answers `404` (the not-available page), never a redirect. Only the signed-in in-app read accepts a row id, and it accepts a current public id too. For a recipe with the erasure marker it accepts only the current public id. A retired id answers `404` there. No recipe is read for a retired id.
-- Both tables are created by the migrator as the owner role. The service role gets the default data rights (ADR-0039). The migration is owed to plan U4.
+- Both tables are created by the migrator as the owner role. The service role gets the default data rights (ADR-0039). The migration is `0118_recipe_public_ids.sql`.
 
 ## Public recipe address
 

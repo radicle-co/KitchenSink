@@ -107,13 +107,21 @@ describe('startSession', () => {
         expect(next.entries['r1']).toMatchObject({ kind: 'cooking', step: step(0), ticks: [] });
     });
 
-    it('takes the given count only when the entry has none', () => {
-        const start: KeptCommand = { type: 'startSession', recipeId: 'r1', step: step(0), servings: 6 };
+    it.each([
+        { name: 'nothing stored, 6 given', given: 6, expected: 6 },
+        { name: 'a page with 8, 6 given', page: 8, given: 6, expected: 6 },
+        { name: 'a page with 8, nothing given', page: 8, expected: 8 },
+    ])('the given count wins, and without one the page count stays: $name', ({ page, given, expected }) => {
+        const doc = makeDoc(page === undefined ? {} : { entries: { r1: makePage({ servings: page }) } });
+        const next = applied(run(doc, { type: 'startSession', recipeId: 'r1', step: step(0), servings: given }));
 
-        expect(applied(run(makeDoc(), start)).entries['r1']).toMatchObject({ servings: 6 });
-        expect(
-            applied(run(makeDoc({ entries: { r1: makePage({ servings: 8 }) } }), start)).entries['r1'],
-        ).toMatchObject({ servings: 8 });
+        expect(next.entries['r1']).toMatchObject({ servings: expected });
+    });
+
+    it('leaves the count out when none is stored or given', () => {
+        const next = applied(run(makeDoc(), { type: 'startSession', recipeId: 'r1', step: step(0) }));
+
+        expect(next.entries['r1']).not.toHaveProperty('servings');
     });
 
     it('over a cooking entry joins it, writes nothing, and returns that entry step (mutant: overwrites)', () => {
@@ -121,6 +129,15 @@ describe('startSession', () => {
         const outcome = run(doc, { type: 'startSession', recipeId: 'r1', step: step(0) });
 
         expect(outcome).toEqual({ kind: 'joined', step: step(3) });
+    });
+
+    it('over a cooking entry keeps its own count when another is given (mutant: a join writes the count)', () => {
+        const doc = makeDoc({ entries: { r1: makeCooking({ step: step(3), servings: 8 }) } });
+
+        expect(run(doc, { type: 'startSession', recipeId: 'r1', step: step(0), servings: 6 })).toEqual({
+            kind: 'joined',
+            step: step(3),
+        });
     });
 });
 

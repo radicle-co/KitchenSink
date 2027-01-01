@@ -272,6 +272,38 @@ describe('useCookingSession — the chosen servings outlive Finish', () => {
 
         expect(JSON.parse(data.get(KEY) ?? '{}')).toMatchObject({ entries: { rec_1: { servings: 6 } } });
     });
+
+    it.each([
+        { name: 'set 3 on the recipe page', chosen: 3, expected: 3 },
+        { name: 'set nothing', expected: 6 },
+    ])('Cook it again after finishing with 6, $name: $expected', async ({ chosen, expected }) => {
+        const { result, kept, data } = await mount();
+        await act(async () => {
+            await kept.dispatch({ type: 'setServings', recipeId: 'rec_1', servings: 6 });
+        });
+
+        for (let press = 0; press < 3; press++) {
+            await act(() => {
+                result.current.next();
+
+                return Promise.resolve();
+            });
+        }
+
+        if (chosen !== undefined) {
+            await act(async () => {
+                await kept.dispatch({ type: 'setServings', recipeId: 'rec_1', servings: chosen });
+            });
+        }
+
+        await settle(() => {
+            result.current.cookAgain();
+        });
+
+        expect(JSON.parse(data.get(KEY) ?? '{}')).toMatchObject({
+            entries: { rec_1: { kind: 'cooking', servings: expected } },
+        });
+    });
 });
 
 describe('useCookingSession — a command is valid only for the step it was drawn on', () => {

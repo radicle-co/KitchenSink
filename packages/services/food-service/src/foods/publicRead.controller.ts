@@ -3,8 +3,8 @@
  * Each answers the schema of its twin in `FoodsController`, asked as `svc_public-reader`, so the authorship gate
  * answers every private food as absent.
  *
- * ⛔ A public read holds no catalog root against the test purge (ADR-0040): this controller is built without
- * `AnsweredRoots`, so it cannot.
+ * ⛔ A public read holds no catalog root against the test purge: this controller is built without `AnsweredRoots`, so
+ * it cannot. That is an exception to ADR-0040, whose routes that hold include `POST /refs/resolve`.
  */
 import { Body, Controller, Get, Header, HttpCode, HttpStatus, Post, Query, UseGuards } from '@nestjs/common';
 

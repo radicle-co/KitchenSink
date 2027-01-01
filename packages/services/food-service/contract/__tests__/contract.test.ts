@@ -258,6 +258,15 @@ describe('openapi coverage', () => {
         ]);
     });
 
+    it('requires the public-reader token, and no other, on both reads for a reader with no account', () => {
+        const paths = foodOpenApiDocument.document['paths'] as Record<string, Record<string, { security: unknown[] }>>;
+
+        expect(paths['/api/v1/internal/foods/refs/resolve']?.['post']?.security).toStrictEqual([
+            { publicReaderToken: [] },
+        ]);
+        expect(paths['/api/v1/internal/foods/nutrition']?.['get']?.security).toStrictEqual([{ publicReaderToken: [] }]);
+    });
+
     // Plan 002 S7.9: the progressive search replaced the on-demand live search (ADR-0055 point 9), so neither the path
     // nor the two bodies only it answered are published.
     it('publishes no on-demand live search', async () => {

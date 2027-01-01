@@ -201,7 +201,7 @@ const FORGED_BEARER = [
 
 /**
  * A token with the shape food accepts from a reader with no account, signed with a key no stage holds
- * (`specs/003A-signed-out-reading/contracts/publicReaderToken.md`). Every claim is right, so only the signature fails.
+ * (`specs/003A-signed-out-reading/contracts/publicReaderToken.md`). Every claim is right, and no stage knows its `kid`, so food refuses it at the key lookup.
  */
 const FORGED_READER_BEARER = ((): string => {
     const signed = [{ alg: 'EdDSA', typ: 'JWT', kid: 'forged' }, buildPublicReaderClaims(Math.floor(Date.now() / 1000))]

@@ -191,6 +191,12 @@ const unauthorized = {
     schema: 'ApiError',
 } as const;
 
+/** `401` — the public-reader token is absent or not accepted. */
+const publicReaderRefused = {
+    description: 'The public-reader token is absent, expired or not accepted — `code: UNAUTHORIZED`.',
+    schema: 'ApiError',
+} as const;
+
 /** `400` — the id or body failed boundary validation. */
 const badRequest = {
     description: 'Malformed id — `code: INVALID_ID` (FR-006).',
@@ -325,6 +331,14 @@ const foodOpenApiSpec: OpenApiSpec<typeof openApiComponents> = {
                 'A signed, single-target service token with the food audience, verified by ' +
                 '`FoodServiceErasureGuard`. The target owner is BOUND IN THE TOKEN — there is no request body ' +
                 'and no `ownerId` to smuggle.',
+        },
+        publicReaderToken: {
+            type: 'http',
+            scheme: 'bearer',
+            bearerFormat: 'JWT',
+            description:
+                'A short-lived token that recipe-service signs for a reader with no account, verified by ' +
+                '`PublicReaderGuard`. It names no user.',
         },
     },
     defaultSecurity: ['clerkSession'],
@@ -1039,6 +1053,59 @@ const foodOpenApiSpec: OpenApiSpec<typeof openApiComponents> = {
                             '`code: DUPLICATE_AUTHORED_NAME` when the approved name now collides; the request stays pending.',
                         schema: 'ApiError',
                     },
+                },
+            },
+        },
+        '/api/v1/internal/foods/refs/resolve': {
+            post: {
+                operationId: 'resolvePublicFoodRefs',
+                summary: 'Resolve food references for a reader with no account',
+                description:
+                    'The read of `POST /api/v1/foods/refs/resolve`, asked as the public reader: every private food ' +
+                    'answers `absent`. `200`, `Cache-Control: private, no-store`, no `/v1` alias.',
+                requestBody: {
+                    description: `The refs (1 to ${MAX_FOOD_REFS}; duplicates allowed).`,
+                    schema: 'ResolveFoodRefsRequest',
+                },
+                security: ['publicReaderToken'],
+                responses: {
+                    '200': { description: 'One entry per distinct ref.', schema: 'ResolveFoodRefsResponse' },
+                    '400': {
+                        description:
+                            'Empty, over-cap or malformed refs, or an unknown key — `code: VALIDATION_FAILED`.',
+                        schema: 'ApiError',
+                    },
+                    '401': publicReaderRefused,
+                },
+            },
+        },
+        '/api/v1/internal/foods/nutrition': {
+            get: {
+                operationId: 'getPublicNutritionBatch',
+                summary: 'Batch per-100g nutrition for a reader with no account',
+                description:
+                    'The read of `GET /api/v1/foods/nutrition`, never cached: private authored foods land in ' +
+                    '`unknownIds`. No `/v1` alias.',
+                parameters: [
+                    {
+                        name: 'ids',
+                        in: 'query',
+                        required: true,
+                        description: 'Comma-separated food ids (canonicalized server-side).',
+                        schema: z.string(),
+                    },
+                ],
+                security: ['publicReaderToken'],
+                responses: {
+                    '200': {
+                        description: 'One entry per known id, in the given order.',
+                        schema: 'FoodNutritionBatchResponse',
+                    },
+                    '400': {
+                        description: 'An empty list (`VALIDATION_FAILED`) or one over the cap (`BATCH_TOO_LARGE`).',
+                        schema: 'ApiError',
+                    },
+                    '401': publicReaderRefused,
                 },
             },
         },

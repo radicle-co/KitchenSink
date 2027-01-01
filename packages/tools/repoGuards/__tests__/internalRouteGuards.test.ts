@@ -12,6 +12,8 @@ import { describe, expect, it } from 'vitest';
 import {
     declaredRoutes,
     isTestFile,
+    literalText,
+    objectProperties,
     parse,
     presentFiles,
     referenceText,
@@ -40,6 +42,29 @@ function classGuards(declaration: ts.ClassDeclaration): readonly string[] {
 }
 
 /**
+ * The paths a class's `@Controller(…)` names.
+ *
+ * @param declaration - The class.
+ * @returns The literal paths; none for a class that is no controller.
+ */
+function controllerPrefixes(declaration: ts.ClassDeclaration): readonly string[] {
+    return (ts.getDecorators(declaration) ?? []).flatMap((decorator) => {
+        const call = decorator.expression;
+
+        if (!ts.isCallExpression(call) || referenceText(call.expression) !== 'Controller') {
+            return [];
+        }
+
+        return call.arguments
+            .map((argument) =>
+                ts.isObjectLiteralExpression(argument) ? objectProperties(argument).get('path') : argument,
+            )
+            .flatMap((path) => (path !== undefined && ts.isArrayLiteralExpression(path) ? [...path.elements] : [path]))
+            .flatMap((path) => (path !== undefined && ts.isExpression(path) ? (literalText(path) ?? []) : []));
+    });
+}
+
+/**
  * The controllers that serve a path with an `internal` segment, and whether each is guarded.
  *
  * @param sources - The files to read.
@@ -47,16 +72,22 @@ function classGuards(declaration: ts.ClassDeclaration): readonly string[] {
  * @throws When a route path is not a string literal, as `declaredRoutes` does.
  */
 function internalControllers(sources: readonly SourceFile[]): ReadonlyMap<string, boolean> {
+    // Express matches a path in any case.
+    const isInternal = (route: string): boolean => route.toLowerCase().split('/').includes('internal');
     const internal = new Set(
         declaredRoutes(sources)
-            .filter((route) => route.path.split('/').includes('internal'))
+            .filter((route) => isInternal(route.path))
             .map((route) => route.controller),
     );
     const found = new Map<string, boolean>();
 
     for (const source of sources) {
         visit(parse(source), (node) => {
-            if (ts.isClassDeclaration(node) && internal.has(`${source.file}#${node.name?.text ?? ''}`)) {
+            if (
+                ts.isClassDeclaration(node) &&
+                // By the prefix too: an inherited route is not one the class declares.
+                (internal.has(`${source.file}#${node.name?.text ?? ''}`) || controllerPrefixes(node).some(isInternal))
+            ) {
                 found.set(
                     `${source.file} ${node.name?.text ?? ''}`,
                     classGuards(node).some((guard) => ALLOWED_GUARDS.has(guard)),
@@ -79,6 +110,11 @@ describe('the check reads a controller as Nest does', () => {
         ['no guard', fixture("@Controller('api/v1/internal/foods')")],
         ['a list of paths', fixture("@Controller(['api/v1/foods', 'v1/internal/foods'])")],
         ['another guard', fixture("@Controller('api/v1/internal/foods') @UseGuards(FoodAuthGuard)")],
+        ['a path in capitals', fixture("@Controller('api/v1/Internal/foods')")],
+        [
+            'a class that declares no route itself',
+            { file: 'fixture.controller.ts', contents: "@Controller('api/v1/internal/foods') class A extends Base {}" },
+        ],
         [
             'a guard on the method only',
             fixture("@Controller('api/v1/internal/foods')", '@UseGuards(PublicReaderGuard)'),

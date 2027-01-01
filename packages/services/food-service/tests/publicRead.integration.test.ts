@@ -14,6 +14,7 @@ import { Logger, type INestApplication } from '@nestjs/common';
 import { NestFactory } from '@nestjs/core';
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 
+import { FoodServiceClient } from '@kitchensink/food-service-client';
 import { makePublicReaderTokenVector } from '@kitchensink/recipe-core/testing/public-reader-token';
 
 import { FOOD_HTTP_SETUP } from '../src/config/httpSetup.js';
@@ -45,6 +46,7 @@ interface Answer {
 interface Running {
     readonly call: (path: string, token?: string, body?: unknown) => Promise<Answer>;
     readonly app: INestApplication;
+    readonly baseUrl: string;
 }
 
 /** Boot the service as `main.ts` does, with the given key set in its environment. */
@@ -66,6 +68,7 @@ async function boot(keySet: string): Promise<Running> {
 
     return {
         app,
+        baseUrl,
         call: async (path, token, body) => {
             const response = await fetch(`${baseUrl}${path}`, {
                 method: body === undefined ? 'GET' : 'POST',
@@ -158,6 +161,52 @@ describe('the public-read routes', () => {
         expect(held).not.toHaveBeenCalled();
     });
 
+    it('answers the recipe service’s client on both reads: a catalog food with its value, a private one as unknown', async () => {
+        vi.spyOn(FoodDao.prototype, 'readNutritionBatch').mockImplementation((ids) =>
+            Promise.resolve(
+                [
+                    {
+                        id: CATALOG_ID,
+                        status: 'RESOLVED' as const,
+                        nutrients: [
+                            {
+                                nutrient: 'Energy',
+                                infoodsTag: 'ENERC_KCAL',
+                                unit: 'kcal',
+                                basis: 'per_100g',
+                                amount: '34',
+                                trace: false,
+                            },
+                        ],
+                        portions: [],
+                    },
+                ].filter((record) => ids.includes(record.id)),
+            ),
+        );
+        vi.spyOn(FoodVariantDao.prototype, 'readNutrition').mockImplementation(() => Promise.resolve([]));
+        vi.spyOn(FoodVariantDao.prototype, 'liveVariantRoots').mockImplementation(() => Promise.resolve(new Set()));
+        const client = new FoodServiceClient({
+            baseUrl: api.baseUrl,
+            apiPrefix: '/api/v1/internal/foods',
+            token: vector.token,
+        });
+
+        const resolved = await client.resolveRefs([{ kind: 'root', id: CATALOG_ID }]);
+        const nutrition = await client.getNutrition([CATALOG_ID, PRIVATE_ID]);
+
+        expect(resolved.entries).toMatchObject([{ outcome: 'found', name: 'Broccoli, raw' }]);
+        expect(nutrition.unknownIds).toStrictEqual([PRIVATE_ID]);
+        expect(nutrition.foods).toMatchObject([{ id: CATALOG_ID, caloriesPer100g: 34 }]);
+    });
+
+    it('refuses a nutrition list over the limit', async () => {
+        const ids = Array.from({ length: 101 }, (_, index) => `01J${String(index).padStart(23, '0')}`);
+        const res = await api.call(`/api/v1/internal/foods/nutrition?ids=${ids.join(',')}`, vector.token);
+
+        expect(res.status).toBe(400);
+        expect(JSON.parse(res.text)).toMatchObject({ code: 'BATCH_TOO_LARGE', details: { maxNames: 100 } });
+    });
+
     it('answers one 401 for no token, a broken one and a forged one, before it reads the body', async () => {
         const answers = await Promise.all([
             api.call(RESOLVE, undefined, { refs: 'not-a-list' }),
@@ -181,6 +230,8 @@ describe('the public-read routes', () => {
 describe('a key set that is not usable', () => {
     it('never stops food: health answers, both routes refuse, and one line is logged without the value', async () => {
         const logged = vi.spyOn(Logger.prototype, 'error').mockImplementation(() => undefined);
+        // The config module validates the environment when it is imported, so this boot imports it again.
+        vi.resetModules();
         const api = await boot('{"keys":[{"d":"private-part"');
 
         try {

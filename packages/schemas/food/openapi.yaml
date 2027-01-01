@@ -1552,6 +1552,74 @@ paths:
           application/json:
             schema:
               $ref: "#/components/schemas/PublicationDecisionRequest"
+  /api/v1/internal/foods/refs/resolve:
+    post:
+      operationId: resolvePublicFoodRefs
+      summary: Resolve food references for a reader with no account
+      security:
+        - publicReaderToken: []
+      responses:
+        "200":
+          description: One entry per distinct ref.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ResolveFoodRefsResponse"
+        "400":
+          description: "Empty, over-cap or malformed refs, or an unknown key — `code: VALIDATION_FAILED`."
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+        "401":
+          description: "The public-reader token is absent, expired or not accepted — `code: UNAUTHORIZED`."
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+      description: "The read of `POST /api/v1/foods/refs/resolve`, asked as the public reader: every private food answers
+        `absent`. `200`, `Cache-Control: private, no-store`, no `/v1` alias."
+      requestBody:
+        description: The refs (1 to 100; duplicates allowed).
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ResolveFoodRefsRequest"
+  /api/v1/internal/foods/nutrition:
+    get:
+      operationId: getPublicNutritionBatch
+      summary: Batch per-100g nutrition for a reader with no account
+      security:
+        - publicReaderToken: []
+      responses:
+        "200":
+          description: One entry per known id, in the given order.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/FoodNutritionBatchResponse"
+        "400":
+          description: An empty list (`VALIDATION_FAILED`) or one over the cap (`BATCH_TOO_LARGE`).
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+        "401":
+          description: "The public-reader token is absent, expired or not accepted — `code: UNAUTHORIZED`."
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+      description: "The read of `GET /api/v1/foods/nutrition`, never cached: private authored foods land in `unknownIds`. No
+        `/v1` alias."
+      parameters:
+        - name: ids
+          in: query
+          required: true
+          description: Comma-separated food ids (canonicalized server-side).
+          schema:
+            type: string
   /api/v1/internal/account/erasure:
     post:
       operationId: eraseAccountFootprint
@@ -1653,6 +1721,12 @@ components:
       bearerFormat: JWT
       description: A signed, single-target service token with the food audience, verified by `FoodServiceErasureGuard`. The
         target owner is BOUND IN THE TOKEN — there is no request body and no `ownerId` to smuggle.
+    publicReaderToken:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+      description: A short-lived token that recipe-service signs for a reader with no account, verified by
+        `PublicReaderGuard`. It names no user.
   schemas:
     ApiError:
       type: object

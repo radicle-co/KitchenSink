@@ -9,7 +9,8 @@
  *
  * A root a test principal's pick created is deletable by that principal's purge unless a real cook relies on it, and
  * food-service cannot see what a recipe binds (the recipe service keeps opaque food ids). The only fact it holds is
- * that it TOLD someone the id, so every route that discloses a root id to a caller calls {@link AnsweredRoots.hold}.
+ * that it TOLD someone the id, so every route that discloses a root id to a cook calls {@link AnsweredRoots.hold}. The reads for a reader with no
+ * account are the exception: no cook can persist an id from them.
  *
  * ⛔ The hold is written BEFORE the answer leaves, and a failed hold fails the answer. A cook persists an id only after
  * receiving it, so a hold committed before the answer is committed before any recipe can bind the id; a purge that

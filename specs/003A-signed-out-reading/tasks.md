@@ -56,6 +56,7 @@ and needs every other unit.
 - [ ] T002 Write the owed ADR "Signed-out recipe reads" in `docs/architecture/decisions/`, from plan.md's "The ADR owed".
     - It takes the next free number at merge. #511 reserves 0101 and 0102.
     - It amends ADR-0020 and ADR-0040 and does not edit them (`adrHygiene`).
+    - U2 ships the first amendment to ADR-0040 ahead of this ADR: the public reads hold no root. No reader calls those routes before U4.
     - Run `staff-architect` on Opus on it, because it records one-way doors.
     - It lands with U4, the first unit that ships what it decides.
 - [ ] T003 Check the closure plan's U3b (016) status. The column U4 reads (`author_erased`) is on main (`0104`), so U4 does not wait for U3b. U13 ships the one snapshot of `getById` itself, and reads its in-app `publicId` inside it.

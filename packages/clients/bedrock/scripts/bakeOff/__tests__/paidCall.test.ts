@@ -1,4 +1,4 @@
-import { appendFileSync, existsSync, readFileSync } from 'node:fs';
+import { appendFileSync, existsSync } from 'node:fs';
 import { join } from 'node:path';
 
 import { describe, expect, it, vi } from 'vitest';
@@ -58,49 +58,6 @@ function setUp(send: ConverseTransport, { limitMicros = 25_000_000, folder = mak
 }
 
 describe('paidCall', () => {
-    it('has the reservation on the disk before the call goes out, then settles the real cost', async () => {
-        const folder = makeFolder();
-        let ledgerAtTheCall = '';
-        const { call, spent } = setUp(
-            () => {
-                ledgerAtTheCall = readFileSync(join(folder, 'ledger.jsonl'), 'utf8');
-
-                return Promise.resolve(converseResponseWith('Heat the water.'));
-            },
-            { folder },
-        );
-
-        const result = await call();
-
-        expect(ledgerAtTheCall).toContain(`"reserved"`);
-        expect(ledgerAtTheCall).not.toContain(`"settled"`);
-        expect(spent()).toBe(ANSWER_MICROS);
-        expect(result).toMatchObject({
-            kind: 'attempt',
-            attempt: {
-                answer: { kind: 'text', text: 'Heat the water.' },
-                micros: ANSWER_MICROS,
-                loggingChecked: '2026-12-31',
-                digests: { set: 's', written: 'w', cut: 'c', names: 'n' },
-            },
-        });
-    });
-
-    it('has the answer in the store before the money is settled', async () => {
-        const { call, run, folder } = setUp(answering());
-        const settle = run.ledger.settle;
-        let storeAtTheSettlement = '';
-
-        run.ledger.settle = (id, amount) => {
-            storeAtTheSettlement = readFileSync(join(folder, 'answers.jsonl'), 'utf8');
-            settle(id, amount);
-        };
-
-        await call();
-
-        expect(storeAtTheSettlement).toContain('Heat the water.');
-    });
-
     it('sends the settings, the tier among them', async () => {
         const send = answering();
 

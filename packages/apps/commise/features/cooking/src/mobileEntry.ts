@@ -8,3 +8,10 @@ export type { CookingScreenProps } from './cookingViewProps.js';
 export { createAlarmSound } from './timer/createAlarmSound.native.js';
 export { TimerProvider, type TimerProviderProps } from './timer/TimerProvider.js';
 export { useCookingTimers, type CookingTimers } from './timer/useCookingTimers.js';
+export {
+    STORE_REVIEW_REQUESTED_EVENT,
+    isForwardedAnalyticsEvent,
+    type ForwardedAnalyticsEvent,
+    type StoreReviewAdapter,
+    type StoreReviewResult,
+} from './storeReview/storeReviewPort.js';

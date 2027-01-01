@@ -540,3 +540,31 @@ describe('useImportChoice — sharing', () => {
         expect(kind(setup)).toBe('failed');
     });
 });
+
+describe('useImportChoice — what a command names', () => {
+    it.each(['keepPrivate', 'retry'] as const)('%s names the job on the page', async (button) => {
+        const setup = await opened(ITEM, readyItem());
+
+        await press(setup, (choice) => choice.actions.press(button));
+
+        const spy = button === 'retry' ? setup.spies.retry : setup.spies.keep;
+        expect(spy.mock.calls).toEqual([[JOB_ID]]);
+    });
+
+    it.each([
+        ['an item', ITEM, readyItem()],
+        ['a saved recipe', RECIPE, { job: makeJob('ready') }],
+    ])('sends the answered offer of %s, though it cannot be read again', async (_name, entry, world) => {
+        const setup = await opened(entry, world);
+        setup.spies.publish.mockImplementationOnce(async () => {
+            setup.spies.item.mockRejectedValue(new ServiceUnreachableError('down'));
+            setup.spies.offer.mockRejectedValue(new ServiceUnreachableError('down'));
+            throw refused({ code: 'OFFER_CHANGED', details: { offer: paid } });
+        });
+
+        await press(setup, (choice) => choice.actions.publish());
+        await press(setup, (choice) => choice.actions.publish());
+
+        expect(sentOffer(setup, 1)).toEqual(paid);
+    });
+});

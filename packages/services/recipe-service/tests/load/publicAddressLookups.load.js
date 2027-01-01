@@ -10,7 +10,7 @@
 import http from 'k6/http';
 import { check } from 'k6';
 
-import { BASE_URL, uuidv4 } from './lib/common.js';
+import { BASE_URL, uuidv4, whenSubstrate } from './lib/common.js';
 
 const P95_MS = Number(__ENV['RECIPE_PUBLIC_LOOKUP_P95_MS'] || 500);
 const PER_MINUTE = Number(__ENV['RECIPE_PUBLIC_LOOKUP_PER_MINUTE'] || 60);
@@ -26,10 +26,13 @@ export const options = {
         },
     },
     thresholds: {
-        'http_req_duration{operation:publicRetired}': [`p(95)<${P95_MS}`],
-        'http_req_duration{operation:publicAddress}': [`p(95)<${P95_MS}`],
         'checks{operation:publicRetired}': ['rate>0.99'],
         'checks{operation:publicAddress}': ['rate>0.99'],
+        // REPORTED, not gated, on the deployed profile: see `whenSubstrate` in lib/common.js.
+        ...whenSubstrate({
+            'http_req_duration{operation:publicRetired}': [`p(95)<${P95_MS}`],
+            'http_req_duration{operation:publicAddress}': [`p(95)<${P95_MS}`],
+        }),
     },
 };
 

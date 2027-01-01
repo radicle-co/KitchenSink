@@ -118,6 +118,10 @@ describe('CookingScreen: the timer dock', () => {
 
         expect(screen.getByText('Timer cancelled')).toBeTruthy();
         expect(document.activeElement).toBe(screen.getByRole('button', { name: /^Undo, / }));
+
+        await press('Close');
+
+        expect(screen.getByRole('button', { name: 'Start 20 min' })).toBeTruthy();
     });
 
     it('Undo brings the timer back with focus on its primary control', async () => {

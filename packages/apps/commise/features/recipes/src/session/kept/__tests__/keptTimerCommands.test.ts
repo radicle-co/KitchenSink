@@ -395,6 +395,26 @@ describe('a timer the cook touches keeps the session alive (S4a R5)', () => {
         expect(next.entries).toEqual(doc.entries);
     });
 
+    it('restore leaves the entry of its recipe as it was', () => {
+        const doc = makeDoc({ entries: { r1: makeCooking({ lastTouch: touched }) } });
+        const held = activeTimerOf(makePaused());
+
+        if (held.kind !== 'paused') {
+            throw new Error('expected a paused timer');
+        }
+
+        const next = applied(
+            run(doc, {
+                type: 'timer',
+                command: { kind: 'restore', id: held.id, limit: 10, nowMs: NOW },
+                undo: [held],
+            }),
+        );
+
+        expect(next.timers).toHaveLength(1);
+        expect(next.entries).toEqual(doc.entries);
+    });
+
     it('makes no entry for a recipe with no session', () => {
         const next = applied(run(makeDoc(), { type: 'timer', command: { ...START, limit: 10 }, undo: [] }));
 

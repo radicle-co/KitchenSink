@@ -194,10 +194,14 @@ describe('Undo and the limit of ten', () => {
 
         expect(store.getSnapshot().undo.map((t) => t.id)).toEqual([first]);
 
+        store.start({ ...STEP, durationMs: 5 * MINUTE });
+
+        expect(store.getSnapshot().undo.map((t) => t.id)).toEqual([first]);
+
         store.start(offered);
 
         expect(store.getSnapshot().undo).toEqual([]);
-        expect(store.getSnapshot().timers).toHaveLength(1);
+        expect(store.getSnapshot().timers).toHaveLength(2);
     });
 
     it('is refused a restore beside a running timer, changing nothing and throwing nothing', () => {

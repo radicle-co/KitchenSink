@@ -13,6 +13,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { makeCookingRecipe } from '../__fixtures__/makeCookingRecipe.js';
 import { makeCookingWrapper } from '../__fixtures__/makeCookingWrapper.js';
 import { settle } from '../__fixtures__/settleKept.js';
+import { COOKING_STEP_FOCUS_ID } from '../cookingFocusIds.js';
 import { CookingScreen } from '../CookingScreen.js';
 import { DONE_SETTLE_MS } from '../doneSettle.js';
 
@@ -97,6 +98,7 @@ describe('the open section on the page', () => {
 
         expect(button('Close')).toBeNull();
         expect(button(/Open\.$/u)).not.toBeNull();
+        expect(document.activeElement?.id).toBe(COOKING_STEP_FOCUS_ID);
     });
 
     it('closes on Escape, with the focus on the closed bar', async () => {

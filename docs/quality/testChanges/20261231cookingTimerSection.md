@@ -112,7 +112,7 @@ TEST-CHANGE: `packages/apps/commise/features/cooking/tests/__integration__/useCo
 - coverage: every row kept, with the new row "+ time with the section closed: to the closed bar".
 - reviewer: qse
 
-TEST-CHANGE: `packages/apps/commise/features/cooking/src/__tests__/CookingScreen.timerDock.test.tsx` blob=66801b96629dd227502b42b2ed03424b840d8f3c
+TEST-CHANGE: `packages/apps/commise/features/cooking/src/__tests__/CookingScreen.timerDock.test.tsx` blob=b1bad7fa77fe321801e5a68b75fd0d9335761d76
 
 - kind: assertionEdit
 - reason: Start focuses the started line (D201), Cancel focuses the row’s Undo, the name comes from the step’s line (KTD12), and the old dock’s words are gone.
@@ -238,7 +238,7 @@ TEST-CHANGE: `packages/apps/commise/features/cooking/src/timer/__tests__/timerPr
 - coverage: these files. The limit rows use nine filler timers and expect the eleventh to be refused.
 - reviewer: qse
 
-TEST-CHANGE: `packages/apps/commise/features/cooking/tests/__integration__/cookingTimer.integration.test.ts` blob=a6a9691c0a1bef90908e5bb1133a009ef383e2e1
+TEST-CHANGE: `packages/apps/commise/features/cooking/tests/__integration__/cookingTimer.integration.test.ts` blob=eda4761f4b5482cb1e0f84086e22fea11cfacf5e
 
 - kind: assertionEdit
 - reason: a cook may hold ten timers, a refused start gives back its Undo and is told, and a start takes only its own offer’s Undo.

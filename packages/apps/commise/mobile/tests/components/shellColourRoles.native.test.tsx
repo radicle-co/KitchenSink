@@ -4,7 +4,7 @@
  * `inkMuted`, a skeleton shape in `surfaceMuted`, a card's edge in `lineDivider` (§4), and the meal-plan day tile
  * as `paper` at the alphas it always had.
  *
- * One suite for the nine leaves, because each needs the same double (`withSystemScheme`) and none of their own suites
+ * One suite for the leaves, because each needs the same double (`withSystemScheme`) and none of their own suites
  * mocks `react-native`.
  */
 import { renderWithProviders } from '@commise/test-utils';
@@ -34,7 +34,6 @@ import { AuthGate } from '../../src/components/AuthGate.js';
 import { HomeWidgetErrorNotice } from '../../src/components/home/HomeWidgetErrorNotice.js';
 import { MealPlanWidgetSkeleton } from '../../src/components/home/skeletons/MealPlanWidgetSkeleton.js';
 import { NutritionWidgetSkeleton } from '../../src/components/home/skeletons/NutritionWidgetSkeleton.js';
-import { ResumeCookingWidgetSkeleton } from '../../src/components/home/skeletons/ResumeCookingWidgetSkeleton.js';
 import { SubscriptionNudge } from '../../src/components/home/SubscriptionNudge.js';
 import { useAuth } from '../../src/hooks/useAuth.js';
 import { homeMessages } from '@commise/features-core/home';
@@ -133,13 +132,6 @@ describe.each(['light', 'dark'] as const)('the shell and Home leaves — the %s 
 
         expect(ring.map((node) => getComputedStyle(node).borderTopColor)).toEqual([rgb(colours.surfaceMuted)]);
         expect(filledWith(container, rgb(colours.surfaceMuted)).length).toBeGreaterThanOrEqual(3);
-    });
-
-    it('the resume-cooking skeleton draws its four shapes in surfaceMuted', () => {
-        systemScheme.current = scheme;
-        const { container } = renderWithProviders(<ResumeCookingWidgetSkeleton />);
-
-        expect(filledWith(container, rgb(colours.surfaceMuted))).toHaveLength(4);
     });
 
     // Rewritten for F16 (`evaluateFinal.md`): the week is seven equal tiles edged in `lineDivider` on the card's `paper`

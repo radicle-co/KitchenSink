@@ -19,7 +19,6 @@ import { renderWithProviders } from '@commise/test-utils';
 
 import { MealPlanWidgetSkeleton } from '../MealPlanWidgetSkeleton';
 import { NutritionWidgetSkeleton } from '../NutritionWidgetSkeleton';
-import { ResumeCookingWidgetSkeleton } from '../ResumeCookingWidgetSkeleton';
 
 afterEach(cleanup);
 
@@ -30,7 +29,6 @@ const renderIn = (ui: React.ReactElement): void => {
 /** Every roadmap skeleton, keyed by its widget id and paired with the heading the mockup shows. */
 const SKELETONS: Readonly<Record<RoadmapWidgetId, { readonly Component: React.FC; readonly title: string }>> = {
     nutrition: { Component: NutritionWidgetSkeleton, title: 'Today’s nutrition' },
-    'resume-cooking': { Component: ResumeCookingWidgetSkeleton, title: 'Resume cooking' },
     'meal-plan': { Component: MealPlanWidgetSkeleton, title: 'This week’s meals' },
 };
 
@@ -121,16 +119,6 @@ describe('roadmap skeletons — no fake data (the CR-001 red line)', () => {
         expect(within(region).queryByText(/cal/iu)).toBeNull();
         expect(within(region).queryByText(/calories/iu)).toBeNull();
         expect(within(region).queryByText(/%/u)).toBeNull();
-    });
-
-    it('the resume-cooking skeleton shows no recipe title, progress figure, or Continue action', () => {
-        renderIn(<ResumeCookingWidgetSkeleton />);
-
-        const region = screen.getByRole('region', { name: 'Resume cooking' });
-
-        expect(region.textContent).not.toMatch(/\d/u);
-        expect(within(region).queryByText(/mediterranean/iu)).toBeNull();
-        expect(within(region).queryByRole('button', { name: /continue/iu })).toBeNull();
     });
 
     it('the meal-plan skeleton shows day tiles but no meals, and no "See all" that goes nowhere', () => {

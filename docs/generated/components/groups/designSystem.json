@@ -17792,7 +17792,8 @@
                             "typeDetail": [
                                 "\"4:3\"",
                                 "\"1:1\"",
-                                "\"band\""
+                                "\"band\"",
+                                "\"card\""
                             ],
                             "required": true,
                             "defaultValue": null,
@@ -17880,7 +17881,8 @@
                             "typeDetail": [
                                 "\"4:3\"",
                                 "\"1:1\"",
-                                "\"band\""
+                                "\"band\"",
+                                "\"card\""
                             ],
                             "required": true,
                             "defaultValue": null,

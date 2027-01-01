@@ -22,7 +22,6 @@ import { renderWithProviders } from '@commise/test-utils';
 import { MealPlanWidgetSkeleton } from '../MealPlanWidgetSkeleton';
 import { NutritionWidgetSkeleton } from '../NutritionWidgetSkeleton';
 import { PlaceholderWidgetCard } from '../PlaceholderWidgetCard';
-import { ResumeCookingWidgetSkeleton } from '../ResumeCookingWidgetSkeleton';
 
 afterEach(cleanup);
 
@@ -96,12 +95,11 @@ describe('PlaceholderWidgetCard (web)', () => {
 });
 
 /**
- * The three real web skeletons — the mirror of `roadmapSkeletons.native.test.tsx`, which the web side lacked
+ * The two real web skeletons — the mirror of `roadmapSkeletons.native.test.tsx`, which the web side lacked
  * entirely. Same red line: the real heading and "Coming soon", the shapes hidden, and NEVER fabricated data.
  */
 const SKELETONS: Readonly<Record<RoadmapWidgetId, { readonly Component: FC; readonly title: string }>> = {
     nutrition: { Component: NutritionWidgetSkeleton, title: 'Today’s nutrition' },
-    'resume-cooking': { Component: ResumeCookingWidgetSkeleton, title: 'Resume cooking' },
     'meal-plan': { Component: MealPlanWidgetSkeleton, title: 'This week’s meals' },
 };
 
@@ -151,13 +149,6 @@ describe('roadmap skeletons (web) — no fake data (the CR-001 red line)', () =>
         expect(screen.queryByText(/\d/u)).toBeNull();
         expect(screen.queryByText(/cal/iu)).toBeNull();
         expect(screen.queryByText(/%/u)).toBeNull();
-    });
-
-    it('the resume-cooking skeleton shows no recipe title, progress figure, or Continue action', () => {
-        renderWithProviders(<ResumeCookingWidgetSkeleton />);
-
-        expect(screen.queryByText(/\d/u)).toBeNull();
-        expect(screen.queryByText(/continue/iu)).toBeNull();
     });
 
     it('names the day tiles with real, locale-formatted weekday names but shows no meals', () => {

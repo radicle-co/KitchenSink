@@ -354,6 +354,23 @@ describe('HomeWidgetSurface (web) — host composition', () => {
         expect(recipes.compareDocumentPosition(group) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     });
 
+    it('puts the week beside nutrition on a wide Home, one to two (D209)', async () => {
+        const Skeleton: FC = () => <div>fake-skeleton</div>;
+
+        renderSurface({
+            container: containerWith(
+                makePlaceholderDescriptor('nutrition', Skeleton),
+                makePlaceholderDescriptor('meal-plan', Skeleton),
+            ),
+            renderers: {},
+        });
+
+        const [nutrition, week] = await screen.findAllByText('fake-skeleton');
+
+        expect(nutrition?.closest('[class*="col-span"]')?.className).toBe('@wide/main:col-span-1');
+        expect(week?.closest('[class*="col-span"]')?.className).toBe('@wide/main:col-span-2');
+    });
+
     it('draws no "Coming soon" heading once no placeholder remains', async () => {
         renderSurface({
             container: containerWith(makeLiveDescriptor(RECIPE_HOME_WIDGET_ID)),

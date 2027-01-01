@@ -86,7 +86,6 @@ export const homeMessages: LocalizedMessages<HomeMessages> = {
             soon: 'Soon',
             titles: {
                 nutrition: 'Today’s nutrition',
-                'resume-cooking': 'Resume cooking',
                 'meal-plan': 'This week’s meals',
             },
         },

@@ -61,14 +61,13 @@ export interface HomeWidgetSurfaceProps {
 const RECIPE_RENDERERS: Readonly<Record<HomeWidgetId, ComponentType>> = { [RECIPE_HOME_WIDGET_ID]: RecipeWidgetHost };
 
 /**
- * Where each placeholder sits in the Coming soon group at `@wide`: nutrition and resume side by side 1 : 2, the week
- * strip full width under them (`buildSpec.md` §4.2). Below `@wide` the group stacks. A total `Record`, so a roadmap
+ * Where each placeholder sits in the Coming soon group at `@wide`: nutrition and the week strip side by side, 1 : 2
+ * (`buildSpec.md` §4.2). Below `@wide` the group stacks. A total `Record`, so a roadmap
  * widget added without a place does not compile.
  */
 const COMING_SOON_SPAN: Readonly<Record<RoadmapWidgetId, string>> = {
     nutrition: '@wide/main:col-span-1',
-    'resume-cooking': '@wide/main:col-span-2',
-    'meal-plan': '@wide/main:col-span-3',
+    'meal-plan': '@wide/main:col-span-2',
 };
 
 /**

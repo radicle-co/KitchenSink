@@ -4,12 +4,12 @@
     "packageName": "@commise/mobile",
     "layer": "app",
     "coverage": {
-        "components": 56,
-        "implementations": 56,
+        "components": 55,
+        "implementations": 55,
         "props": 160,
-        "documentedComponents": 55,
-        "implementationsWithModuleDoc": 54,
-        "implementationsWithComponentDoc": 42,
+        "documentedComponents": 54,
+        "implementationsWithModuleDoc": 53,
+        "implementationsWithComponentDoc": 41,
         "documentedProps": 151,
         "implementationsWithKind": 41,
         "componentsWithPatternTag": 31,
@@ -2068,49 +2068,6 @@
                             "declaredIn": "packages/apps/commise/mobile/src/components/home/skeletons/PlaceholderWidgetCard.tsx"
                         }
                     ],
-                    "usesRefApi": [],
-                    "booleanPropsSelectingSubtree": [],
-                    "kind": null
-                }
-            ]
-        },
-        {
-            "id": "mobile/components/home/skeletons/ResumeCookingWidgetSkeleton",
-            "name": "ResumeCookingWidgetSkeleton",
-            "group": "mobile",
-            "packageName": "@commise/mobile",
-            "layer": "app",
-            "dir": "packages/apps/commise/mobile/src/components/home/skeletons",
-            "patterns": [],
-            "platforms": [
-                "web"
-            ],
-            "crossPlatform": false,
-            "propsDiverge": false,
-            "documented": true,
-            "implementations": [
-                {
-                    "name": "ResumeCookingWidgetSkeleton",
-                    "platform": "web",
-                    "sourcePath": "packages/apps/commise/mobile/src/components/home/skeletons/ResumeCookingWidgetSkeleton.tsx",
-                    "dir": "packages/apps/commise/mobile/src/components/home/skeletons",
-                    "moduleDoc": "home/skeletons/ResumeCookingWidgetSkeleton — the \"Resume cooking\" roadmap placeholder (mobile).\n\nMirrors the mockup's resume-cooking strip SHAPE — a thumbnail, a title line, a progress bar, and a trailing\naction — with skeleton blocks throughout. The mockup's \"Continue\" button is rendered as a SHAPE, not a\nbutton: a real control here would either do nothing or need a destination that does not exist, and a\nplaceholder must not offer an action it cannot honour. Feature 009 replaces it with a live widget.",
-                    "moduleTags": [
-                        {
-                            "name": "module",
-                            "text": "home/skeletons/ResumeCookingWidgetSkeleton — the \"Resume cooking\" roadmap placeholder (mobile)."
-                        }
-                    ],
-                    "description": "The resume-cooking widget's skeleton placeholder (mobile).",
-                    "tags": [
-                        {
-                            "name": "returns",
-                            "text": "The resume-cooking strip's shape with no session data in it."
-                        }
-                    ],
-                    "detectedBy": "react-docgen-typescript",
-                    "exportKind": "named",
-                    "props": [],
                     "usesRefApi": [],
                     "booleanPropsSelectingSubtree": [],
                     "kind": null

@@ -20,7 +20,7 @@ the code in the `fix/ingredient-matching` worktree.
 - Owner ruling 2026-10-27: everything is built around launch, not necessarily beta. So every specced feature below is
   a launch offering. Status only shows what beta will lack.
 - Positive evidence of what is not built: `packages/apps/commise/features/core/src/capabilities.ts` lists
-  `mealPlanning`, `shopping`, `nutrition` and `cookingSession` as roadmap capabilities. Home shows them as skeleton
+  `mealPlanning`, `shopping` and `nutrition` as roadmap capabilities. Home shows them as skeleton
   widgets only (`packages/apps/commise/features/core/src/roadmapWidgets.ts`).
 
 ### Stale plan tags inside specs (the register wins)

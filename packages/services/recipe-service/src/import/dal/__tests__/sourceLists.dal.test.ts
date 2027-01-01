@@ -1,13 +1,13 @@
 /**
- * The reader of the source lists, with the database MOCKED (`docs/CODING_STANDARDS.md` section 7.1a). That the table
- * holds what a migration wrote is the LOCAL e2e tier's (`recipeSourceLists.e2e.test.ts`).
+ * The reader of the source lists, with a fake database. That the table holds what a migration wrote is the LOCAL e2e
+ * tier's (`recipeSourceLists.e2e.test.ts`).
  */
 import { describe, expect, it } from 'vitest';
 
-import { makeFakeDrizzle, methodsOf } from '../../../src/__testing__/makeFakeDrizzle.js';
-import type { RecipeDrizzle } from '../../../src/database/client.js';
-import { recipeSourceLists } from '../../../src/database/schema/index.js';
-import { readSourceLists } from '../../../src/import/dal/sourceLists.dal.js';
+import { makeFakeDrizzle, methodsOf } from '../../../__testing__/makeFakeDrizzle.js';
+import type { RecipeDrizzle } from '../../../database/client.js';
+import { recipeSourceLists } from '../../../database/schema/index.js';
+import { readSourceLists } from '../sourceLists.dal.js';
 
 describe('readSourceLists', () => {
     it('puts each row on its own list, from one read of the whole table', async () => {

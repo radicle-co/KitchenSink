@@ -117,3 +117,22 @@ export interface TimerTrayProps {
     /** The rows. */
     readonly children: ReactNode;
 }
+
+export interface StartButtonProps {
+    readonly label: string;
+    /** Why the last Start did not start a timer. */
+    readonly refusal: string | undefined;
+    readonly onPress: () => void;
+}
+
+/** One line of words: the line that takes Start's place, and the first timer's hint. */
+export interface TimerWordsProps {
+    readonly words: string;
+}
+
+export interface FinishQuestionProps {
+    readonly words: string;
+    readonly back: { readonly label: string; readonly onPress: () => void };
+    readonly stop: { readonly label: string; readonly onPress: () => void };
+    readonly keep: { readonly label: string; readonly onPress: () => void };
+}

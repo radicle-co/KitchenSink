@@ -1,0 +1,39 @@
+import { Button } from '@commise/ui/button';
+import { Text } from '@commise/ui/text';
+import type { FC } from 'react';
+import { View } from 'react-native';
+import { XStack, YStack } from 'tamagui';
+
+import type { FinishQuestionProps } from './sectionProps.js';
+import { TIMER_FINISH_FOCUS_ID } from './timerFocusIds.js';
+import { useTimerFocus } from './useTimerFocus.native.js';
+
+/**
+ * What Finish asks while timers of this recipe are not stopped: the words, then Back, stop and keep.
+ *
+ * @componentKind render
+ */
+export const FinishQuestion: FC<FinishQuestionProps> = ({ words, back, stop, keep }) => {
+    const { ref, ...focus } = useTimerFocus(TIMER_FINISH_FOCUS_ID);
+
+    return (
+        <YStack gap="$4">
+            <View ref={ref} accessible accessibilityRole="header" {...focus}>
+                <Text typeRole="cardTitle" color="$ink">
+                    {words}
+                </Text>
+            </View>
+            <XStack flexWrap="wrap" gap="$3">
+                <Button variant="soft" size="lgSnug" onPress={back.onPress}>
+                    {back.label}
+                </Button>
+                <Button variant="soft" size="lgSnug" onPress={stop.onPress}>
+                    {stop.label}
+                </Button>
+                <Button size="lgSnug" icon={null} onPress={keep.onPress}>
+                    {keep.label}
+                </Button>
+            </XStack>
+        </YStack>
+    );
+};

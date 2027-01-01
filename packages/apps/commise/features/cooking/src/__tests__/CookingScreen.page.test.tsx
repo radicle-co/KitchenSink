@@ -235,9 +235,9 @@ describe('the page', () => {
 
         const [again, back] = within(screen.getByRole('navigation')).getAllByRole('button');
 
-        expect([again?.textContent, back?.textContent]).toEqual(['Cook it again', 'Back to the recipe']);
-        expect(again?.className).not.toContain('bg-action');
-        expect(back?.className).toContain('bg-action');
+        expect([again.textContent, back.textContent]).toEqual(['Cook it again', 'Back to the recipe']);
+        expect(again.className).not.toContain('bg-action');
+        expect(back.className).toContain('bg-action');
     });
 
     it('mutes a ticked line and never strikes it through', async () => {

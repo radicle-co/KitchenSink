@@ -291,10 +291,6 @@ describe('the page', () => {
 
         const [again, back] = within(screen.getByRole('navigation')).getAllByRole('button');
 
-        if (again === undefined || back === undefined) {
-            throw new Error('Done draws two buttons');
-        }
-
         expect([again.textContent, back.textContent]).toEqual(['Cook it again', 'Back to the recipe']);
         expect(getComputedStyle(pillOf(again)).backgroundColor).not.toBe(
             getComputedStyle(pillOf(back)).backgroundColor,

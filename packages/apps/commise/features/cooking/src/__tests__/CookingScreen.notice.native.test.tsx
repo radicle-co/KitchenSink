@@ -102,7 +102,7 @@ describe('a notice’s one button (native)', () => {
         );
 
         expect(places).toHaveLength(1);
-        expect(resolvedStyle(places[0] as HTMLElement, 'marginInlineStart')).toBe('auto');
+        expect(resolvedStyle(places[0], 'marginInlineStart')).toBe('auto');
     });
 });
 

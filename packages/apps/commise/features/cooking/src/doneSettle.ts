@@ -28,7 +28,9 @@ export function useDoneSettled(finished: boolean): boolean {
             return undefined;
         }
 
-        const timer = setTimeout(() => setWait({ finished: wait.finished, settled: true }), DONE_SETTLE_MS);
+        const timer = setTimeout(() => {
+            setWait({ finished: wait.finished, settled: true });
+        }, DONE_SETTLE_MS);
 
         return () => clearTimeout(timer);
     }, [wait.finished, wait.settled]);

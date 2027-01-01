@@ -347,7 +347,7 @@ describe('CookingScreen: a step', () => {
 
     // The move sends the focus to the words, so a live region that held them would say them twice.
     it('holds no step words in a live region, on opening or after a move', async () => {
-        const said = () => screen.queryAllByRole('status').map((region) => region.textContent ?? '');
+        const said = () => screen.queryAllByRole('status').map((region) => region.textContent);
         await setup();
         expect(said().join('')).toBe('');
 

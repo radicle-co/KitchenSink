@@ -6,7 +6,7 @@
  */
 import { createFocusRequestStore, FocusRequestProvider } from '@commise/ui/focus-request';
 import { render, resolvedStyle } from '@commise/ui/testing/tamagui';
-import { nativeTokens } from '@commise/ui/tokens/native';
+import { nativeTokens } from '@commise/ui/native';
 import { Text } from '@commise/ui/text';
 import { cleanup, screen } from '@testing-library/react';
 import type { ReactElement } from 'react';
@@ -79,7 +79,7 @@ describe('the space around the step (native)', () => {
         );
 
         expect(boxes).toHaveLength(1);
-        expect(resolvedStyle(boxes[0] as HTMLElement, 'justifyContent')).toBe('center');
+        expect(resolvedStyle(boxes[0], 'justifyContent')).toBe('center');
     });
 
     it('keeps both gaps to the text’s size at a font scale of 2', () => {

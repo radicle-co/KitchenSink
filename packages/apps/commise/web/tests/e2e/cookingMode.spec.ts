@@ -1,6 +1,6 @@
 import { expect, test, type Locator, type Page } from '@playwright/test';
 import { RecipeStatus } from '@kitchensink/recipe-core';
-import { fonts, typeRole } from '@commise/ui/tokens/typography';
+import { fonts, typeRole } from '@commise/ui/typography';
 
 import { signInWithTicket } from './utils/auth';
 import { route } from './utils/basePath';

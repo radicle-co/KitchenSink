@@ -157,7 +157,9 @@ describe('useCookingSessionScreen over the real session, copy and wake lock', ()
             result.current.goForward();
         });
 
-        await settle(() => result.current.session.toggleLine(0));
+        await settle(() => {
+            result.current.session.toggleLine(0);
+        });
 
         expect(result.current.session.isTicked(0)).toBe(true);
         expect(result.current.moves).toBe(1);

@@ -20,7 +20,7 @@ vi.mock('@commise/ui/scroller-text', async (importOriginal) => {
     const { createElement } = await import('react');
 
     const ScrollerText = (props: Parameters<typeof actual.ScrollerText>[0]) => {
-        const frequency = props.android_hyphenationFrequency;
+        const frequency: unknown = props.android_hyphenationFrequency;
 
         return createElement(
             'div',

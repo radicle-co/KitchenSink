@@ -9,11 +9,11 @@ import { describe, expect, it } from 'vitest';
 import { pageMessages } from '../pageMessages.js';
 
 const en = resolveMessages(pageMessages, 'en');
-const placeholdersOf = (text: string): string[] => [...text.matchAll(/\{(\w+)\}/g)].map((match) => match[1] ?? '');
+const placeholdersOf = (text: string): string[] => [...text.matchAll(/\{(\w+)\}/g)].map((match) => match[1]);
 
 describe('pageMessages', () => {
     it('has no empty string', () => {
-        expect(Object.entries(en).filter(([, words]) => words.trim() === '')).toEqual([]);
+        expect(Object.entries({ ...en }).filter(([, words]) => words.trim() === '')).toEqual([]);
     });
 
     it.each([en.placeName, en.thenStep, en.afterThat, en.laterStep])(

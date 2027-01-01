@@ -16,13 +16,11 @@ function readerOf(...answers: (string | Error)[]) {
     const read = vi.fn<SecretTextReader['read']>();
 
     for (const answer of answers) {
-        read.mockImplementationOnce(async () => {
-            if (answer instanceof Error) {
-                throw answer;
-            }
-
-            return answer;
-        });
+        if (answer instanceof Error) {
+            read.mockRejectedValueOnce(answer);
+        } else {
+            read.mockResolvedValueOnce(answer);
+        }
     }
 
     return { read };

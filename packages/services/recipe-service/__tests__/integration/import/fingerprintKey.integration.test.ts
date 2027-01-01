@@ -5,6 +5,8 @@
  */
 import 'reflect-metadata';
 
+import { createServer } from 'node:http';
+import type { AddressInfo } from 'node:net';
 import { Readable } from 'node:stream';
 
 import { SecretsManagerClient } from '@aws-sdk/client-secrets-manager';
@@ -19,7 +21,11 @@ import {
     FINGERPRINT_SECRETS_CLIENT,
     FingerprintKeyModule,
 } from '../../../src/import/publicVersion/fingerprintKey.module.js';
-import { FingerprintKeys } from '../../../src/import/publicVersion/fingerprintKey.js';
+import {
+    FingerprintKeys,
+    fingerprintSecretsClientConfig,
+    secretsManagerSecretText,
+} from '../../../src/import/publicVersion/fingerprintKey.js';
 
 const SECRET_NAME = 'kitchensink-recipe-sandbox-fingerprint-keyring';
 const ARN = `arn:aws:secretsmanager:us-east-1:123456789012:secret:${SECRET_NAME}-Ab12Cd`;
@@ -29,7 +35,10 @@ const logged: string[] = [];
 
 beforeEach(() => {
     logged.length = 0;
-    const keep = (...parts: unknown[]): void => void logged.push(parts.map(String).join(' '));
+
+    const keep = (...parts: unknown[]): void => {
+        logged.push(parts.map(String).join(' '));
+    };
 
     for (const level of ['log', 'info', 'warn', 'error', 'debug'] as const) {
         vi.spyOn(console, level).mockImplementation(keep);
@@ -45,21 +54,27 @@ afterEach(() => {
 });
 
 /** The keys as the module builds them, over a transport that answers every request the same way. */
-async function keysAnswering(statusCode: number, body: unknown, secretName: string | undefined = SECRET_NAME) {
-    const handle = vi.fn(async () => ({
-        response: {
-            statusCode,
-            headers: { 'content-type': 'application/x-amz-json-1.1' },
-            body: Readable.from([JSON.stringify(body)]),
-        },
-    }));
+async function keysAnswering(
+    statusCode: number,
+    body: unknown,
+    config: Record<string, string> = { FINGERPRINT_KEYRING_SECRET: SECRET_NAME },
+) {
+    const handle = vi.fn(() =>
+        Promise.resolve({
+            response: {
+                statusCode,
+                headers: { 'content-type': 'application/x-amz-json-1.1' },
+                body: Readable.from([JSON.stringify(body)]),
+            },
+        }),
+    );
     const moduleRef = await Test.createTestingModule({
         imports: [
             ConfigModule.forRoot({
                 isGlobal: true,
                 ignoreEnvFile: true,
                 ignoreEnvVars: true,
-                load: [() => ({ FINGERPRINT_KEYRING_SECRET: secretName })],
+                load: [() => config],
             }),
             FingerprintKeyModule,
         ],
@@ -120,9 +135,33 @@ describe('the fingerprint key reader of the service', () => {
     });
 
     it('starts without the setting and answers unreadable without a call', async () => {
-        const { keys, handle } = await keysAnswering(200, {}, '');
+        const { keys, handle } = await keysAnswering(200, {}, {});
 
         await expect(faultOf(keys)).resolves.toMatchObject({ error: { reason: 'unreadable' } });
         expect(handle).not.toHaveBeenCalled();
     });
+
+    it('gives up on an answer that starts and then stops, as unreadable', async () => {
+        const server = createServer((_request, response) => {
+            response.writeHead(200, { 'content-type': 'application/x-amz-json-1.1', 'content-length': '1000' });
+            response.write('{');
+        });
+        await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', resolve));
+        const { port } = server.address() as AddressInfo;
+        const client = new SecretsManagerClient({
+            ...fingerprintSecretsClientConfig('us-east-1', 200),
+            endpoint: `http://127.0.0.1:${port}`,
+            credentials: { accessKeyId: 'test', secretAccessKey: 'test' },
+        });
+
+        try {
+            const keys = new FingerprintKeys(secretsManagerSecretText(client, SECRET_NAME));
+
+            await expect(faultOf(keys)).resolves.toMatchObject({ error: { reason: 'unreadable' } });
+        } finally {
+            client.destroy();
+            server.closeAllConnections();
+            server.close();
+        }
+    }, 5_000);
 });

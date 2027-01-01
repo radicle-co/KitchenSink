@@ -6,7 +6,11 @@
  * @pattern Proxy — {@link FingerprintKeys} caches that reader's text
  * @module
  */
-import { GetSecretValueCommand, type GetSecretValueCommandOutput } from '@aws-sdk/client-secrets-manager';
+import {
+    GetSecretValueCommand,
+    type GetSecretValueCommandOutput,
+    type SecretsManagerClientConfig,
+} from '@aws-sdk/client-secrets-manager';
 import { LRUCache } from 'lru-cache';
 
 import {
@@ -15,6 +19,27 @@ import {
     newestKeyOf,
     type VersionedKey,
 } from '@kitchensink/wording-fingerprint/keyring';
+
+/**
+ * The settings of the client that reads the keyring. The SDK's own default is no timeout, and every caller waits on the
+ * one shared read. `requestTimeout` ends at the response's headers, so `socketTimeout` is what ends a body that stops.
+ *
+ * @param region - The secret's region.
+ * @param timeoutMs - The limit of each wait on the answer; shorter only in a test.
+ * @returns The client's settings.
+ */
+export function fingerprintSecretsClientConfig(region: string, timeoutMs = 3_000): SecretsManagerClientConfig {
+    return {
+        region,
+        maxAttempts: 2,
+        requestHandler: {
+            connectionTimeout: 1_000,
+            requestTimeout: timeoutMs,
+            socketTimeout: timeoutMs,
+            throwOnRequestTimeout: true,
+        },
+    };
+}
 
 /** The keyring's text, from wherever it is kept. */
 export interface SecretTextReader {

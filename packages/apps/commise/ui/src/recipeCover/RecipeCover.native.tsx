@@ -1,8 +1,8 @@
 /**
  * @module @commise/ui/recipe-cover — the native design-system {@link RecipeCover} (spec §1.8).
  *
- * With a photo it draws the photo through `expo-image` (disk-cached), covering its box from the centre 40% down. Without
- * one it draws a monogram on the recipe's own tint: the title's first letter in Manrope 700 `ink` at 40% of the cover's
+ * With a photo that loads it draws the photo through `expo-image` (disk-cached), covering its box from the centre 40% down. Without
+ * one, or when the photo does not load, it draws a monogram on the recipe's own tint: the title's first letter in Manrope 700 `ink` at 40% of the cover's
  * height, and the cuisine as a `caption` under it from 96 pt tall, unless the caller lays a chip over the cover. React
  * Native has no container query, so the cover measures its own height (`onLayout`) and holds it as local view state. The
  * photo and the letter's region are hidden from assistive tech either way: the title is the name of the control the cover
@@ -90,19 +90,22 @@ export const RecipeCover: FC<RecipeCoverProps> = ({
     showCuisine = true,
 }) => {
     const [height, setHeight] = useState<number | null>(null);
-    const hasPhoto = photoUrl !== undefined;
+    // The address that failed, and not a yes or no: another address is tried again.
+    const [failedUrl, setFailedUrl] = useState<string>();
+    const shownUrl = photoUrl === failedUrl ? undefined : photoUrl;
 
     return (
         <Cover
             aspect={aspect}
             onLayout={(event) => setHeight(event.nativeEvent.layout.height)}
-            {...(hasPhoto ? {} : { tint: coverTintOf(recipeId) })}
+            {...(shownUrl === undefined ? { tint: coverTintOf(recipeId) } : {})}
         >
-            {hasPhoto ? (
+            {shownUrl !== undefined ? (
                 <Backdrop aria-hidden>
                     <Photo
                         fill
-                        source={{ uri: photoUrl }}
+                        source={{ uri: shownUrl }}
+                        onError={() => setFailedUrl(shownUrl)}
                         contentFit="cover"
                         contentPosition={{ left: '50%', top: '40%' }}
                     />

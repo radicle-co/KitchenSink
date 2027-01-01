@@ -1,4 +1,4 @@
-import { cleanup, render } from '@testing-library/react';
+import { cleanup, fireEvent, render } from '@testing-library/react';
 import { afterEach, describe, expect, it } from 'vitest';
 
 import { RecipeCover } from '../RecipeCover.js';
@@ -123,5 +123,30 @@ describe('RecipeCover (web) — the aspect', () => {
         const { container } = render(<RecipeCover recipeId="rec_1" title="Tart" aspect={aspect} />);
 
         expect(tokensOf(container.firstElementChild)).toContain(token);
+    });
+});
+
+describe('RecipeCover (web) — a photo that does not load', () => {
+    const cover = (photoUrl: string) => (
+        <RecipeCover recipeId="rec_42" title="Lemon tart" photoUrl={photoUrl} aspect="4:3" />
+    );
+
+    it('draws the tint and the letter of a recipe without a photo', () => {
+        const { container, getByText } = render(cover('https://img.example/gone.jpg'));
+
+        fireEvent.error(container.querySelector('img') as HTMLImageElement);
+
+        expect(container.querySelector('img')).toBeNull();
+        expect(getByText('L')).toBeTruthy();
+        expect(tokensOf(container.firstElementChild)).toContain(`bg-cover-${coverTintOf('rec_42')}`);
+    });
+
+    it('draws a photo again once the address is another one', () => {
+        const { container, rerender } = render(cover('https://img.example/gone.jpg'));
+
+        fireEvent.error(container.querySelector('img') as HTMLImageElement);
+        rerender(cover('https://img.example/new.jpg'));
+
+        expect(container.querySelector('img')?.getAttribute('src')).toBe('https://img.example/new.jpg');
     });
 });

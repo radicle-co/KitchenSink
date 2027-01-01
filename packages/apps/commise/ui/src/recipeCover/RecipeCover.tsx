@@ -1,8 +1,10 @@
+'use client';
+
 /**
  * @module @commise/ui/recipe-cover — the web design-system {@link RecipeCover} (spec §1.8).
  *
- * With a photo it draws the photo: lazily loaded, decoded off the main thread, cropped to cover its box from the
- * centre 40% down. Without one it draws a monogram: the recipe's own tint (`coverTintOf`), the title's first letter in
+ * With a photo that loads it draws the photo: lazily loaded, decoded off the main thread, cropped to cover its box from the
+ * centre 40% down. Without one, or when the photo does not load, it draws a monogram: the recipe's own tint (`coverTintOf`), the title's first letter in
  * Manrope 600 `ink` at 40% of the cover's height, and the cuisine as a `caption` under it on a cover 96 px tall or
  * taller, unless the caller lays a chip over the cover (`showCuisine={false}`). The cover is a SIZE container, so both rules read its own height (`cqh`, a container query), never the
  * viewport. It is decorative either way — the photo has an empty `alt` and the monogram is hidden — because the title
@@ -12,9 +14,12 @@
  * (`text-box: trim-both cap alphabetic`), so it is the capital that is centred; a browser without it keeps the line box, which
  * for Manrope is 0.023 em low.
  *
+ * `'use client'`: which address failed to load is local view state. An image that fails before the page is hydrated
+ * reports nothing to React, so it stays as it was.
+ *
  * @pattern Null Object — the monogram stands in for a missing photo, so a caller never branches on one
  */
-import type { FC } from 'react';
+import { useState, type FC } from 'react';
 
 import type { CoverTintName } from '../tokens/covers.js';
 import { coverTintOf, monogramOf } from './coverTint.js';
@@ -48,32 +53,39 @@ export const RecipeCover: FC<RecipeCoverProps> = ({
     photoUrl,
     aspect,
     showCuisine = true,
-}) => (
-    <div
-        className={`relative flex flex-col overflow-hidden [container-name:cover] [container-type:size] ${ASPECT[aspect]} ${
-            photoUrl === undefined ? COVER_CLASS[coverTintOf(recipeId)] : ''
-        }`}
-    >
-        {photoUrl === undefined ? (
-            // The region: the whole cover, with the letter centred in it.
-            <div aria-hidden="true" className="flex min-h-0 flex-1 flex-col items-center justify-center gap-1">
-                <span className="font-display font-bold leading-none text-ink text-[40cqh] [text-box:trim-both_cap_alphabetic]">
-                    {monogramOf(title)}
-                </span>
-                {cuisine === undefined || !showCuisine ? null : (
-                    <span className="hidden text-caption text-ink [@container_cover_(height>=6rem)]:block">
-                        {cuisine}
+}) => {
+    // The address that failed, and not a yes or no: another address is tried again.
+    const [failedUrl, setFailedUrl] = useState<string>();
+    const shownUrl = photoUrl === failedUrl ? undefined : photoUrl;
+
+    return (
+        <div
+            className={`relative flex flex-col overflow-hidden [container-name:cover] [container-type:size] ${ASPECT[aspect]} ${
+                shownUrl === undefined ? COVER_CLASS[coverTintOf(recipeId)] : ''
+            }`}
+        >
+            {shownUrl === undefined ? (
+                // The region: the whole cover, with the letter centred in it.
+                <div aria-hidden="true" className="flex min-h-0 flex-1 flex-col items-center justify-center gap-1">
+                    <span className="font-display font-bold leading-none text-ink text-[40cqh] [text-box:trim-both_cap_alphabetic]">
+                        {monogramOf(title)}
                     </span>
-                )}
-            </div>
-        ) : (
-            <img
-                src={photoUrl}
-                alt=""
-                loading="lazy"
-                decoding="async"
-                className="absolute inset-0 size-full object-cover object-[center_40%]"
-            />
-        )}
-    </div>
-);
+                    {cuisine === undefined || !showCuisine ? null : (
+                        <span className="hidden text-caption text-ink [@container_cover_(height>=6rem)]:block">
+                            {cuisine}
+                        </span>
+                    )}
+                </div>
+            ) : (
+                <img
+                    src={shownUrl}
+                    onError={() => setFailedUrl(shownUrl)}
+                    alt=""
+                    loading="lazy"
+                    decoding="async"
+                    className="absolute inset-0 size-full object-cover object-[center_40%]"
+                />
+            )}
+        </div>
+    );
+};

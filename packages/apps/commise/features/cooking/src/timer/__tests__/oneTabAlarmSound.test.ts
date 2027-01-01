@@ -181,6 +181,92 @@ describe('one tab plays (KTD9a)', () => {
         expect([b.state.plays, locks.isHeld('alarm'), locks.waitingCount()]).toEqual([0, false, 0]);
     });
 
+    it('does not take the lock again on a tap while it holds it (mutant: it steals from itself)', async () => {
+        const a = browser().tab({ activated: true });
+        a.sound.play();
+        await settle();
+
+        a.sound.prime();
+        await settle();
+
+        expect(a.state.plays).toBe(1);
+    });
+
+    it('plays again when told to while it holds the lock (mutant: a second play is lost)', async () => {
+        const a = browser().tab({ activated: true });
+        a.sound.play();
+        await settle();
+
+        a.sound.play();
+        await settle();
+
+        expect(a.state.plays).toBe(2);
+    });
+
+    it('asks nothing on a tap with no ring (mutant: every tap sounds the alarm)', async () => {
+        const { tab, locks } = browser();
+        const a = tab();
+
+        a.sound.prime();
+        await settle();
+
+        expect([a.state.plays, locks.isHeld('alarm'), locks.waitingCount()]).toEqual([0, false, 0]);
+    });
+
+    it('takes its wait back when its ring ends (mutant: the wait stays queued)', async () => {
+        const { tab, locks } = browser();
+        const [a, b] = hiddenPair(tab);
+        a.sound.play();
+        b.sound.play();
+        await settle();
+        expect(locks.waitingCount()).toBe(1);
+
+        b.sound.stop();
+
+        expect(locks.waitingCount()).toBe(0);
+    });
+
+    it('waits once, however often it is told to play (mutant: one wait for each play)', async () => {
+        const { tab, locks } = browser();
+        const [a, b] = hiddenPair(tab);
+        a.sound.play();
+        b.sound.play();
+        await settle();
+
+        b.sound.play();
+        await settle();
+
+        expect(locks.waitingCount()).toBe(1);
+    });
+
+    it('drops its wait when it comes to steal (mutant: the old wait stays queued)', async () => {
+        const { tab, locks } = browser();
+        const [a, b] = hiddenPair(tab);
+        a.sound.play();
+        b.sound.play();
+        await settle();
+
+        b.page.visible = true;
+        b.sound.prime();
+        await settle();
+
+        // The one wait left is the tab that lost the sound.
+        expect([b.state.playing, locks.waitingCount()]).toEqual([true, 1]);
+    });
+
+    it('leaves no wait behind once the holder stops (mutant: the next tab keeps waiting)', async () => {
+        const { tab, locks } = browser();
+        const [a, b] = hiddenPair(tab);
+        a.sound.play();
+        b.sound.play();
+        await settle();
+
+        a.sound.stop();
+        await settle();
+
+        expect([b.state.playing, locks.waitingCount()]).toEqual([true, 0]);
+    });
+
     it('leaves the lock free when the ring ends while a steal is on its way', async () => {
         const { tab, locks } = browser();
         const a = tab({ activated: true });
@@ -333,7 +419,7 @@ describe('the browser page', () => {
     };
 
     const ringIn = (before: () => void, loaded: 'visible' | 'hidden' = 'hidden') => {
-        const request = vi.fn(() => new Promise<never>(() => undefined));
+        const request = vi.fn((_name: string, _options: object) => new Promise<never>(() => undefined));
         view(loaded);
         const sound = createOneTabAlarmSound({
             soundOf: () => ({ prime: vi.fn(), play: vi.fn(), stop: vi.fn() }),
@@ -369,6 +455,20 @@ describe('the browser page', () => {
     it('does not ask from a page that was never in view', () => {
         expect(ringIn(() => undefined)).not.toHaveBeenCalled();
     });
+
+    it.each([true, false])(
+        'takes the sound without a prime only if the browser saw a tap: %s (mutant: its word is not read)',
+        (hasBeenActive) => {
+            Object.defineProperty(navigator, 'userActivation', { configurable: true, value: { hasBeenActive } });
+
+            const request = ringIn(() => undefined, 'visible');
+            Reflect.deleteProperty(navigator, 'userActivation');
+
+            expect(request.mock.calls[0]?.[1]).toEqual(
+                hasBeenActive ? { steal: true } : { signal: expect.any(AbortSignal) },
+            );
+        },
+    );
 });
 
 describe('a refused play', () => {
@@ -460,6 +560,25 @@ describe('a browser that gives no lock', () => {
         expect(inner.play).toHaveBeenCalledTimes(2);
         expect(request).toHaveBeenCalledTimes(2);
         expect(onFailure).toHaveBeenCalledExactlyOnceWith(refusal, { alarmSound: 'lock' });
+    });
+});
+
+describe('a browser that refuses the lock after the ring ended', () => {
+    it('stays silent (mutant: the late refusal plays)', async () => {
+        const inner = { prime: vi.fn(), play: vi.fn(), stop: vi.fn() };
+        const sound = createOneTabAlarmSound({
+            soundOf: () => inner,
+            onFailure: vi.fn(),
+            locks: { request: () => Promise.reject(new DOMException('locks are blocked here', 'SecurityError')) },
+            lockName: 'alarm',
+            page: () => ({ visible: true, seen: true, activated: true }),
+        });
+
+        sound.play();
+        sound.stop();
+        await settle();
+
+        expect(inner.play).not.toHaveBeenCalled();
     });
 });
 

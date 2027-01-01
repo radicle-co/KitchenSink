@@ -103,6 +103,50 @@ describe('hydrate beside another tab (KTD9)', () => {
         expect(presence.count(keptPresenceName('B'))).toBe(1);
     });
 
+    it('lets go of the first cook when another is scoped after the load (mutant: a change of cook keeps it)', async () => {
+        const { tab, presence } = browser();
+        const store = tab();
+
+        await store.scope('A');
+        await store.scope('B');
+
+        expect(presence.count(keptPresenceName('A'))).toBe(0);
+        expect(presence.count(keptPresenceName('B'))).toBe(1);
+    });
+
+    it.each(['answers', 'fails'])(
+        'keeps nothing of a join that %s after the cook changed (mutant: a late join is kept, or read as one)',
+        async (how) => {
+            const { tab, presence, port } = browser();
+            const store = tab();
+            const join = port.joinPresence;
+            let late = (): void => undefined;
+            const asked = vi.spyOn(port, 'joinPresence').mockImplementationOnce(
+                (name) =>
+                    new Promise((resolve, reject) => {
+                        late = () => {
+                            if (how === 'fails') {
+                                reject(new Error('SecurityError'));
+                            } else {
+                                void join(name).then(resolve);
+                            }
+                        };
+                    }),
+            );
+            const first = store.scope('A');
+            await vi.waitFor(() => {
+                expect(asked).toHaveBeenCalled();
+            });
+
+            const second = store.scope('B');
+            late();
+
+            await expect(Promise.all([first, second])).resolves.toBeDefined();
+            expect(presence.count(keptPresenceName('A'))).toBe(0);
+            expect(presence.count(keptPresenceName('B'))).toBe(1);
+        },
+    );
+
     it('restores as alone, and reports, when the browser refuses to say who is open', async () => {
         const { tab, stored, port, report } = browser();
         const refusal = new Error('SecurityError');

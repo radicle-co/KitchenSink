@@ -373,9 +373,11 @@ describe('a bulk file import', () => {
             items: [{ ordinal: 0, recipe: file }],
         });
 
-        expect(items.upsertItems).toHaveBeenCalledWith(IMPORT_ID, [
-            expect.objectContaining({ ordinal: 0, recipe: file }),
-        ]);
+        expect(items.upsertItems).toHaveBeenCalledWith(
+            IMPORT_ID,
+            [expect.objectContaining({ ordinal: 0, recipe: file })],
+            'bulk',
+        );
         expect(answer).toMatchObject({
             status: 201,
             body: {

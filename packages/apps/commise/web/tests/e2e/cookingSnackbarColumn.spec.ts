@@ -108,13 +108,13 @@ test('at a 20 px browser default and 1280 two panes draw, and the bar is min(27.
     await expectOverStepColumn(page, 20);
 });
 
-test('at a 20 px browser default and 900 one pane draws, and the bar is centred on the viewport', async ({ page }) => {
+test('at a 20 px browser default and 1100 one pane draws, and the bar is centred on the viewport', async ({ page }) => {
     await setBrowserFontSize(page, 20);
-    await page.setViewportSize({ width: 900, height: 800 });
+    await page.setViewportSize({ width: 1100, height: 800 });
     await seed(page);
     await showUndoBar(page);
 
-    expect((await box(bar(page))).centre).toBeCloseTo(450, 0);
+    expect((await box(bar(page))).centre).toBeCloseTo(550, 0);
 });
 
 test('the bar follows the layout when the window crosses the band and back', async ({ page }) => {
@@ -122,7 +122,7 @@ test('the bar follows the layout when the window crosses the band and back', asy
     await showUndoBar(page);
 
     for (const [width, over] of [
-        [900, 'column'],
+        [1100, 'column'],
         [700, 'viewport'],
         [1280, 'column'],
     ] as const) {

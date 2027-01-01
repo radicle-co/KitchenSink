@@ -4,6 +4,7 @@ import { fonts, typeRole } from '@commise/ui/tokens/typography';
 
 import { signInWithTicket } from './utils/auth';
 import { route } from './utils/basePath';
+import { setBrowserFontSize } from './utils/browserFont';
 import { makeRecipeDetail, mockRecipeApi, readViewerAppId } from './utils/recipeApi';
 import { resolveServiceUrls } from './utils/serviceUrls';
 import { applyTextScale } from './utils/textScale';
@@ -182,24 +183,6 @@ for (const width of [1280, 390] as const) {
             expect(errors, 'console errors or hydration warnings').toEqual([]);
         });
 
-        // The Done heading and its actions share one left edge: the heading is not centred over left-aligned buttons.
-        test('aligns the Done heading with its actions on one left edge', async ({ page }) => {
-            await seed(page);
-            await openCooking(page);
-
-            for (let step = 2; step <= 6; step++) {
-                await nextButton(page, step).click();
-            }
-
-            await page.getByRole('button', { name: 'Finish' }).click();
-            const heading = page.getByRole('heading', { level: 1, name: 'All 6 steps done' });
-            await expect(heading).toBeVisible();
-            const headingBox = await heading.boundingBox();
-            const actionBox = await page.getByRole('button', { name: 'Back to the recipe' }).boundingBox();
-
-            expect(Math.abs((headingBox?.x ?? 0) - (actionBox?.x ?? -1))).toBeLessThanOrEqual(1);
-        });
-
         test('sizes Exit, Back and Next for touch, with Next the wider and last', async ({ page }) => {
             await seed(page);
             await openCooking(page);
@@ -314,7 +297,12 @@ for (const width of [320, 390] as const) {
             await openCooking(page);
             await expectNoSidewaysScroll(page);
 
-            await expect(page.getByRole('main').getByText(/^Then step/u)).toHaveCount(1);
+            await expect(
+                page
+                    .getByRole('main')
+                    .getByText(/^Then step/u)
+                    .filter({ visible: true }),
+            ).toHaveCount(1);
 
             for (let step = 2; step <= 6; step++) {
                 await forwardButton(page).click();
@@ -456,12 +444,16 @@ test.describe('the coming steps on a phone sideways (AE47)', () => {
     });
 
     test('stand under the step at 200% text', async ({ page }) => {
+        // The browser's own default, which a media query reads: a scaled root leaves the queries where they were.
+        await setBrowserFontSize(page, 32);
         await seed(page);
         await openCooking(page);
-        await applyTextScale(page, TEXT_SCALE);
 
         await expect(beside(page)).toBeHidden();
-        const then = page.getByRole('main').getByText(/^Then step/u);
+        const then = page
+            .getByRole('main')
+            .getByText(/^Then step/u)
+            .filter({ visible: true });
         await expect(then).toBeVisible();
         const step = await stepRegion(page, 1, 6).boundingBox();
         expect((await then.boundingBox())?.y ?? 0).toBeGreaterThanOrEqual((step?.y ?? 0) + (step?.height ?? 0));

@@ -70,10 +70,10 @@ export type KeptCommand =
     | { readonly type: 'restoreSession'; readonly snapshot: EndedSnapshot; readonly limit: number }
     /**
      * One reducer command on the record's timers as just re-read, so the limit, the ordinals and the rematch have one
-     * owner (cooking-core) and the limit is read inside the lock. `undo` is the cook's held Undo, which the record does
+     * owner (cooking-core) and the limit is read inside the lock. `undo` is the cook's held Undos, which the record does
      * not hold but whose number the reducer counts. The reducer's events are dropped: the caller tells the cook.
      */
-    | { readonly type: 'timer'; readonly command: TimerCommand; readonly undo: HeldTimer | undefined }
+    | { readonly type: 'timer'; readonly command: TimerCommand; readonly undo: readonly HeldTimer[] }
     /**
      * Moves a recipe's step, marks and line ticks onto the recipe's current steps (ADR-0094 section 9). Timers are not
      * moved here: the timer reducer moves them with its `rematch` command. Ingredient ticks are content keys, so they
@@ -245,12 +245,34 @@ function onCooking(
 function storedTimers(
     doc: KeptDocument,
     result: ReturnType<typeof reduceTimer>,
-    nowMs: number,
     priors: readonly KeptTimer[] = doc.timers,
 ): readonly KeptTimer[] {
     const priorOf = new Map(priors.map((t) => [t.id, t]));
 
-    return result.state.timers.map((timer) => keptTimerOf(timer, priorOf.get(timer.id), nowMs));
+    return result.state.timers.map((timer) => keptTimerOf(timer, priorOf.get(timer.id)));
+}
+
+/**
+ * A silence is the cook hearing that timer, so the record says so. Stamped here, from the command: the restore rule
+ * makes the same change to a ringing timer that nobody heard.
+ *
+ * @param doc - The record before the command: a timer it already holds as ended-away is not stamped again.
+ * @param timers - The timers after the command.
+ * @param command - Stamps only for `silence`, with its `nowMs`.
+ * @returns `timers`, with the silenced one stamped.
+ */
+function stampHeard(doc: KeptDocument, timers: readonly KeptTimer[], command: TimerCommand): readonly KeptTimer[] {
+    if (command.kind !== 'silence') {
+        return timers;
+    }
+
+    const wasAway = doc.timers.some((t) => t.id === command.id && t.state === 'endedAway');
+
+    return timers.map((t) =>
+        !wasAway && t.id === command.id && t.state === 'endedAway'
+            ? { ...t, announcedAt: new Date(command.nowMs).toISOString() }
+            : t,
+    );
 }
 
 /**
@@ -285,6 +307,7 @@ function touchedByTimer(doc: KeptDocument, command: TimerCommand): KeptDocument[
         case 'pause':
         case 'resume':
         case 'stop':
+        case 'silence':
         case 'cancel':
         // falls through
 
@@ -320,7 +343,10 @@ function timerCommand(doc: KeptDocument, c: Extract<KeptCommand, { type: 'timer'
 
     return result.state.timers === state.timers
         ? UNCHANGED
-        : applied(doc, { entries: touchedByTimer(doc, c.command), timers: storedTimers(doc, result, c.command.nowMs) });
+        : applied(doc, {
+              entries: touchedByTimer(doc, c.command),
+              timers: stampHeard(doc, storedTimers(doc, result), c.command),
+          });
 }
 
 function restoreSession(
@@ -339,7 +365,7 @@ function restoreSession(
     // The reducer applies the limit, the numbers and a timer that ended meanwhile; a refusal refuses the whole Undo,
     // entry included, so the cook never gets half of an End back.
     const reduced = reduceOrRefuse(
-        { timers: doc.timers.map(activeTimerOf), undo: undefined },
+        { timers: doc.timers.map(activeTimerOf), undo: [] },
         { kind: 'readmit', timers: snapshot.timers.map(activeTimerOf), limit: c.limit, nowMs },
     );
 
@@ -366,7 +392,7 @@ function restoreSession(
 
     return applied(doc, {
         entries: withEntry(doc, snapshot.recipeId, entry),
-        timers: storedTimers(doc, result, nowMs, [...doc.timers, ...snapshot.timers]),
+        timers: storedTimers(doc, result, [...doc.timers, ...snapshot.timers]),
     });
 }
 

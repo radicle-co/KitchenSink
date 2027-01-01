@@ -96,6 +96,7 @@ export const CookingSessionScreen: FC<CookingSessionScreenProps> = ({
     const { loading } = model.session;
     const loadingPhaseNow = useLoadingPhase(loading);
     const focus = useCookingFocusRecovery({
+        loading,
         moves: model.moves,
         tickedCount: model.session.tickedCount,
         everyLineTicked: model.session.everyLineTicked,

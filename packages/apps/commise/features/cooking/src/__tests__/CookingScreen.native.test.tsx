@@ -24,6 +24,7 @@ import { commonMessages } from '@commise/features-core/common';
 
 import { settle } from '../__fixtures__/settleKept.js';
 import { makeKeptStore } from '../__fixtures__/makeKeptStore.js';
+import { makeKeptTicks } from '../__fixtures__/makeKeptTicks.js';
 import { makeCookingRecipe } from '../__fixtures__/makeCookingRecipe.js';
 import { makeCookingWrapper } from '../__fixtures__/makeCookingWrapper.native.js';
 import { CookingScreen } from '../CookingScreen.native.js';
@@ -1380,5 +1381,45 @@ describe('CookingScreen (native): the kept session has not answered', () => {
 
         expect(document.querySelector('[aria-busy="true"]')).not.toBeNull();
         expect(screen.queryByText(/of 6/u)).toBeNull();
+    });
+});
+
+/** One step of three lines, so a tick after the opening still has a next line to go to. */
+const KEPT_STEPS = [{ stepNumber: 1, instruction: 'Chop the onion. Heat the oil. Stir well.' }];
+
+/** Open the screen over a kept session with these lines ticked; the record is read only after the screen mounted. */
+const openOverTicks = async (lines: readonly number[]) => {
+    const kept = await makeKeptTicks(KEPT_STEPS, lines);
+    const recipe = makeCookingRecipe({ id: 'r1', title: TITLE, status: RecipeStatus.PUBLISHED, steps: KEPT_STEPS });
+    render(
+        <KeptSessionContext value={kept}>
+            <CookingScreen read={ready({ recipe })} recipeId="r1" onLeave={vi.fn()} onEdit={vi.fn()} onHome={vi.fn()} />
+        </KeptSessionContext>,
+        { wrapper: Marks },
+    );
+    await settle();
+    await settle(() => kept.scope('user_test'));
+    await settle();
+};
+
+describe('CookingScreen (native): opening over kept ticks', () => {
+    const focused = () => vi.mocked(AccessibilityInfo.sendAccessibilityEvent).mock.calls.map(([node]) => node);
+
+    it.each([
+        ['one line of three', [0]],
+        ['every line', [0, 1, 2]],
+    ])('does not take focus when %s arrives ticked with the record', async (_name, lines) => {
+        await openOverTicks(lines);
+
+        expect(screen.getByRole('button', { name: 'Show' })).toBeTruthy();
+        expect(focused()).toEqual([]);
+    });
+
+    it('still moves focus to the new focus line on a tick after that opening', async () => {
+        await openOverTicks([0]);
+
+        await tick('Heat the oil.');
+
+        expect(focused()).toEqual([screen.getByRole('checkbox', { name: 'Stir well.' })]);
     });
 });

@@ -554,3 +554,35 @@ describe('advanceStep (Next): the step and its mark in one write', () => {
         expect(after.entries['r1']).toMatchObject({ marks: [step(0)] });
     });
 });
+
+describe('advanceStep with two steps of the same words', () => {
+    const stir = digestOf('a');
+    const chop = digestOf('b');
+
+    it('refuses a Next drawn on the first of them when the record is on the second', () => {
+        const doc = makeDoc({ entries: { r1: makeCooking({ step: { index: 2, digest: stir } }) } });
+
+        expect(
+            run(doc, {
+                type: 'advanceStep',
+                recipeId: 'r1',
+                from: { index: 0, digest: stir },
+                mark: { index: 0, digest: stir },
+                to: { index: 1, digest: chop },
+            }),
+        ).toEqual({ kind: 'unchanged' });
+    });
+
+    it.each([
+        ['the same words at another index', { index: 0, digest: stir }, { index: 2, digest: stir }],
+        ['other words at the same index', { index: 1, digest: chop }, { index: 1, digest: stir }],
+    ])('keeps the mark of %s', (_name, kept, left) => {
+        const doc = makeDoc({ entries: { r1: makeCooking({ step: left, marks: [kept] }) } });
+
+        const next = applied(
+            run(doc, { type: 'advanceStep', recipeId: 'r1', from: left, mark: left, to: { index: 3, digest: chop } }),
+        );
+
+        expect(next.entries['r1']).toMatchObject({ marks: [kept, left] });
+    });
+});

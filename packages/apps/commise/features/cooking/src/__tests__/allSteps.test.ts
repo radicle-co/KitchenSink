@@ -69,6 +69,7 @@ const paused = (stepIndex: number, overrides: Partial<TimerBase> = {}): HeldTime
     ...baseOf(stepIndex, overrides),
     kind: 'paused',
     remainingMs: 30_000 + nextId,
+    pausedAt: 1_000,
 });
 const ringing = (stepIndex: number): ActiveTimer => ({ ...baseOf(stepIndex), kind: 'ringing', endedAt: 500 + nextId });
 const endedAway = (stepIndex: number): ActiveTimer => ({
@@ -77,7 +78,7 @@ const endedAway = (stepIndex: number): ActiveTimer => ({
     endedAt: 500 + nextId,
 });
 
-const stateOf = (timers: readonly ActiveTimer[], undo?: HeldTimer): TimerState => ({ timers, undo });
+const stateOf = (timers: readonly ActiveTimer[], ...undo: readonly HeldTimer[]): TimerState => ({ timers, undo });
 
 const input = (overrides: Partial<AllStepsInput> = {}): AllStepsInput => ({
     steps: STEPS,

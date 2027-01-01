@@ -845,3 +845,45 @@ describe('useCookingSession — opening (0003-qse S1, S2, S5)', () => {
         });
     });
 });
+
+describe('useCookingSession — an untick removes only its own line', () => {
+    it('leaves the other ticked line of the same step', async () => {
+        const { result, data } = await mount();
+        await press(() => {
+            result.current.tick(0);
+        });
+        await press(() => {
+            result.current.tick(1);
+        });
+        await press(() => {
+            result.current.untick(1);
+        });
+
+        expect(result.current.isTicked(0)).toBe(true);
+        expect(result.current.isTicked(1)).toBe(false);
+        expect(entryOf(data)?.lineTicks).toEqual([
+            { stepIndex: 0, stepDigest: stepDigest('Heat the oil. Add the onion.'), lineIndex: 0 },
+        ]);
+    });
+
+    it('leaves the same line number of another step', async () => {
+        const { result } = await mount();
+        await press(() => {
+            result.current.tick(0);
+        });
+        await press(() => {
+            result.current.next();
+        });
+        await press(() => {
+            result.current.tick(0);
+        });
+        await press(() => {
+            result.current.untick(0);
+        });
+        await press(() => {
+            result.current.back();
+        });
+
+        expect(result.current.isTicked(0)).toBe(true);
+    });
+});

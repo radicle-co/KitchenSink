@@ -77,7 +77,9 @@ ol {
 }
 
 li {
-    margin: 6px 0;
+    margin: 0;
+    padding: 3px 0;
+    break-inside: avoid;
 }
 
 li a {
@@ -89,6 +91,11 @@ li a {
 .pair {
     display: grid;
     gap: 16px;
+    margin-bottom: 16px;
+}
+
+.pair section {
+    margin: 0;
 }
 
 @media (min-width: 800px) {
@@ -96,7 +103,7 @@ li a {
         grid-template-columns: 1fr 1fr;
     }
 
-    header ul {
+    header ul.columns {
         columns: 2;
     }
 }
@@ -105,6 +112,10 @@ li a {
 .notice {
     color: var(--mut);
     margin: 0 0 16px;
+}
+
+.limits {
+    margin: 0 0 8px;
 }
 
 .warning {
@@ -117,11 +128,17 @@ mark {
     color: inherit;
     border-radius: 4px;
     padding: 0 3px;
+    white-space: nowrap;
+}
+
+mark.wraps {
+    white-space: normal;
 }
 
 mark.one {
     background: var(--one);
     outline: 2px dashed var(--dash);
+    margin: 0 4px;
 }
 
 .unseen {

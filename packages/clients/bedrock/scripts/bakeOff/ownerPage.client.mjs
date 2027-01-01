@@ -68,9 +68,13 @@ function stepList(heading, steps) {
             }
 
             const shown = make('mark', text, { className: mark });
+            // A long name may break over two lines; a number and its unit may not.
+            shown.classList.toggle('wraps', text.length > 24);
 
             if (mark === 'one') {
-                shown.append(make('span', ' (only on this side)', { className: 'unseen' }));
+                shown.append(
+                    make('span', ' (missing on the other side, or there less often)', { className: 'unseen' }),
+                );
             }
 
             item.append(shown);
@@ -88,6 +92,7 @@ function header(recipe) {
     const head = make('header', '');
     const ingredients = make('ul', '');
     ingredients.append(...recipe.ingredients.map((line) => make('li', line)));
+    ingredients.classList.toggle('columns', recipe.ingredients.length >= 7);
     head.append(make('h2', recipe.title, { tabIndex: -1 }));
 
     for (const [label, value] of [
@@ -156,8 +161,14 @@ function recipePage(recipe) {
     return [
         make('p', `Recipe ${state.at + 1} of ${data.recipes.length}`, { className: 'count' }),
         header(recipe),
-        make('p', 'We marked what we found. Please look for what we did not mark.', { className: 'notice' }),
-        make('p', 'Marked: found on both sides. Dashed: only on this side.', { className: 'notice' }),
+        make(
+            'p',
+            'We compare ingredient names, numbers in digits, and short units such as g, tbsp, min and °C. We do not compare unit words, such as cups or minutes, or numbers in words, such as three or half. So “20 minutes” and “20 seconds” look the same to us. Please read those yourself, and look for anything else that is missing or wrong.',
+            { className: 'limits' },
+        ),
+        make('p', 'Marked: found on both sides. Dashed: missing on the other side, or there less often.', {
+            className: 'notice',
+        }),
         pair,
         choices(recipe),
     ];

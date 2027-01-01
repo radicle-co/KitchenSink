@@ -44,7 +44,6 @@ describe('ownerPage', () => {
     it('shows the name, the ingredients and both texts under the sentence, with nothing chosen', () => {
         const dom = open(ownerPage([recipe('e001', { servings: '4', times: '20 min' }), recipe('e002')]));
 
-        expect(text(dom)).toContain('We marked what we found. Please look for what we did not mark.');
         expect(text(dom)).toContain('Recipe 1 of 2');
 
         for (const part of [
@@ -53,7 +52,7 @@ describe('ownerPage', () => {
             '4',
             '20 min',
             'Boil 2 eggs.',
-            'Boil 2 eggs for 9 min (only on this side).',
+            'Boil 2 eggs for 9 min (missing on the other side, or there less often).',
         ]) {
             expect(text(dom)).toContain(part);
         }
@@ -85,8 +84,22 @@ describe('ownerPage', () => {
         const dom = open(ownerPage([recipe('e001')]));
         const only = [...dom.window.document.querySelectorAll('mark.one')];
 
-        expect(only.map((mark) => mark.textContent)).toStrictEqual(['9 min (only on this side)']);
-        expect(text(dom)).toContain('Marked: found on both sides. Dashed: only on this side.');
+        expect(only.map((mark) => mark.textContent)).toStrictEqual([
+            '9 min (missing on the other side, or there less often)',
+        ]);
+        expect(text(dom)).toContain(
+            'Marked: found on both sides. Dashed: missing on the other side, or there less often.',
+        );
+    });
+
+    it('says on every recipe what the marks do not cover', () => {
+        const dom = open(ownerPage([recipe('e001'), recipe('e002')]));
+        const sentence =
+            'We compare ingredient names, numbers in digits, and short units such as g, tbsp, min and °C. We do not compare unit words, such as cups or minutes, or numbers in words, such as three or half. So “20 minutes” and “20 seconds” look the same to us. Please read those yourself, and look for anything else that is missing or wrong.';
+
+        expect(text(dom)).toContain(sentence);
+        press(dom, 'Next');
+        expect(text(dom)).toContain(sentence);
     });
 
     it('puts the focus on the name of the recipe it moves to', () => {

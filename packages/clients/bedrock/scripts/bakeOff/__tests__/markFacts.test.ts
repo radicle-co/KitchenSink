@@ -72,4 +72,12 @@ describe('markPair', () => {
             ['3', 'one'],
         ]);
     });
+
+    // The owner's page says so in these words; a reader of unit words would make that sentence false.
+    it('sees no difference between 20 minutes and 20 seconds', () => {
+        const { source, version } = markPair(['Wait 20 minutes.'], ['Wait 20 seconds.'], []);
+
+        expect(withMark(source)).toStrictEqual([['20', 'found']]);
+        expect(withMark(version)).toStrictEqual([['20', 'found']]);
+    });
 });

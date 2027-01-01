@@ -19,7 +19,8 @@ Phase 0 for `plan.md`. Each item: decision, rationale, alternatives rejected.
 
 - **Decision**: extract the same categories from the result with the same extractor. Compare per category as
   multisets over the whole recipe (steps may merge, split or reorder). Values are compared as the sheet has them, by
-  value and without `written`, and an as-written number and a null scale are never converted. Compare ingredient names by the recipe's own ingredient-line names. Any missing or extra element fails. The check compares
+  value and without `written`, and an as-written number and a null scale are never converted. A unit symbol has one
+  spelling and no unit is converted; times are compared in seconds, to a thousandth. Compare ingredient names by the recipe's own ingredient-line names. Any missing or extra element fails. The check compares
   (quantity, unit, ingredient) triples, not bare amounts, so two amounts swapped between ingredients fail.
 - **Rationale**: FR-040. 008-FR-034a forbids steps gaining amounts from the list, so "nothing added" is as binding
   as "nothing dropped". Durations feed Cooking Mode timers (008-FR-034). Research CK-006 names dropped and changed
@@ -117,4 +118,4 @@ Phase 0 for `plan.md`. Each item: decision, rationale, alternatives rejected.
 ## R12. Caps
 
 - **Decision (to confirm on the evaluation set)**: input ≤ 60 steps and ≤ 24,000 UTF-8 bytes of steps + ingredient
-  lines. Output ≤ 80 steps; `maxTokens` sized from the cap. Over cap → refused before reservation (FR-004).
+  names, which are what the writer is sent. Output ≤ 80 steps; `maxTokens` sized from the cap. Over cap → refused before reservation (FR-004).

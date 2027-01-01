@@ -1,12 +1,10 @@
 /** `buildFactsSheet`: the facts of each step of a recipe. */
 import { describe, expect, it } from 'vitest';
 
+import { makeFactsSheet as sheetOf } from '../__fixtures__/makeFactsSheet.js';
 import { makeOutputLanguage } from '../__fixtures__/makeOutputLanguage.js';
 import { digitTimesOf, type DigitTime } from '../digitTimes.js';
-import { buildFactsSheet, type FactsSheet } from '../factsSheet.js';
-
-const sheetOf = (steps: readonly string[], ingredientNames: readonly string[] = [], tag = 'en'): FactsSheet =>
-    buildFactsSheet({ language: makeOutputLanguage(tag), ingredientNames, steps }, digitTimesOf);
+import { buildFactsSheet } from '../factsSheet.js';
 
 type FactName = 'amounts' | 'temperatures' | 'times' | 'ingredients';
 

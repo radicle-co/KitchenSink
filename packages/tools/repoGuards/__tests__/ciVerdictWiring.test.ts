@@ -33,6 +33,7 @@ interface Job {
     readonly needs?: string | string[];
     readonly if?: string | boolean;
     readonly permissions?: Record<string, string>;
+    readonly outputs?: Record<string, string>;
     readonly steps?: readonly Step[];
 }
 
@@ -122,6 +123,25 @@ describe('_ci.yml ci-verdict', () => {
         for (const id of listed) {
             expect(needsOf(verdict ?? {})).toContain(id);
         }
+    });
+
+    it('names in the script only jobs and outputs this workflow has', () => {
+        const script = readFileSync(path.join(repoRoot, '.github/scripts/ciVerdict.sh'), 'utf8');
+        const step = verdict?.steps?.find((candidate) => candidate.env?.['SANDBOX_MAY_SKIP'] !== undefined);
+        const listed = (step?.env?.['SANDBOX_MAY_SKIP'] ?? '').split(/\s+/);
+        const outputs = [...script.matchAll(/\$\(gate ([a-z]+)\)/g)].map(([, name]) => name ?? '');
+        const named = [...script.matchAll(/'(preview-address|mobile-app-build|deployed-tiers)'/g)].map(
+            ([, name]) => name ?? '',
+        );
+
+        expect(named.length).toBeGreaterThan(0);
+
+        for (const id of named) {
+            expect(listed).toContain(id);
+        }
+
+        expect(outputs.sort()).toStrictEqual(['asked', 'branch', 'must']);
+        expect(Object.keys(jobs['sandbox-status']?.outputs ?? {})).toEqual(expect.arrayContaining(outputs));
     });
 
     it('passes the needs context through env and runs the script, never interpolating into run:', () => {

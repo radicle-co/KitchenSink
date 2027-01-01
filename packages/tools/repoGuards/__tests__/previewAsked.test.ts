@@ -17,10 +17,11 @@ const SCRIPT = path.join(repoRoot, '.github/scripts/previewAsked.sh');
 const WEB = 'packages/apps/commise/web/src';
 
 const GH_STUB = `#!/usr/bin/env bash
-url='' filter=''
+url='' filter='' paginate=''
 while [ "$#" -gt 0 ]; do
     case "$1" in
         --jq) filter=$2; shift ;;
+        --paginate) paginate=yes ;;
         repos/*) url=$1 ;;
     esac
     shift
@@ -32,11 +33,16 @@ case "$url" in
 esac
 [ "$answer" != fail ] || exit 1
 printf '%s' "$answer" | jq -r "$filter"
+# As gh does, a second page of files comes only when every page is asked for.
+if [[ $url == */files && -n $paginate && -n \${STUB_NEXT_FILES:-} ]]; then
+    printf '%s' "$STUB_NEXT_FILES" | jq -r "$filter"
+fi
 `;
 
 interface Read {
     readonly labels?: readonly string[] | 'fail';
     readonly files?: readonly (string | { readonly filename: string; readonly previous_filename: string })[] | 'fail';
+    readonly nextPage?: readonly string[];
     readonly pr?: string;
 }
 
@@ -47,7 +53,10 @@ interface Read {
  * @returns The exit status and the printed lines.
  * @sideEffect Creates and removes a temp directory, spawns bash.
  */
-function ask({ labels = [], files = [], pr = '7' }: Read): { readonly status: number | null; readonly out: string } {
+function ask({ labels = [], files = [], nextPage = [], pr = '7' }: Read): {
+    readonly status: number | null;
+    readonly out: string;
+} {
     const bin = mkdtempSync(path.join(tmpdir(), 'preview-asked-'));
 
     try {
@@ -57,6 +66,7 @@ function ask({ labels = [], files = [], pr = '7' }: Read): { readonly status: nu
             encoding: 'utf8',
             env: {
                 PATH: `${bin}:${process.env['PATH'] ?? ''}`,
+                STUB_NEXT_FILES: JSON.stringify(nextPage.map((filename) => ({ filename }))),
                 STUB_LABELS: labels === 'fail' ? 'fail' : JSON.stringify(labels.map((name) => ({ name }))),
                 STUB_FILES:
                     files === 'fail'
@@ -103,6 +113,10 @@ describe('previewAsked.sh', () => {
         `${WEB}/components/auth/README.md`,
     ])('need not ask for a change to %s', (file) => {
         expect(ask({ files: [file] }).out).toBe(answer(false, false));
+    });
+
+    it('reads every page of the changed files, not only the first', () => {
+        expect(ask({ files: ['README.md'], nextPage: [`${WEB}/middleware.ts`] }).out).toBe(answer(false, true));
     });
 
     it('must ask when a sign-in file is moved away', () => {

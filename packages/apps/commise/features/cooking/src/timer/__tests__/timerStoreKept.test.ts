@@ -470,12 +470,15 @@ describe('a start the record refuses', () => {
 
     it('keeps the Undo of a cancel made before the refusal arrives, beside the one given back', async () => {
         const { one, held } = await staleTab();
+        const heard = vi.fn();
 
+        one.timers.onRefused(heard);
         const refused = start(one.timers);
         one.timers.command({ kind: 'cancel', id: refused, run: 1 });
         await settle();
 
         expect(one.timers.getSnapshot().undo.map((t) => t.id)).toEqual([refused, held]);
+        expect(heard).not.toHaveBeenCalled();
     });
 
     it('holds an Undo once when the cook cancels again before its restore is refused', async () => {

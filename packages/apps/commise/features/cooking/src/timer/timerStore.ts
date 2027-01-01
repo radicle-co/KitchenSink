@@ -77,7 +77,7 @@ export interface TimerStore {
     readonly getSnapshot: () => TimerState;
     /** Calls `listener` after every change. Returns the way to stop. */
     readonly subscribe: (listener: () => void) => () => void;
-    /** Starts a timer. Returns its id, or `undefined` when the list is full (nothing changes and nothing shows). */
+    /** Starts a timer. Returns its id, or `undefined` when the list is full: no timer starts, and `onRefused` is told. */
     readonly start: (timer: StartTimer) => string | undefined;
     /** Applies one command at the clock now. */
     readonly command: (call: TimerCall) => void;
@@ -178,7 +178,8 @@ export function createTimerStore(initial: TimerState = NO_TIMER, kept?: KeptSess
 
             if (moved && command.kind !== 'discardUndo') {
                 // A refused command is not sent, or the record could take what the cook was told it did not. Its ring is.
-                const sent: TimerCommand = result.refused === undefined ? command : { kind: 'ring', nowMs: Date.now() };
+                const sent: TimerCommand =
+                    result.refused === undefined ? command : { kind: 'ring', nowMs: command.nowMs };
 
                 persist(sent, undoBefore, result.state.undo);
             }
@@ -291,15 +292,22 @@ export function createTimerStore(initial: TimerState = NO_TIMER, kept?: KeptSess
                 const outcome = await kept.dispatch({ type: 'timer', command, undo });
 
                 // The record refused the command (it is full, or the length is past 24 h): the cook keeps the Undo, to
-                // free a slot and try again. A restored timer the cook has since ended or cancelled gives nothing back.
+                // free a slot and try again. A timer the cook has since ended or cancelled is not spoken of, and a
+                // restored one then gives nothing back.
                 if (
                     outcome.kind === 'refused' &&
                     sentIn === session &&
-                    (command.kind === 'start' ||
-                        (command.kind === 'restore' && state.timers.some((timer) => timer.id === command.id)))
+                    (command.kind === 'restore' || command.kind === 'start')
                 ) {
-                    giveBack(command.id, taken);
-                    tellRefused({ kind: command.kind, id: command.id });
+                    const listed = state.timers.some((timer) => timer.id === command.id);
+
+                    if (listed || command.kind === 'start') {
+                        giveBack(command.id, taken);
+                    }
+
+                    if (listed) {
+                        tellRefused({ kind: command.kind, id: command.id });
+                    }
                 }
 
                 // Nothing was written, so this tab's copy was stale (another tab got there first): read the record.

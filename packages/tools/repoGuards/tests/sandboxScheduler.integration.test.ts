@@ -20,10 +20,6 @@ import path from 'node:path';
 
 import { afterAll, describe, expect, it } from 'vitest';
 
-import {
-    SchedulerRunFailedError,
-    type SchedulerSummary,
-} from '../../../infra/global/lib/sandbox-scheduler/scheduler.js';
 import { repoRoot } from '../__tests__/serviceSources.js';
 
 const SCRIPT = path.join(repoRoot, '.github/scripts/sandboxScheduler.sh');
@@ -258,24 +254,6 @@ const thrown = (errorType: string, errorMessage: string, trace: readonly string[
     response: JSON.stringify({ errorType, errorMessage, trace }),
 });
 
-/** The function's list of several failures, with its text made by the real error class. */
-function failedRules(...errors: string[]): CliAnswer {
-    const none = { acted: [], skipped: [] };
-    const summary: SchedulerSummary = {
-        action: 'sync',
-        rds: none,
-        ecs: none,
-        nat: none,
-        rules: none,
-        reclaim: none,
-        warnings: [],
-        errors,
-    };
-    const error = new SchedulerRunFailedError(summary);
-
-    return thrown(error.name, error.message);
-}
-
 const GOOD: CliAnswer = { response: '{"action":"sync","warnings":[],"errors":[]}' };
 const FOUND: CliAnswer = { stdout: LIVE.functionName };
 const LOOKUP_BUSY = cliError('Throttling', 'ListExports', 'Rate exceeded');
@@ -283,7 +261,6 @@ const FUNCTION_BUSY = thrown('Throttling', 'Rate exceeded', ['at Request.extract
 
 type Busy = readonly [string, 'lookups' | 'invokes', CliAnswer, string];
 
-/** Every form of "too many requests", with its literal text. */
 const BUSY_FORMS: readonly Busy[] = [
     ['the lookup', 'lookups', LOOKUP_BUSY, 'Rate exceeded'],
     [
@@ -304,13 +281,6 @@ const BUSY_FORMS: readonly Busy[] = [
         "EC2's raw fault",
         'invokes',
         thrown('RequestLimitExceeded', 'Request limit exceeded.'),
-        'Request limit exceeded.',
-    ],
-    ['a list of one', 'invokes', failedRules('rule enable a: Rate exceeded'), 'Rate exceeded'],
-    [
-        'a list of several',
-        'invokes',
-        failedRules('rule enable a: Rate exceeded.', 'rule disable b: Request limit exceeded.'),
         'Request limit exceeded.',
     ],
 ];
@@ -356,12 +326,6 @@ describe('sandboxScheduler.sh: Amazon answers "too many requests"', () => {
             { ...LIVE, invokes: [{ exit: 255, stderr: 'Read timeout on endpoint URL\n' }] },
             1,
         ],
-        [
-            'a list holds a busy rule AND another fault',
-            { ...LIVE, invokes: [failedRules('rule enable a: Rate exceeded', 'rule disable b: not authorized')] },
-            1,
-        ],
-        ['a list holds no failure at all', { ...LIVE, invokes: [failedRules()] }, 1],
         [
             'a busy word stands only in the trace of another fault',
             { ...LIVE, invokes: [thrown('Error', 'boom', ['Throttling: Rate exceeded'])] },

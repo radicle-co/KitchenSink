@@ -8,6 +8,7 @@ describe('siteOf — the one stored form of a website', () => {
         ['http://example.com:8443/a?b=c', 'example.com'],
         ['https://www.example.com/', 'example.com'],
         ['https://WWW.Example.com./', 'example.com'],
+        ['https://example.com../', 'example.com'],
         ['https://bücher.example/', 'xn--bcher-kva.example'],
     ])('%s is %s', (address, site) => {
         expect(siteOf(address)).toBe(site);

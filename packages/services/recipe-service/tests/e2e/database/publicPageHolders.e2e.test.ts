@@ -135,8 +135,8 @@ describe('the holders of source pages', () => {
 
         const found = await holders([shown, otherItem, noItem, someoneElse, ended], [{ importId, ordinal: 0 }]);
 
-        expect([...found.keys()].sort()).toStrictEqual(
-            [otherItem, noItem, someoneElse].map((page) => page.page_key).sort(),
+        expect(new Set(found.keys())).toStrictEqual(
+            new Set([otherItem, noItem, someoneElse].map((page) => page.page_key)),
         );
         expect(found.get(someoneElse.page_key)).toStrictEqual({ status: 'writing', recipeId: null });
     });

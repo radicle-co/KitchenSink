@@ -5,7 +5,14 @@
  * @returns The one stored form of its host: lower case, ASCII, no `www.`, no port, no trailing dot. Pure.
  */
 export function siteOf(url: string): string {
-    return new URL(url).hostname.replace(/\.+$/, '').replace(/^www\./, '');
+    let host = new URL(url).hostname;
+
+    // A loop, because a pattern for "every dot at the end" backtracks.
+    while (host.endsWith('.')) {
+        host = host.slice(0, -1);
+    }
+
+    return host.replace(/^www\./, '');
 }
 
 /**

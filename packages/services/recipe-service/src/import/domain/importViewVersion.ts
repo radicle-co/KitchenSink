@@ -24,17 +24,15 @@ interface VersionItem {
     readonly visibility: string | null;
     readonly recipeId: string | null;
     readonly issue: { readonly reason: string } | null;
-    readonly source?: { readonly classification: string; readonly domain: string | null } | undefined;
-    readonly offer?:
-        | {
-              readonly kind: string;
-              readonly credit?: string;
-              readonly reason?: string;
-              readonly holdEndsOn?: string | undefined;
-              readonly status?: string;
-              readonly recipeId?: string | null;
-          }
-        | undefined;
+    readonly source?: { readonly classification: string; readonly domain: string | null };
+    readonly offer?: {
+        readonly kind: string;
+        readonly credit?: string;
+        readonly reason?: string;
+        readonly holdEndsOn?: string;
+        readonly status?: string;
+        readonly recipeId?: string | null;
+    };
 }
 
 /** Everything the digest reads. */

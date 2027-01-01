@@ -72,7 +72,7 @@ PublicVersionOffer =
                                 | 'noSteps' | 'noSourceAddress' | 'languageUnsupported' | 'languageUncertain'
                                 | 'switchOff',
                                 holdEndsOn?: string }
-          // holdEndsOn is an ISO date, present only for paidRecent when the date is known.
+          // holdEndsOn is an ISO date, present only for paidRecent when the page's own date is known.
           // A schema refine rejects holdEndsOn on any other reason.
           // Only a clearly read signal gives paidRecent, paidSignature, publisherOptOut or aiOptOut. An unknown signal
           // is never a reason: the offer is a choice (FR-012b).
@@ -86,7 +86,7 @@ PublicVersionOffer =
         | { kind: 'deadEnd', reason: 'paid' | 'noWrite' }
 ```
 
-The server computes `offer`. The client renders it and never derives it. With no free private slot the server answers `deadEnd`, never `privateOnly`, for every case that would end in "Save my copy" (reason `paid` for a paid source held back, `noWrite` for the other `privateOnly` reasons), because the save would be refused. A `publicExists` offer with no free slot offers `review.discard` as its exit.
+The server computes `offer`. The client renders it and never derives it. With no free private slot the server answers `deadEnd`, never `privateOnly`, for every case that would end in "Save my copy" (reason `paid` for a paid source held back, which means `paidRecent` and `paidSignature` and nothing else, `noWrite` for the other `privateOnly` reasons), because the save would be refused. A `publicExists` offer with no free slot offers `review.discard` as its exit.
 
 ## The shown offer
 

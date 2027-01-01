@@ -28,14 +28,14 @@ TEST-CHANGE: `packages/apps/commise/features/recipes/tests/__integration__/cookM
 - coverage: cookMarksKeptStore integration test over the real kept store (Clear, Undo, reload); useCookMarks test (one line shared by page and cooking).
 - reviewer: qse
 
-TEST-CHANGE: `packages/apps/commise/features/recipes/src/detail/__tests__/useServingScale.test.tsx` blob=e5b44dcfecbd4034e9abd3b8af05b3dae0fa578a
+TEST-CHANGE: `packages/apps/commise/features/recipes/src/detail/__tests__/useServingScale.test.tsx` blob=48eccb66facc236ab5a4363c6ac4528ef8402dc6
 
 - kind: delete
 - reason: the serving-count module store is removed with its rows.
 - coverage: the useServingScale rows in this file, with a new row for the clamp on write.
 - reviewer: qse
 
-TEST-CHANGE: `packages/apps/commise/features/recipes/src/detail/__tests__/useCookMarks.test.tsx` blob=878be2dbf0c2afcc3bdfa559451ce85590fd4596
+TEST-CHANGE: `packages/apps/commise/features/recipes/src/detail/__tests__/useCookMarks.test.tsx` blob=93aa9bb61b65b94894c4cd9eef6cfaaf26ddf0fa
 
 - kind: assertionEdit
 - reason: the hook reads the kept session; the sign-out row left the hook.

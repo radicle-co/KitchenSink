@@ -61,7 +61,9 @@ describe('useServingScale', () => {
         const view = renderHook(({ base }) => useServingScale('rec_1', base), { initialProps: { base: 4 } });
 
         view.rerender({ base: 150 });
-        act(() => view.result.current.setServings(140));
+        act(() => {
+            view.result.current.setServings(140);
+        });
 
         expect(view.result.current.servings).toBe(140);
     });

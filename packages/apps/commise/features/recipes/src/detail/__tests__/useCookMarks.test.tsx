@@ -287,17 +287,19 @@ describe('useCookMarks', () => {
     });
 
     it('finds the marked step again when steps change under a mounted page (mutant: old step list)', async () => {
-        const [a, b, x] = [STEPS[0], STEPS[1], STEPS[2]].map((step) => step?.instruction ?? '');
+        const [a, b, x] = STEPS.map((step) => step.instruction);
         const numbered = (...words: readonly string[]) =>
             words.map((instruction, index) => ({ stepNumber: index + 1, instruction }));
         const view = renderHook(({ steps }) => useCookMarks('rec_1', LINES, steps), {
-            initialProps: { steps: numbered(a ?? '', b ?? '') },
+            initialProps: { steps: numbered(a, b) },
             wrapper: wrapperFor(makeMemoryKeptStore()),
         });
 
-        act(() => view.result.current.toggleStep(2));
+        act(() => {
+            view.result.current.toggleStep(2);
+        });
         await act(() => Promise.resolve());
-        view.rerender({ steps: numbered(x ?? '', a ?? '', b ?? '') });
+        view.rerender({ steps: numbered(x, a, b) });
 
         expect(view.result.current.currentStep).toBe(3);
     });
@@ -310,7 +312,10 @@ describe('useCookMarks', () => {
         });
 
         view.rerender({ steps: STEPS.slice(0, 3) });
-        await act(async () => view.result.current.toggleStep(3));
+        await act(async () => {
+            view.result.current.toggleStep(3);
+            await Promise.resolve();
+        });
 
         const snapshot = kept.getSnapshot();
         expect(snapshot.status === 'ready' ? snapshot.doc.entries['rec_1'] : undefined).toMatchObject({
@@ -327,7 +332,10 @@ describe('useCookMarks', () => {
         });
 
         view.rerender({ lines: [pepper, salt, line()] });
-        await act(async () => view.result.current.restoreIngredientTicks([2]));
+        await act(async () => {
+            view.result.current.restoreIngredientTicks([2]);
+            await Promise.resolve();
+        });
 
         expect([...view.result.current.checkedLines]).toEqual([2]);
     });

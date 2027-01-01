@@ -311,7 +311,10 @@ describe('useCookingIngredients', () => {
         const page = renderHook(() => useCookMarks(id, LINES, STEPS), {
             wrapper: ({ children }) => <KeptSessionContext value={elsewhere}>{children}</KeptSessionContext>,
         });
-        await act(async () => page.result.current.toggleLine(0));
+        await act(async () => {
+            page.result.current.toggleLine(0);
+            await Promise.resolve();
+        });
         await act(async () => here.reread());
         const after = [...data.values()].join();
         await act(() => {

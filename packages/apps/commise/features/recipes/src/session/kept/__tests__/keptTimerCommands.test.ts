@@ -205,6 +205,7 @@ describe('silence, in the record', () => {
         const unheard = makeEnded('endedAway', { id: timerId(2), ordinal: 2 });
         const after = applied(run(makeDoc({ timers: [makeEnded('ringing'), unheard] }), silence()));
 
+        expect(after.timers[0]).toEqual(makeEnded('endedAway', { announcedAt: iso(NOW) }));
         expect(after.timers[1]).toEqual(unheard);
     });
 

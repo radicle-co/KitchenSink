@@ -750,6 +750,48 @@ describe('useCookingSession — the start', () => {
         expect(result.current.place.position).toBe(2);
     });
 
+    it('keeps this tab’s step when another tab ends the session and the recipe page marks one', async () => {
+        const { result, kept } = await mount();
+        await press(() => {
+            result.current.next();
+        });
+        await press(() => {
+            result.current.next();
+        });
+
+        await act(async () => {
+            await kept.dispatch({ type: 'endSession', recipeId: 'rec_1' });
+            await kept.dispatch({
+                type: 'setPageStep',
+                recipeId: 'rec_1',
+                step: { index: 1, digest: stepDigest('Stir until golden.') },
+            });
+        });
+
+        expect(result.current.place.position).toBe(3);
+    });
+
+    it('loads again when the same cook comes back after a sign-out that beat the first answer', async () => {
+        const { kept, data, wrapper } = await makeKeptSession();
+        const seen: { loading: boolean; written: boolean }[] = [];
+        renderHook(
+            () => {
+                const session = useCookingSession({ recipeId: 'rec_1', steps: STEPS });
+                seen.push({ loading: session.loading, written: entryOf(data) !== undefined });
+
+                return session;
+            },
+            { wrapper },
+        );
+        await settle(() => kept.scope(null));
+        seen.length = 0;
+
+        await settle(() => kept.scope('user_1'));
+
+        expect(seen.filter((render) => !render.loading && !render.written)).toEqual([]);
+        expect(seen.at(-1)).toEqual({ loading: false, written: true });
+    });
+
     it.each([
         ['there are no Web Locks', { locks: false }],
         ['storage refuses the write', { writes: false }],

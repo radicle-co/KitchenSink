@@ -2,7 +2,7 @@ import { labelWidth } from '@commise/ui/label-fit';
 import { cleanup, render, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it } from 'vitest';
 
-import { ResumeEnd } from '../ResumeCardParts.js';
+import { ResumeEnd } from '../ResumeEnd.js';
 
 /** Beside the label: the footer's margins, the button's padding (the wider window's) and its outline. */
 const BESIDE_LABEL = 20 + 40 + 2;
@@ -46,6 +46,9 @@ describe('the words of "End this session" on an unavailable web card (D5, D213)'
             const room = card - 12 - 20 - 2 - 24 * scale;
 
             expect(Number(from)).toBeGreaterThan(0);
+            // At the base text size both cards say "End session", and one limit swaps it with "End": never both.
+            expect(shows || scale > 1).toBe(true);
+            expect(screen.getByText('Last').className).toContain(`@[${String(from)}rem]:hidden`);
             expect(shows && labelWidth(ENGLISH_SHORT, 'interSemibold', 16 * scale) > room).toBe(false);
         },
     );

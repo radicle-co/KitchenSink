@@ -3,7 +3,7 @@ import { cleanup, render, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it } from 'vitest';
 
 import { homeResumeMessages } from '../messages.js';
-import { ResumeContinue } from '../ResumeCardParts.js';
+import { ResumeContinue } from '../ResumeContinue.js';
 
 /** Beside the button's own box: the footer's margins, the button's padding (the wider window's), its glyph and gap. */
 const MARGINS = 20;

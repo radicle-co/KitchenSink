@@ -12,15 +12,14 @@ import { CardStrip, CardStripItem, CardStripWide } from '@commise/ui/card-strip'
 import { LiveRegion } from '@commise/ui/live-region';
 import type { FC, ReactElement } from 'react';
 
-import {
-    FallbackResumeFace,
-    FullResumeFace,
-    GoneResumeCard,
-    LoadingResumeFace,
-    OpenResumeCard,
-    type ResumeCardProps,
-} from './ResumeCard.js';
-import { ResumeOfflineNote, ResumeSectionFrame } from './ResumeSectionParts.js';
+import { FallbackResumeFace } from './FallbackResumeFace.js';
+import { FullResumeFace } from './FullResumeFace.js';
+import { GoneResumeCard } from './GoneResumeCard.js';
+import { LoadingResumeFace } from './LoadingResumeFace.js';
+import { OpenResumeCard } from './OpenResumeCard.js';
+import type { ResumeCardProps } from './resumeCardProps.js';
+import { ResumeOfflineNote } from './ResumeOfflineNote.js';
+import { ResumeSectionFrame } from './ResumeSectionFrame.js';
 import { useResumeSection, type ResumeSectionCard, type ResumeSectionInput } from './useResumeSection.js';
 
 export interface ResumeSectionProps extends ResumeSectionInput {

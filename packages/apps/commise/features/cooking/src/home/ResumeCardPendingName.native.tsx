@@ -1,0 +1,26 @@
+import { PressScale } from '@commise/ui/press-scale';
+import { Text } from '@commise/ui/text';
+import type { FC } from 'react';
+
+import { Block, Bone } from './resumeCardStyles.js';
+import type { ResumeNavigation } from './resumeCardStyles.js';
+
+/**
+ * The name's place while the recipe is read.
+ *
+ * @componentKind orchestration
+ */
+export const ResumeCardPendingName: FC<ResumeNavigation & { readonly label: string; readonly step: string }> = ({
+    label,
+    step,
+    onPress,
+}) => (
+    <Block>
+        <PressScale accessibilityRole="link" accessibilityLabel={label} width="fill" onPress={onPress}>
+            <Bone />
+        </PressScale>
+        <Text typeRole="meta" color="$inkMuted">
+            {step}
+        </Text>
+    </Block>
+);

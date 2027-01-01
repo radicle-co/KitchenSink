@@ -2,7 +2,7 @@ import { render } from '@commise/ui/testing/tamagui';
 import { cleanup, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
-import { ResumeEnd } from '../ResumeCardParts.native.js';
+import { ResumeEnd } from '../ResumeEnd.native.js';
 
 const card = vi.hoisted(() => ({ width: 0, scale: 1 }));
 

@@ -2,7 +2,7 @@
 
 Two routes answer without a login. A photo's key holds the recipe's media key, not its id.
 
-TEST-CHANGE: `packages/services/recipe-service/src/__tests__/app.module.test.ts` blob=d1559575afd8f165fbe6da73fbdf449bb0d2cf8c
+TEST-CHANGE: `packages/services/recipe-service/src/__tests__/app.module.test.ts` blob=262cb43c3e1af08af90e193886ba7a09b3d927e3
 
 - kind: assertionEdit
 - reason: The exact set of routes without the login check has two more `GET` routes, the two lookups.
@@ -23,7 +23,7 @@ TEST-CHANGE: `packages/services/recipe-service/tests/e2e/contract/photosContract
 - coverage: this file and `packages/services/recipe-service/tests/e2e/photos/upload.e2e.test.ts`.
 - reviewer: qse
 
-TEST-CHANGE: `packages/services/recipe-service/contract/__tests__/contract.test.ts` blob=3d00fc5ce2d47f201f8791810ece3a86077000e8
+TEST-CHANGE: `packages/services/recipe-service/contract/__tests__/contract.test.ts` blob=f8c4119e85d39c25788c2ffd4458f91277aed19d
 
 - kind: specialCase
 - reason: The exact map from published component to schema has three more entries, the lookups' bodies.

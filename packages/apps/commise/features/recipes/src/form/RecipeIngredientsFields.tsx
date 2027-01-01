@@ -319,10 +319,10 @@ export const RecipeIngredientsFields: FC<RecipeIngredientsFieldsProps> = (props)
                     {sections.length === 0 && pastedLines}
                 </>
             )}
-            {model.emptyGroups.map((group) => (
+            {model.emptyGroups.map((group, index) => (
                 <div key={group.key} className="flex flex-col gap-1">
                     {group.group !== undefined && (
-                        <IngredientGroupHeading id={`${group.key}-heading`} group={group.group} />
+                        <IngredientGroupHeading id={`empty-group-${String(index)}-heading`} group={group.group} />
                     )}
                     <GroupFoot add={group.addHere} model={model} />
                 </div>

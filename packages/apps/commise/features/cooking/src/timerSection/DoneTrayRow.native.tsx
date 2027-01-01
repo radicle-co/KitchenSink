@@ -14,7 +14,7 @@ import type { DoneTrayRowProps } from './sectionProps.js';
  */
 export const DoneTrayRow: FC<DoneTrayRowProps> = ({ name, line, spoken, buttons, add, stop, children }) => (
     <Surface tone="ringing">
-        <YStack gap="$2" paddingVertical="$2">
+        <YStack gap="$2">
             <XStack flexWrap="wrap" alignItems="center" gap="$2">
                 <RingingBell />
                 <YStack accessible aria-label={spoken} flex={1}>

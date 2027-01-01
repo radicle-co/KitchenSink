@@ -12,6 +12,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { makeCookingWrapper } from '../../__fixtures__/makeCookingWrapper.js';
 import { createTimerStore } from '../../timer/timerStore.js';
+import { makeEndedAway, makeRunning } from '../__fixtures__/makeSectionTimers.js';
 import { doneRowForm } from '../openLayout.js';
 import { timerSectionElement } from '../timerSectionElement.js';
 import { useTimerSection } from '../useTimerSection.js';
@@ -112,5 +113,69 @@ describe('timerSectionElement', () => {
         );
 
         expect(1000 - 88 - nameWidth).toBeCloseTo(2 * snugButtonHeight(scale, 'mdSnug'));
+    });
+});
+
+describe('the open section', () => {
+    const Opened: FC<{ readonly height: number; readonly width: number }> = ({ height, width }) => {
+        const model = useTimerSection({
+            recipeId: 'r1',
+            recipeOf: () => undefined,
+            language: 'en',
+            locale: 'en-US',
+            press: 'tap',
+            scale: 1,
+            width,
+            focus,
+            hint: { wasShown: async () => Promise.resolve(true), markShown: async () => Promise.resolve() },
+            step: { stepIndex: 0, lines: [], timerSeconds: undefined, stepDigest: 'd' },
+        });
+        const section = timerSectionElement(model, { room: { width, height, scale: 1 }, width });
+
+        return (
+            <>
+                <button type="button" onClick={model.open}>
+                    open
+                </button>
+                {section}
+            </>
+        );
+    };
+
+    const openWith = (height: number, width = 390) => {
+        const timers = [
+            makeEndedAway({ id: 'a' }),
+            makeEndedAway({ id: 'b' }),
+            makeRunning({ id: 'c', endsAt: Date.now() + 60_000 }),
+        ];
+        const { Wrapper } = makeCookingWrapper(createTimerStore({ timers, undo: [] }));
+        const drawn = render(
+            <Wrapper>
+                <FocusRequestProvider store={focus}>
+                    <Opened height={height} width={width} />
+                </FocusRequestProvider>
+            </Wrapper>,
+        );
+        press('open');
+
+        return drawn.container;
+    };
+
+    it('gives each row a ground of its own, with a line between two done rows', () => {
+        const container = openWith(844);
+
+        const grounds = [...container.querySelectorAll('[data-ground]')].map((area) =>
+            area.getAttribute('data-ground'),
+        );
+        expect(grounds).toEqual(['ringing', 'ringing', 'paperRaised']);
+        expect(container.querySelectorAll('[data-ground] [data-ground]')).toHaveLength(0);
+        expect(container.querySelectorAll('.h-px.bg-on-ringing')).toHaveLength(1);
+    });
+
+    it('leaves the heading out where it stands beside the buttons', () => {
+        openWith(375, 667);
+
+        expect(screen.queryByRole('heading')).toBeNull();
+        expect(screen.getAllByRole('group')).not.toHaveLength(0);
     });
 });

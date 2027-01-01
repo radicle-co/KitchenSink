@@ -10,21 +10,21 @@ import { cookingMessages } from '../../messages.js';
 import { makeEndedAway, NOW } from '../__fixtures__/makeSectionTimers.js';
 import { makeViewInput } from '../__fixtures__/makeViewInput.js';
 import { timerSectionMessages } from '../timerSectionMessages.js';
-import { trayHeightOf } from '../trayHeight.js';
+import { sectionLayoutOf } from '../sectionLayout.js';
 import { trayRows } from '../trayRows.js';
 
 const heightAfter = (minutes: number, width: number, height: number) => {
     const timer = makeEndedAway({ id: 'a', endedAt: NOW - minutes * 60_000 });
     const rows = trayRows({ ...makeViewInput({ state: { timers: [timer], undo: [] } }), order: undefined });
 
-    return trayHeightOf(
+    return sectionLayoutOf(
         rows,
         { section: timerSectionMessages.en, cooking: cookingMessages.en, common: commonMessages.en },
         { room: { width, height, scale: 2 }, width: width - 32 },
     );
 };
 
-describe('trayHeightOf', () => {
+describe('sectionLayoutOf', () => {
     // Many pages, because the longer "ago" takes one more line only at some widths, and the limit shows it only at
     // some heights.
     it('does not move the page because time passes (48 and 65 minutes)', () => {

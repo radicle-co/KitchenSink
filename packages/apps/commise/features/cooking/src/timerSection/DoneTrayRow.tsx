@@ -12,7 +12,7 @@ import type { DoneTrayRowProps } from './sectionProps.js';
  */
 export const DoneTrayRow: FC<DoneTrayRowProps> = ({ name, line, spoken, buttons, add, stop, children }) => (
     <Surface tone="ringing">
-        <div className="flex flex-col gap-[8px] py-[8px]">
+        <div className="flex flex-col gap-[8px]">
             <div className="flex flex-wrap items-center gap-[8px]">
                 <RingingBell />
                 <div role="group" aria-label={spoken} className="flex min-w-0 grow flex-col">

@@ -109,12 +109,30 @@ export interface DoneTrayRowProps {
 }
 
 export interface TimerTrayProps {
+    /** What Back does. */
+    readonly onClose: () => void;
+    /** The heading and the rows. */
+    readonly children: ReactNode;
+}
+
+export interface TrayHeadingProps {
     /** "2 timers". */
     readonly heading: string;
     readonly close: { readonly label: string; readonly onPress: () => void };
-    /** The most the open section may take; fewer rows take only their own height. */
-    readonly maxHeight: number;
-    /** The rows. */
+    /** How far Close reaches above and below its row, so that the row keeps its height (px). */
+    readonly closeBleed: number;
+}
+
+export interface TrayRowsProps {
+    /** The name of the scroller. */
+    readonly label: string;
+    readonly children: ReactNode;
+}
+
+export interface TrayRowFrameProps {
+    readonly ground: 'paperRaised' | 'ringing';
+    /** The space above the row (px). */
+    readonly above: 8 | 12;
     readonly children: ReactNode;
 }
 

@@ -6,7 +6,7 @@
  */
 import { createFocusRequestStore, FocusRequestProvider } from '@commise/ui/focus-request';
 import { Text } from '@commise/ui/text';
-import { render, resolvedStyle } from '@commise/ui/testing/tamagui';
+import { render } from '@commise/ui/testing/tamagui';
 import { act, cleanup, fireEvent, renderHook, screen } from '@testing-library/react';
 import { BackInterceptProvider } from '@commise/ui/back-intercept';
 import { AccessibilityInfo, type PanResponderCallbacks } from 'react-native';
@@ -43,9 +43,11 @@ vi.mock('react-native', async (importOriginal) => {
     };
 });
 
-import { htmlElementOf } from '../../__fixtures__/htmlElementOf.js';
 import { TIMER_TRAY_HEADING_FOCUS_ID } from '../timerFocusIds.js';
 import { TimerTray } from '../TimerTray.native.js';
+import { TrayHeading } from '../TrayHeading.native.js';
+import { TrayRows } from '../TrayRows.native.js';
+import { TrayRowFrame } from '../TrayRowFrame.native.js';
 import { useTrayPull } from '../useTrayPull.native.js';
 
 afterEach(() => {
@@ -79,8 +81,13 @@ const draw = () => {
     render(
         <FocusRequestProvider store={store}>
             <BackInterceptProvider onUnhandled={unhandled}>
-                <TimerTray heading="2 timers" close={{ label: 'Close', onPress }} maxHeight={500}>
-                    <Text typeRole="body">A row</Text>
+                <TimerTray onClose={onPress}>
+                    <TrayHeading heading="2 timers" close={{ label: 'Close', onPress }} closeBleed={0} />
+                    <TrayRows label="2 timers">
+                        <TrayRowFrame ground="paperRaised" above={8}>
+                            <Text typeRole="body">A row</Text>
+                        </TrayRowFrame>
+                    </TrayRows>
                 </TimerTray>
             </BackInterceptProvider>
         </FocusRequestProvider>,
@@ -90,16 +97,12 @@ const draw = () => {
 };
 
 describe('TimerTray', () => {
-    it('draws the heading, Close and the rows, no higher than the limit', () => {
+    it('draws the heading, Close and the rows', () => {
         const { onPress } = draw();
 
         expect(screen.getByText('A row')).toBeTruthy();
         fireEvent.click(screen.getByRole('button', { name: 'Close' }));
         expect(onPress).toHaveBeenCalledTimes(1);
-        const root = htmlElementOf(
-            screen.getByRole('heading', { name: '2 timers' }).closest('[data-testid="timer-tray"]'),
-        );
-        expect(resolvedStyle(root, 'maxHeight')).toBe('500px');
     });
 
     it('takes the screen reader to its heading when it opens', () => {

@@ -11,6 +11,9 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { htmlElementOf } from '../../__fixtures__/htmlElementOf.js';
 import { TIMER_TRAY_HEADING_FOCUS_ID } from '../timerFocusIds.js';
 import { TimerTray } from '../TimerTray.js';
+import { TrayHeading } from '../TrayHeading.js';
+import { TrayRows } from '../TrayRows.js';
+import { TrayRowFrame } from '../TrayRowFrame.js';
 
 afterEach(cleanup);
 
@@ -31,8 +34,13 @@ const draw = () => {
     const store = createFocusRequestStore();
     render(
         <FocusRequestProvider store={store}>
-            <TimerTray heading="2 timers" close={{ label: 'Close', onPress }} maxHeight={500}>
-                <p>A row</p>
+            <TimerTray onClose={onPress}>
+                <TrayHeading heading="2 timers" close={{ label: 'Close', onPress }} closeBleed={0} />
+                <TrayRows label="2 timers">
+                    <TrayRowFrame ground="paperRaised" above={8}>
+                        <p>A row</p>
+                    </TrayRowFrame>
+                </TrayRows>
             </TimerTray>
         </FocusRequestProvider>,
     );
@@ -43,13 +51,12 @@ const draw = () => {
 const heading = () => screen.getByRole('heading', { name: '2 timers' });
 
 describe('TimerTray', () => {
-    it('draws the heading, Close and the rows, no higher than the limit', () => {
+    it('draws the heading, Close and the rows', () => {
         const { onPress } = draw();
 
         expect(screen.getByText('A row')).toBeTruthy();
         fireEvent.click(screen.getByRole('button', { name: 'Close' }));
         expect(onPress).toHaveBeenCalledTimes(1);
-        expect(htmlElementOf(heading().closest('[style]')).style.maxHeight).toBe('500px');
     });
 
     it('takes the focus on its heading when it opens', () => {

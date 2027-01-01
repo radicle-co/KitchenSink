@@ -1,8 +1,15 @@
-/** @module trayHeight — how high the open section may be, and where a done row's buttons stand. */
+/** @module sectionLayout — what the open section does with the room: its limit, its heading and a done row's buttons. */
 import { fillTemplate } from '@commise/i18n';
 
 import type { CookingRoom } from '../room/cookingRoom.js';
-import { doneNameHeight, doneRowForm, doneWordsLinesOf, footHeightOf, openLayout } from './openLayout.js';
+import {
+    doneNameHeight,
+    doneRowForm,
+    doneWordsLinesOf,
+    footHeightOf,
+    openLayout,
+    type OpenLayout,
+} from './openLayout.js';
 import { agoText } from './timeText.js';
 import type { TimerSectionModel } from './useTimerSection.js';
 import type { TrayRow } from './trayRows.js';
@@ -11,18 +18,18 @@ import type { TrayRow } from './trayRows.js';
 const LONGEST_AGO_MS = (10 * 60 + 55) * 60 * 1000;
 
 /**
- * The limit of the open section.
+ * The layout of the open section.
  *
  * @param rows - The section's rows.
  * @param copy - The words the rows are drawn with.
  * @param space - The room and the section's width.
- * @returns The place of the done rows' buttons and the greatest height. Pure.
+ * @returns The place of the done rows' buttons, and the limit, the step and the heading of {@link openLayout}. Pure.
  */
-export function trayHeightOf(
+export function sectionLayoutOf(
     rows: readonly TrayRow[],
     copy: TimerSectionModel['copy'],
     { room, width }: { readonly room: CookingRoom; readonly width: number },
-): { readonly buttons: 'beside' | 'under'; readonly maxHeight: number } {
+): OpenLayout & { readonly buttons: 'beside' | 'under' } {
     const done = rows.flatMap((row) => (row.kind === 'done' ? [row] : []));
     const first = done.at(0);
     const form = doneRowForm(
@@ -32,7 +39,7 @@ export function trayHeightOf(
     );
     const space = { width, scale: room.scale };
     const ago = agoText(LONGEST_AGO_MS, copy.section.ago);
-    const { maxHeight } = openLayout({
+    const layout = openLayout({
         room,
         rows: rows.length,
         buttons: form.buttons,
@@ -48,5 +55,5 @@ export function trayHeightOf(
         footHeight: footHeightOf({ scale: room.scale }),
     });
 
-    return { buttons: form.buttons, maxHeight };
+    return { buttons: form.buttons, ...layout };
 }

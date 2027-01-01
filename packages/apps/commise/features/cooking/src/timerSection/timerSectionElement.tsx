@@ -3,25 +3,32 @@
  *
  * @pattern Factory — one switch over the view; the parts take words and presses only
  */
+import { snugButtonHeight } from '@commise/ui/button';
 import { fillTemplate } from '@commise/i18n';
 import type { ReactElement } from 'react';
 
 import { timerCancelFocusId, timerPrimaryFocusId } from '../cookingFocusIds.js';
 import type { CookingRoom } from '../room/cookingRoom.js';
+import { isNarrowestPage, isNarrowPage } from './narrowPage.js';
 import { barFit } from './barFit.js';
 import { BarCountClock, BarCountWords } from './BarCount.js';
 import { CancelledTrayRow } from './CancelledTrayRow.js';
 import { DoneBar } from './DoneBar.js';
+import { DoneRowLine } from './DoneRowLine.js';
 import { DoneTrayRow } from './DoneTrayRow.js';
 import { PausedTrayRow } from './PausedTrayRow.js';
 import { PullArea } from './PullArea.js';
 import { RunningTrayRow } from './RunningTrayRow.js';
 import { countingPropsOf, doneBarTextOf } from './sectionElementProps.js';
-import { trayHeightOf } from './trayHeight.js';
+import { sectionLayoutOf } from './sectionLayout.js';
 import type { TimerSectionModel } from './useTimerSection.js';
 import type { TrayRow } from './trayRows.js';
 import { TimerBar } from './TimerBar.js';
 import { TimerTray } from './TimerTray.js';
+import { TrayHeading } from './TrayHeading.js';
+import { TrayRowFrame } from './TrayRowFrame.js';
+import { trayRowPadOf } from './trayRowPad.js';
+import { TrayRows } from './TrayRows.js';
 
 /** The room the section is drawn in. */
 export interface SectionRoom {
@@ -76,7 +83,6 @@ function rowElement(model: TimerSectionModel, row: TrayRow, buttons: 'beside' | 
 
             return (
                 <Row
-                    key={row.id}
                     time={row.time}
                     name={row.name}
                     line={line}
@@ -105,7 +111,6 @@ function rowElement(model: TimerSectionModel, row: TrayRow, buttons: 'beside' | 
         case 'cancelled':
             return (
                 <CancelledTrayRow
-                    key={row.id}
                     name={row.name}
                     line={tray.cancelled}
                     spoken={row.spoken}
@@ -123,7 +128,6 @@ function rowElement(model: TimerSectionModel, row: TrayRow, buttons: 'beside' | 
         case 'done':
             return (
                 <DoneTrayRow
-                    key={row.id}
                     name={row.name}
                     line={row.ago}
                     spoken={row.spoken}
@@ -148,6 +152,29 @@ function rowElement(model: TimerSectionModel, row: TrayRow, buttons: 'beside' | 
     }
 }
 
+/** The height of Close's row on a narrow upright page stays 48, where the button alone is taller (D201). */
+const closeBleedOf = ({ width, scale }: CookingRoom): number =>
+    isNarrowPage(width, scale) ? Math.max(0, snugButtonHeight(scale, 'mdSnug') - 48) / 2 : 0;
+
+/**
+ * The heading of the open section. Where `sectionLayoutOf` puts it beside Back and Next step, the screen draws it there.
+ *
+ * @param model - The mediator's view, copy and actions.
+ * @param space - The room.
+ * @returns The heading, or nothing while the section is closed. Pure.
+ */
+export function trayHeadingElement(model: TimerSectionModel, { room }: SectionRoom): ReactElement | null {
+    const { view, copy } = model;
+
+    return view.kind === 'open' ? (
+        <TrayHeading
+            heading={view.heading}
+            close={{ label: copy.section.tray.close, onPress: model.close }}
+            closeBleed={closeBleedOf(room)}
+        />
+    ) : null;
+}
+
 /**
  * The section.
  *
@@ -162,15 +189,24 @@ export function timerSectionElement(model: TimerSectionModel, space: SectionRoom
         return barElement(model, space);
     }
 
-    const { buttons, maxHeight } = trayHeightOf(view.rows, copy, space);
+    const { buttons, heading } = sectionLayoutOf(view.rows, copy, space);
+    const narrowest = isNarrowestPage(space.room.width, space.room.scale);
 
     return (
-        <TimerTray
-            heading={view.heading}
-            close={{ label: copy.section.tray.close, onPress: model.close }}
-            maxHeight={maxHeight}
-        >
-            {view.rows.map((row) => rowElement(model, row, buttons))}
+        <TimerTray onClose={model.close}>
+            {heading === 'ownRow' ? trayHeadingElement(model, space) : null}
+            <TrayRows label={view.heading}>
+                {view.rows.map((row, index) => (
+                    <TrayRowFrame
+                        key={row.id}
+                        ground={row.kind === 'done' ? 'ringing' : 'paperRaised'}
+                        above={trayRowPadOf(row.kind, view.rows[index - 1]?.kind, narrowest)}
+                    >
+                        {row.kind === 'done' && view.rows[index - 1]?.kind === 'done' ? <DoneRowLine /> : null}
+                        {rowElement(model, row, buttons)}
+                    </TrayRowFrame>
+                ))}
+            </TrayRows>
         </TimerTray>
     );
 }

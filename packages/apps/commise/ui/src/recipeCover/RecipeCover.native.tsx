@@ -106,7 +106,9 @@ export const RecipeCover: FC<RecipeCoverProps> = ({
                     <Photo
                         fill
                         source={{ uri: shownUrl }}
-                        onError={() => setFailedUrl(shownUrl)}
+                        onError={() => {
+                            setFailedUrl(shownUrl);
+                        }}
                         contentFit="cover"
                         contentPosition={{ left: '50%', top: '40%' }}
                     />

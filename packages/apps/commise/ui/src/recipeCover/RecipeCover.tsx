@@ -81,7 +81,9 @@ export const RecipeCover: FC<RecipeCoverProps> = ({
             ) : (
                 <img
                     src={shownUrl}
-                    onError={() => setFailedUrl(shownUrl)}
+                    onError={() => {
+                        setFailedUrl(shownUrl);
+                    }}
                     // A ref, because the browser keeps the load's result outside React. A lazy photo that has not
                     // started is not `complete`.
                     ref={(image) => {

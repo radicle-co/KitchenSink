@@ -154,14 +154,14 @@ describe('RecipeCover (web) — a photo that does not load', () => {
 });
 
 /** A server-made page: the photo's load has ended in the browser before React takes the element over. */
-async function hydrateOverLoadedPhoto(naturalWidth: number): Promise<HTMLElement> {
+function hydrateOverLoadedPhoto(naturalWidth: number): HTMLElement {
     const tree = <RecipeCover recipeId="rec_42" title="Lemon tart" photoUrl="https://img.example/a.jpg" aspect="4:3" />;
     const container = document.createElement('div');
-    container.innerHTML = renderToString(tree);
+    container.append(...new DOMParser().parseFromString(renderToString(tree), 'text/html').body.childNodes);
     const image = container.querySelector('img') as HTMLImageElement;
 
     Object.defineProperties(image, { complete: { value: true }, naturalWidth: { value: naturalWidth } });
-    await act(async () => {
+    act(() => {
         hydrateRoot(container, tree);
     });
 
@@ -169,15 +169,15 @@ async function hydrateOverLoadedPhoto(naturalWidth: number): Promise<HTMLElement
 }
 
 describe('RecipeCover (web) — a photo that failed before the page’s code ran', () => {
-    it('draws the letter', async () => {
-        const container = await hydrateOverLoadedPhoto(0);
+    it('draws the letter', () => {
+        const container = hydrateOverLoadedPhoto(0);
 
         expect(container.querySelector('img')).toBeNull();
         expect(container.textContent).toBe('L');
     });
 
-    it('keeps a photo that had loaded', async () => {
-        const container = await hydrateOverLoadedPhoto(100);
+    it('keeps a photo that had loaded', () => {
+        const container = hydrateOverLoadedPhoto(100);
 
         expect(container.querySelector('img')).not.toBeNull();
     });

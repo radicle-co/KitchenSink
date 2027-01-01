@@ -25,6 +25,8 @@ import { FoodMetrics } from '../observability/emfMetrics.js';
 import { FoodAuthGuard } from '../auth/foodAuth.guard.js';
 import { FoodServiceErasureAuthService } from '../auth/foodServiceErasureAuth.service.js';
 import { FoodServiceErasureGuard } from '../auth/foodServiceErasure.guard.js';
+import { PublicReaderGuard } from '../auth/publicReader.guard.js';
+import { PublicReaderAuthService } from '../auth/publicReaderAuth.service.js';
 import { SourceAdapterRegistry } from '../sources/SourceAdapterRegistry.js';
 import { RollingWindowLimiter } from '../sources/RollingWindowLimiter.js';
 import { createSourceRegistry } from '../sources/sourceRegistry.js';
@@ -50,6 +52,7 @@ import { KeptCitedDatasets } from './keptCitedDatasets.js';
 import { EnqueueEmitter } from './enqueue.emitter.js';
 import { FoodsController } from './foods.controller.js';
 import { PUBLIC_FOOD_ROUTES } from './publicFoodRoutes.js';
+import { PublicReadController } from './publicRead.controller.js';
 import { FoodsService } from './foods.service.js';
 import { ServiceErasureController } from './serviceErasure.controller.js';
 import { GoldenRecordMergeEngine } from './merge/mergeEngine.js';
@@ -81,7 +84,13 @@ import { UnconfiguredReferenceSealer } from './remote/UnconfiguredReferenceSeale
     // the routes `throttle.decorators.ts` marks are capped.
     imports: [ThrottlerModule.forRoot(throttlerModuleOptions)],
     // ⚠️ FoodPublicationController FIRST: its `GET authored` must win against `FoodsController`'s `GET :id`.
-    controllers: [FoodPublicationController, FoodsController, FoodsAdminController, ServiceErasureController],
+    controllers: [
+        FoodPublicationController,
+        FoodsController,
+        FoodsAdminController,
+        ServiceErasureController,
+        PublicReadController,
+    ],
     providers: [
         FoodsService,
         // ADR-0029 §5 — the author's request to publish a food, and staff's decision on it.
@@ -97,6 +106,13 @@ import { UnconfiguredReferenceSealer } from './remote/UnconfiguredReferenceSeale
         // so the machine-auth path is structurally distinct from the Clerk user path.
         FoodServiceErasureAuthService,
         FoodServiceErasureGuard,
+        // 003A: the public-read routes' verifier and guard, a third auth path of its own (no user, no account).
+        {
+            provide: PublicReaderAuthService,
+            useFactory: (): PublicReaderAuthService =>
+                new PublicReaderAuthService(process.env['FOOD_PUBLIC_READER_JWKS']),
+        },
+        PublicReaderGuard,
         // U9's write side. A FACTORY, not a class provider: its structured audit sink is the `WorkerLogger`
         // INTERFACE, which erases to `Object` in `design:paramtypes`, so Nest's DI cannot resolve it and the
         // module would fail to instantiate at boot (the failure mode the `FetchQueueDao` note below records).

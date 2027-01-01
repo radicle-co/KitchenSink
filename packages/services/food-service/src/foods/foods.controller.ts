@@ -68,12 +68,7 @@ import {
     ResolveRateLimit,
     SearchRateLimit,
 } from '../common/throttle/throttle.decorators.js';
-import {
-    canonicalizeNutritionIds,
-    isNutritionIdListError,
-    MAX_NUTRITION_IDS,
-    type FoodNutritionBatchResponse,
-} from './foods.schema.js';
+import type { FoodNutritionBatchResponse } from './foods.schema.js';
 import type { Environment } from '../config/env.schema.js';
 import { AnsweredRoots } from './answeredRoots.js';
 import { CitedSourcesService } from './citedSources.service.js';
@@ -82,6 +77,7 @@ import { idsOfAdd, idsOfBatch, idsOfFood, idsOfRefEntries, idsOfStatus } from '.
 import { evaluateTestPurgeAccess } from './domain/testPurgePolicy.js';
 import { isFoodPendingError } from './foods.errors.js';
 import { FoodsService } from './foods.service.js';
+import { requireNutritionIds } from './requireNutritionIds.js';
 import { frameLine } from './progressive/frameLine.js';
 import { ProgressiveFoodSearch } from './progressive/ProgressiveFoodSearch.js';
 import { PROGRESSIVE_SEARCH_CONTENT_TYPE } from './progressiveSearch.schema.js';
@@ -508,12 +504,12 @@ export class FoodsController {
         @Query() query: FoodNutritionQueryDto,
         @Req() req: AuthenticatedRequest,
     ): Promise<FoodNutritionBatchResponse> {
-        return this.foodsService.getAuthoredNutritionBatch(this.requireNutritionIds(query.ids), requireUserUlid(req));
+        return this.foodsService.getAuthoredNutritionBatch(requireNutritionIds(query.ids), requireUserUlid(req));
     }
 
     @Get('nutrition')
     public async getNutritionBatch(@Query() query: FoodNutritionQueryDto): Promise<FoodNutritionBatchResponse> {
-        return this.foodsService.getNutritionBatch(this.requireNutritionIds(query.ids));
+        return this.foodsService.getNutritionBatch(requireNutritionIds(query.ids));
     }
 
     /**
@@ -704,48 +700,6 @@ export class FoodsController {
     ): Promise<void> {
         if (answered.some((answeredId) => answeredId !== requestedId)) {
             await this.answered.hold(requirePrincipal(req), [...answered]);
-        }
-    }
-
-    /**
-     * Canonicalize the `?ids=` list, translating its typed failure into this API's structured error.
-     *
-     * The canonicalization is NOT validation-for-its-own-sake: the URL is the cache key (ADR-0020), so an
-     * unsorted or duplicated list is a second cache entry for the same data, and an uncapped list is an
-     * unbounded database read from a single request.
-     *
-     * ⚠️ **`details` is REQUIRED on both codes, not decoration.** `foodErrorSchema` publishes
-     * `BATCH_TOO_LARGE` as carrying `details.maxNames` ("so a caller can re-chunk without guessing it") and
-     * `VALIDATION_FAILED` as carrying `details.fields`. Raising either with a bare message emits a body the
-     * service's OWN published schema rejects — so a client following §15 and validating food's envelope
-     * cannot parse food's `400`, on the one endpoint where re-chunking is the whole recovery. `POST /batch`
-     * has always reported `maxNames`; this path shipped without it (caught by `tests/e2e/foodsNutrition.e2e.test.ts`).
-     *
-     * @param ids - The raw `ids` query value.
-     * @returns The canonical id list.
-     * @throws (→ 400 `BATCH_TOO_LARGE` / `VALIDATION_FAILED`) when the list is over the cap or empty.
-     */
-    private requireNutritionIds(ids: string): string[] {
-        try {
-            return canonicalizeNutritionIds(ids);
-        } catch (error) {
-            if (isNutritionIdListError(error)) {
-                // Mapped onto the EXISTING published codes rather than minting a new one: the error
-                // taxonomy is part of the wire contract, and a new member is a schema-package change every
-                // client must absorb. Over-cap is the same condition `BATCH_TOO_LARGE` already names for
-                // `POST /batch`; an empty list is an ordinary validation failure.
-                if (error.message.includes('exceeds')) {
-                    // The published key is `maxNames` because the code is shared with `POST /batch`; here it
-                    // caps ids rather than names, and the number is what a caller needs either way.
-                    throw apiError('BATCH_TOO_LARGE', error.message, { maxNames: MAX_NUTRITION_IDS });
-                }
-
-                // The message already leads with the field it rejects, so it IS the rendered entry —
-                // restating `'ids'` beside it would be a second copy of the same fact.
-                throw apiError('VALIDATION_FAILED', error.message, { fields: [error.message] });
-            }
-
-            throw error;
         }
     }
 

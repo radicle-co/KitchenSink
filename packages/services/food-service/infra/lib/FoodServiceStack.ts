@@ -53,6 +53,7 @@ import {
     MESSAGE_TABLE_SORT_KEY,
     MESSAGE_TABLE_TTL_ATTRIBUTE,
 } from '@kitchensink/messaging';
+import { publicReaderKeyParameter } from '@kitchensink/recipe-core/public-reader-key';
 import { DATABASE_ROLES } from '@kitchensink/db-schema-guard';
 import { stageDimensions } from '@kitchensink/metric-dimensions';
 import {
@@ -633,6 +634,11 @@ export class FoodServiceStack extends Stack {
                     remoteSearchOriginParameter(stage),
                 ),
                 REMOTE_SEARCH_KEY_PAIR_ID: signingKeyParameter('key-pair-id'),
+                // The public keys of the base stage's public-reader token (003A). The API alone verifies it.
+                FOOD_PUBLIC_READER_JWKS: ssm.StringParameter.valueForStringParameter(
+                    this,
+                    publicReaderKeyParameter(baseStage, 'jwks'),
+                ),
             },
             secrets: {
                 ...sourceCredentialsSecrets,

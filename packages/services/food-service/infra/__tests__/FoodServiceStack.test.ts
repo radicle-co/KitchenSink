@@ -2039,6 +2039,20 @@ describe('the remote search service: the copy at food’s own stage, the key of 
         },
     );
 
+    it.each([
+        ['pr-91', 'sandbox'],
+        ['prod', 'prod'],
+    ] as const)('gives the API at %s the public-reader key set of %s, and no other container', (stage, baseStage) => {
+        const template = synthFoodTemplate(stage, baseStage);
+        const holders = [...containersByName(template)].flatMap(([name, container]) =>
+            (container.Environment ?? [])
+                .filter((entry) => entry.Name === 'FOOD_PUBLIC_READER_JWKS')
+                .map((entry) => [name, ssmNameOf(template, entry.Value)]),
+        );
+
+        expect(holders).toStrictEqual([['FoodApiContainer', `/kitchensink/${baseStage}/public-reader/jwks`]]);
+    });
+
     it('gives all four settings to the API container, and none to the worker or the change refresh', () => {
         const containers = containersByName(synthFoodTemplate('pr-91', 'sandbox'));
         const namesIn = (container: RenderedContainer | undefined): readonly string[] =>

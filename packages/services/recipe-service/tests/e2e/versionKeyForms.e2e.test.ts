@@ -91,7 +91,10 @@ describe('archived versions under both key forms (e2e, assembled app)', () => {
             url: `${booted.baseUrl}/api/v1/recipes/${recipeId}/versions/1`,
             recipeId,
             oldForm: recipeIdPrefix(OWNER, recipeId),
-            newForm: recipeMediaPrefix(parseMediaKey(row.owner_key), parseMediaKey(row.recipe_key)),
+            newForm: recipeMediaPrefix({
+                ownerKey: parseMediaKey(row.owner_key),
+                recipeKey: parseMediaKey(row.recipe_key),
+            }),
         };
     }
 

@@ -14,6 +14,10 @@
             "types": "./dist/recipeDatabaseName.d.ts",
             "default": "./dist/recipeDatabaseName.js"
         },
+        "./locales/route-regions": {
+            "types": "./dist/locales/routeRegions.generated.d.ts",
+            "default": "./dist/locales/routeRegions.generated.js"
+        },
         "./source-event-names": {
             "types": "./dist/sourceEventNames.d.ts",
             "default": "./dist/sourceEventNames.js"

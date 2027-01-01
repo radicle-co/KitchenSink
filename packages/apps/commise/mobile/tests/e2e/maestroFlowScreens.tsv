@@ -36,6 +36,7 @@ cooking/cookingSystemBack	CookingModeScreen, HomeScreen, RecipeDetailScreen, Rec
 cooking/cookingIngredients	CookingModeScreen, HomeScreen, RecipeDetailScreen, RecipeListScreen
 cooking/cookingAlarm	CookingModeScreen, HomeScreen, RecipeDetailScreen, RecipeListScreen
 home	HomeScreen, RecipeListScreen
+home/resumeSessions	CookingModeScreen, HomeScreen, RecipeDetailScreen, RecipeListScreen
 recipes/rating	HomeScreen, RecipeDetailScreen, RecipeDiscoveryScreen, RecipeEditorScreen, RecipeListScreen, RecipeVersionsScreen
 recipes/listDetail	HomeScreen, RecipeDetailScreen, RecipeEditorScreen, RecipeListScreen, RecipeVersionsScreen
 recipes/headerScrollsAway	HomeScreen, RecipeDetailScreen, RecipeEditorScreen, RecipeListScreen

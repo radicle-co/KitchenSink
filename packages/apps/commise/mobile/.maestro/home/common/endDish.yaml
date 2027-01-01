@@ -1,0 +1,6 @@
+# Sub-flow: on Home, end the session of `RECIPE` from its card's menu. The next card takes the first place.
+appId: ${APP_ID}
+---
+- tapOn: 'More actions for ${RECIPE}'
+- tapOn: 'End this session.*'
+- assertNotVisible: 'More actions for ${RECIPE}'

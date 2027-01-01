@@ -43,5 +43,6 @@ flows:
     - '*'
     - 'auth/loginFlow.yaml'
     - 'cooking/*'
+    - 'home/*'
     - 'recipes/*'
     - 'shell/tabBar.yaml'

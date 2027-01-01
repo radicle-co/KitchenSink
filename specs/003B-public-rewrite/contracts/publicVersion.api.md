@@ -76,7 +76,7 @@ PublicVersionOffer =
           // A schema refine rejects holdEndsOn on any other reason.
           // Only a clearly read signal gives paidRecent, paidSignature, publisherOptOut or aiOptOut. An unknown signal
           // is never a reason: the offer is a choice (FR-012b).
-          // languageUnsupported: the detector or the platform's locale data cannot handle the language (FR-012c).
+          // languageUnsupported: the platform's locale data cannot handle the decided language (FR-012c).
           // languageUncertain: the language could not be decided with confidence (FR-012c).
           // 'under16' is not a reason: age is checked at Publish. Spec 016 adds it back.
         | { kind: 'publicExists', status: 'published' | 'writing' | 'inReview', recipeId: string | null }

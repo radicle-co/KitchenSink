@@ -242,6 +242,11 @@ const PACKAGE_INTERNALS_PATTERN = {
         '!@kitchensink/*/step-text',
         // `recipe-core`'s key of a web link, off the barrel like the module above.
         '!@kitchensink/*/source-link-key',
+        // `public-reader-key` (003A): the names the platform stack writes and the service stacks read. A subpath, so a
+        // CDK app imports them without the rest of the package. `public-reader-token`: the token's claims, off the
+        // barrel because the barrel is inside the contract corpus.
+        '!@kitchensink/*/public-reader-key',
+        '!@kitchensink/*/public-reader-token',
         '!@kitchensink/*/keyring',
         // `recipe-core`'s step engine: subpath entries, and no barrel.
         '!@kitchensink/*/step-writing',
@@ -255,6 +260,7 @@ const PACKAGE_INTERNALS_PATTERN = {
         '!@kitchensink/*/golden-set',
         '!@kitchensink/*/word-shingles',
         '!@kitchensink/*/keyed-shingle-hash',
+        '!@kitchensink/*/unicode-version',
         // `difference-check`'s parser for Unicode's confusables file.
         '!@kitchensink/*/parse-confusables',
         // `deadClassSelectors` (board-css): the dead-selector detector the repo guards read.

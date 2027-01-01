@@ -18,7 +18,9 @@ const roleDb = recipeDb();
 const OWNER = '01JHIDDENREASONOWNER00002';
 const READER = '01JHIDDENREASONREADER0002';
 const PREFIX = '99999999-9999-4999-8999-0000004';
-const rid = (n: number): string => `${PREFIX}${String(n).padStart(5, '0')}`;
+// An act of the giver's permission outlives its recipe and is one per recipe, so each case seeds ids of its own.
+let generation = 0;
+const rid = (n: number): string => `${PREFIX}${String(generation).padStart(2, '0')}${String(n).padStart(3, '0')}`;
 const TOKEN = 'zzhiddenreason';
 
 interface Row {
@@ -32,6 +34,8 @@ interface Row {
     readonly statementKind?: 'fromPerson';
     /** A past from-person attestation with no stored statement: the other way the read rule's fourth term is true. */
     readonly attested?: boolean;
+    /** A grant of the giver's permission on a stated, attested from-person recipe (0122); `withdrawn` adds staff's revoke. */
+    readonly grant?: 'open' | 'withdrawn';
     /** Held first, then cleared by staff through the real clear record, so the row is a recipe whose hold was lifted. */
     readonly clearedByStaff?: boolean;
     /** The wire reason the owner must get; `undefined` is "no key". */
@@ -104,6 +108,26 @@ const ROWS: readonly Row[] = [
         reason: 'other',
         name: 'from person, hold cleared by staff (AE4 owner view)',
     },
+    {
+        n: 10,
+        visibility: 'public',
+        correctionHold: false,
+        evidence: false,
+        statementKind: 'fromPerson',
+        grant: 'open',
+        reason: undefined,
+        name: 'granted',
+    },
+    {
+        n: 11,
+        visibility: 'public',
+        correctionHold: false,
+        evidence: false,
+        statementKind: 'fromPerson',
+        grant: 'withdrawn',
+        reason: 'other',
+        name: 'granted, then revoked',
+    },
 ];
 
 describe('hiddenReason: the owner is told, nobody else is', () => {
@@ -148,6 +172,28 @@ describe('hiddenReason: the owner is told, nobody else is', () => {
                     `INSERT INTO recipe_statement_attestations (recipe_id, recipe_ref, account_id, mode, choice, wording_version, locale, action)
                      VALUES ($1, $1, $2, 'explicit', 'fromPerson', 'fromPerson.v1', 'en', 'update')`,
                     [rid(row.n), OWNER],
+                );
+            }
+
+            if (row.grant !== undefined) {
+                await client.query(
+                    `INSERT INTO recipe_statement_attestations (recipe_id, recipe_ref, account_id, mode, choice, wording_version, locale, action)
+                     VALUES ($1, $1, $2, 'explicit', 'fromPerson', 'fromPerson.v1', 'en', 'update')`,
+                    [rid(row.n), OWNER],
+                );
+                await client.query(
+                    `INSERT INTO recipe_giver_permissions (recipe_ref, recipe_id, family_ref, act, actor_account_id,
+                         wording_version, locale, terms_version, names_giver)
+                     VALUES ($1, $1, $1, 'granted', $2, 'giverPermission.v1', 'en', 'terms.v1', false)`,
+                    [rid(row.n), OWNER],
+                );
+            }
+
+            if (row.grant === 'withdrawn') {
+                await client.query(
+                    `INSERT INTO recipe_giver_permissions (recipe_ref, recipe_id, family_ref, act, actor_account_id, revoke_reason)
+                     VALUES ($1, $1, $1, 'revoked', 'staff01', 'notice')`,
+                    [rid(row.n)],
                 );
             }
 
@@ -231,6 +277,7 @@ describe('hiddenReason: the owner is told, nobody else is', () => {
     afterEach(async () => {
         await pool.query(`DELETE FROM collections WHERE owner_id = ANY($1)`, [[OWNER, READER]]);
         await pool.query(`DELETE FROM recipes WHERE owner_id = $1`, [OWNER]);
+        generation += 1;
     });
 
     afterAll(async () => {
@@ -288,12 +335,41 @@ describe('hiddenReason: the owner is told, nobody else is', () => {
         const asReader = await items(`/api/v1/search/recipes?query=${TOKEN}&pageSize=50`, READER);
         const community = await items(`/api/v1/search/recipes?query=${TOKEN}&scope=community&pageSize=50`, OWNER);
 
-        // Cook B finds only the clean public recipe, and it carries no key; every held one is absent.
-        expect([...asReader.keys()]).toEqual([rid(4)]);
+        // Cook B finds only the clean public recipe and the granted one, neither with a key; every held one is absent.
+        expect([...asReader.keys()].sort((a, b) => a.localeCompare(b))).toEqual([rid(4), rid(10)]);
         expect(asReader.get(rid(4))).toBeDefined();
         expect(asReader.get(rid(4))).not.toHaveProperty('hiddenReason');
         // The owner's own recipes are never in their own Discover, so no reason can be shown there.
         expect(community.size).toBe(0);
+    });
+
+    it('serves a granted recipe to a stranger on every surface, and a withdrawn one on none', async () => {
+        await Promise.all(ROWS.map((r) => seed(r)));
+        const collectionId = await collect(READER, 10);
+
+        await pool.query(
+            `INSERT INTO recipe_collections (collection_id, recipe_id, added_via) VALUES ($1, $2, 'manual')`,
+            [collectionId, rid(11)],
+        );
+
+        const members = await collectionItems(collectionId, READER);
+        const community = await items(`/api/v1/search/recipes?query=${TOKEN}&scope=community&pageSize=50`, READER);
+        const listed = await items('/api/v1/recipes?pageSize=50', READER);
+        const statusOf = async (path: string): Promise<number> => (await api(path, READER)).status;
+
+        expect(await statusOf(`/api/v1/recipes/${rid(10)}`)).toBe(200);
+        expect(await statusOf(`/api/v1/recipes/${rid(11)}`)).toBe(404);
+        // A granted recipe's versions answer as a clean public recipe's do, and a withdrawn one's as a held recipe's do.
+        expect(await statusOf(`/api/v1/recipes/${rid(10)}/versions`)).toBe(
+            await statusOf(`/api/v1/recipes/${rid(4)}/versions`),
+        );
+        expect(await statusOf(`/api/v1/recipes/${rid(11)}/versions`)).toBe(
+            await statusOf(`/api/v1/recipes/${rid(1)}/versions`),
+        );
+        expect([...members.keys()]).toEqual([rid(10)]);
+        expect(community.has(rid(10))).toBe(true);
+        expect(community.has(rid(11))).toBe(false);
+        expect(listed.has(rid(11))).toBe(false);
     });
 
     it('lets the owner read a held recipe and its versions (AE10)', async () => {

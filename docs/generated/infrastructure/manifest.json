@@ -371,6 +371,44 @@
                     "unfollowedConstructs": []
                 },
                 {
+                    "className": "PublicReaderKeyStack",
+                    "source": "packages/infra/global/lib/platform/PublicReaderKeyStack.ts",
+                    "stackNameTemplate": "kitchensink-public-reader-key-{stage}",
+                    "condition": null,
+                    "resources": [
+                        {
+                            "kind": "lambdaFunction",
+                            "logicalId": "SigningKeyProvisioner",
+                            "nameTemplate": null,
+                            "handler": null,
+                            "condition": null,
+                            "notes": []
+                        },
+                        {
+                            "kind": "ssmParameter",
+                            "logicalId": "JwkSetParameter",
+                            "nameTemplate": null,
+                            "handler": null,
+                            "condition": null,
+                            "notes": []
+                        },
+                        {
+                            "kind": "ssmParameter",
+                            "logicalId": "SigningKeySecretParameter",
+                            "nameTemplate": null,
+                            "handler": null,
+                            "condition": null,
+                            "notes": []
+                        }
+                    ],
+                    "importedExports": [],
+                    "unclassifiedConstructs": [
+                        "aws-cdk-lib/aws-logs-destinations.LambdaDestination",
+                        "aws-cdk-lib/aws-logs.SubscriptionFilter"
+                    ],
+                    "unfollowedConstructs": []
+                },
+                {
                     "className": "RemoteSearchSharedStack",
                     "source": "packages/infra/global/lib/platform/RemoteSearchSharedStack.ts",
                     "stackNameTemplate": "kitchensink-remote-search-shared-{stage}",
@@ -382,9 +420,7 @@
                             "nameTemplate": null,
                             "handler": null,
                             "condition": null,
-                            "notes": [
-                                "handler is not a literal: hasLambdaAsset ? 'remoteSearchSigningKey/handler.handler' : 'index.handler'"
-                            ]
+                            "notes": []
                         },
                         {
                             "kind": "ssmParameter",
@@ -437,20 +473,13 @@
                     ],
                     "importedExports": [],
                     "unclassifiedConstructs": [
-                        "aws-cdk-lib.CustomResource",
                         "aws-cdk-lib/aws-cloudfront.CachePolicy",
                         "aws-cdk-lib/aws-cloudfront.FunctionUrlOriginAccessControl",
                         "aws-cdk-lib/aws-cloudfront.KeyGroup",
                         "aws-cdk-lib/aws-cloudfront.OriginRequestPolicy",
                         "aws-cdk-lib/aws-cloudfront.PublicKey",
-                        "aws-cdk-lib/aws-iam.PolicyStatement",
-                        "aws-cdk-lib/aws-iam.Role",
-                        "aws-cdk-lib/aws-iam.ServicePrincipal",
                         "aws-cdk-lib/aws-logs-destinations.LambdaDestination",
-                        "aws-cdk-lib/aws-logs.LogGroup",
-                        "aws-cdk-lib/aws-logs.SubscriptionFilter",
-                        "aws-cdk-lib/aws-secretsmanager.Secret",
-                        "aws-cdk-lib/custom-resources.Provider"
+                        "aws-cdk-lib/aws-logs.SubscriptionFilter"
                     ],
                     "unfollowedConstructs": []
                 },
@@ -1180,6 +1209,14 @@
                             "kind": "alarm",
                             "logicalId": "SourceHoldClearVolumeAlarm",
                             "nameTemplate": "kitchensink-recipe-source-hold-cleared-{stage}",
+                            "handler": null,
+                            "condition": "props.alarmsEnabled",
+                            "notes": []
+                        },
+                        {
+                            "kind": "alarm",
+                            "logicalId": "FingerprintCheckFailedAlarm",
+                            "nameTemplate": "kitchensink-recipe-fingerprint-check-failed-{stage}",
                             "handler": null,
                             "condition": "props.alarmsEnabled",
                             "notes": []

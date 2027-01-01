@@ -76,6 +76,7 @@ import {
     VersionConflictError,
 } from './errors.js';
 import type {
+    ImportItemRead,
     PublishPublicVersionResult,
     StartPublicVersionInput,
     CloneCollectionRequest,
@@ -140,6 +141,7 @@ import {
     withdrawParseJobLinesRequestSchema,
     parseJobResponseSchema,
     publicVersionRefusalSchema,
+    importViewSchema,
     publicVersionJobResponseSchema,
     publicVersionOfferResponseSchema,
     publicVersionRecipeResponseSchema,
@@ -150,6 +152,9 @@ import {
     startPublicVersionResponseSchema,
     recipeNutritionRequestSchema,
     privateSlotUsageSchema,
+    publicRecipeAddressResponseSchema,
+    publicRecipeNotAvailableSchema,
+    publicRecipeRetiredResponseSchema,
     recipeNutritionResponseSchema,
     pullFromSourceResponseSchema,
     recipeSearchResponseSchema,
@@ -171,6 +176,7 @@ import type {
     IngredientFoodNutritionRequest,
     IngredientFoodNutritionResponse,
     IngredientNameProposalsResponse,
+    ImportView,
     ParseJobResponse,
     PublicVersionJobResponse,
     PublicVersionOfferResponse,
@@ -179,6 +185,8 @@ import type {
     PublishPublicVersionRequest,
     StartPublicVersionResponse,
     PrivateSlotUsage,
+    PublicRecipeAddressResponse,
+    PublicRecipeRetiredResponse,
     RecipeApiError,
     RecipeNutritionResponse,
     RebindIngredientLineRequest,
@@ -794,6 +802,40 @@ export class RecipeServiceClient {
         return this.expect(res, 200, ingredientSchema);
     }
 
+    // ─── One import item ────────────────────────────────────────────────────────────────────────
+
+    /**
+     * `GET /api/v1/import/{importId}` for ONE item, found by its ordinal and never by its place in the page (`200`).
+     *
+     * @returns The item, and the caller's import allowance, which a refusal of it does not carry.
+     * @throws {NotFoundError} when the import is gone, belongs to another user, or has no item at that ordinal.
+     * @sideEffect Performs an authenticated HTTP request.
+     */
+    public async getImportItem(importId: string, ordinal: number): Promise<ImportItemRead> {
+        const after = ordinal > 0 ? `&after=${String(ordinal - 1)}` : '';
+        const res = await this.send('GET', `/api/v1/import/${encodeURIComponent(importId)}?limit=1${after}`);
+        const view = this.expect<ImportView>(res, 200, importViewSchema);
+        const item = view.items.find((candidate) => candidate.ordinal === ordinal);
+
+        if (item === undefined) {
+            throw new NotFoundError('The import has no item at that ordinal');
+        }
+
+        return { item, allowance: view.allowance };
+    }
+
+    /**
+     * `DELETE /api/v1/import/{importId}` — the import with ALL its items (`204`).
+     *
+     * @throws {NotFoundError} when the import is gone or belongs to another user.
+     * @sideEffect Performs an authenticated HTTP request that deletes an import.
+     */
+    public async deleteImport(importId: string): Promise<void> {
+        const res = await this.sendCommand(`/api/v1/import/${encodeURIComponent(importId)}`, undefined, 'DELETE');
+
+        this.expectNoContent(res, 204);
+    }
+
     // ─── Public versions (003B) ─────────────────────────────────────────────────────────────────
     //
     // The rules of each route are in `specs/003B-public-rewrite/contracts/publicVersion.api.md`. A refusal is a
@@ -815,13 +857,13 @@ export class RecipeServiceClient {
     }
 
     /**
-     * `POST` a public-version command with one deadline over the token, its replay and the request. The request's own
-     * limit starts after the token, so a slow token would send a command long after the press.
+     * Send a command (a `POST` unless said otherwise) with one deadline over the token, its replay and the request.
+     * The request's own limit starts after the token, so a slow token would send a command long after the press.
      *
      * @sideEffect Performs an authenticated HTTP request.
      */
-    private sendCommand(path: string, body?: unknown): Promise<RawResponse> {
-        return this.send('POST', path, body, undefined, AbortSignal.timeout(this.timeoutMs));
+    private sendCommand(path: string, body?: unknown, method: 'POST' | 'DELETE' = 'POST'): Promise<RawResponse> {
+        return this.send(method, path, body, undefined, AbortSignal.timeout(this.timeoutMs));
     }
 
     /** The request of {@link startPublicVersion}, one arm for each route. */
@@ -1473,6 +1515,57 @@ export class RecipeServiceClient {
         );
 
         return this.expect(res, 200, recipeNutritionResponseSchema);
+    }
+
+    /**
+     * `GET /api/v1/public/{locale}/recipes/{id}/retired` — whether a public id ended.
+     *
+     * @throws {RecipeServiceClientError} for any status but `200`.
+     * @sideEffect Performs a network request without a credential.
+     */
+    public async isPublicRecipeRetired(
+        locale: string,
+        id: string,
+        options: { readonly signal?: AbortSignal } = {},
+    ): Promise<boolean> {
+        const res = await this.askPublic(locale, id, 'retired', options.signal);
+
+        return this.expect<PublicRecipeRetiredResponse>(res, 200, publicRecipeRetiredResponseSchema).retired;
+    }
+
+    /**
+     * `GET /api/v1/public/{locale}/recipes/{id}/address` — the public id of the open recipe that a row id or a current
+     * public id names.
+     *
+     * @returns The public id, or `undefined` for the not-available answer.
+     * @throws {RecipeServiceClientError} for any other answer; a `404` without that body is not "not available".
+     * @sideEffect Performs a network request without a credential.
+     */
+    public async getPublicRecipeAddress(
+        locale: string,
+        id: string,
+        options: { readonly signal?: AbortSignal } = {},
+    ): Promise<string | undefined> {
+        const res = await this.askPublic(locale, id, 'address', options.signal);
+
+        if (res.status === 404 && publicRecipeNotAvailableSchema.safeParse(res.body).success) {
+            return undefined;
+        }
+
+        return this.expect<PublicRecipeAddressResponse>(res, 200, publicRecipeAddressResponseSchema).publicId;
+    }
+
+    /** One signed-out read. @sideEffect Performs a network request. */
+    private async askPublic(
+        locale: string,
+        id: string,
+        lookup: 'retired' | 'address',
+        signal: AbortSignal | undefined,
+    ): Promise<RawResponse> {
+        const path = `/api/v1/public/${encodeURIComponent(locale)}/recipes/${encodeURIComponent(id)}/${lookup}`;
+
+        // Not `send`: the answer is the same for every caller, so no credential goes with it.
+        return this.sendOnce('GET', path, undefined, undefined, undefined, signal);
     }
 
     /**

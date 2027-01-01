@@ -62,6 +62,7 @@ import { ParseJobsController } from '../../src/recipes/parseJobs.controller.js';
 import { RatingsController } from '../../src/ratings/ratings.controller.js';
 import { RecipesController } from '../../src/recipes/recipes.controller.js';
 import { SourceCorrectionController } from '../../src/recipes/sourceCorrection.controller.js';
+import { PublicAddressController } from '../../src/publicRead/publicAddress.controller.js';
 import { SearchController } from '../../src/search/search.controller.js';
 import { RECIPE_SEARCH_SORT_BY, recipeSearchQuerySchema } from '../../src/search/search.schema.js';
 import { VersionsController } from '../../src/versions/versions.controller.js';
@@ -82,6 +83,7 @@ const CONTROLLERS: readonly NewableFunction[] = [
     TestResetController,
     AccountController,
     ServiceErasureController,
+    PublicAddressController,
 ];
 
 /**
@@ -290,14 +292,21 @@ describe('the recipe OpenAPI document', () => {
         expect([...new Set(refs)].filter((ref) => !declared.has(ref))).toEqual([]);
     });
 
-    it('marks ONLY the health probes as unauthenticated', () => {
+    it('marks ONLY the health probes and the public address lookups as unauthenticated', () => {
         const publicOperations = Object.values(document.paths).flatMap((methods) =>
             Object.values(methods)
                 .filter((operation) => operation.security?.length === 0)
                 .map((operation) => operation.operationId),
         );
 
-        expect(publicOperations.sort()).toEqual(['getHealth', 'getReadiness']);
+        publicOperations.sort((left, right) => left.localeCompare(right));
+
+        expect(publicOperations).toEqual([
+            'getHealth',
+            'getPublicRecipeAddress',
+            'getPublicRecipeRetired',
+            'getReadiness',
+        ]);
     });
 });
 

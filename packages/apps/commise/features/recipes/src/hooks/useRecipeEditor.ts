@@ -4,8 +4,8 @@
  *
  * Three things hold the cook's work, each with its own owner:
  *
- * - the **device draft** (`editor/draftStore.ts`): written one second after typing stops and at every checkpoint, for
- *   every recipe, and read back on reopen — so nothing is ever lost and × never asks;
+ * - the **device draft** (`editor/draftStore.ts`): sent one second after typing stops and at every checkpoint (the
+ *   store writes only a changed one), for every recipe, and read back on reopen — so nothing is ever lost and × never asks;
  * - the **outbox** ({@link EditorWritePort}, the app's `SyncQueue`): every server write goes through it, so a screen never
  *   branches on connectivity. `editor/checkpointPolicy.ts` decides WHEN a change becomes a server write: a recipe not
  *   yet published at checkpoints (a section change, exit, hide, ten idle seconds, Publish), a published one only at Save
@@ -106,7 +106,7 @@ import { publicWordingOf, type StatementWrite } from '../actions/sourceStatement
 import { statementPlanOf, type StatementPlan } from '../editor/statementGate.js';
 import { createStatementStore, type StatementStore } from '../editor/statementStore.js';
 import type { ShownWordings } from '../form/wire.js';
-import { toDraftValues, type DraftMemento, type DraftStore } from '../editor/draftStore.js';
+import { isSameDraft, toDraftValues, type DraftMemento, type DraftStore } from '../editor/draftStore.js';
 import {
     commandAddressOf,
     createEditorCoreStore,
@@ -507,6 +507,8 @@ interface EditorContext {
     readonly now: () => Date;
     readonly lineNames: IngredientLineNameMessages;
     readonly memento: MementoWrite;
+    /** Keeps the entry now being sent to the device, and answers the one sent before it. */
+    readonly swapSent: (entry: DraftMemento) => DraftMemento | undefined;
     readonly setMemento: Dispatch<SetStateAction<MementoWrite>>;
     readonly gate: GateState;
     readonly setGate: Dispatch<SetStateAction<GateState>>;
@@ -595,24 +597,29 @@ function ensureRef(ctx: EditorContext): string {
 function saveDevice(ctx: EditorContext, draft: RecipeFormValues): void {
     const ref = ensureRef(ctx);
     const { server } = ctx.core.get();
+    const entry: DraftMemento = {
+        recipeRef: ref,
+        baseVersion: server.baseVersion,
+        values: toDraftValues(draft),
+        pendingRebinds: heldOf(server),
+        savedAt: ctx.now().toISOString(),
+    };
+    const previous = ctx.swapSent(entry);
+    const unchanged = previous !== undefined && isSameDraft(previous, entry);
 
-    ctx.setMemento('writing');
-    void ctx.opts.drafts
-        .save({
-            recipeRef: ref,
-            baseVersion: server.baseVersion,
-            values: toDraftValues(draft),
-            pendingRebinds: heldOf(server),
-            savedAt: ctx.now().toISOString(),
-        })
-        .then(
-            () => {
-                ctx.setMemento((current) => (current === 'writing' ? 'written' : current));
-            },
-            () => {
-                ctx.setMemento('failed');
-            },
-        );
+    // A draft the device already holds shows no "Saving…". The state is read at the update, not from this render, so a
+    // write that failed since still shows the retry.
+    ctx.setMemento((current) => (unchanged && current === 'written' ? current : 'writing'));
+    void ctx.opts.drafts.save(entry).then(
+        () => {
+            ctx.setMemento((current) => (current === 'writing' ? 'written' : current));
+
+            return undefined;
+        },
+        () => {
+            ctx.setMemento('failed');
+        },
+    );
 }
 
 /** Write the draft to the device, or remove it once the server holds exactly this draft. @sideEffect */
@@ -1944,8 +1951,15 @@ function editorStateOf(status: 'done' | 'finishing' | 'editing' | 'conflict', co
 /** The editor's stores, made once at mount from the seed. */
 function createEditorStores(seed: EditorSeed) {
     const seeded = seedEditorCore(seed);
+    let sent = seed.memento;
 
     return {
+        swapSent: (entry: DraftMemento): DraftMemento | undefined => {
+            const previous = sent;
+            sent = entry;
+
+            return previous;
+        },
         core: createEditorCoreStore(seeded.core),
         lane: createLaneStore<Settlement>(),
         statement: createStatementStore(),
@@ -2111,6 +2125,7 @@ export function useRecipeEditor(seed: EditorSeed, opts: UseRecipeEditorOptions):
         now: opts.now ?? (() => new Date()),
         lineNames: ingredientLineName,
         memento,
+        swapSent: stores.swapSent,
         setMemento,
         gate,
         setGate,

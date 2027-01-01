@@ -6,6 +6,9 @@
 /** The forward control (Next, Start step n, Finish). */
 export const COOKING_FORWARD_FOCUS_ID = 'cooking-forward';
 
+/** The step's words after a move: a one-line step's text, or the current line of a longer one. */
+export const COOKING_STEP_FOCUS_ID = 'cooking-step';
+
 /** The "Time 20 min" offer under a step. */
 export const TIMER_OFFER_FOCUS_ID = 'cooking-timer-offer';
 

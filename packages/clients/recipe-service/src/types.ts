@@ -17,6 +17,8 @@
  * Dates are ISO-8601 strings (CODING_STANDARDS).
  */
 import type {
+    ImportItemSummary,
+    ImportView,
     PublicVersionRecipeResponse,
     RecipeSearchFacets,
     StartLaterPublicVersionRequest,
@@ -141,6 +143,12 @@ export type {
  * DERIVED from the generated contract rather than declared, so it cannot drift from what the service sends.
  */
 export type RecipeSearchFacetCounts = RecipeSearchFacets['tags'];
+
+/** `getImportItem`'s result: one item, and the caller's import allowance from the same answer. */
+export interface ImportItemRead {
+    readonly item: ImportItemSummary;
+    readonly allowance: ImportView['allowance'];
+}
 
 /** What `startPublicVersion` starts from: an import item, or a saved recipe (the later route). */
 export type StartPublicVersionInput =

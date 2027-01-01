@@ -217,13 +217,25 @@ _No Lambda, queue, topic, alarm, ECS service or SSM parameter is declared in thi
 
 Not summarised here (out of this manifest's scope): `aws-cdk-lib.CfnOutput`, `aws-cdk-lib/aws-ec2.SecurityGroup`, `aws-cdk-lib/aws-ec2.Vpc`.
 
+### `kitchensink-public-reader-key-{stage}`
+
+Construct `PublicReaderKeyStack` — `packages/infra/global/lib/platform/PublicReaderKeyStack.ts`
+
+| kind | logical id | handler / name template | only when |
+| --- | --- | --- | --- |
+| lambdaFunction | `SigningKeyProvisioner` | `—` | — |
+| ssmParameter | `JwkSetParameter` | `—` | — |
+| ssmParameter | `SigningKeySecretParameter` | `—` | — |
+
+Not summarised here (out of this manifest's scope): `aws-cdk-lib/aws-logs-destinations.LambdaDestination`, `aws-cdk-lib/aws-logs.SubscriptionFilter`.
+
 ### `kitchensink-remote-search-shared-{stage}`
 
 Construct `RemoteSearchSharedStack` — `packages/infra/global/lib/platform/RemoteSearchSharedStack.ts`
 
 | kind | logical id | handler / name template | only when |
 | --- | --- | --- | --- |
-| lambdaFunction | `SigningKeyProvisioner` | `—` | — | handler is not a literal: hasLambdaAsset ? 'remoteSearchSigningKey/handler.handler' : 'index.handler'
+| lambdaFunction | `SigningKeyProvisioner` | `—` | — |
 | ssmParameter | `CachePolicyIdParameter` | `—` | — |
 | ssmParameter | `KeyGroupIdParameter` | `—` | — |
 | ssmParameter | `KeyPairIdParameter` | `—` | — |
@@ -231,7 +243,7 @@ Construct `RemoteSearchSharedStack` — `packages/infra/global/lib/platform/Remo
 | ssmParameter | `OriginRequestPolicyIdParameter` | `—` | — |
 | ssmParameter | `SigningKeySecretParameter` | `—` | — |
 
-Not summarised here (out of this manifest's scope): `aws-cdk-lib.CustomResource`, `aws-cdk-lib/aws-cloudfront.CachePolicy`, `aws-cdk-lib/aws-cloudfront.FunctionUrlOriginAccessControl`, `aws-cdk-lib/aws-cloudfront.KeyGroup`, `aws-cdk-lib/aws-cloudfront.OriginRequestPolicy`, `aws-cdk-lib/aws-cloudfront.PublicKey`, `aws-cdk-lib/aws-iam.PolicyStatement`, `aws-cdk-lib/aws-iam.Role`, `aws-cdk-lib/aws-iam.ServicePrincipal`, `aws-cdk-lib/aws-logs-destinations.LambdaDestination`, `aws-cdk-lib/aws-logs.LogGroup`, `aws-cdk-lib/aws-logs.SubscriptionFilter`, `aws-cdk-lib/aws-secretsmanager.Secret`, `aws-cdk-lib/custom-resources.Provider`.
+Not summarised here (out of this manifest's scope): `aws-cdk-lib/aws-cloudfront.CachePolicy`, `aws-cdk-lib/aws-cloudfront.FunctionUrlOriginAccessControl`, `aws-cdk-lib/aws-cloudfront.KeyGroup`, `aws-cdk-lib/aws-cloudfront.OriginRequestPolicy`, `aws-cdk-lib/aws-cloudfront.PublicKey`, `aws-cdk-lib/aws-logs-destinations.LambdaDestination`, `aws-cdk-lib/aws-logs.SubscriptionFilter`.
 
 ### `kitchensink-sandbox-scheduler-{stage}`
 
@@ -389,6 +401,7 @@ Construct `RecipeServiceStack` — `packages/services/recipe-service/infra/lib/R
 
 | kind | logical id | handler / name template | only when |
 | --- | --- | --- | --- |
+| alarm | `FingerprintCheckFailedAlarm` | `kitchensink-recipe-fingerprint-check-failed-{stage}` | `props.alarmsEnabled` |
 | alarm | `SourceCorrectionVolumeAlarm` | `kitchensink-recipe-source-corrected-{stage}` | `props.alarmsEnabled` |
 | alarm | `SourceHoldClearVolumeAlarm` | `kitchensink-recipe-source-hold-cleared-{stage}` | `props.alarmsEnabled` |
 | ecsService | `RecipeApiService` | `—` | — |

@@ -9,7 +9,7 @@ import { z } from 'zod';
 import { everyLine } from './evaluationSet.js';
 import { requireJson } from './privateFolder.js';
 import { BakeOffRefusal } from './refusal.js';
-import { FAULT_KINDS } from './scoreReading.js';
+import { CONTROL_KINDS, FAULT_KINDS } from './scoreReading.js';
 
 const line = {
     recipeId: z.string(),
@@ -22,8 +22,19 @@ const line = {
 /** The higher of the two wording measures, each over its limit. Missing when the text is too short to measure. */
 const nearness = z.number().nonnegative().optional();
 
+/** @returns The name of a reading, which becomes a folder and a file name, so it can lead nowhere else. Pure. */
+export function requireReadingName(name: string): string {
+    if (!/^[A-Za-z0-9-]+$/u.test(name)) {
+        throw new BakeOffRefusal('the name of the reading takes letters, digits and hyphens');
+    }
+
+    return name;
+}
+
 export const JUDGED_FILE = 'judged.jsonl';
 export const PAIRS_FILE = 'pairs.jsonl';
+/** Steps written by hand from a recipe: a text of the set, so `delete` removes it. */
+export const HAND_FILE = 'hand.jsonl';
 export const PAGE_FILE = 'owner.html';
 export const BUILT_FILE = 'owner.json';
 export const KEY_FILE = 'key.json';
@@ -35,7 +46,7 @@ const plantsFile = (reading: string): string => `plants-${reading}.json`;
 export const listFile = (list: 'choice' | 'owner'): string => `list-${list}.json`;
 
 /** `judged.jsonl`: one line for each attempt that counts, the shown one or the refused ones. */
-const judgedSchema = z.discriminatedUnion('verdict', [
+export const judgedSchema = z.discriminatedUnion('verdict', [
     z.strictObject({ ...line, verdict: z.literal('passed'), nearness }),
     z.strictObject({
         ...line,
@@ -46,31 +57,43 @@ const judgedSchema = z.discriminatedUnion('verdict', [
 ]);
 
 /** `pairs.jsonl`: the pairs that the limit table picked for a reader. */
-const pairSchema = z.strictObject(line);
+export const pairSchema = z.strictObject(line);
 
 /** `plants-<reading>.json`: a list of these. */
 const plantSchema = z.strictObject({
     recipeId: z.string(),
     model: z.string(),
     steps: z.array(z.string()),
-    kind: z.enum(FAULT_KINDS),
+    /** A planted fault, or a control of a comparison. */
+    kind: z.enum([...FAULT_KINDS, ...CONTROL_KINDS]),
     where: z.string(),
 });
 
 export const listSchema = z.strictObject({ ids: z.array(z.string()).min(1), digest: z.string() });
 
-export const keySchema = z.strictObject({
-    kind: z.enum(['reading', 'refused', 'pairs']),
-    items: z.array(
-        z.strictObject({
-            label: z.string(),
-            recipeId: z.string(),
-            model: z.string(),
-            attempt: z.int().positive().nullable(),
-            planted: z.enum(FAULT_KINDS).nullable(),
-        }),
-    ),
-});
+const faultReadingSchema = z.enum(['reading', 'refused', 'pairs']);
+
+export const kindSchema = z.union([faultReadingSchema, z.literal('compare')]);
+
+const keyItem = {
+    label: z.string(),
+    recipeId: z.string(),
+    model: z.string(),
+    attempt: z.int().positive().nullable(),
+};
+
+export const keySchema = z.discriminatedUnion('kind', [
+    z.strictObject({
+        kind: faultReadingSchema,
+        items: z.array(z.strictObject({ ...keyItem, planted: z.enum(FAULT_KINDS).nullable() })),
+    }),
+    z.strictObject({
+        kind: z.literal('compare'),
+        items: z.array(
+            z.strictObject({ ...keyItem, planted: z.enum(CONTROL_KINDS).nullable(), ours: z.enum(['A', 'B']) }),
+        ),
+    }),
+]);
 
 /** A reader's answer. The label takes no free text, so no refusal can print one. */
 export const answerSchema = z.strictObject({
@@ -98,6 +121,13 @@ export const ownerAnswersSchema = z.strictObject({
     answers: z.array(z.strictObject({ id: z.string(), answer: z.string().optional(), note: z.string().optional() })),
 });
 
+/** @returns What one result is known by. Pure. */
+export const resultKeyOf = ({
+    recipeId,
+    model,
+    attempt,
+}: Omit<Line, 'attempt'> & { readonly attempt?: number | null }) => JSON.stringify([recipeId, model, attempt]);
+
 interface Line {
     readonly recipeId: string;
     readonly model: string;
@@ -109,7 +139,7 @@ function once<T extends Line>(lines: readonly T[], file: string): readonly T[] {
     const seen = new Set<string>();
 
     for (const { recipeId, model, attempt } of lines) {
-        const key = JSON.stringify([recipeId, model, attempt]);
+        const key = resultKeyOf({ recipeId, model, attempt });
 
         if (seen.has(key)) {
             throw new BakeOffRefusal(`${file}: ${recipeId} ${model} stands twice`);

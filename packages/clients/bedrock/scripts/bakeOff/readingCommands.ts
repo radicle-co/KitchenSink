@@ -17,12 +17,13 @@ import { sha256Hex } from './digest.js';
 import { loadSet, readNames, recipeOf, type EvaluationSet, type SetPart } from './evaluationSet.js';
 import { markFacts } from './markFacts.js';
 import { OWNER_ANSWERS, ownerPage, pageDigestOf, type PageRecipe } from './ownerPage.js';
-import { assertPrivateFolder, requireJson, writeJson, writePrivate } from './privateFolder.js';
+import { assertPrivateFolder, requireJson, writeJson, jsonLinesOf, writePrivate } from './privateFolder.js';
 import {
     BUILT_FILE,
+    HAND_FILE,
     JUDGED_FILE,
     KEY_FILE,
-    keySchema,
+    kindSchema,
     listFile,
     listSchema,
     ownerAnswersSchema,
@@ -32,14 +33,20 @@ import {
     PLANTS_FILE,
     readJudged,
     readPairs,
+    requireReadingName,
     readPlants,
 } from './readingFiles.js';
-import { buildPack, type PackItem } from './readingPack.js';
-import { BakeOffRefusal } from './refusal.js';
+import { buildComparisonPack, buildPack, type PackItem } from './readingPack.js';
+import { BakeOffRefusal, required } from './refusal.js';
 import { score } from './scoreCommands.js';
-import type { ReadingKind } from './scoreReading.js';
+import { CONTROL_KINDS, type ReadingKind } from './scoreReading.js';
 
 type Print = (line: string) => void;
+
+/** The kinds of fault that every fault reading plants. */
+const REQUIRED_PLANTS = ['too close', 'wrong order'] as const;
+/** The controls of a comparison, of each kind. */
+const CONTROLS_OF_A_KIND = 3;
 
 /** The options of one command. */
 interface Options {
@@ -58,14 +65,6 @@ interface Command {
     readonly name: string | undefined;
     readonly options: Options;
     readonly print: Print;
-}
-
-function required<T>(value: T | undefined, what: string): T {
-    if (value === undefined) {
-        throw new BakeOffRefusal(`${what} is missing`);
-    }
-
-    return value;
 }
 
 const idsIn = (set: EvaluationSet, parts: readonly SetPart[]): ReadonlySet<string> =>
@@ -155,6 +154,54 @@ function listIds(command: Command): readonly string[] {
     return ids;
 }
 
+/**
+ * A comparison takes its controls and nothing else. A reading of faults takes none of them.
+ *
+ * @throws {BakeOffRefusal} When the planted answers do not fit the reading.
+ */
+function requirePlants(kind: 'reading' | 'compare', plants: ReturnType<typeof readPlants>): void {
+    const countOf = (planted: string): number => plants.filter((plant) => plant.kind === planted).length;
+
+    if (kind === 'compare') {
+        const controlsOnly = plants.length === CONTROL_KINDS.length * CONTROLS_OF_A_KIND;
+
+        if (!controlsOnly || !CONTROL_KINDS.every((control) => countOf(control) === CONTROLS_OF_A_KIND)) {
+            throw new BakeOffRefusal(
+                `a comparison takes ${String(CONTROLS_OF_A_KIND)} planted ones of each kind, ${CONTROL_KINDS.join(' and ')}, and no other`,
+            );
+        }
+
+        return;
+    }
+
+    if (plants.length === 0) {
+        throw new BakeOffRefusal('the reading has no planted fault');
+    }
+
+    const control = CONTROL_KINDS.find((planted) => countOf(planted) > 0);
+
+    if (control !== undefined) {
+        throw new BakeOffRefusal(`the kind ${control} belongs to a comparison`);
+    }
+
+    const absent = REQUIRED_PLANTS.find((planted) => countOf(planted) === 0);
+
+    if (absent !== undefined) {
+        throw new BakeOffRefusal(`the reading has no planted one of the kind ${absent}`);
+    }
+}
+
+/** One pack is for one model and the 30 of the choice: a source that stood twice would tell which text it is. */
+function requireOnePackOfChoice({ options }: Command, models: readonly string[]): void {
+    if (models.length !== 1) {
+        throw new BakeOffRefusal('a comparison takes one model');
+    }
+
+    if (options.list !== 'choice') {
+        throw new BakeOffRefusal('a comparison takes --list choice');
+    }
+}
+
 /** What one reading holds: real results, and for the reading of results the planted answers beside them. */
 function packItems(command: Command, kind: ReadingKind): readonly PackItem[] {
     const { folder, set, options } = command;
@@ -171,6 +218,11 @@ function packItems(command: Command, kind: ReadingKind): readonly PackItem[] {
     }
 
     const models = required(options.model, '--model');
+
+    if (kind === 'compare') {
+        requireOnePackOfChoice(command, models);
+    }
+
     const rows = judgedRows(command).filter((row) => models.includes(row.model));
 
     // Before the filter by part: a held id in the results is a fault to hear about, not a line to skip.
@@ -193,13 +245,7 @@ function packItems(command: Command, kind: ReadingKind): readonly PackItem[] {
 
     const plants = readPlants(folder, readingName(command));
 
-    if (plants.length === 0) {
-        throw new BakeOffRefusal('the reading has no planted fault');
-    }
-
-    if (!plants.some((plant) => plant.kind === 'too close')) {
-        throw new BakeOffRefusal('the reading has no planted copy, of the kind too close');
-    }
+    requirePlants(kind, plants);
 
     const silent = models.find((model) => !items.some((item) => item.model === model));
 
@@ -219,28 +265,22 @@ function packItems(command: Command, kind: ReadingKind): readonly PackItem[] {
     ];
 }
 
-/** The name becomes a folder and a file name, so it can lead nowhere else. */
 function readingName({ name }: Command): string {
-    const given = required(name, 'the name of the reading');
-
-    if (!/^[A-Za-z0-9-]+$/u.test(given)) {
-        throw new BakeOffRefusal('the name of the reading takes letters, digits and hyphens');
-    }
-
-    return given;
+    return requireReadingName(required(name, 'the name of the reading'));
 }
 
 const readingFolder = (command: Command): string => join(command.folder, 'readings', readingName(command));
 
 function pack(command: Command): void {
-    const kind = required(keySchema.shape.kind.safeParse(command.options.kind).data, '--kind');
+    const kind = required(kindSchema.safeParse(command.options.kind).data, '--kind');
     const target = readingFolder(command);
 
     if (existsSync(target)) {
         throw new BakeOffRefusal('this reading is packed already');
     }
 
-    const built = buildPack(
+    const build = kind === 'compare' ? buildComparisonPack : buildPack;
+    const built = build(
         packItems(command, kind),
         (id) => {
             const { title, ingredients, steps, servings, times } = recipeOf(command.set, id);
@@ -252,7 +292,7 @@ function pack(command: Command): void {
     );
 
     mkdirSync(join(target, 'reader'), { recursive: true, mode: 0o700 });
-    writePrivate(join(target, 'reader', 'pack.jsonl'), built.pack.map((item) => `${JSON.stringify(item)}\n`).join(''));
+    writePrivate(join(target, 'reader', 'pack.jsonl'), jsonLinesOf(built.pack));
     writeJson(join(target, KEY_FILE), { kind, items: built.key });
     command.print(`${String(built.pack.length)} results to read`);
 }
@@ -303,6 +343,7 @@ function remove(command: Command): void {
         ANSWERS_FILE,
         JUDGED_FILE,
         PAIRS_FILE,
+        HAND_FILE,
         PAGE_FILE,
         ...readdirSync(folder).filter((file) => PLANTS_FILE.test(file)),
         ...(existsSync(readings) ? readdirSync(readings).map((name) => join('readings', name, 'reader')) : []),

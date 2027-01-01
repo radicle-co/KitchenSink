@@ -209,12 +209,17 @@ export const recipeServiceKeys = {
     parseJob: (id: string) => ['recipe-service', 'parse-jobs', 'detail', id] as const,
     /** Prefix over every read of an import. A command that knows only a job's id stales them all. */
     imports: ['recipe-service', 'imports'] as const,
+    /** Prefix over every read of ONE import. */
+    importEntries: (importId: string) => ['recipe-service', 'imports', importId] as const,
     /** One item of an import, by its ordinal. */
     importItem: (importId: string, ordinal: number) => ['recipe-service', 'imports', importId, ordinal] as const,
     /** One public-version job. Its own namespace, like `parseJob`; a key holds ids only, never recipe text. */
     publicVersionJob: (jobId: string) => ['recipe-service', 'public-version-jobs', jobId] as const,
     /** The later route's offer for one saved recipe. */
     publicVersionOffer: (recipeId: string) => ['recipe-service', 'public-version-offer', recipeId] as const,
+    /** The same offer as asked under one version that is ready. */
+    publicVersionOfferFor: (recipeId: string, jobId: string, attempts: number | undefined) =>
+        ['recipe-service', 'public-version-offer', recipeId, jobId, attempts] as const,
 } as const;
 
 // ─── Cache policy (per-domain staleTime — see the module doc for the rationale behind each value) ──
@@ -776,6 +781,24 @@ function publicVersionPollIntervalOf(job: PublicVersionJobResponse | undefined, 
 }
 
 /**
+ * `queryOptions` factories for the import's reads.
+ *
+ * @param client - The configured client the factories' fetchers call through.
+ * @returns The item builder.
+ */
+export function importQueries(client: RecipeServiceClient) {
+    return {
+        /** One item by its ordinal. Never taken as fresh: what the item is decides which page opens. */
+        item: (importId: string, ordinal: number) =>
+            queryOptions({
+                queryKey: recipeServiceKeys.importItem(importId, ordinal),
+                queryFn: () => client.getImportItem(importId, ordinal),
+                staleTime: 0,
+            }),
+    };
+}
+
+/**
  * `queryOptions` factories for the public version's reads (003B).
  *
  * @param client - The configured client the factories' fetchers call through.
@@ -799,6 +822,13 @@ export function publicVersionQueries(client: RecipeServiceClient) {
                 gcTime: 0,
                 // Asked at the press: without a connection it fails at once, where the app's default would wait.
                 networkMode: 'always',
+            }),
+        /** The same offer under a version that is ready: asked once for each attempt of that job. */
+        versionOffer: (recipeId: string, jobId: string, attempts: number | undefined) =>
+            queryOptions({
+                queryKey: recipeServiceKeys.publicVersionOfferFor(recipeId, jobId, attempts),
+                queryFn: () => client.getPublicVersionOffer(recipeId),
+                staleTime: Infinity,
             }),
     };
 }

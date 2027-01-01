@@ -23,6 +23,7 @@ import { nativeTokens } from '@commise/ui/native';
 import type { FC } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 
+import { spokenRowHint } from './model.js';
 import type { ProfileRowProps } from './props.js';
 import { usePressFill } from '@commise/ui/surface-tone';
 import { LabelValuePair } from './LabelValuePair.native.js';
@@ -36,6 +37,7 @@ export const ProfileRow: FC<ProfileRowProps> = ({
     label,
     value,
     hint,
+    spokenHint,
     tone,
     chevron,
     busy = false,
@@ -46,18 +48,17 @@ export const ProfileRow: FC<ProfileRowProps> = ({
     const wash = usePressFill();
     const row = useScreenReaderFocusOnSignal<View>(focusSignal);
 
-    const labelLines = (
-        <>
-            <Text typeRole="body" color={tone === 'danger' ? '$dangerText' : '$ink'}>
-                {label}
-            </Text>
-            {hint === undefined ? null : (
-                <Text typeRole="caption" color="$inkMuted">
-                    {hint}
-                </Text>
-            )}
-        </>
+    const labelText = (
+        <Text typeRole="body" color={tone === 'danger' ? '$dangerText' : '$ink'}>
+            {label}
+        </Text>
     );
+    const hintText =
+        hint === undefined ? null : (
+            <Text typeRole="caption" color="$inkMuted">
+                {hint}
+            </Text>
+        );
 
     return (
         <Pressable
@@ -65,18 +66,18 @@ export const ProfileRow: FC<ProfileRowProps> = ({
             role="button"
             // Named by the label alone; the value and the hint are what a screen reader adds after the name.
             aria-label={label}
-            accessibilityHint={[value, hint].filter((part) => part !== undefined).join('. ') || undefined}
+            accessibilityHint={spokenRowHint([value, hint, spokenHint])}
             accessibilityState={{ busy }}
             aria-busy={busy}
             disabled={busy || inert}
             onPress={onPress}
             style={({ pressed }) => [styles.row, pressed ? { backgroundColor: wash } : null]}
         >
-            {value === undefined ? (
-                <View style={styles.text}>{labelLines}</View>
-            ) : (
-                <LabelValuePair label={labelLines} value={value} />
-            )}
+            {/* The hint stays out of the pair: a label beside a value never shrinks, so a long hint would push it out. */}
+            <View style={styles.text}>
+                {value === undefined ? labelText : <LabelValuePair label={labelText} value={value} />}
+                {hintText}
+            </View>
             {chevron ? <Icon name="chevronRight" size={20} tone="inkMuted" /> : null}
         </Pressable>
     );

@@ -22,7 +22,15 @@ describe('nativeTokens.elevation — Android elevation by level', () => {
             Object.entries(nativeTokens.elevation).map(([level, shadow]) => [level, shadow.elevation]),
         );
 
-        expect(levels).toEqual({ sm: 1, md: 2, lg: 3, xl: 6, glow: 0 });
+        expect(levels).toEqual({ sm: 1, md: 2, lg: 3, xl: 6, glow: 0, up: 0 });
+    });
+
+    it('casts the dock’s shadow upwards, from the design’s last layer', () => {
+        expect(nativeTokens.elevation.up).toMatchObject({
+            shadowOffset: { width: 0, height: -8 },
+            shadowRadius: 26,
+            shadowOpacity: 0.13,
+        });
     });
 
     it('no longer reads the elevation off the shadow’s vertical offset', () => {

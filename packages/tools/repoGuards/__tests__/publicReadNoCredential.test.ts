@@ -188,3 +188,49 @@ describe('the tree', () => {
         expect(findings).toEqual([]);
     });
 });
+
+/** What would let a variable change an answer: `process.env`, or a module of the service's configuration. Pure. */
+function environmentReads(source: SourceFile): readonly string[] {
+    const found: string[] = [];
+
+    visit(parse(source), (node) => {
+        const module = ts.isImportTypeNode(node) ? importTypeModule(node) : moduleNamedBy(node);
+
+        if (module === '@nestjs/config' || module?.split('/').includes('config') === true) {
+            found.push(module);
+        }
+
+        if (
+            ts.isPropertyAccessExpression(node) &&
+            ts.isIdentifier(node.expression) &&
+            node.expression.text === 'process' &&
+            node.name.text === 'env'
+        ) {
+            found.push('process.env');
+        }
+    });
+
+    return found;
+}
+
+describe('no environment variable opens the public read', () => {
+    it.each([
+        ['a variable', "const on = process.env['OPEN'];"],
+        ['the service configuration', "import { config } from '../../config/loadConfig.js';"],
+        ['the configuration module', "import { ConfigService } from '@nestjs/config';"],
+    ])('finds %s', (_name, contents) => {
+        expect(environmentReads(inPublicRead(contents))).not.toEqual([]);
+    });
+
+    it('reads none in the tree', () => {
+        const findings = presentFiles([SCOPE])
+            .filter((file) => file.endsWith('.ts') && !isTestFile(file))
+            .flatMap((file) =>
+                environmentReads({ file, contents: readFileSync(path.join(repoRoot, file), 'utf8') }).map(
+                    (what) => `${file}: ${what}`,
+                ),
+            );
+
+        expect(findings).toEqual([]);
+    });
+});

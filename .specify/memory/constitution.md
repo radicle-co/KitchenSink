@@ -1,6 +1,11 @@
 <!--
 SYNC IMPACT REPORT
 ==================
+Version change: 3.0.0 → 3.1.0 (MINOR, because guidance is added and nothing that was allowed or banned changes sides)
+  - Principle IX(c): a named place filled by nesting a part inside it is allowed and is the required form
+    (CODING_STANDARDS §11.1, ADR-0118). Passing a part through a prop stays forbidden. Owner ruling 2026-12-31.
+    Existing uses stay under the 3.0.0 migration plan, issue #623.
+
 Version change: 2.2.0 → 3.0.0 (MAJOR, because a mode prop that Principle IX(c) allowed in the orchestration layer
 is now banned in every layer, an incompatible redefinition inside the principle; the 1.3.0 → 2.0.0 entry classed
 changes of that kind as MAJOR)
@@ -474,9 +479,10 @@ deadline waives it; only a dated owner ruling can.
   data fetching, no mutations and no side effects.
 - **No prop selects behaviour, in any layer, and no prop carries a component** (absolute law, owner rulings
   2026-12-06; CODING_STANDARDS §11.1). An orchestration component chooses the right render components from its OWN
-  data and state and nests them as plain children; a prop passed in never makes that choice. State props on the
-  closed state list, token-only appearance unions and data shown when present are not switches. Every component
-  declares its kind, render or orchestration.
+  data and state and nests them as plain children; a prop passed in never makes that choice. A named place that is
+  filled by nesting a part inside it is allowed, and is the required form. State props on the closed state list,
+  token-only appearance unions and data shown when present are not switches. Every component declares its kind,
+  render or orchestration.
 - **Refs are near-forbidden**: permitted only to wrap a genuinely external, non-declarative
   system with no alternative.
 - **Effects only synchronise with an external system.** Derive, do not store: a value
@@ -552,4 +558,4 @@ All agents and reviewers MUST check this constitution before beginning any
 implementation. The plan template's **Constitution Check** gate MUST be completed
 before Phase 0 research and re-checked after Phase 1 design.
 
-**Version**: 3.0.0 | **Ratified**: 2026-04-06 | **Last Amended**: 2026-12-06
+**Version**: 3.1.0 | **Ratified**: 2026-04-06 | **Last Amended**: 2026-12-31

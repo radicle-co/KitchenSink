@@ -22,6 +22,10 @@ import {
     SOURCE_HOLD_CLEARED_DAILY_THRESHOLD,
     SOURCE_HOLD_CLEARED_METRIC,
 } from '@kitchensink/recipe-core/source-event-names';
+import {
+    FINGERPRINT_CHECK_FAILED_METRIC,
+    PUBLIC_VERSION_NAMESPACE,
+} from '@kitchensink/recipe-core/public-version/event-names';
 import { METRIC_STAGE_DIMENSION } from '@kitchensink/metric-dimensions';
 import { recipeDatabaseNameForStage } from '@kitchensink/recipe-core/database-name';
 import { fingerprintKeyringSecretName } from '@kitchensink/recipe-core/public-version/fingerprint-keyring-name';
@@ -1430,10 +1434,10 @@ describe('the source-correction volume alarm (ADR-0100)', () => {
             Properties: { Protocol: 'email', Endpoint: 'ops@example.com' },
         });
 
-        // The correction alarm and the hold-clear alarm (ADR-0106) share the one topic.
-        expect(Object.keys(template.findResources('AWS::CloudWatch::Alarm'))).toHaveLength(2);
+        // The correction alarm, the hold-clear alarm (ADR-0106) and the fingerprint check alarm share the one topic.
+        expect(Object.keys(template.findResources('AWS::CloudWatch::Alarm'))).toHaveLength(3);
         expect(topics).toHaveLength(1);
-        expect(Object.keys(notifying)).toHaveLength(2);
+        expect(Object.keys(notifying)).toHaveLength(3);
         expect(Object.keys(policies)).toHaveLength(1);
         expect(Object.keys(subscriptions)).toHaveLength(1);
     });
@@ -1444,7 +1448,7 @@ describe('the source-correction volume alarm (ADR-0100)', () => {
             Properties: { Dimensions: [{ Name: METRIC_STAGE_DIMENSION, Value: 'pr-73' }] },
         });
 
-        expect(Object.keys(matching)).toHaveLength(2);
+        expect(Object.keys(matching)).toHaveLength(3);
     });
 
     it('creates NO alarm while the stage switch is off, and the topic stays (a topic nothing publishes to costs nothing)', () => {
@@ -1503,6 +1507,131 @@ describe('the hold-clear volume alarm (ADR-0106)', () => {
         });
 
         expect(Object.keys(matching)).toHaveLength(0);
+    });
+});
+
+describe('the alarm on a failed fingerprint check', () => {
+    const ENABLED = { alarmsEnabled: true, alertEmail: 'ops@example.com' } as const;
+
+    it('fires at one failure in a day, on the Stage dimension, into the service alarm topic', () => {
+        const template = synthTemplate('prod', 'prod', undefined, ENABLED);
+        const topics = Object.keys(template.findResources('AWS::SNS::Topic'));
+        const matching = template.findResources('AWS::CloudWatch::Alarm', {
+            Properties: {
+                AlarmName: 'kitchensink-recipe-fingerprint-check-failed-prod',
+                Namespace: PUBLIC_VERSION_NAMESPACE,
+                MetricName: FINGERPRINT_CHECK_FAILED_METRIC,
+                Dimensions: [{ Name: METRIC_STAGE_DIMENSION, Value: 'prod' }],
+                Statistic: 'Sum',
+                Period: 86400,
+                EvaluationPeriods: 1,
+                Threshold: 1,
+                ComparisonOperator: 'GreaterThanOrEqualToThreshold',
+                TreatMissingData: 'notBreaching',
+                AlarmActions: [{ Ref: topics[0] }],
+            },
+        });
+
+        expect(Object.keys(matching)).toHaveLength(1);
+    });
+
+    it('is not created while the stage switch is off', () => {
+        const template = synthTemplate('pr-12', 'sandbox');
+        const matching = template.findResources('AWS::CloudWatch::Alarm', {
+            Properties: { MetricName: FINGERPRINT_CHECK_FAILED_METRIC },
+        });
+
+        expect(Object.keys(matching)).toHaveLength(0);
+    });
+});
+
+describe('the public-reader signing key (003A)', () => {
+    const conditionKey = 'secretsmanager:ResourceTag/kitchensink:base-stage';
+
+    type Statement = { Action?: string | string[]; Resource?: unknown; Condition?: object };
+
+    interface Policy {
+        readonly Properties: {
+            readonly Roles: { Ref?: string }[];
+            readonly PolicyDocument: { Statement: Statement[] };
+        };
+    }
+
+    /** The logical id and statements of each inline policy attached to the role whose logical id has this prefix. */
+    function policiesOf(template: Template, rolePrefix: string): readonly [string, Statement[]][] {
+        return Object.entries(template.findResources('AWS::IAM::Policy') as Record<string, Policy>)
+            .filter(([, policy]) => policy.Properties.Roles.some((role) => role.Ref?.startsWith(rolePrefix)))
+            .map(([id, policy]) => [id, policy.Properties.PolicyDocument.Statement]);
+    }
+
+    const secretStatements = (template: Template, rolePrefix: string): readonly Statement[] =>
+        policiesOf(template, rolePrefix)
+            .flatMap(([, statements]) => statements)
+            .filter((statement) => [statement.Action].flat().some((action) => action?.startsWith('secretsmanager:')));
+
+    it.each([
+        ['prod', 'prod'],
+        ['pr-73', 'sandbox'],
+    ])('gives the %s container the signing secret of the %s base stage', (stage, baseStage) => {
+        const template = synthTemplate(stage, baseStage);
+        const parameters = template.findParameters('*', {
+            Default: `/kitchensink/${baseStage}/public-reader/signing-key-secret-arn`,
+        });
+        const [parameterId] = Object.keys(parameters);
+
+        template.hasResourceProperties('AWS::ECS::TaskDefinition', {
+            ContainerDefinitions: [
+                Match.objectLike({
+                    Secrets: [{ Name: 'RECIPE_PUBLIC_READER_SIGNING_KEY', ValueFrom: { Ref: parameterId } }],
+                }),
+            ],
+        });
+    });
+
+    it.each([
+        ['prod', 'prod'],
+        ['pr-73', 'sandbox'],
+    ])('lets the %s execution role read the key by its tag, at the %s stage only', (stage, baseStage) => {
+        const template = synthTemplate(stage, baseStage);
+        const [pointerId] = Object.keys(
+            template.findParameters('*', { Default: `/kitchensink/${baseStage}/public-reader/signing-key-secret-arn` }),
+        );
+        // Two statements: CDK's own one for the pointer's ARN, and this grant.
+        expect(secretStatements(template, 'RecipeTaskExecutionRole')).toStrictEqual([
+            {
+                Action: 'secretsmanager:GetSecretValue',
+                Effect: 'Allow',
+                Resource: 'arn:aws:secretsmanager:us-east-1:123456789012:secret:*',
+                Condition: {
+                    StringEquals: {
+                        'secretsmanager:ResourceTag/kitchensink:key': 'public-reader-signing',
+                        [conditionKey]: baseStage,
+                    },
+                },
+            },
+            {
+                Action: ['secretsmanager:GetSecretValue', 'secretsmanager:DescribeSecret'],
+                Effect: 'Allow',
+                Resource: { Ref: pointerId },
+            },
+        ]);
+        // The API itself reads only the fingerprint keyring, never this key.
+        expect(
+            secretStatements(template, 'RecipeApiTaskRole').filter(
+                (statement) => !JSON.stringify(statement).includes('fingerprint-keyring'),
+            ),
+        ).toStrictEqual([]);
+    });
+
+    it('starts the service only after the execution role may read the key', () => {
+        const template = synthTemplate('prod', 'prod');
+        const [executionPolicy] = policiesOf(template, 'RecipeTaskExecutionRole').map(([id]) => id);
+        const services = Object.values(
+            template.findResources('AWS::ECS::Service') as Record<string, { readonly DependsOn: string[] }>,
+        );
+
+        expect(executionPolicy).toBeDefined();
+        expect(services.flatMap((service) => service.DependsOn)).toContain(executionPolicy);
     });
 });
 

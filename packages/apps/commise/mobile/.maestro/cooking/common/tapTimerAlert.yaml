@@ -1,0 +1,37 @@
+appId: ${APP_ID}
+---
+# Sub-flow: from the home screen, open the phone's list of notifications, wait there for the timer's alert and open it.
+# The list is opened first, because a banner stands for a few seconds only. Android may deliver late without the exact
+# alarm permission, so the wait is long, and no longer than 180 s: the run holds the device lock.
+- swipe:
+      start: 50%, 0%
+      end: 50%, 80%
+- extendedWaitUntil:
+      visible: '.*timer done.*'
+      timeout: 180000
+# In an open list, iOS answers a tap on a new alert with a hint only, and takes no touch for some seconds. The swipe to
+# the right does what the tap does. A short swipe stops at the "Open" button, which stays.
+- runFlow:
+      when:
+          platform: Android
+      commands:
+          - tapOn: '.*timer done.*'
+- runFlow:
+      when:
+          platform: iOS
+      commands:
+          - swipe:
+                from:
+                    text: '.*timer done.*'
+                direction: RIGHT
+          - takeScreenshot: timerAlert_afterSwipe
+- runFlow:
+      when:
+          platform: iOS
+          visible: 'Open'
+      commands:
+          - tapOn: 'Open'
+          - takeScreenshot: timerAlert_afterOpen
+- extendedWaitUntil:
+      visible: 'Step.1 of 3'
+      timeout: 60000

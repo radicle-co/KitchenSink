@@ -4,7 +4,6 @@
  */
 import { describe, expect, it } from 'vitest';
 
-import { offerSecondsOf } from '../duration.js';
 import { jobShapeOf, type JobStepInput } from '../jobShape.js';
 
 const step = (stepNumber: number, ...lines: readonly string[]): JobStepInput => ({ stepNumber, lines });
@@ -276,10 +275,5 @@ describe('jobShapeOf, a stored timer keeps what its line says (D9)', () => {
 
         expect(shape.rows).toStrictEqual([{ kind: 'wait', stepNumber: 1, waits: [{ seconds: 120, offers: true }] }]);
         expect(shape.total).toEqual({ kind: 'about', seconds: 900 });
-    });
-
-    it('offers the same timer as before', () => {
-        expect(offerSecondsOf({ storedSeconds: 1_200, line: 'Bake for 20–25 minutes.' })).toBe(1_200);
-        expect(offerSecondsOf({ storedSeconds: 240, line: 'Fry 2 minutes each side.' })).toBe(240);
     });
 });

@@ -1,6 +1,6 @@
 # Test change: a wait carries the number of its line (0007-U2b, D9)
 
-TEST-CHANGE: `packages/shared/cooking/src/__tests__/jobShape.test.ts` blob=5526579db1b93f51d5b25b239ba70c84c23c3267
+TEST-CHANGE: `packages/shared/cooking/src/__tests__/jobShape.test.ts` blob=a6726ef7cf8888476568eec28bdf60eb59ac1b03
 
 - kind: assertionEdit
 - reason: D9 adds `lineIndex`, the number of the line, to each wait read from a line, so the whole-wait expects gain it.

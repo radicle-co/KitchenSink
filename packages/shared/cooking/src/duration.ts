@@ -220,7 +220,10 @@ export interface Wait {
     readonly offers: boolean;
     /** Set when the time is for each repeat ("10 minutes each side"): the step takes it more than once. */
     readonly perRepeat?: true;
-    /** The index in the step's `lines` of the line that says the time. Absent for a stored time that no line says. */
+    /**
+     * The index in the step's `lines` of the line that says the time. Absent for a stored time that not exactly one line
+     * says.
+     */
     readonly lineIndex?: number;
 }
 
@@ -241,7 +244,7 @@ export interface StepWaitsInput {
 }
 
 /** The wait a reading states, or `undefined` when it states none or is under the shortest timer. */
-function waitOf(reading: DurationReading, lineIndex: number): Wait | undefined {
+export function waitOf(reading: DurationReading, lineIndex: number): Wait | undefined {
     if (reading.kind !== 'one' || reading.seconds * 1_000 < MIN_TIMER_MS) {
         return undefined;
     }

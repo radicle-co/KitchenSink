@@ -4,16 +4,16 @@
     "packageName": "@commise/ui",
     "layer": "design-system",
     "coverage": {
-        "components": 126,
-        "implementations": 196,
-        "props": 1796,
-        "documentedComponents": 126,
-        "implementationsWithModuleDoc": 196,
-        "implementationsWithComponentDoc": 182,
-        "documentedProps": 1402,
-        "implementationsWithKind": 165,
-        "componentsWithPatternTag": 125,
-        "crossPlatformComponents": 70
+        "components": 127,
+        "implementations": 198,
+        "props": 1798,
+        "documentedComponents": 127,
+        "implementationsWithModuleDoc": 198,
+        "implementationsWithComponentDoc": 184,
+        "documentedProps": 1404,
+        "implementationsWithKind": 167,
+        "componentsWithPatternTag": 126,
+        "crossPlatformComponents": 71
     },
     "components": [
         {
@@ -682,7 +682,7 @@
                             "typeDetail": null,
                             "required": true,
                             "defaultValue": null,
-                            "description": "The visible label. Also the accessible name unless {@link accessibilityLabel} overrides it.",
+                            "description": "The visible label. Also the accessible name unless {@link accessibilityLabel} overrides it. `null` shows the glyph\nalone, and then {@link accessibilityLabel} names the control.",
                             "declaredIn": "packages/apps/commise/ui/src/button/props.ts"
                         },
                         {
@@ -744,68 +744,11 @@
                         },
                         {
                             "name": "icon",
-                            "type": "enum",
-                            "typeDetail": [
-                                "\"house\"",
-                                "\"bookOpen\"",
-                                "\"compass\"",
-                                "\"plus\"",
-                                "\"clipboardPaste\"",
-                                "\"ellipsis\"",
-                                "\"chevronLeft\"",
-                                "\"x\"",
-                                "\"search\"",
-                                "\"copyPlus\"",
-                                "\"trash\"",
-                                "\"clock\"",
-                                "\"users\"",
-                                "\"flame\"",
-                                "\"star\"",
-                                "\"lock\"",
-                                "\"globe\"",
-                                "\"pencilLine\"",
-                                "\"timer\"",
-                                "\"pause\"",
-                                "\"play\"",
-                                "\"sun\"",
-                                "\"check\"",
-                                "\"arrowUp\"",
-                                "\"imagePlus\"",
-                                "\"listPlus\"",
-                                "\"chevronsLeft\"",
-                                "\"slidersHorizontal\"",
-                                "\"rotateCcw\"",
-                                "\"chevronDown\"",
-                                "\"eye\"",
-                                "\"eyeOff\"",
-                                "\"user\"",
-                                "\"minus\"",
-                                "\"chevronRight\"",
-                                "\"chevronUp\"",
-                                "\"refreshCw\"",
-                                "\"logIn\"",
-                                "\"logOut\"",
-                                "\"userPlus\"",
-                                "\"userX\"",
-                                "\"save\"",
-                                "\"settings\"",
-                                "\"camera\"",
-                                "\"image\"",
-                                "\"triangleAlert\"",
-                                "\"info\"",
-                                "\"calendar\"",
-                                "\"shoppingCart\"",
-                                "\"chartColumn\"",
-                                "\"bell\"",
-                                "\"menu\"",
-                                "\"list\"",
-                                "\"layoutGrid\"",
-                                "\"cookingPot\"",
-                                "\"listChecks\""
-                            ],
+                            "type": "\"house\" | \"bookOpen\" | \"compass\" | \"plus\" | \"clipboardPaste\" | \"ellipsis\" | \"chevronLeft\" | \"x\" | \"search\" | \"copyPlus\" | \"trash\" | \"clock\" | \"users\" | \"flame\" | \"star\" | \"lock\" | ... 41 more ...",
+                            "typeDetail": null,
                             "required": false,
                             "defaultValue": null,
-                            "description": "The meaning the button's glyph draws.\nThe meaning the button's glyph draws, if it has one.",
+                            "description": "The meaning the button's glyph draws. `null` says there is no room for it: the words stand alone.\nThe meaning the button's glyph draws, if it has one.\nThe meaning the button's glyph draws.",
                             "declaredIn": "packages/apps/commise/ui/src/button/props.ts"
                         },
                         {
@@ -853,7 +796,8 @@
                             "typeDetail": [
                                 "\"lg\"",
                                 "\"md\"",
-                                "\"sm\""
+                                "\"sm\"",
+                                "\"lgSnug\""
                             ],
                             "required": false,
                             "defaultValue": null,
@@ -892,7 +836,9 @@
                                 "\"secondary\"",
                                 "\"destructive\"",
                                 "\"ghost\"",
-                                "\"quiet\""
+                                "\"quiet\"",
+                                "\"soft\"",
+                                "\"raised\""
                             ],
                             "required": false,
                             "defaultValue": null,
@@ -973,7 +919,7 @@
                             "typeDetail": null,
                             "required": true,
                             "defaultValue": null,
-                            "description": "The visible label. Also the accessible name unless {@link accessibilityLabel} overrides it.",
+                            "description": "The visible label. Also the accessible name unless {@link accessibilityLabel} overrides it. `null` shows the glyph\nalone, and then {@link accessibilityLabel} names the control.",
                             "declaredIn": "packages/apps/commise/ui/src/button/props.ts"
                         },
                         {
@@ -1035,68 +981,11 @@
                         },
                         {
                             "name": "icon",
-                            "type": "enum",
-                            "typeDetail": [
-                                "\"house\"",
-                                "\"bookOpen\"",
-                                "\"compass\"",
-                                "\"plus\"",
-                                "\"clipboardPaste\"",
-                                "\"ellipsis\"",
-                                "\"chevronLeft\"",
-                                "\"x\"",
-                                "\"search\"",
-                                "\"copyPlus\"",
-                                "\"trash\"",
-                                "\"clock\"",
-                                "\"users\"",
-                                "\"flame\"",
-                                "\"star\"",
-                                "\"lock\"",
-                                "\"globe\"",
-                                "\"pencilLine\"",
-                                "\"timer\"",
-                                "\"pause\"",
-                                "\"play\"",
-                                "\"sun\"",
-                                "\"check\"",
-                                "\"arrowUp\"",
-                                "\"imagePlus\"",
-                                "\"listPlus\"",
-                                "\"chevronsLeft\"",
-                                "\"slidersHorizontal\"",
-                                "\"rotateCcw\"",
-                                "\"chevronDown\"",
-                                "\"eye\"",
-                                "\"eyeOff\"",
-                                "\"user\"",
-                                "\"minus\"",
-                                "\"chevronRight\"",
-                                "\"chevronUp\"",
-                                "\"refreshCw\"",
-                                "\"logIn\"",
-                                "\"logOut\"",
-                                "\"userPlus\"",
-                                "\"userX\"",
-                                "\"save\"",
-                                "\"settings\"",
-                                "\"camera\"",
-                                "\"image\"",
-                                "\"triangleAlert\"",
-                                "\"info\"",
-                                "\"calendar\"",
-                                "\"shoppingCart\"",
-                                "\"chartColumn\"",
-                                "\"bell\"",
-                                "\"menu\"",
-                                "\"list\"",
-                                "\"layoutGrid\"",
-                                "\"cookingPot\"",
-                                "\"listChecks\""
-                            ],
+                            "type": "\"house\" | \"bookOpen\" | \"compass\" | \"plus\" | \"clipboardPaste\" | \"ellipsis\" | \"chevronLeft\" | \"x\" | \"search\" | \"copyPlus\" | \"trash\" | \"clock\" | \"users\" | \"flame\" | \"star\" | \"lock\" | ... 41 more ...",
+                            "typeDetail": null,
                             "required": false,
                             "defaultValue": null,
-                            "description": "The meaning the button's glyph draws.\nThe meaning the button's glyph draws, if it has one.",
+                            "description": "The meaning the button's glyph draws. `null` says there is no room for it: the words stand alone.\nThe meaning the button's glyph draws, if it has one.\nThe meaning the button's glyph draws.",
                             "declaredIn": "packages/apps/commise/ui/src/button/props.ts"
                         },
                         {
@@ -1144,7 +1033,8 @@
                             "typeDetail": [
                                 "\"lg\"",
                                 "\"md\"",
-                                "\"sm\""
+                                "\"sm\"",
+                                "\"lgSnug\""
                             ],
                             "required": false,
                             "defaultValue": null,
@@ -1183,7 +1073,9 @@
                                 "\"secondary\"",
                                 "\"destructive\"",
                                 "\"ghost\"",
-                                "\"quiet\""
+                                "\"quiet\"",
+                                "\"soft\"",
+                                "\"raised\""
                             ],
                             "required": false,
                             "defaultValue": null,
@@ -9592,8 +9484,9 @@
                             "name": "ground",
                             "type": "enum",
                             "typeDetail": [
-                                "\"paper\"",
-                                "\"paperRaised\""
+                                "\"paperRaised\"",
+                                "\"paperCalm\"",
+                                "\"readingGround\""
                             ],
                             "required": true,
                             "defaultValue": null,
@@ -9635,8 +9528,9 @@
                             "name": "ground",
                             "type": "enum",
                             "typeDetail": [
-                                "\"paper\"",
-                                "\"paperRaised\""
+                                "\"paperRaised\"",
+                                "\"paperCalm\"",
+                                "\"readingGround\""
                             ],
                             "required": true,
                             "defaultValue": null,
@@ -9647,6 +9541,107 @@
                     "usesRefApi": [],
                     "booleanPropsSelectingSubtree": [],
                     "kind": "render"
+                }
+            ]
+        },
+        {
+            "id": "designSystem/fadingScroller/ScrollerControl",
+            "name": "ScrollerControl",
+            "group": "designSystem",
+            "packageName": "@commise/ui",
+            "layer": "design-system",
+            "dir": "packages/apps/commise/ui/src/fadingScroller",
+            "patterns": [
+                "Observer — a subscriber that reports its box to the scroller",
+                "Template — a named box around the host's control"
+            ],
+            "platforms": [
+                "web",
+                "native"
+            ],
+            "crossPlatform": true,
+            "propsDiverge": false,
+            "documented": true,
+            "implementations": [
+                {
+                    "name": "ScrollerControl",
+                    "platform": "web",
+                    "sourcePath": "packages/apps/commise/ui/src/fadingScroller/ScrollerControl.tsx",
+                    "dir": "packages/apps/commise/ui/src/fadingScroller",
+                    "moduleDoc": "@commise/ui/fading-scroller — a control inside an area of a `FadingScroller` (web): an edge that lies inside\nits box draws no fade and no cover (D189), and its text is not a line.",
+                    "moduleTags": [
+                        {
+                            "name": "module",
+                            "text": "@commise/ui/fading-scroller — a control inside an area of a `FadingScroller` (web): an edge that lies inside"
+                        }
+                    ],
+                    "description": "Props → JSX.",
+                    "tags": [
+                        {
+                            "name": "pattern",
+                            "text": "Template — a named box around the host's control"
+                        },
+                        {
+                            "name": "componentKind",
+                            "text": "orchestration"
+                        }
+                    ],
+                    "detectedBy": "react-docgen-typescript",
+                    "exportKind": "named",
+                    "props": [
+                        {
+                            "name": "children",
+                            "type": "ReactNode",
+                            "typeDetail": null,
+                            "required": true,
+                            "defaultValue": null,
+                            "description": "A control that stands in an area: an edge that lies inside its box draws nothing (D189).",
+                            "declaredIn": "packages/apps/commise/ui/src/fadingScroller/props.ts"
+                        }
+                    ],
+                    "usesRefApi": [],
+                    "booleanPropsSelectingSubtree": [],
+                    "kind": "orchestration"
+                },
+                {
+                    "name": "ScrollerControl",
+                    "platform": "native",
+                    "sourcePath": "packages/apps/commise/ui/src/fadingScroller/ScrollerControl.native.tsx",
+                    "dir": "packages/apps/commise/ui/src/fadingScroller",
+                    "moduleDoc": "@commise/ui/fading-scroller — a control inside an area of a `FadingScroller` (native). It reports its box as\nan area does, with no ground, and its texts report no lines.",
+                    "moduleTags": [
+                        {
+                            "name": "module",
+                            "text": "@commise/ui/fading-scroller — a control inside an area of a `FadingScroller` (native). It reports its box as"
+                        }
+                    ],
+                    "description": "Reports its box, and takes its texts out of the lines.",
+                    "tags": [
+                        {
+                            "name": "pattern",
+                            "text": "Observer — a subscriber that reports its box to the scroller"
+                        },
+                        {
+                            "name": "componentKind",
+                            "text": "orchestration"
+                        }
+                    ],
+                    "detectedBy": "react-docgen-typescript",
+                    "exportKind": "named",
+                    "props": [
+                        {
+                            "name": "children",
+                            "type": "ReactNode",
+                            "typeDetail": null,
+                            "required": true,
+                            "defaultValue": null,
+                            "description": "A control that stands in an area: an edge that lies inside its box draws nothing (D189).",
+                            "declaredIn": "packages/apps/commise/ui/src/fadingScroller/props.ts"
+                        }
+                    ],
+                    "usesRefApi": [],
+                    "booleanPropsSelectingSubtree": [],
+                    "kind": "orchestration"
                 }
             ]
         },

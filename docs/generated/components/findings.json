@@ -2,13 +2,13 @@
     "schemaVersion": 2,
     "counts": {
         "boolean-prop-selects-subtree": 8,
-        "cross-platform-props-diverge": 34,
+        "cross-platform-props-diverge": 35,
         "missing-component-doc": 167,
         "missing-module-doc": 48,
         "platform-singleton": 136,
         "ref-api": 26,
         "undeclared-kind": 175,
-        "undocumented-prop": 289
+        "undocumented-prop": 291
     },
     "findings": [
         {
@@ -7731,6 +7731,37 @@
             "message": "props carry no JSDoc description",
             "evidence": [
                 "words"
+            ]
+        },
+        {
+            "rule": "undocumented-prop",
+            "severity": "gap",
+            "component": "featuresCooking/page/CookingAside",
+            "sourcePath": "packages/apps/commise/features/cooking/src/page/CookingAside.native.tsx",
+            "message": "props carry no JSDoc description",
+            "evidence": [
+                "scrollerLabel"
+            ]
+        },
+        {
+            "rule": "undocumented-prop",
+            "severity": "gap",
+            "component": "featuresCooking/page/CookingAside",
+            "sourcePath": "packages/apps/commise/features/cooking/src/page/CookingAside.tsx",
+            "message": "props carry no JSDoc description",
+            "evidence": [
+                "scrollerLabel"
+            ]
+        },
+        {
+            "rule": "cross-platform-props-diverge",
+            "severity": "review",
+            "component": "featuresCooking/page/StepWords",
+            "sourcePath": "packages/apps/commise/features/cooking/src/page/StepWords.tsx",
+            "message": "the web and native leaves declare different prop names",
+            "evidence": [
+                "web: rowPx text time typeRole",
+                "native: drawn text time typeRole"
             ]
         },
         {

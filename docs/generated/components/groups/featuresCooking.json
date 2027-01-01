@@ -4,16 +4,16 @@
     "packageName": "@commise/features-cooking",
     "layer": "feature",
     "coverage": {
-        "components": 48,
-        "implementations": 83,
-        "props": 273,
-        "documentedComponents": 46,
-        "implementationsWithModuleDoc": 59,
-        "implementationsWithComponentDoc": 77,
-        "documentedProps": 172,
-        "implementationsWithKind": 83,
-        "componentsWithPatternTag": 26,
-        "crossPlatformComponents": 36
+        "components": 65,
+        "implementations": 117,
+        "props": 339,
+        "documentedComponents": 63,
+        "implementationsWithModuleDoc": 93,
+        "implementationsWithComponentDoc": 111,
+        "documentedProps": 236,
+        "implementationsWithKind": 117,
+        "componentsWithPatternTag": 39,
+        "crossPlatformComponents": 53
     },
     "components": [
         {
@@ -5491,6 +5491,1937 @@
                             "defaultValue": null,
                             "description": "The button's visible text and its accessible name (`cooking.step.scaleNoteOpen`).",
                             "declaredIn": "packages/apps/commise/features/cooking/src/ingredients/cookingScaleNoteProps.ts"
+                        }
+                    ],
+                    "usesRefApi": [],
+                    "booleanPropsSelectingSubtree": [],
+                    "kind": "render"
+                }
+            ]
+        },
+        {
+            "id": "featuresCooking/page/ComingBelow",
+            "name": "ComingBelow",
+            "group": "featuresCooking",
+            "packageName": "@commise/features-cooking",
+            "layer": "feature",
+            "dir": "packages/apps/commise/features/cooking/src/page",
+            "patterns": [
+                "Policy — `pageLayout` says where the coming steps stand"
+            ],
+            "platforms": [
+                "web",
+                "native"
+            ],
+            "crossPlatform": true,
+            "propsDiverge": false,
+            "documented": true,
+            "implementations": [
+                {
+                    "name": "ComingBelow",
+                    "platform": "web",
+                    "sourcePath": "packages/apps/commise/features/cooking/src/page/ComingBelow.tsx",
+                    "dir": "packages/apps/commise/features/cooking/src/page",
+                    "moduleDoc": "page/ComingBelow — the coming steps under the step (web): CSS hides them where they stand beside it.",
+                    "moduleTags": [
+                        {
+                            "name": "module",
+                            "text": "page/ComingBelow — the coming steps under the step (web): CSS hides them where they stand beside it."
+                        }
+                    ],
+                    "description": "The place under the step.",
+                    "tags": [
+                        {
+                            "name": "componentKind",
+                            "text": "orchestration"
+                        }
+                    ],
+                    "detectedBy": "react-docgen-typescript",
+                    "exportKind": "named",
+                    "props": [],
+                    "usesRefApi": [],
+                    "booleanPropsSelectingSubtree": [],
+                    "kind": "orchestration"
+                },
+                {
+                    "name": "ComingBelow",
+                    "platform": "native",
+                    "sourcePath": "packages/apps/commise/features/cooking/src/page/ComingBelow.native.tsx",
+                    "dir": "packages/apps/commise/features/cooking/src/page",
+                    "moduleDoc": "page/ComingBelow (native) — the coming steps under the step, unless they stand beside it.",
+                    "moduleTags": [
+                        {
+                            "name": "module",
+                            "text": "page/ComingBelow (native) — the coming steps under the step, unless they stand beside it."
+                        },
+                        {
+                            "name": "pattern",
+                            "text": "Policy — `pageLayout` says where the coming steps stand"
+                        }
+                    ],
+                    "description": "The place under the step.",
+                    "tags": [
+                        {
+                            "name": "componentKind",
+                            "text": "orchestration"
+                        }
+                    ],
+                    "detectedBy": "react-docgen-typescript",
+                    "exportKind": "named",
+                    "props": [],
+                    "usesRefApi": [],
+                    "booleanPropsSelectingSubtree": [],
+                    "kind": "orchestration"
+                }
+            ]
+        },
+        {
+            "id": "featuresCooking/page/ComingBeside",
+            "name": "ComingBeside",
+            "group": "featuresCooking",
+            "packageName": "@commise/features-cooking",
+            "layer": "feature",
+            "dir": "packages/apps/commise/features/cooking/src/page",
+            "patterns": [
+                "Policy — `pageLayout` says where the coming steps stand",
+                "Template — a scrolling column around the host's children"
+            ],
+            "platforms": [
+                "web",
+                "native"
+            ],
+            "crossPlatform": true,
+            "propsDiverge": false,
+            "documented": true,
+            "implementations": [
+                {
+                    "name": "ComingBeside",
+                    "platform": "web",
+                    "sourcePath": "packages/apps/commise/features/cooking/src/page/ComingBeside.tsx",
+                    "dir": "packages/apps/commise/features/cooking/src/page",
+                    "moduleDoc": "page/ComingBeside — the coming steps in their own scroller beside the step (web). The server knows no window,\nso CSS hides this column wherever `ComingBelow` shows.",
+                    "moduleTags": [
+                        {
+                            "name": "module",
+                            "text": "page/ComingBeside — the coming steps in their own scroller beside the step (web). The server knows no window,"
+                        },
+                        {
+                            "name": "pattern",
+                            "text": "Template — a scrolling column around the host's children"
+                        }
+                    ],
+                    "description": "The column beside the step.",
+                    "tags": [
+                        {
+                            "name": "componentKind",
+                            "text": "orchestration"
+                        }
+                    ],
+                    "detectedBy": "react-docgen-typescript",
+                    "exportKind": "named",
+                    "props": [
+                        {
+                            "name": "label",
+                            "type": "string",
+                            "typeDetail": null,
+                            "required": true,
+                            "defaultValue": null,
+                            "description": "The scroller's name.",
+                            "declaredIn": "packages/apps/commise/features/cooking/src/page/pageProps.ts"
+                        }
+                    ],
+                    "usesRefApi": [],
+                    "booleanPropsSelectingSubtree": [],
+                    "kind": "orchestration"
+                },
+                {
+                    "name": "ComingBeside",
+                    "platform": "native",
+                    "sourcePath": "packages/apps/commise/features/cooking/src/page/ComingBeside.native.tsx",
+                    "dir": "packages/apps/commise/features/cooking/src/page",
+                    "moduleDoc": "page/ComingBeside (native) — the coming steps in their own scroller beside a sideways step.",
+                    "moduleTags": [
+                        {
+                            "name": "module",
+                            "text": "page/ComingBeside (native) — the coming steps in their own scroller beside a sideways step."
+                        },
+                        {
+                            "name": "pattern",
+                            "text": "Policy — `pageLayout` says where the coming steps stand"
+                        }
+                    ],
+                    "description": "The column beside the step.",
+                    "tags": [
+                        {
+                            "name": "componentKind",
+                            "text": "orchestration"
+                        }
+                    ],
+                    "detectedBy": "react-docgen-typescript",
+                    "exportKind": "named",
+                    "props": [
+                        {
+                            "name": "label",
+                            "type": "string",
+                            "typeDetail": null,
+                            "required": true,
+                            "defaultValue": null,
+                            "description": "The scroller's name.",
+                            "declaredIn": "packages/apps/commise/features/cooking/src/page/pageProps.ts"
+                        }
+                    ],
+                    "usesRefApi": [],
+                    "booleanPropsSelectingSubtree": [],
+                    "kind": "orchestration"
+                }
+            ]
+        },
+        {
+            "id": "featuresCooking/page/ComingSteps",
+            "name": "ComingSteps",
+            "group": "featuresCooking",
+            "packageName": "@commise/features-cooking",
+            "layer": "feature",
+            "dir": "packages/apps/commise/features/cooking/src/page",
+            "patterns": [
+                "Policy — `pageLayout` decides which of the later steps are shown"
+            ],
+            "platforms": [
+                "web",
+                "native"
+            ],
+            "crossPlatform": true,
+            "propsDiverge": false,
+            "documented": true,
+            "implementations": [
+                {
+                    "name": "ComingSteps",
+                    "platform": "web",
+                    "sourcePath": "packages/apps/commise/features/cooking/src/page/ComingSteps.tsx",
+                    "dir": "packages/apps/commise/features/cooking/src/page",
+                    "moduleDoc": "page/ComingSteps — the steps after the current one (web). The server knows no window, so both the later steps\nand the phone's second step are drawn, and CSS shows one.",
+                    "moduleTags": [
+                        {
+                            "name": "module",
+                            "text": "page/ComingSteps — the steps after the current one (web). The server knows no window, so both the later steps"
+                        }
+                    ],
+                    "description": "The coming steps.",
+                    "tags": [
+                        {
+                            "name": "componentKind",
+                            "text": "orchestration"
+                        }
+                    ],
+                    "detectedBy": "react-docgen-typescript",
+                    "exportKind": "named",
+                    "props": [
+                        {
+                            "name": "coming",
+                            "type": "ComingView",
+                            "typeDetail": null,
+                            "required": true,
+                            "defaultValue": null,
+                            "description": "The steps after the current one.",
+                            "declaredIn": "packages/apps/commise/features/cooking/src/page/pageProps.ts"
+                        },
+                        {
+                            "name": "lastWords",
+                            "type": "string | undefined",
+                            "typeDetail": null,
+                            "required": true,
+                            "defaultValue": null,
+                            "description": "What closes the list at the end of the recipe.",
+                            "declaredIn": "packages/apps/commise/features/cooking/src/page/pageProps.ts"
+                        },
+                        {
+                            "name": "stepCount",
+                            "type": "number",
+                            "typeDetail": null,
+                            "required": true,
+                            "defaultValue": null,
+                            "description": "The recipe's steps.",
+                            "declaredIn": "packages/apps/commise/features/cooking/src/page/pageProps.ts"
+                        }
+                    ],
+                    "usesRefApi": [],
+                    "booleanPropsSelectingSubtree": [],
+                    "kind": "orchestration"
+                },
+                {
+                    "name": "ComingSteps",
+                    "platform": "native",
+                    "sourcePath": "packages/apps/commise/features/cooking/src/page/ComingSteps.native.tsx",
+                    "dir": "packages/apps/commise/features/cooking/src/page",
+                    "moduleDoc": "page/ComingSteps (native) — the steps after the current one. A phone shows the next step and one line of the\none after it; a wider room flows every later step on.",
+                    "moduleTags": [
+                        {
+                            "name": "module",
+                            "text": "page/ComingSteps (native) — the steps after the current one. A phone shows the next step and one line of the"
+                        },
+                        {
+                            "name": "pattern",
+                            "text": "Policy — `pageLayout` decides which of the later steps are shown"
+                        }
+                    ],
+                    "description": "The coming steps.",
+                    "tags": [
+                        {
+                            "name": "componentKind",
+                            "text": "orchestration"
+                        }
+                    ],
+                    "detectedBy": "react-docgen-typescript",
+                    "exportKind": "named",
+                    "props": [
+                        {
+                            "name": "coming",
+                            "type": "ComingView",
+                            "typeDetail": null,
+                            "required": true,
+                            "defaultValue": null,
+                            "description": "The steps after the current one.",
+                            "declaredIn": "packages/apps/commise/features/cooking/src/page/pageProps.ts"
+                        },
+                        {
+                            "name": "lastWords",
+                            "type": "string | undefined",
+                            "typeDetail": null,
+                            "required": true,
+                            "defaultValue": null,
+                            "description": "What closes the list at the end of the recipe.",
+                            "declaredIn": "packages/apps/commise/features/cooking/src/page/pageProps.ts"
+                        },
+                        {
+                            "name": "stepCount",
+                            "type": "number",
+                            "typeDetail": null,
+                            "required": true,
+                            "defaultValue": null,
+                            "description": "The recipe's steps.",
+                            "declaredIn": "packages/apps/commise/features/cooking/src/page/pageProps.ts"
+                        }
+                    ],
+                    "usesRefApi": [],
+                    "booleanPropsSelectingSubtree": [],
+                    "kind": "orchestration"
+                }
+            ]
+        },
+        {
+            "id": "featuresCooking/page/CookingAside",
+            "name": "CookingAside",
+            "group": "featuresCooking",
+            "packageName": "@commise/features-cooking",
+            "layer": "feature",
+            "dir": "packages/apps/commise/features/cooking/src/page",
+            "patterns": [
+                "Composite — the landmark, its scroller and the reading ground"
+            ],
+            "platforms": [
+                "web",
+                "native"
+            ],
+            "crossPlatform": true,
+            "propsDiverge": false,
+            "documented": true,
+            "implementations": [
+                {
+                    "name": "CookingAside",
+                    "platform": "web",
+                    "sourcePath": "packages/apps/commise/features/cooking/src/page/CookingAside.tsx",
+                    "dir": "packages/apps/commise/features/cooking/src/page",
+                    "moduleDoc": "page/CookingAside — the ingredients column at the right of a desktop page (web). CSS shows it from 1024 wide;\nthe snackbar host reads two panes from its drawn width.",
+                    "moduleTags": [
+                        {
+                            "name": "module",
+                            "text": "page/CookingAside — the ingredients column at the right of a desktop page (web). CSS shows it from 1024 wide;"
+                        }
+                    ],
+                    "description": "The column.",
+                    "tags": [
+                        {
+                            "name": "pattern",
+                            "text": "Composite — the landmark, its scroller and the reading ground"
+                        },
+                        {
+                            "name": "componentKind",
+                            "text": "orchestration"
+                        }
+                    ],
+                    "detectedBy": "react-docgen-typescript",
+                    "exportKind": "named",
+                    "props": [
+                        {
+                            "name": "label",
+                            "type": "string",
+                            "typeDetail": null,
+                            "required": true,
+                            "defaultValue": null,
+                            "description": "The scroller's name.",
+                            "declaredIn": "packages/apps/commise/features/cooking/src/page/pageProps.ts"
+                        },
+                        {
+                            "name": "scrollerLabel",
+                            "type": "string",
+                            "typeDetail": null,
+                            "required": true,
+                            "defaultValue": null,
+                            "description": "",
+                            "declaredIn": "packages/apps/commise/features/cooking/src/page/pageProps.ts"
+                        }
+                    ],
+                    "usesRefApi": [],
+                    "booleanPropsSelectingSubtree": [],
+                    "kind": "orchestration"
+                },
+                {
+                    "name": "CookingAside",
+                    "platform": "native",
+                    "sourcePath": "packages/apps/commise/features/cooking/src/page/CookingAside.native.tsx",
+                    "dir": "packages/apps/commise/features/cooking/src/page",
+                    "moduleDoc": "page/CookingAside (native) — the ingredients column at the right of a wide page. Its parent draws it only\nwhere the room holds one.",
+                    "moduleTags": [
+                        {
+                            "name": "module",
+                            "text": "page/CookingAside (native) — the ingredients column at the right of a wide page. Its parent draws it only"
+                        }
+                    ],
+                    "description": "The column.",
+                    "tags": [
+                        {
+                            "name": "pattern",
+                            "text": "Composite — the landmark, its scroller and the reading ground"
+                        },
+                        {
+                            "name": "componentKind",
+                            "text": "orchestration"
+                        }
+                    ],
+                    "detectedBy": "react-docgen-typescript",
+                    "exportKind": "named",
+                    "props": [
+                        {
+                            "name": "label",
+                            "type": "string",
+                            "typeDetail": null,
+                            "required": true,
+                            "defaultValue": null,
+                            "description": "The scroller's name.",
+                            "declaredIn": "packages/apps/commise/features/cooking/src/page/pageProps.ts"
+                        },
+                        {
+                            "name": "scrollerLabel",
+                            "type": "string",
+                            "typeDetail": null,
+                            "required": true,
+                            "defaultValue": null,
+                            "description": "",
+                            "declaredIn": "packages/apps/commise/features/cooking/src/page/pageProps.ts"
+                        }
+                    ],
+                    "usesRefApi": [],
+                    "booleanPropsSelectingSubtree": [],
+                    "kind": "orchestration"
+                }
+            ]
+        },
+        {
+            "id": "featuresCooking/page/CookingBody",
+            "name": "CookingBody",
+            "group": "featuresCooking",
+            "packageName": "@commise/features-cooking",
+            "layer": "feature",
+            "dir": "packages/apps/commise/features/cooking/src/page",
+            "patterns": [],
+            "platforms": [
+                "web",
+                "native"
+            ],
+            "crossPlatform": true,
+            "propsDiverge": false,
+            "documented": true,
+            "implementations": [
+                {
+                    "name": "CookingBody",
+                    "platform": "web",
+                    "sourcePath": "packages/apps/commise/features/cooking/src/page/CookingBody.tsx",
+                    "dir": "packages/apps/commise/features/cooking/src/page",
+                    "moduleDoc": "page/CookingBody — the row of the page (web): the step, and what stands beside it sideways or on a desktop.\nBelow that it is a column. The media queries in `PAGE_CLASS.body` choose, because the server does not know the window.",
+                    "moduleTags": [
+                        {
+                            "name": "module",
+                            "text": "page/CookingBody — the row of the page (web): the step, and what stands beside it sideways or on a desktop."
+                        }
+                    ],
+                    "description": "The reading row.",
+                    "tags": [
+                        {
+                            "name": "componentKind",
+                            "text": "render"
+                        }
+                    ],
+                    "detectedBy": "react-docgen-typescript",
+                    "exportKind": "named",
+                    "props": [],
+                    "usesRefApi": [],
+                    "booleanPropsSelectingSubtree": [],
+                    "kind": "render"
+                },
+                {
+                    "name": "CookingBody",
+                    "platform": "native",
+                    "sourcePath": "packages/apps/commise/features/cooking/src/page/CookingBody.native.tsx",
+                    "dir": "packages/apps/commise/features/cooking/src/page",
+                    "moduleDoc": "page/CookingBody (native) — the row of the page: the step, and what stands beside it sideways or on a\ndesktop. Below that it is a column.",
+                    "moduleTags": [
+                        {
+                            "name": "module",
+                            "text": "page/CookingBody (native) — the row of the page: the step, and what stands beside it sideways or on a"
+                        }
+                    ],
+                    "description": "The reading row.",
+                    "tags": [
+                        {
+                            "name": "componentKind",
+                            "text": "render"
+                        }
+                    ],
+                    "detectedBy": "react-docgen-typescript",
+                    "exportKind": "named",
+                    "props": [],
+                    "usesRefApi": [],
+                    "booleanPropsSelectingSubtree": [],
+                    "kind": "render"
+                }
+            ]
+        },
+        {
+            "id": "featuresCooking/page/CookingDock",
+            "name": "CookingDock",
+            "group": "featuresCooking",
+            "packageName": "@commise/features-cooking",
+            "layer": "feature",
+            "dir": "packages/apps/commise/features/cooking/src/page",
+            "patterns": [
+                "Policy — `pageLayout` says whether the dock is one row"
+            ],
+            "platforms": [
+                "web",
+                "native"
+            ],
+            "crossPlatform": true,
+            "propsDiverge": false,
+            "documented": true,
+            "implementations": [
+                {
+                    "name": "CookingDock",
+                    "platform": "web",
+                    "sourcePath": "packages/apps/commise/features/cooking/src/page/CookingDock.tsx",
+                    "dir": "packages/apps/commise/features/cooking/src/page",
+                    "moduleDoc": "page/CookingDock — the foot of the cooking page (web): the timer section, where there is one, and the two\nbuttons, which its parent nests. It is the measured foot the snackbar draws above.",
+                    "moduleTags": [
+                        {
+                            "name": "module",
+                            "text": "page/CookingDock — the foot of the cooking page (web): the timer section, where there is one, and the two"
+                        }
+                    ],
+                    "description": "The dock.",
+                    "tags": [
+                        {
+                            "name": "componentKind",
+                            "text": "orchestration"
+                        }
+                    ],
+                    "detectedBy": "react-docgen-typescript",
+                    "exportKind": "named",
+                    "props": [
+                        {
+                            "name": "ground",
+                            "type": "\"paperRaised\"",
+                            "typeDetail": null,
+                            "required": true,
+                            "defaultValue": null,
+                            "description": "The surface the dock is. A ringing timer adds its own tone with the timers section.",
+                            "declaredIn": "packages/apps/commise/features/cooking/src/page/dockProps.ts"
+                        }
+                    ],
+                    "usesRefApi": [],
+                    "booleanPropsSelectingSubtree": [],
+                    "kind": "orchestration"
+                },
+                {
+                    "name": "CookingDock",
+                    "platform": "native",
+                    "sourcePath": "packages/apps/commise/features/cooking/src/page/CookingDock.native.tsx",
+                    "dir": "packages/apps/commise/features/cooking/src/page",
+                    "moduleDoc": "page/CookingDock (native) — the foot of the cooking page: the timer section, where there is one, and the two\nbuttons, which its parent nests. It reports its layout, so the one snackbar host draws above it.",
+                    "moduleTags": [
+                        {
+                            "name": "module",
+                            "text": "page/CookingDock (native) — the foot of the cooking page: the timer section, where there is one, and the two"
+                        },
+                        {
+                            "name": "pattern",
+                            "text": "Policy — `pageLayout` says whether the dock is one row"
+                        }
+                    ],
+                    "description": "The dock.",
+                    "tags": [
+                        {
+                            "name": "componentKind",
+                            "text": "orchestration"
+                        }
+                    ],
+                    "detectedBy": "react-docgen-typescript",
+                    "exportKind": "named",
+                    "props": [
+                        {
+                            "name": "ground",
+                            "type": "\"paperRaised\"",
+                            "typeDetail": null,
+                            "required": true,
+                            "defaultValue": null,
+                            "description": "The surface the dock is. A ringing timer adds its own tone with the timers section.",
+                            "declaredIn": "packages/apps/commise/features/cooking/src/page/dockProps.ts"
+                        }
+                    ],
+                    "usesRefApi": [],
+                    "booleanPropsSelectingSubtree": [],
+                    "kind": "orchestration"
+                }
+            ]
+        },
+        {
+            "id": "featuresCooking/page/CookingDockActions",
+            "name": "CookingDockActions",
+            "group": "featuresCooking",
+            "packageName": "@commise/features-cooking",
+            "layer": "feature",
+            "dir": "packages/apps/commise/features/cooking/src/page",
+            "patterns": [
+                "Specification — `dockFit` decides the glyphs and the words"
+            ],
+            "platforms": [
+                "web",
+                "native"
+            ],
+            "crossPlatform": true,
+            "propsDiverge": false,
+            "documented": true,
+            "implementations": [
+                {
+                    "name": "CookingDockActions",
+                    "platform": "web",
+                    "sourcePath": "packages/apps/commise/features/cooking/src/page/CookingDockActions.tsx",
+                    "dir": "packages/apps/commise/features/cooking/src/page",
+                    "moduleDoc": "page/CookingDockActions — the two buttons at the foot of the cooking page (web): the quiet one first, the one\nfor the step forward last. Where they would not stand in one row with their glyphs, the glyphs go and the words stay.",
+                    "moduleTags": [
+                        {
+                            "name": "module",
+                            "text": "page/CookingDockActions — the two buttons at the foot of the cooking page (web): the quiet one first, the one"
+                        },
+                        {
+                            "name": "pattern",
+                            "text": "Specification — `dockFit` decides the glyphs and the words"
+                        }
+                    ],
+                    "description": "The pair.",
+                    "tags": [
+                        {
+                            "name": "componentKind",
+                            "text": "orchestration"
+                        }
+                    ],
+                    "detectedBy": "react-docgen-typescript",
+                    "exportKind": "named",
+                    "props": [
+                        {
+                            "name": "disabled",
+                            "type": "boolean",
+                            "typeDetail": null,
+                            "required": false,
+                            "defaultValue": null,
+                            "description": "Whether both buttons wait.",
+                            "declaredIn": "packages/apps/commise/features/cooking/src/page/dockProps.ts"
+                        },
+                        {
+                            "name": "primary",
+                            "type": "PrimaryDockAction",
+                            "typeDetail": null,
+                            "required": true,
+                            "defaultValue": null,
+                            "description": "The button for the step forward, last, on the reach side.",
+                            "declaredIn": "packages/apps/commise/features/cooking/src/page/dockProps.ts"
+                        },
+                        {
+                            "name": "quiet",
+                            "type": "DockAction",
+                            "typeDetail": null,
+                            "required": true,
+                            "defaultValue": null,
+                            "description": "The quiet button, first: Back, or \"Cook it again\".",
+                            "declaredIn": "packages/apps/commise/features/cooking/src/page/dockProps.ts"
+                        }
+                    ],
+                    "usesRefApi": [],
+                    "booleanPropsSelectingSubtree": [],
+                    "kind": "orchestration"
+                },
+                {
+                    "name": "CookingDockActions",
+                    "platform": "native",
+                    "sourcePath": "packages/apps/commise/features/cooking/src/page/CookingDockActions.native.tsx",
+                    "dir": "packages/apps/commise/features/cooking/src/page",
+                    "moduleDoc": "page/CookingDockActions (native) — the two buttons at the foot of the cooking page: the quiet one first, the\none for the step forward last. Where they would not stand in one row with their glyphs, the glyphs go.",
+                    "moduleTags": [
+                        {
+                            "name": "module",
+                            "text": "page/CookingDockActions (native) — the two buttons at the foot of the cooking page: the quiet one first, the"
+                        },
+                        {
+                            "name": "pattern",
+                            "text": "Specification — `dockFit` decides the glyphs and the words"
+                        }
+                    ],
+                    "description": "The pair.",
+                    "tags": [
+                        {
+                            "name": "componentKind",
+                            "text": "orchestration"
+                        }
+                    ],
+                    "detectedBy": "react-docgen-typescript",
+                    "exportKind": "named",
+                    "props": [
+                        {
+                            "name": "disabled",
+                            "type": "boolean",
+                            "typeDetail": null,
+                            "required": false,
+                            "defaultValue": null,
+                            "description": "Whether both buttons wait.",
+                            "declaredIn": "packages/apps/commise/features/cooking/src/page/dockProps.ts"
+                        },
+                        {
+                            "name": "primary",
+                            "type": "PrimaryDockAction",
+                            "typeDetail": null,
+                            "required": true,
+                            "defaultValue": null,
+                            "description": "The button for the step forward, last, on the reach side.",
+                            "declaredIn": "packages/apps/commise/features/cooking/src/page/dockProps.ts"
+                        },
+                        {
+                            "name": "quiet",
+                            "type": "DockAction",
+                            "typeDetail": null,
+                            "required": true,
+                            "defaultValue": null,
+                            "description": "The quiet button, first: Back, or \"Cook it again\".",
+                            "declaredIn": "packages/apps/commise/features/cooking/src/page/dockProps.ts"
+                        }
+                    ],
+                    "usesRefApi": [],
+                    "booleanPropsSelectingSubtree": [],
+                    "kind": "orchestration"
+                }
+            ]
+        },
+        {
+            "id": "featuresCooking/page/CookingEnd",
+            "name": "CookingEnd",
+            "group": "featuresCooking",
+            "packageName": "@commise/features-cooking",
+            "layer": "feature",
+            "dir": "packages/apps/commise/features/cooking/src/page",
+            "patterns": [
+                "Adapter — the title's focus target over the platform's screen-reader focus, an external system"
+            ],
+            "platforms": [
+                "web",
+                "native"
+            ],
+            "crossPlatform": true,
+            "propsDiverge": false,
+            "documented": true,
+            "implementations": [
+                {
+                    "name": "CookingEnd",
+                    "platform": "web",
+                    "sourcePath": "packages/apps/commise/features/cooking/src/page/CookingEnd.tsx",
+                    "dir": "packages/apps/commise/features/cooking/src/page",
+                    "moduleDoc": "page/CookingEnd — the end of the recipe (web), in the reading area: the title, a short word, and whether the\nscreen may sleep again. The two buttons stand in the dock.",
+                    "moduleTags": [
+                        {
+                            "name": "module",
+                            "text": "page/CookingEnd — the end of the recipe (web), in the reading area: the title, a short word, and whether the"
+                        }
+                    ],
+                    "description": "The end view.",
+                    "tags": [
+                        {
+                            "name": "componentKind",
+                            "text": "orchestration"
+                        }
+                    ],
+                    "detectedBy": "react-docgen-typescript",
+                    "exportKind": "named",
+                    "props": [
+                        {
+                            "name": "enjoy",
+                            "type": "string",
+                            "typeDetail": null,
+                            "required": true,
+                            "defaultValue": null,
+                            "description": "\"{recipe}. Enjoy it.\"",
+                            "declaredIn": "packages/apps/commise/features/cooking/src/cookingViewProps.ts"
+                        },
+                        {
+                            "name": "screenNote",
+                            "type": "string",
+                            "typeDetail": null,
+                            "required": false,
+                            "defaultValue": null,
+                            "description": "The line about the screen, only where it was kept on: \"The screen can turn off again.\", or \"The screen stays on\nuntil your {label} timer ends.\" while a timer holds it on.",
+                            "declaredIn": "packages/apps/commise/features/cooking/src/cookingViewProps.ts"
+                        },
+                        {
+                            "name": "title",
+                            "type": "string",
+                            "typeDetail": null,
+                            "required": true,
+                            "defaultValue": null,
+                            "description": "\"All 6 steps done\": the page's h1, in the largeTitle role.",
+                            "declaredIn": "packages/apps/commise/features/cooking/src/cookingViewProps.ts"
+                        }
+                    ],
+                    "usesRefApi": [],
+                    "booleanPropsSelectingSubtree": [],
+                    "kind": "orchestration"
+                },
+                {
+                    "name": "CookingEnd",
+                    "platform": "native",
+                    "sourcePath": "packages/apps/commise/features/cooking/src/page/CookingEnd.native.tsx",
+                    "dir": "packages/apps/commise/features/cooking/src/page",
+                    "moduleDoc": "page/CookingEnd (native) — the end of the recipe, in the reading area: the title, a short word, and whether the\nscreen may sleep again. The two buttons stand in the dock.",
+                    "moduleTags": [
+                        {
+                            "name": "module",
+                            "text": "page/CookingEnd (native) — the end of the recipe, in the reading area: the title, a short word, and whether the"
+                        },
+                        {
+                            "name": "pattern",
+                            "text": "Adapter — the title's focus target over the platform's screen-reader focus, an external system"
+                        }
+                    ],
+                    "description": "The end view. Mounting it moves the screen reader onto its title.",
+                    "tags": [
+                        {
+                            "name": "componentKind",
+                            "text": "orchestration"
+                        }
+                    ],
+                    "detectedBy": "react-docgen-typescript",
+                    "exportKind": "named",
+                    "props": [
+                        {
+                            "name": "enjoy",
+                            "type": "string",
+                            "typeDetail": null,
+                            "required": true,
+                            "defaultValue": null,
+                            "description": "\"{recipe}. Enjoy it.\"",
+                            "declaredIn": "packages/apps/commise/features/cooking/src/cookingViewProps.ts"
+                        },
+                        {
+                            "name": "screenNote",
+                            "type": "string",
+                            "typeDetail": null,
+                            "required": false,
+                            "defaultValue": null,
+                            "description": "The line about the screen, only where it was kept on: \"The screen can turn off again.\", or \"The screen stays on\nuntil your {label} timer ends.\" while a timer holds it on.",
+                            "declaredIn": "packages/apps/commise/features/cooking/src/cookingViewProps.ts"
+                        },
+                        {
+                            "name": "title",
+                            "type": "string",
+                            "typeDetail": null,
+                            "required": true,
+                            "defaultValue": null,
+                            "description": "\"All 6 steps done\": the page's h1, in the largeTitle role.",
+                            "declaredIn": "packages/apps/commise/features/cooking/src/cookingViewProps.ts"
+                        }
+                    ],
+                    "usesRefApi": [],
+                    "booleanPropsSelectingSubtree": [],
+                    "kind": "orchestration"
+                }
+            ]
+        },
+        {
+            "id": "featuresCooking/page/CookingHeading",
+            "name": "CookingHeading",
+            "group": "featuresCooking",
+            "packageName": "@commise/features-cooking",
+            "layer": "feature",
+            "dir": "packages/apps/commise/features/cooking/src/page",
+            "patterns": [
+                "Specification — `headingFit` picks the words"
+            ],
+            "platforms": [
+                "web",
+                "native"
+            ],
+            "crossPlatform": true,
+            "propsDiverge": false,
+            "documented": true,
+            "implementations": [
+                {
+                    "name": "CookingHeading",
+                    "platform": "web",
+                    "sourcePath": "packages/apps/commise/features/cooking/src/page/CookingHeading.tsx",
+                    "dir": "packages/apps/commise/features/cooking/src/page",
+                    "moduleDoc": "page/CookingHeading — the header of the cooking page on web: Exit, the steps button and Ingredients, in the\nwords that fit the room. The server draws the smallest room, so CSS takes Ingredients out beside an ingredients\ncolumn before the browser's room is read.",
+                    "moduleTags": [
+                        {
+                            "name": "module",
+                            "text": "page/CookingHeading — the header of the cooking page on web: Exit, the steps button and Ingredients, in the"
+                        },
+                        {
+                            "name": "pattern",
+                            "text": "Specification — `headingFit` picks the words"
+                        }
+                    ],
+                    "description": "The header.",
+                    "tags": [
+                        {
+                            "name": "componentKind",
+                            "text": "orchestration"
+                        }
+                    ],
+                    "detectedBy": "react-docgen-typescript",
+                    "exportKind": "named",
+                    "props": [
+                        {
+                            "name": "exit",
+                            "type": "{ readonly label: string; readonly name: string; readonly onPress: () => void; }",
+                            "typeDetail": null,
+                            "required": true,
+                            "defaultValue": null,
+                            "description": "Leaves cooking mode.",
+                            "declaredIn": "packages/apps/commise/features/cooking/src/page/headingProps.ts"
+                        },
+                        {
+                            "name": "ingredients",
+                            "type": "(HeadingDisclosure & { readonly label: string; })",
+                            "typeDetail": null,
+                            "required": false,
+                            "defaultValue": null,
+                            "description": "The button that opens the ingredients. Absent while there is no list.",
+                            "declaredIn": "packages/apps/commise/features/cooking/src/page/headingProps.ts"
+                        },
+                        {
+                            "name": "place",
+                            "type": "(HeadingDisclosure & { readonly labels: Labels; readonly names: Labels; })",
+                            "typeDetail": null,
+                            "required": false,
+                            "defaultValue": null,
+                            "description": "The steps button. Absent while there is no place to name.",
+                            "declaredIn": "packages/apps/commise/features/cooking/src/page/headingProps.ts"
+                        }
+                    ],
+                    "usesRefApi": [],
+                    "booleanPropsSelectingSubtree": [],
+                    "kind": "orchestration"
+                },
+                {
+                    "name": "CookingHeading",
+                    "platform": "native",
+                    "sourcePath": "packages/apps/commise/features/cooking/src/page/CookingHeading.native.tsx",
+                    "dir": "packages/apps/commise/features/cooking/src/page",
+                    "moduleDoc": "page/CookingHeading (native) — the header of the cooking page: Exit, the steps button and Ingredients, in the\nwords that fit the room.",
+                    "moduleTags": [
+                        {
+                            "name": "module",
+                            "text": "page/CookingHeading (native) — the header of the cooking page: Exit, the steps button and Ingredients, in the"
+                        },
+                        {
+                            "name": "pattern",
+                            "text": "Specification — `headingFit` picks the words"
+                        }
+                    ],
+                    "description": "The header.",
+                    "tags": [
+                        {
+                            "name": "componentKind",
+                            "text": "orchestration"
+                        }
+                    ],
+                    "detectedBy": "react-docgen-typescript",
+                    "exportKind": "named",
+                    "props": [
+                        {
+                            "name": "exit",
+                            "type": "{ readonly label: string; readonly name: string; readonly onPress: () => void; }",
+                            "typeDetail": null,
+                            "required": true,
+                            "defaultValue": null,
+                            "description": "Leaves cooking mode.",
+                            "declaredIn": "packages/apps/commise/features/cooking/src/page/headingProps.ts"
+                        },
+                        {
+                            "name": "ingredients",
+                            "type": "(HeadingDisclosure & { readonly label: string; })",
+                            "typeDetail": null,
+                            "required": false,
+                            "defaultValue": null,
+                            "description": "The button that opens the ingredients. Absent while there is no list.",
+                            "declaredIn": "packages/apps/commise/features/cooking/src/page/headingProps.ts"
+                        },
+                        {
+                            "name": "place",
+                            "type": "(HeadingDisclosure & { readonly labels: Labels; readonly names: Labels; })",
+                            "typeDetail": null,
+                            "required": false,
+                            "defaultValue": null,
+                            "description": "The steps button. Absent while there is no place to name.",
+                            "declaredIn": "packages/apps/commise/features/cooking/src/page/headingProps.ts"
+                        }
+                    ],
+                    "usesRefApi": [],
+                    "booleanPropsSelectingSubtree": [],
+                    "kind": "orchestration"
+                }
+            ]
+        },
+        {
+            "id": "featuresCooking/page/CookingPage",
+            "name": "CookingPage",
+            "group": "featuresCooking",
+            "packageName": "@commise/features-cooking",
+            "layer": "feature",
+            "dir": "packages/apps/commise/features/cooking/src/page",
+            "patterns": [],
+            "platforms": [
+                "web",
+                "native"
+            ],
+            "crossPlatform": true,
+            "propsDiverge": false,
+            "documented": true,
+            "implementations": [
+                {
+                    "name": "CookingPage",
+                    "platform": "web",
+                    "sourcePath": "packages/apps/commise/features/cooking/src/page/CookingPage.tsx",
+                    "dir": "packages/apps/commise/features/cooking/src/page",
+                    "moduleDoc": "page/CookingPage — the surface of the cooking page (web): full screen, the offline notice first, then the\nheader, the reading area and the dock its parent nests. Only the reading area scrolls.",
+                    "moduleTags": [
+                        {
+                            "name": "module",
+                            "text": "page/CookingPage — the surface of the cooking page (web): full screen, the offline notice first, then the"
+                        }
+                    ],
+                    "description": "The page.",
+                    "tags": [
+                        {
+                            "name": "componentKind",
+                            "text": "render"
+                        }
+                    ],
+                    "detectedBy": "react-docgen-typescript",
+                    "exportKind": "named",
+                    "props": [
+                        {
+                            "name": "busy",
+                            "type": "boolean",
+                            "typeDetail": null,
+                            "required": false,
+                            "defaultValue": null,
+                            "description": "Whether the recipe is still loading.",
+                            "declaredIn": "packages/apps/commise/features/cooking/src/page/pageProps.ts"
+                        }
+                    ],
+                    "usesRefApi": [],
+                    "booleanPropsSelectingSubtree": [],
+                    "kind": "render"
+                },
+                {
+                    "name": "CookingPage",
+                    "platform": "native",
+                    "sourcePath": "packages/apps/commise/features/cooking/src/page/CookingPage.native.tsx",
+                    "dir": "packages/apps/commise/features/cooking/src/page",
+                    "moduleDoc": "page/CookingPage (native) — the surface of the cooking page: the header, the reading area and the dock its\nparent nests. Only the reading area scrolls.",
+                    "moduleTags": [
+                        {
+                            "name": "module",
+                            "text": "page/CookingPage (native) — the surface of the cooking page: the header, the reading area and the dock its"
+                        }
+                    ],
+                    "description": "The page.",
+                    "tags": [
+                        {
+                            "name": "componentKind",
+                            "text": "render"
+                        }
+                    ],
+                    "detectedBy": "react-docgen-typescript",
+                    "exportKind": "named",
+                    "props": [
+                        {
+                            "name": "busy",
+                            "type": "boolean",
+                            "typeDetail": null,
+                            "required": false,
+                            "defaultValue": null,
+                            "description": "Whether the recipe is still loading.",
+                            "declaredIn": "packages/apps/commise/features/cooking/src/page/pageProps.ts"
+                        }
+                    ],
+                    "usesRefApi": [],
+                    "booleanPropsSelectingSubtree": [],
+                    "kind": "render"
+                }
+            ]
+        },
+        {
+            "id": "featuresCooking/page/CookingReading",
+            "name": "CookingReading",
+            "group": "featuresCooking",
+            "packageName": "@commise/features-cooking",
+            "layer": "feature",
+            "dir": "packages/apps/commise/features/cooking/src/page",
+            "patterns": [
+                "Template — a scrolling column around the host's children"
+            ],
+            "platforms": [
+                "web",
+                "native"
+            ],
+            "crossPlatform": true,
+            "propsDiverge": false,
+            "documented": true,
+            "implementations": [
+                {
+                    "name": "CookingReading",
+                    "platform": "web",
+                    "sourcePath": "packages/apps/commise/features/cooking/src/page/CookingReading.tsx",
+                    "dir": "packages/apps/commise/features/cooking/src/page",
+                    "moduleDoc": "page/CookingReading — the step's column and its scroller (web). CSS gives the column its width.",
+                    "moduleTags": [
+                        {
+                            "name": "module",
+                            "text": "page/CookingReading — the step's column and its scroller (web). CSS gives the column its width."
+                        },
+                        {
+                            "name": "pattern",
+                            "text": "Template — a scrolling column around the host's children"
+                        }
+                    ],
+                    "description": "The reading area.",
+                    "tags": [
+                        {
+                            "name": "componentKind",
+                            "text": "orchestration"
+                        }
+                    ],
+                    "detectedBy": "react-docgen-typescript",
+                    "exportKind": "named",
+                    "props": [
+                        {
+                            "name": "label",
+                            "type": "string",
+                            "typeDetail": null,
+                            "required": true,
+                            "defaultValue": null,
+                            "description": "The scroller's name.",
+                            "declaredIn": "packages/apps/commise/features/cooking/src/page/pageProps.ts"
+                        }
+                    ],
+                    "usesRefApi": [],
+                    "booleanPropsSelectingSubtree": [],
+                    "kind": "orchestration"
+                },
+                {
+                    "name": "CookingReading",
+                    "platform": "native",
+                    "sourcePath": "packages/apps/commise/features/cooking/src/page/CookingReading.native.tsx",
+                    "dir": "packages/apps/commise/features/cooking/src/page",
+                    "moduleDoc": "page/CookingReading (native) — the step's column and its scroller.",
+                    "moduleTags": [
+                        {
+                            "name": "module",
+                            "text": "page/CookingReading (native) — the step's column and its scroller."
+                        },
+                        {
+                            "name": "pattern",
+                            "text": "Template — a scrolling column around the host's children"
+                        }
+                    ],
+                    "description": "The reading area.",
+                    "tags": [
+                        {
+                            "name": "componentKind",
+                            "text": "orchestration"
+                        }
+                    ],
+                    "detectedBy": "react-docgen-typescript",
+                    "exportKind": "named",
+                    "props": [
+                        {
+                            "name": "label",
+                            "type": "string",
+                            "typeDetail": null,
+                            "required": true,
+                            "defaultValue": null,
+                            "description": "The scroller's name.",
+                            "declaredIn": "packages/apps/commise/features/cooking/src/page/pageProps.ts"
+                        }
+                    ],
+                    "usesRefApi": [],
+                    "booleanPropsSelectingSubtree": [],
+                    "kind": "orchestration"
+                }
+            ]
+        },
+        {
+            "id": "featuresCooking/page/NowStep",
+            "name": "NowStep",
+            "group": "featuresCooking",
+            "packageName": "@commise/features-cooking",
+            "layer": "feature",
+            "dir": "packages/apps/commise/features/cooking/src/page",
+            "patterns": [
+                "Policy — `pageLayout` gives the margin of a recipe by its step count"
+            ],
+            "platforms": [
+                "web",
+                "native"
+            ],
+            "crossPlatform": true,
+            "propsDiverge": false,
+            "documented": true,
+            "implementations": [
+                {
+                    "name": "NowStep",
+                    "platform": "web",
+                    "sourcePath": "packages/apps/commise/features/cooking/src/page/NowStep.tsx",
+                    "dir": "packages/apps/commise/features/cooking/src/page",
+                    "moduleDoc": "page/NowStep — the current step on web: its number in the margin, then the words its parent nests. CSS takes\nthe number out where the page has no room for it.",
+                    "moduleTags": [
+                        {
+                            "name": "module",
+                            "text": "page/NowStep — the current step on web: its number in the margin, then the words its parent nests. CSS takes"
+                        },
+                        {
+                            "name": "pattern",
+                            "text": "Policy — `pageLayout` gives the margin of a recipe by its step count"
+                        }
+                    ],
+                    "description": "The current step.",
+                    "tags": [
+                        {
+                            "name": "componentKind",
+                            "text": "orchestration"
+                        }
+                    ],
+                    "detectedBy": "react-docgen-typescript",
+                    "exportKind": "named",
+                    "props": [
+                        {
+                            "name": "label",
+                            "type": "string",
+                            "typeDetail": null,
+                            "required": true,
+                            "defaultValue": null,
+                            "description": "The region's name: the place.",
+                            "declaredIn": "packages/apps/commise/features/cooking/src/page/pageProps.ts"
+                        },
+                        {
+                            "name": "number",
+                            "type": "number",
+                            "typeDetail": null,
+                            "required": false,
+                            "defaultValue": null,
+                            "description": "Absent for a step of several lines: its tick boxes stand in the number's margin.",
+                            "declaredIn": "packages/apps/commise/features/cooking/src/page/pageProps.ts"
+                        },
+                        {
+                            "name": "stepCount",
+                            "type": "number",
+                            "typeDetail": null,
+                            "required": true,
+                            "defaultValue": null,
+                            "description": "The recipe's steps.",
+                            "declaredIn": "packages/apps/commise/features/cooking/src/page/pageProps.ts"
+                        }
+                    ],
+                    "usesRefApi": [],
+                    "booleanPropsSelectingSubtree": [],
+                    "kind": "orchestration"
+                },
+                {
+                    "name": "NowStep",
+                    "platform": "native",
+                    "sourcePath": "packages/apps/commise/features/cooking/src/page/NowStep.native.tsx",
+                    "dir": "packages/apps/commise/features/cooking/src/page",
+                    "moduleDoc": "page/NowStep (native) — the current step: its number in the margin where the room has one, then the words its\nparent nests.",
+                    "moduleTags": [
+                        {
+                            "name": "module",
+                            "text": "page/NowStep (native) — the current step: its number in the margin where the room has one, then the words its"
+                        },
+                        {
+                            "name": "pattern",
+                            "text": "Policy — `pageLayout` gives the margin of a recipe by its step count"
+                        }
+                    ],
+                    "description": "The current step.",
+                    "tags": [
+                        {
+                            "name": "componentKind",
+                            "text": "orchestration"
+                        }
+                    ],
+                    "detectedBy": "react-docgen-typescript",
+                    "exportKind": "named",
+                    "props": [
+                        {
+                            "name": "label",
+                            "type": "string",
+                            "typeDetail": null,
+                            "required": true,
+                            "defaultValue": null,
+                            "description": "The region's name: the place.",
+                            "declaredIn": "packages/apps/commise/features/cooking/src/page/pageProps.ts"
+                        },
+                        {
+                            "name": "number",
+                            "type": "number",
+                            "typeDetail": null,
+                            "required": false,
+                            "defaultValue": null,
+                            "description": "Absent for a step of several lines: its tick boxes stand in the number's margin.",
+                            "declaredIn": "packages/apps/commise/features/cooking/src/page/pageProps.ts"
+                        },
+                        {
+                            "name": "stepCount",
+                            "type": "number",
+                            "typeDetail": null,
+                            "required": true,
+                            "defaultValue": null,
+                            "description": "The recipe's steps.",
+                            "declaredIn": "packages/apps/commise/features/cooking/src/page/pageProps.ts"
+                        }
+                    ],
+                    "usesRefApi": [],
+                    "booleanPropsSelectingSubtree": [],
+                    "kind": "orchestration"
+                }
+            ]
+        },
+        {
+            "id": "featuresCooking/page/NowStepLine",
+            "name": "NowStepLine",
+            "group": "featuresCooking",
+            "packageName": "@commise/features-cooking",
+            "layer": "feature",
+            "dir": "packages/apps/commise/features/cooking/src/page",
+            "patterns": [
+                "Strategy — `fitRow` picks the hanging or the inline layout"
+            ],
+            "platforms": [
+                "web",
+                "native"
+            ],
+            "crossPlatform": true,
+            "propsDiverge": false,
+            "documented": true,
+            "implementations": [
+                {
+                    "name": "NowStepLine",
+                    "platform": "web",
+                    "sourcePath": "packages/apps/commise/features/cooking/src/page/NowStepLine.tsx",
+                    "dir": "packages/apps/commise/features/cooking/src/page",
+                    "moduleDoc": "page/NowStepLine — one line of a step of several, as the web checkbox the cook ticks: large while it is the\ncurrent line, small otherwise.",
+                    "moduleTags": [
+                        {
+                            "name": "module",
+                            "text": "page/NowStepLine — one line of a step of several, as the web checkbox the cook ticks: large while it is the"
+                        }
+                    ],
+                    "description": "A tickable line.",
+                    "tags": [
+                        {
+                            "name": "componentKind",
+                            "text": "orchestration"
+                        }
+                    ],
+                    "detectedBy": "react-docgen-typescript",
+                    "exportKind": "named",
+                    "props": [
+                        {
+                            "name": "line",
+                            "type": "NowLine",
+                            "typeDetail": null,
+                            "required": true,
+                            "defaultValue": null,
+                            "description": "The line of the current step.",
+                            "declaredIn": "packages/apps/commise/features/cooking/src/page/pageProps.ts"
+                        },
+                        {
+                            "name": "onToggle",
+                            "type": "() => void",
+                            "typeDetail": null,
+                            "required": true,
+                            "defaultValue": null,
+                            "description": "Ticks or unticks the line.",
+                            "declaredIn": "packages/apps/commise/features/cooking/src/page/pageProps.ts"
+                        },
+                        {
+                            "name": "stepCount",
+                            "type": "number",
+                            "typeDetail": null,
+                            "required": true,
+                            "defaultValue": null,
+                            "description": "The recipe's steps.",
+                            "declaredIn": "packages/apps/commise/features/cooking/src/page/pageProps.ts"
+                        }
+                    ],
+                    "usesRefApi": [],
+                    "booleanPropsSelectingSubtree": [],
+                    "kind": "orchestration"
+                },
+                {
+                    "name": "NowStepLine",
+                    "platform": "native",
+                    "sourcePath": "packages/apps/commise/features/cooking/src/page/NowStepLine.native.tsx",
+                    "dir": "packages/apps/commise/features/cooking/src/page",
+                    "moduleDoc": "page/NowStepLine (native) — one line of a step of several, as the checkbox the cook ticks. It is named by the\ncook's words, because the words drawn may hold break points. Where the column beside the box is too narrow the words\nstart under it, and an empty view holds the box's place on the first line.",
+                    "moduleTags": [
+                        {
+                            "name": "module",
+                            "text": "page/NowStepLine (native) — one line of a step of several, as the checkbox the cook ticks. It is named by the"
+                        }
+                    ],
+                    "description": "A tickable line.",
+                    "tags": [
+                        {
+                            "name": "pattern",
+                            "text": "Strategy — `fitRow` picks the hanging or the inline layout"
+                        },
+                        {
+                            "name": "componentKind",
+                            "text": "orchestration"
+                        }
+                    ],
+                    "detectedBy": "react-docgen-typescript",
+                    "exportKind": "named",
+                    "props": [
+                        {
+                            "name": "line",
+                            "type": "NowLine",
+                            "typeDetail": null,
+                            "required": true,
+                            "defaultValue": null,
+                            "description": "The line of the current step.",
+                            "declaredIn": "packages/apps/commise/features/cooking/src/page/pageProps.ts"
+                        },
+                        {
+                            "name": "onToggle",
+                            "type": "() => void",
+                            "typeDetail": null,
+                            "required": true,
+                            "defaultValue": null,
+                            "description": "Ticks or unticks the line.",
+                            "declaredIn": "packages/apps/commise/features/cooking/src/page/pageProps.ts"
+                        },
+                        {
+                            "name": "stepCount",
+                            "type": "number",
+                            "typeDetail": null,
+                            "required": true,
+                            "defaultValue": null,
+                            "description": "The recipe's steps.",
+                            "declaredIn": "packages/apps/commise/features/cooking/src/page/pageProps.ts"
+                        }
+                    ],
+                    "usesRefApi": [],
+                    "booleanPropsSelectingSubtree": [],
+                    "kind": "orchestration"
+                }
+            ]
+        },
+        {
+            "id": "featuresCooking/page/NowStepText",
+            "name": "NowStepText",
+            "group": "featuresCooking",
+            "packageName": "@commise/features-cooking",
+            "layer": "feature",
+            "dir": "packages/apps/commise/features/cooking/src/page",
+            "patterns": [
+                "Policy — `fitLine` sizes and breaks the words"
+            ],
+            "platforms": [
+                "web",
+                "native"
+            ],
+            "crossPlatform": true,
+            "propsDiverge": false,
+            "documented": true,
+            "implementations": [
+                {
+                    "name": "NowStepText",
+                    "platform": "web",
+                    "sourcePath": "packages/apps/commise/features/cooking/src/page/NowStepText.tsx",
+                    "dir": "packages/apps/commise/features/cooking/src/page",
+                    "moduleDoc": "page/NowStepText — the only line of a step, large, with no tick box (web).",
+                    "moduleTags": [
+                        {
+                            "name": "module",
+                            "text": "page/NowStepText — the only line of a step, large, with no tick box (web)."
+                        }
+                    ],
+                    "description": "The words of a one-line step.",
+                    "tags": [
+                        {
+                            "name": "componentKind",
+                            "text": "orchestration"
+                        }
+                    ],
+                    "detectedBy": "react-docgen-typescript",
+                    "exportKind": "named",
+                    "props": [
+                        {
+                            "name": "line",
+                            "type": "NowLine",
+                            "typeDetail": null,
+                            "required": true,
+                            "defaultValue": null,
+                            "description": "The line of the current step.",
+                            "declaredIn": "packages/apps/commise/features/cooking/src/page/pageProps.ts"
+                        },
+                        {
+                            "name": "stepCount",
+                            "type": "number",
+                            "typeDetail": null,
+                            "required": true,
+                            "defaultValue": null,
+                            "description": "The recipe's steps.",
+                            "declaredIn": "packages/apps/commise/features/cooking/src/page/pageProps.ts"
+                        }
+                    ],
+                    "usesRefApi": [],
+                    "booleanPropsSelectingSubtree": [],
+                    "kind": "orchestration"
+                },
+                {
+                    "name": "NowStepText",
+                    "platform": "native",
+                    "sourcePath": "packages/apps/commise/features/cooking/src/page/NowStepText.native.tsx",
+                    "dir": "packages/apps/commise/features/cooking/src/page",
+                    "moduleDoc": "page/NowStepText (native) — the words of a step of one line, fitted to the room.",
+                    "moduleTags": [
+                        {
+                            "name": "module",
+                            "text": "page/NowStepText (native) — the words of a step of one line, fitted to the room."
+                        },
+                        {
+                            "name": "pattern",
+                            "text": "Policy — `fitLine` sizes and breaks the words"
+                        }
+                    ],
+                    "description": "A one-line step.",
+                    "tags": [
+                        {
+                            "name": "componentKind",
+                            "text": "orchestration"
+                        }
+                    ],
+                    "detectedBy": "react-docgen-typescript",
+                    "exportKind": "named",
+                    "props": [
+                        {
+                            "name": "line",
+                            "type": "NowLine",
+                            "typeDetail": null,
+                            "required": true,
+                            "defaultValue": null,
+                            "description": "The line of the current step.",
+                            "declaredIn": "packages/apps/commise/features/cooking/src/page/pageProps.ts"
+                        },
+                        {
+                            "name": "stepCount",
+                            "type": "number",
+                            "typeDetail": null,
+                            "required": true,
+                            "defaultValue": null,
+                            "description": "The recipe's steps.",
+                            "declaredIn": "packages/apps/commise/features/cooking/src/page/pageProps.ts"
+                        }
+                    ],
+                    "usesRefApi": [],
+                    "booleanPropsSelectingSubtree": [],
+                    "kind": "orchestration"
+                }
+            ]
+        },
+        {
+            "id": "featuresCooking/page/PreviousStep",
+            "name": "PreviousStep",
+            "group": "featuresCooking",
+            "packageName": "@commise/features-cooking",
+            "layer": "feature",
+            "dir": "packages/apps/commise/features/cooking/src/page",
+            "patterns": [
+                "Policy — `pageLayout` gives the margin of a recipe by its step count"
+            ],
+            "platforms": [
+                "web",
+                "native"
+            ],
+            "crossPlatform": true,
+            "propsDiverge": false,
+            "documented": true,
+            "implementations": [
+                {
+                    "name": "PreviousStep",
+                    "platform": "web",
+                    "sourcePath": "packages/apps/commise/features/cooking/src/page/PreviousStep.tsx",
+                    "dir": "packages/apps/commise/features/cooking/src/page",
+                    "moduleDoc": "page/PreviousStep — the step before, small and ticked, above the current step (desktop).",
+                    "moduleTags": [
+                        {
+                            "name": "module",
+                            "text": "page/PreviousStep — the step before, small and ticked, above the current step (desktop)."
+                        },
+                        {
+                            "name": "pattern",
+                            "text": "Policy — `pageLayout` gives the margin of a recipe by its step count"
+                        }
+                    ],
+                    "description": "The step before: its first line, so the current step leads (R1).",
+                    "tags": [
+                        {
+                            "name": "componentKind",
+                            "text": "orchestration"
+                        }
+                    ],
+                    "detectedBy": "react-docgen-typescript",
+                    "exportKind": "named",
+                    "props": [
+                        {
+                            "name": "step",
+                            "type": "ComingStepView",
+                            "typeDetail": null,
+                            "required": true,
+                            "defaultValue": null,
+                            "description": "The step before the current one.",
+                            "declaredIn": "packages/apps/commise/features/cooking/src/page/pageProps.ts"
+                        },
+                        {
+                            "name": "stepCount",
+                            "type": "number",
+                            "typeDetail": null,
+                            "required": true,
+                            "defaultValue": null,
+                            "description": "The recipe's steps.",
+                            "declaredIn": "packages/apps/commise/features/cooking/src/page/pageProps.ts"
+                        }
+                    ],
+                    "usesRefApi": [],
+                    "booleanPropsSelectingSubtree": [],
+                    "kind": "orchestration"
+                },
+                {
+                    "name": "PreviousStep",
+                    "platform": "native",
+                    "sourcePath": "packages/apps/commise/features/cooking/src/page/PreviousStep.native.tsx",
+                    "dir": "packages/apps/commise/features/cooking/src/page",
+                    "moduleDoc": "page/PreviousStep (native) — the step before, small and ticked, above the current step (desktop widths).",
+                    "moduleTags": [
+                        {
+                            "name": "module",
+                            "text": "page/PreviousStep (native) — the step before, small and ticked, above the current step (desktop widths)."
+                        },
+                        {
+                            "name": "pattern",
+                            "text": "Policy — `pageLayout` gives the margin of a recipe by its step count"
+                        }
+                    ],
+                    "description": "The step before: its first line, so the current step leads (R1).",
+                    "tags": [
+                        {
+                            "name": "componentKind",
+                            "text": "orchestration"
+                        }
+                    ],
+                    "detectedBy": "react-docgen-typescript",
+                    "exportKind": "named",
+                    "props": [
+                        {
+                            "name": "step",
+                            "type": "ComingStepView",
+                            "typeDetail": null,
+                            "required": true,
+                            "defaultValue": null,
+                            "description": "The step before the current one.",
+                            "declaredIn": "packages/apps/commise/features/cooking/src/page/pageProps.ts"
+                        },
+                        {
+                            "name": "stepCount",
+                            "type": "number",
+                            "typeDetail": null,
+                            "required": true,
+                            "defaultValue": null,
+                            "description": "The recipe's steps.",
+                            "declaredIn": "packages/apps/commise/features/cooking/src/page/pageProps.ts"
+                        }
+                    ],
+                    "usesRefApi": [],
+                    "booleanPropsSelectingSubtree": [],
+                    "kind": "orchestration"
+                }
+            ]
+        },
+        {
+            "id": "featuresCooking/page/ServingsNote",
+            "name": "ServingsNote",
+            "group": "featuresCooking",
+            "packageName": "@commise/features-cooking",
+            "layer": "feature",
+            "dir": "packages/apps/commise/features/cooking/src/page",
+            "patterns": [],
+            "platforms": [
+                "web",
+                "native"
+            ],
+            "crossPlatform": true,
+            "propsDiverge": false,
+            "documented": true,
+            "implementations": [
+                {
+                    "name": "ServingsNote",
+                    "platform": "web",
+                    "sourcePath": "packages/apps/commise/features/cooking/src/page/ServingsNote.tsx",
+                    "dir": "packages/apps/commise/features/cooking/src/page",
+                    "moduleDoc": "page/ServingsNote — the note under a step when the cook scaled the recipe (web).",
+                    "moduleTags": [
+                        {
+                            "name": "module",
+                            "text": "page/ServingsNote — the note under a step when the cook scaled the recipe (web)."
+                        }
+                    ],
+                    "description": "The servings note.",
+                    "tags": [
+                        {
+                            "name": "componentKind",
+                            "text": "render"
+                        }
+                    ],
+                    "detectedBy": "react-docgen-typescript",
+                    "exportKind": "named",
+                    "props": [
+                        {
+                            "name": "note",
+                            "type": "string",
+                            "typeDetail": null,
+                            "required": true,
+                            "defaultValue": null,
+                            "description": "What the step says about the servings.",
+                            "declaredIn": "packages/apps/commise/features/cooking/src/page/pageProps.ts"
+                        }
+                    ],
+                    "usesRefApi": [],
+                    "booleanPropsSelectingSubtree": [],
+                    "kind": "render"
+                },
+                {
+                    "name": "ServingsNote",
+                    "platform": "native",
+                    "sourcePath": "packages/apps/commise/features/cooking/src/page/ServingsNote.native.tsx",
+                    "dir": "packages/apps/commise/features/cooking/src/page",
+                    "moduleDoc": "page/ServingsNote (native) — the note that the steps give amounts for the recipe's own servings.",
+                    "moduleTags": [
+                        {
+                            "name": "module",
+                            "text": "page/ServingsNote (native) — the note that the steps give amounts for the recipe's own servings."
+                        }
+                    ],
+                    "description": "The note.",
+                    "tags": [
+                        {
+                            "name": "componentKind",
+                            "text": "render"
+                        }
+                    ],
+                    "detectedBy": "react-docgen-typescript",
+                    "exportKind": "named",
+                    "props": [
+                        {
+                            "name": "note",
+                            "type": "string",
+                            "typeDetail": null,
+                            "required": true,
+                            "defaultValue": null,
+                            "description": "What the step says about the servings.",
+                            "declaredIn": "packages/apps/commise/features/cooking/src/page/pageProps.ts"
+                        }
+                    ],
+                    "usesRefApi": [],
+                    "booleanPropsSelectingSubtree": [],
+                    "kind": "render"
+                }
+            ]
+        },
+        {
+            "id": "featuresCooking/page/StepWords",
+            "name": "StepWords",
+            "group": "featuresCooking",
+            "packageName": "@commise/features-cooking",
+            "layer": "feature",
+            "dir": "packages/apps/commise/features/cooking/src/page",
+            "patterns": [],
+            "platforms": [
+                "web",
+                "native"
+            ],
+            "crossPlatform": true,
+            "propsDiverge": true,
+            "documented": true,
+            "implementations": [
+                {
+                    "name": "StepWords",
+                    "platform": "web",
+                    "sourcePath": "packages/apps/commise/features/cooking/src/page/StepWords.tsx",
+                    "dir": "packages/apps/commise/features/cooking/src/page",
+                    "moduleDoc": "page/StepWords — a step's words on web: the line's time in the accent colour, and a word wider than its row\nbroken at marked points at its full size. The line is cut at the time first and hyphenated after, because the time's\nspan counts the cook's own characters.",
+                    "moduleTags": [
+                        {
+                            "name": "module",
+                            "text": "page/StepWords — a step's words on web: the line's time in the accent colour, and a word wider than its row"
+                        }
+                    ],
+                    "description": "The words of a line of a step.",
+                    "tags": [
+                        {
+                            "name": "componentKind",
+                            "text": "render"
+                        }
+                    ],
+                    "detectedBy": "react-docgen-typescript",
+                    "exportKind": "named",
+                    "props": [
+                        {
+                            "name": "rowPx",
+                            "type": "number",
+                            "typeDetail": null,
+                            "required": false,
+                            "defaultValue": "320 - 2 * 16 - 20",
+                            "description": "The narrowest row the words stand in, in px.",
+                            "declaredIn": null
+                        },
+                        {
+                            "name": "text",
+                            "type": "string",
+                            "typeDetail": null,
+                            "required": true,
+                            "defaultValue": null,
+                            "description": "The line, as the cook wrote it.",
+                            "declaredIn": "packages/apps/commise/features/cooking/src/page/pageProps.ts"
+                        },
+                        {
+                            "name": "time",
+                            "type": "ReadingSpan | undefined",
+                            "typeDetail": null,
+                            "required": true,
+                            "defaultValue": null,
+                            "description": "Where the line names a time, in the text.",
+                            "declaredIn": "packages/apps/commise/features/cooking/src/page/pageProps.ts"
+                        },
+                        {
+                            "name": "typeRole",
+                            "type": "enum",
+                            "typeDetail": [
+                                "\"body\"",
+                                "\"stepText\"",
+                                "\"meta\""
+                            ],
+                            "required": true,
+                            "defaultValue": null,
+                            "description": "The type style the words are drawn in.",
+                            "declaredIn": "packages/apps/commise/features/cooking/src/page/pageProps.ts"
+                        }
+                    ],
+                    "usesRefApi": [],
+                    "booleanPropsSelectingSubtree": [],
+                    "kind": "render"
+                },
+                {
+                    "name": "StepWords",
+                    "platform": "native",
+                    "sourcePath": "packages/apps/commise/features/cooking/src/page/StepWords.native.tsx",
+                    "dir": "packages/apps/commise/features/cooking/src/page",
+                    "moduleDoc": "page/StepWords (native) — a step's words as fitted, with the line's time in the accent colour. The parent is\nthe text that holds them.",
+                    "moduleTags": [
+                        {
+                            "name": "module",
+                            "text": "page/StepWords (native) — a step's words as fitted, with the line's time in the accent colour. The parent is"
+                        }
+                    ],
+                    "description": "The words of a line of a step.",
+                    "tags": [
+                        {
+                            "name": "componentKind",
+                            "text": "render"
+                        }
+                    ],
+                    "detectedBy": "react-docgen-typescript",
+                    "exportKind": "named",
+                    "props": [
+                        {
+                            "name": "drawn",
+                            "type": "string",
+                            "typeDetail": null,
+                            "required": true,
+                            "defaultValue": null,
+                            "description": "The line with the break points the fit inserted.",
+                            "declaredIn": null
+                        },
+                        {
+                            "name": "text",
+                            "type": "string",
+                            "typeDetail": null,
+                            "required": true,
+                            "defaultValue": null,
+                            "description": "The line, as the cook wrote it.",
+                            "declaredIn": "packages/apps/commise/features/cooking/src/page/pageProps.ts"
+                        },
+                        {
+                            "name": "time",
+                            "type": "ReadingSpan | undefined",
+                            "typeDetail": null,
+                            "required": true,
+                            "defaultValue": null,
+                            "description": "Where the line names a time, in the text.",
+                            "declaredIn": "packages/apps/commise/features/cooking/src/page/pageProps.ts"
+                        },
+                        {
+                            "name": "typeRole",
+                            "type": "enum",
+                            "typeDetail": [
+                                "\"body\"",
+                                "\"readingLarge\"",
+                                "\"readingBody\"",
+                                "\"stepText\"",
+                                "\"meta\""
+                            ],
+                            "required": true,
+                            "defaultValue": null,
+                            "description": "The role the fit drew the line in.",
+                            "declaredIn": null
                         }
                     ],
                     "usesRefApi": [],

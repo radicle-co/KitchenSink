@@ -13,7 +13,6 @@
 import { nativeTokens } from '@commise/ui/native';
 import { render } from '@commise/ui/testing/tamagui';
 import { RecipeStatus } from '@kitchensink/recipe-core';
-import { fillTemplate, resolveMessages } from '@commise/i18n';
 import { act, cleanup, fireEvent, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import type { ComponentProps } from 'react';
@@ -1221,8 +1220,7 @@ describe('CookingScreen (native): Done', () => {
  * screen can be in. A timer of another recipe says nothing. The real store, the real host and the real copy.
  */
 describe('CookingScreen: leaving with a timer', () => {
-    const en = resolveMessages(cookingMessages, 'en');
-    const RICE = fillTemplate(en.exit.timerRunningNative, { label: 'Rice' });
+    const RICE = 'Your Rice timer keeps running. It rings only in cooking mode.';
 
     const startTimer = (store: TimerStore, recipeId: string): void => {
         store.start({

@@ -1004,7 +1004,7 @@ describe('useImportChoice — a private food is refused', () => {
         expect(kind(setup)).toBe('review');
         expect(edits(setup)).toBe('My soup');
         expect(setup.result.current.notice).toMatchObject({ kind: 'privateFoods', lines });
-        expect(setup.spies.job.mock.calls.length).toBe(reads);
+        expect(setup.spies.job).toHaveBeenCalledTimes(reads);
         expect(setup.spies.publish).toHaveBeenCalledTimes(1);
     });
 

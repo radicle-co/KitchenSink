@@ -28,7 +28,7 @@ describe('RefusedFoodLines (native)', () => {
     });
 
     it('says why for one line', () => {
-        render(<RefusedFoodLines lines={[LINES[0]!]} onOpenFood={vi.fn()} />);
+        render(<RefusedFoodLines lines={LINES.slice(0, 1)} onOpenFood={vi.fn()} />);
 
         expect(screen.getByText(/^1 ingredient uses a food only you can see\./u)).toBeTruthy();
     });

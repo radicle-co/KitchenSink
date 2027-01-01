@@ -1,6 +1,6 @@
 # Test change: the tests take the End copy from `endSession` (0006-U2a)
 
-TEST-CHANGE: `packages/apps/commise/features/recipes/src/session/kept/__tests__/keptCommands.test.ts` blob=9cc5c35779a501c2b8883b63ba5ee0dc11d47f9e
+TEST-CHANGE: `packages/apps/commise/features/recipes/src/session/kept/__tests__/keptCommands.test.ts` blob=dca9f2547b1e59714eb71fb49681285ab9e9072a
 
 - kind: assertionEdit
 - reason: `snapshotForEnd` is no longer exported, because the reducer makes the copy and answers it as

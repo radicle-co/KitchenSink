@@ -146,7 +146,7 @@ describe('the start race across two tabs (the limit is read inside the lock)', (
                     limit: 1,
                     nowMs: NOW,
                 },
-                undo: undefined,
+                undo: [],
             }) as const;
         const outcomes = await Promise.all([one.dispatch(start(timerId(1))), two.dispatch(start(timerId(2)))]);
 

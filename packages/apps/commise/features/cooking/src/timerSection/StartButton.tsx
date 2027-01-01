@@ -8,7 +8,8 @@ import { TIMER_START_FOCUS_ID } from './timerFocusIds.js';
 /**
  * Start the step's timer: the width of the step's text column, at most 360.
  *
- * @componentKind render
+ * @pattern Composite — nests the Start button and its refusal
+ * @componentKind orchestration
  */
 export const StartButton: FC<StartButtonProps> = ({ label, icon, refusal, onPress }) => (
     <div className="flex w-full max-w-[360px] flex-col gap-[8px]">

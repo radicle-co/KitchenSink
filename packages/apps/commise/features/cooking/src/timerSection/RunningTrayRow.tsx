@@ -7,7 +7,8 @@ import type { LiveTrayRowProps } from './sectionProps.js';
 /**
  * The row of a running timer.
  *
- * @componentKind render
+ * @pattern Variant — the running inks and buttons over `LiveRowLayout`
+ * @componentKind orchestration
  */
 export const RunningTrayRow: FC<LiveTrayRowProps> = ({ toggle, cancel, ...row }) => (
     <LiveRowLayout {...row} fill="progressFill" timeInk="ink">

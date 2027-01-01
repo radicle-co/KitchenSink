@@ -257,11 +257,11 @@ export function doneWordsTopOf(room: CookingRoom, nameHeight: number, buttons: D
     }
 
     if (isNarrowestPage(room.width, room.scale)) {
-        return top + Math.max(48, nameHeight) + 4 + button(room.scale) + 4;
+        return top + Math.max(BELL_PX, nameHeight) + 4 + button(room.scale) + 4;
     }
 
     return buttons === 'under'
-        ? top + Math.max(48, nameHeight) + 4 + button(room.scale) + 4
+        ? top + Math.max(BELL_PX, nameHeight) + 4 + button(room.scale) + 4
         : top + Math.max(nameHeight, button(room.scale));
 }
 

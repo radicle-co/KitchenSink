@@ -11,7 +11,8 @@ import { useTimerFocus } from './useTimerFocus.js';
 /**
  * What stands where Start stood: its place, size and line, so that nothing moves. It takes the focus Start had.
  *
- * @componentKind render
+ * @pattern Composite — nests the clock and the words where Start stood
+ * @componentKind orchestration
  */
 export const StartedLine: FC<StartedLineProps> = ({ words, spoken, icon }) => (
     <ScrollerControl>

@@ -32,20 +32,23 @@ export const LiveRowLayout: FC<LiveRowLayoutProps> = ({
     const { width, scale } = useCookingRoom();
     const narrow = isNarrowPage(width, scale);
     const unitRole = isNarrowestPage(width, scale) ? 'stepLabel' : 'timerFigure';
-    const ink = timeInk === 'ink' ? '$ink' : '$inkSoft';
     // The row's spoken name says the time.
     const figure = (
         <Text
             aria-hidden
             typeRole="timerFigure"
-            color={ink}
+            color={timeInk === 'ink' ? '$ink' : '$inkSoft'}
             numberOfLines={1}
             minWidth={TIME_COLUMN_PX * scale}
             flexShrink={0}
             flexGrow={narrow ? 1 : 0}
         >
             {timeParts(time).map((part, index) => (
-                <Text key={index} typeRole={part.unit ? unitRole : 'timerFigure'} color={ink}>
+                <Text
+                    key={index}
+                    typeRole={part.unit ? unitRole : 'timerFigure'}
+                    color={timeInk === 'ink' ? '$ink' : '$inkSoft'}
+                >
                     {part.text}
                 </Text>
             ))}

@@ -297,6 +297,10 @@ const REF_MODULES: Readonly<Record<string, RefSite>> = {
         verdict: 'sanctioned',
         why: "ONE `useRef`, the node of the current step's words, handed back for the caller to spread onto its box. Its sole use is `moveScreenReaderFocus` when the screen's focus store asks for that node's id, the imperative screen-reader API with no declarative form. It moves the reading cursor only, and nothing renders from it.",
     },
+    'packages/apps/commise/features/cooking/src/timerSection/useTimerFocus.native.ts': {
+        verdict: 'sanctioned',
+        why: "ONE `useRef`, the node of a part of the timer section, handed back for the caller to spread onto it. Its sole use is `moveScreenReaderFocus` when the screen's focus store asks for that node's id, the imperative screen-reader API with no declarative form. It moves the reading cursor only, and nothing renders from it.",
+    },
     'packages/apps/commise/ui/src/screenReaderFocus/useScreenReaderFocusOnMount.native.ts': {
         verdict: 'sanctioned',
         why: "ONE `useRef` over a mounted native host node whose sole use is `AccessibilityInfo.sendAccessibilityEvent(node, 'focus')` — the imperative screen-reader API React Native requires, with no declarative form. It moves the READING cursor only (no keyboard), runs once per mount, and the node never leaves the module except through the ref the caller attaches.",
@@ -473,6 +477,10 @@ const MIXED_KIND_IDS: readonly string[] = [
     'designSystem/largeTitleHeader/CondensedTitleBar',
     'designSystem/sheet/Sheet',
     'featuresAccount/danger/AccountEraseDialog',
+    'featuresCooking/timerSection/GrabBar',
+    'featuresCooking/timerSection/LiveRowLayout',
+    'featuresCooking/timerSection/TimerBar',
+    'featuresCooking/timerSection/TimerTray',
     'featuresRecipes/collections/CollectionListFrame',
     'featuresRecipes/form/IngredientRow',
     'featuresRecipes/import/ImportModeChoice',
@@ -489,6 +497,8 @@ const MIXED_KIND_IDS: readonly string[] = [
 // their bodies, none performs an orchestration act, so each is now `@componentKind render`.
 // TEST-CHANGE (573-T1): the native AccountEraseDialog is `@componentKind orchestration` (it nests `DialogFrame` and
 // `Parts`), so its key left TRIGGER4_PENDING. Its web leaf stays `render`, so the id joined MIXED_KIND_IDS.
+// TEST-CHANGE (0019-P7): the timer section's GrabBar, LiveRowLayout, TimerBar and TimerTray joined MIXED_KIND_IDS. One
+// platform's leaf reads the room or takes Back and is orchestration; the other stays render.
 // TEST-CHANGE (KINDS): AuthScreenFrame joined DECLARED_ORCHESTRATION. Its module-local `AuthFrame` provides the field
 // reveal context and chooses the footer slot from keyboard state, and the export's kind covers the acts of the
 // module-local components it renders.

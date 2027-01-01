@@ -14,7 +14,7 @@ import { CookingDockSection } from './page/CookingDockSection.js';
 import { dockArrangement } from './page/dockArrangement.js';
 import type { CookingDockActionsProps } from './page/dockProps.js';
 import { FinishBack } from './timerSection/FinishBack.js';
-import { FinishQuestion } from './timerSection/FinishQuestion.js';
+import { FinishChoice } from './timerSection/FinishChoice.js';
 import { timerSectionElement, trayHeadingElement } from './timerSection/timerSectionElement.js';
 import type { CookingSectionScreen } from './useCookingSectionScreen.js';
 
@@ -42,7 +42,7 @@ export function cookingDockElement(
             <CookingDockActions {...(done ?? actions)} />
         ) : (
             <FinishBack onBack={question.back.onPress}>
-                <FinishQuestion {...question} />
+                <FinishChoice {...question} />
             </FinishBack>
         );
 

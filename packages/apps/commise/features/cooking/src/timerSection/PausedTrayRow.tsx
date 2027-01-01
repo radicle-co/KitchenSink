@@ -7,7 +7,8 @@ import type { LiveTrayRowProps } from './sectionProps.js';
 /**
  * The row of a paused timer.
  *
- * @componentKind render
+ * @pattern Variant — the paused inks and buttons over `LiveRowLayout`
+ * @componentKind orchestration
  */
 export const PausedTrayRow: FC<LiveTrayRowProps> = ({ toggle, cancel, ...row }) => (
     <LiveRowLayout {...row} fill="lineControl" timeInk="inkSoft">

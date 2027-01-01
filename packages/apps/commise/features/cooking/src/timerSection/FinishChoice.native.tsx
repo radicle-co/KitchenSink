@@ -4,7 +4,7 @@ import type { FC } from 'react';
 import { View } from 'react-native';
 import { XStack, YStack } from 'tamagui';
 
-import type { FinishQuestionProps } from './sectionProps.js';
+import type { FinishChoiceProps } from './sectionProps.js';
 import { TIMER_FINISH_FOCUS_ID } from './timerFocusIds.js';
 import { useTimerFocus } from './useTimerFocus.native.js';
 
@@ -13,7 +13,7 @@ import { useTimerFocus } from './useTimerFocus.native.js';
  *
  * @componentKind render
  */
-export const FinishQuestion: FC<FinishQuestionProps> = ({ words, back, stop, keep }) => {
+export const FinishChoice: FC<FinishChoiceProps> = ({ words, back, stop, keep }) => {
     const { ref, ...focus } = useTimerFocus(TIMER_FINISH_FOCUS_ID);
 
     return (

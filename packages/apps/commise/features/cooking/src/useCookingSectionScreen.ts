@@ -19,7 +19,7 @@ import type { CookingDockActionsProps } from './page/dockProps.js';
 import { useCookingRoom } from './room/useCookingRoom.js';
 import { usePressWord } from './room/usePressWord.js';
 import { useTimerStore } from './timer/useTimerStore.js';
-import type { FinishQuestionProps } from './timerSection/sectionProps.js';
+import type { FinishChoiceProps } from './timerSection/sectionProps.js';
 import { sectionLayoutOf } from './timerSection/sectionLayout.js';
 import { startOffer } from './timerSection/startOffer.js';
 import type { SectionRoom } from './timerSection/timerSectionElement.js';
@@ -55,7 +55,7 @@ export interface CookingSectionScreen {
     /** Back and the step forward: they close the section, and Finish asks first. */
     readonly actions: CookingDockActionsProps;
     /** The Finish question, while it stands in the place of the buttons. */
-    readonly question: FinishQuestionProps | undefined;
+    readonly question: FinishChoiceProps | undefined;
     /** The keys' and the swipe's moves: they close the section. */
     readonly goForward: () => void;
     readonly goBack: () => void;
@@ -148,7 +148,7 @@ export function useCookingSectionScreen(recipe: CookingRecipe, model: CookingSes
         model.goBack();
     };
 
-    const question: FinishQuestionProps | undefined =
+    const question: FinishChoiceProps | undefined =
         finish === undefined
             ? undefined
             : {

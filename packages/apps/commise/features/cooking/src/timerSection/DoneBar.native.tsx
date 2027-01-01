@@ -19,7 +19,8 @@ const UNDER_ROW_PX = 12 + 5;
 /**
  * The closed section of a timer that is done or ringing: one button on the amber, with the bell at the far left.
  *
- * @componentKind render
+ * @pattern Composite — nests the grab bar and the bell in one control on the amber
+ * @componentKind orchestration
  */
 export const DoneBar: FC<DoneBarProps> = ({ name, nameRole, doneWord, lines, children, spoken, onPress, edges }) => {
     const scale = useTextScale();
@@ -28,8 +29,9 @@ export const DoneBar: FC<DoneBarProps> = ({ name, nameRole, doneWord, lines, chi
         // A one-row dock is amber itself: no corner, and the grab bar above the bar must not be cut.
         <YStack
             testID="bar-amber"
-            borderTopLeftRadius={edges.corner}
-            borderTopRightRadius={edges.corner}
+            collapsable={false}
+            borderTopLeftRadius={edges.corner === 0 ? '$0' : '$xl'}
+            borderTopRightRadius={edges.corner === 0 ? '$0' : '$xl'}
             overflow={edges.corner === 0 ? 'visible' : 'hidden'}
         >
             <Surface tone="ringing">

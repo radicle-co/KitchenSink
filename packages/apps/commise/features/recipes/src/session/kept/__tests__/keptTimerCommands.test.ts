@@ -401,3 +401,37 @@ describe('a timer the cook touches keeps the session alive (S4a R5)', () => {
         expect(next.entries).toEqual({});
     });
 });
+
+describe('a timer action of the cook touches the session of that timer only', () => {
+    const touched = iso(T0);
+
+    it("a pause of the second recipe's timer leaves the first recipe's entry as it was", () => {
+        const first = makeCooking({ lastTouch: touched });
+        const doc = makeDoc({
+            entries: { a: first, b: makeCooking({ lastTouch: touched }) },
+            timers: [makeTimer({ recipeId: 'a' }), makeTimer({ id: timerId(2), ordinal: 2, recipeId: 'b' })],
+        });
+
+        const next = applied(
+            run(doc, { type: 'timer', command: { kind: 'pause', id: timerId(2), run: 1, nowMs: NOW }, undo: [] }),
+        );
+
+        expect(next.entries['a']).toEqual(first);
+        expect(next.entries['b'].lastTouch).toBe(iso(NOW));
+    });
+
+    it('a silence stamps announcedAt and touches the session in one write', () => {
+        const doc = makeDoc({
+            entries: { r1: makeCooking({ lastTouch: touched }) },
+            timers: [makeEnded('ringing')],
+        });
+
+        const next = applied(
+            run(doc, { type: 'timer', command: { kind: 'silence', id: timerId(1), run: 1, nowMs: NOW }, undo: [] }),
+        );
+
+        expect(next.entries['r1'].lastTouch).toBe(iso(NOW));
+        expect(next.timers).toEqual([makeEnded('endedAway', { announcedAt: iso(NOW) })]);
+        expect(next.rev).toBe(doc.rev + 1);
+    });
+});

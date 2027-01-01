@@ -25,7 +25,7 @@ const TOKEN = /^erased_[0-9a-f]{32}$/;
 
 describe('erasure and the giver’s permission (migration 0122)', () => {
     let pool: pg.Pool;
-    let db: NodePgDatabase<Record<string, never>>;
+    let db: NodePgDatabase;
 
     beforeAll(() => {
         pool = new pg.Pool({ connectionString: roleDb.appUrl, max: 5 });
@@ -314,7 +314,7 @@ describe('erasure and the giver’s permission (migration 0122)', () => {
             [id],
         );
 
-        expect(rows).toStrictEqual([{ actor: expect.stringMatching(TOKEN) }]);
+        expect(rows.map(({ actor }) => TOKEN.test(actor))).toStrictEqual([true]);
     });
 
     it('relabels the acts of a test account that is reset, and deletes its recipes', async () => {
@@ -329,6 +329,6 @@ describe('erasure and the giver’s permission (migration 0122)', () => {
             [id],
         );
 
-        expect(acts.rows).toStrictEqual([{ actor: expect.stringMatching(TOKEN), recipe: null }]);
+        expect(acts.rows.map(({ actor, recipe }) => [TOKEN.test(actor), recipe])).toStrictEqual([[true, null]]);
     });
 });

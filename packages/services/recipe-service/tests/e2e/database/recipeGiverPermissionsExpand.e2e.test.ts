@@ -132,7 +132,7 @@ describe('the giver’s permission migrations over recipes that already exist', 
 
     afterAll(() => db.drop());
 
-    it('answers each recipe as the read rule does before the change', async () => {
+    it('answers each recipe as the read rule does before the change', () => {
         const held = new Map(before.map((row) => [(row['row'] as Columns)['id'], row['held']]));
 
         expect(ids.map((id) => held.get(id))).toStrictEqual([...SEEDS.map((each) => each.held), true]);

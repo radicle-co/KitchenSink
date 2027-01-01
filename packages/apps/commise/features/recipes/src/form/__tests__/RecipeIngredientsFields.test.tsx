@@ -1295,6 +1295,17 @@ describe('RecipeIngredientsFields (web) — groups (§7.5.5)', () => {
         );
     });
 
+    it('the heading id of an empty group holds no space', async () => {
+        const user = userEvent.setup();
+        render(<StatefulLeaf initial={[RICE]} />);
+
+        await user.click(screen.getByRole('button', { name: en.groupAdd }));
+        await user.type(await screen.findByRole('textbox', { name: en.groupNameLabel }), 'Quince filling');
+        await user.click(screen.getByRole('button', { name: en.groupNameSave }));
+
+        expect(screen.getByRole('heading', { level: 3, name: 'Quince filling' }).id).toBe('empty-group-0-heading');
+    });
+
     it('cancelling the name returns focus to + Add a group', async () => {
         const user = userEvent.setup();
         renderLeaf();

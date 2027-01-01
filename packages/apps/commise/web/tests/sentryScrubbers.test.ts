@@ -7,6 +7,7 @@ import {
     scrubText,
     scrubEvent,
     scrubLog,
+    elementStructureOf,
 } from '@/lib/sentryScrubbers';
 
 describe('sentry-scrubbers (web)', () => {
@@ -102,5 +103,114 @@ describe('sentry-scrubbers (web)', () => {
         const out = scrubEvent({ contexts: { nextjs: { request_path: '/recipes/search?q=zanzibar-quince' } } });
 
         expect(out).toEqual({ contexts: { nextjs: { request_path: '/recipes/search' } } });
+    });
+
+    it.each([
+        [
+            'a button in a parent',
+            'section[aria-label="zanzibar quince"] > button.btn[aria-label="zanzibar"][type="button"]',
+            'section > button.btn[type=button]',
+        ],
+        [
+            'title, alt and name',
+            'input#q[type="search"][name="quince"] > img.hero[alt="zanzibar"][title="quince"]',
+            'input#q[type=search] > img.hero',
+        ],
+        ['a value that holds "]', 'button[aria-label="zanzibar "] quince"][type="button"]', 'button[type=button]'],
+        ['a value that holds >', 'div[title="zanzibar > quince"] > a.link', 'div > a.link'],
+        ['a value that holds a type', 'div[title="zanzibar [type="x"] quince"] > button', 'div > button'],
+        ['no attributes', 'div#main > button.btn.primary', 'div#main > button.btn.primary'],
+        ['an unknown element', '<unknown>', '<unknown>'],
+        ['a value that never closes', 'a.link[title="zanzibar', 'a.link'],
+    ])('keeps the structure of an element description: %s', (_name, description, structure) => {
+        expect(elementStructureOf(description)).toBe(structure);
+    });
+
+    it('reads a long description in one pass', () => {
+        const long = '[title="'.repeat(200_000);
+        const started = performance.now();
+
+        const structure = elementStructureOf(long);
+
+        expect(performance.now() - started).toBeLessThan(1_000);
+        expect(structure).toBe('');
+    });
+
+    it('normalises the message of UI breadcrumbs only', () => {
+        const described = 'a.link[title="zanzibar"]';
+        const out = scrubEvent({
+            breadcrumbs: [
+                { category: 'ui.click', message: described },
+                { category: 'ui.input', message: described },
+                { category: 'navigation', message: described },
+                { category: 'console', message: described },
+            ],
+        });
+
+        expect(out.breadcrumbs.map(({ message }) => message)).toEqual(['a.link', 'a.link', described, described]);
+    });
+
+    it('normalises an element named inside a breadcrumb of another category', () => {
+        const named = '[HTMLElement: button.btn[aria-label="zanzibar"][type="button"]]';
+        const plain = 'saved [title="quince"]';
+        const out = scrubEvent({
+            breadcrumbs: [
+                { category: 'console', message: `pressed ${named}`, data: { arguments: ['pressed', [named]] } },
+                { category: 'console', message: plain, data: { arguments: [plain, 2, null] } },
+            ],
+        });
+        const structure = '[HTMLElement: button.btn[type=button]]';
+
+        expect(out.breadcrumbs).toEqual([
+            { category: 'console', message: `pressed ${structure}`, data: { arguments: ['pressed', [structure]] } },
+            { category: 'console', message: plain, data: { arguments: [plain, 2, null] } },
+        ]);
+    });
+
+    it('leaves a breadcrumb without a message and a trace entry that is not text', () => {
+        const out = scrubEvent({
+            breadcrumbs: [{ category: 'ui.click' }],
+            contexts: { trace: { data: { 'lcp.element': 7 } } },
+        });
+
+        expect(out.breadcrumbs).toEqual([{ category: 'ui.click' }]);
+        expect(out.contexts.trace.data).toEqual({ 'lcp.element': 7 });
+    });
+
+    it('passes an event whose extra and breadcrumb data are null', () => {
+        const event = JSON.parse('{"breadcrumbs":[{"data":null}],"extra":null}') as Parameters<typeof scrubEvent>[0];
+
+        expect(scrubEvent(event)).toEqual({ breadcrumbs: [{ data: null }], extra: null });
+    });
+
+    it('normalises an element named in the serialized form of a rejected value', () => {
+        const out = scrubEvent({
+            extra: { __serialized__: { target: '[HTMLElement: a.link[title="zanzibar"]]' } },
+        });
+
+        expect(out.extra).toEqual({ __serialized__: { target: '[HTMLElement: a.link]' } });
+    });
+
+    it('normalises the element entries of the trace data only', () => {
+        const described = 'img.hero[alt="zanzibar quince"]';
+        const out = scrubEvent({
+            contexts: {
+                trace: {
+                    data: {
+                        'lcp.element': described,
+                        'cls.source.1': described,
+                        'cls.source.2': described,
+                        'lcp.url': described,
+                    },
+                },
+            },
+        });
+
+        expect(out.contexts.trace.data).toEqual({
+            'lcp.element': 'img.hero',
+            'cls.source.1': 'img.hero',
+            'cls.source.2': 'img.hero',
+            'lcp.url': described,
+        });
     });
 });

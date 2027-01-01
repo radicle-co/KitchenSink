@@ -26,10 +26,11 @@ export const FadingScroller: FC<FadingScrollerProps> = ({ children }) => {
     const { host, edges, attach, onLayout, onContentSizeChange, onScroll } = useLineRects();
 
     return (
-        <View flex={1} minHeight={0} position="relative">
+        <View flexGrow={1} flexShrink={1} minHeight={0} position="relative">
             <Frame
                 ref={attach}
-                flex={1}
+                flexGrow={1}
+                flexShrink={1}
                 scrollEventThrottle={16}
                 keyboardShouldPersistTaps="handled"
                 onLayout={onLayout}

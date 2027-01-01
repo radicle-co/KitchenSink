@@ -28,6 +28,16 @@ export function loadingPhase(elapsedMs: number): LoadingPhase {
 }
 
 /**
+ * The phase a loading frame draws: it has no frame of its own for a slow load, so that one keeps the label.
+ *
+ * @param phase - The read's phase.
+ * @returns The frame's phase. Pure.
+ */
+export function framePhase(phase: LoadingPhase): Exclude<LoadingPhase, 'slow'> {
+    return phase === 'slow' ? 'label' : phase;
+}
+
+/**
  * The loading phase as time passes while a read is in flight.
  *
  * @pattern Headless hook — a clock over the pure {@link loadingPhase} rule

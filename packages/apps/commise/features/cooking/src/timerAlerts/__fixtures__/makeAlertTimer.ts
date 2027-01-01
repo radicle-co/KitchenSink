@@ -23,7 +23,8 @@ export function makeActiveTimer(
         label: undefined,
         origin: { kind: 'added' },
         durationMs: 60_000,
-        ...state,
+        // The alerts never read when a timer was paused.
+        ...(state.kind === 'paused' ? { ...state, pausedAt: 0 } : state),
     };
 }
 

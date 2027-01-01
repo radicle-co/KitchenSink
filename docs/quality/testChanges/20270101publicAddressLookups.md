@@ -5,7 +5,7 @@ Two routes answer without a login. A photo's key holds the recipe's media key, n
 TEST-CHANGE: `packages/services/recipe-service/src/__tests__/app.module.test.ts` blob=262cb43c3e1af08af90e193886ba7a09b3d927e3
 
 - kind: assertionEdit
-- reason: The exact set of routes without the login check has two more `GET` routes, the two lookups.
+- reason: The exact set of routes without the login check has the two lookups, each for `GET` and `HEAD`.
 - coverage: The same case. The set is exact, so another exclusion still fails it.
 - reviewer: qse
 

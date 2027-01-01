@@ -1511,7 +1511,7 @@ export class RecipeServiceClient {
     ): Promise<string | undefined> {
         const res = await this.askPublic(locale, id, 'address', options.signal);
 
-        if (res.status === 404 && publicRecipeNotAvailableSchema.strict().safeParse(res.body).success) {
+        if (res.status === 404 && publicRecipeNotAvailableSchema.safeParse(res.body).success) {
             return undefined;
         }
 

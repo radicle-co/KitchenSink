@@ -12,8 +12,6 @@ export { DEFAULT_REQUEST_TIMEOUT_MS, RecipeServiceClient } from './client.js';
 export type { RecipeServiceClientOptions, SetRecipeVisibilityExtras } from './client.js';
 export type { TokenSource } from '@kitchensink/retry-after/bearer-replay';
 
-// The signed-out reads: no credential, no React.
-
 // P5 (W9) — the `queryOptions` repository-read-seam factories + the recipe-write invalidation registry.
 // Per the task contract these are exported from the main barrel (not the React-only `./hooks` subpath),
 // on the reasoning that a `queryOptions` VALUE needs no React to construct or consume (e.g. a server-side

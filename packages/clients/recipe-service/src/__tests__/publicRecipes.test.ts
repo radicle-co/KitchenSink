@@ -72,13 +72,15 @@ describe('getPublicRecipeAddress', () => {
         expect(token).not.toHaveBeenCalled();
     });
 
-    it('gives nothing for the not-available answer', async () => {
-        await expect(ask(answering(404, '{"code":"NOT_AVAILABLE"}'))).resolves.toBeUndefined();
+    it.each([
+        ['the not-available answer', '{"code":"NOT_AVAILABLE"}'],
+        ['the body with more in it', '{"code":"NOT_AVAILABLE","extra":1}'],
+    ])('gives nothing for %s', async (_case, body) => {
+        await expect(ask(answering(404, body))).resolves.toBeUndefined();
     });
 
     it.each([
         ['other JSON', '{"message":"Cannot GET"}', NotFoundError],
-        ['the body with more in it', '{"code":"NOT_AVAILABLE","extra":1}', NotFoundError],
         ['a page that is not JSON', '<html>', ServiceUnreachableError],
     ])('throws for a 404 with %s', async (_case, body, error) => {
         await expect(ask(answering(404, body))).rejects.toBeInstanceOf(error);

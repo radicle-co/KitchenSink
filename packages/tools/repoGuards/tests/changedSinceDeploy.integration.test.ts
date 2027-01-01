@@ -213,6 +213,10 @@ interface Outcome {
     readonly argv: string;
 }
 
+/** The six values of the step's outputs, without the closure's reason line. Pure. */
+const legs = (outputs: Record<string, string>): Flags =>
+    Object.fromEntries(Object.entries(outputs).filter(([name]) => name.startsWith('deploy_'))) as Flags;
+
 /**
  * Run the script as the workflow's step does, then the real flags step on what it wrote.
  *
@@ -289,13 +293,17 @@ const evaluate = ({ history, own, runs, event = 'push', attempt = 1, brokenPath 
         argv: existsSync(join(dir, 'argv')) ? readFileSync(join(dir, 'argv'), 'utf8') : '',
         deploys:
             status === 0
-                ? (computeFlags({
-                      'github.event_name': event,
-                      'steps.imports.outputs.unmet_imports': '',
-                      'steps.seed.outputs.state': 'current',
-                      'steps.remote-search-shared.outputs.state': 'present',
-                      ...Object.fromEntries(written.map(([group, value]) => [`steps.changes.outputs.${group}`, value])),
-                  }) as Flags)
+                ? legs(
+                      computeFlags({
+                          'github.event_name': event,
+                          'steps.imports.outputs.unmet_imports': '',
+                          'steps.seed.outputs.state': 'current',
+                          'steps.remote-search-shared.outputs.state': 'present',
+                          ...Object.fromEntries(
+                              written.map(([group, value]) => [`steps.changes.outputs.${group}`, value]),
+                          ),
+                      }),
+                  )
                 : null,
     };
 };

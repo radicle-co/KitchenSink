@@ -16,7 +16,7 @@ on:
             - 'packages/services/identity-webhooks/infra/**'
             - 'packages/services/identity/infra/**'
             # The feature services. These must be listed even though the `food`/`recipe` deploy flags below are
-            # computed from their own paths-filter groups: a filter can only classify a run that STARTED, so
+            # computed from their own path groups: a group can only classify a run that STARTED, so
             # while these were absent a food-only or recipe-only merge never fired this workflow at all, and
             # those legs deployed only when a change happened to ride along with an identity/global one.
             # Keep in step with the `food`/`recipe` filters — prodDeployReachability.test.ts asserts it.
@@ -83,6 +83,7 @@ jobs:
         permissions:
             contents: read
             packages: read # zizmor: ignore[use-trusted-publishing]
+            actions: read # the runs and jobs of this workflow, to find the last green deploy
             id-token: write # awsAuth: the `prod` role, which trusts only this environment on `main`
 
         # Binds the one job that authenticates to prod AWS to the `Production` GitHub Environment,
@@ -117,122 +118,127 @@ jobs:
             EDGE_CUTOVER_SERVICES: food,recipe,identity
 
         steps:
-            # ⚠️ DELIBERATE: this is the ONE checkout in this file that KEEPS its git credential
-            # (`persist-credentials` is left at its `true` default), unlike every other checkout in the repo.
-            # `dorny/paths-filter` below only reaches its GitHub-API code path on `pull_request` events; on a
-            # `push` — the trigger that actually runs this workflow — it falls through to
-            # `getChangedFilesFromGit`, which fetches from `origin` to obtain the base commit. Removing the
-            # credential would make that fetch anonymous, and this is the change-detection step the whole
-            # deploy gate is built on. `web-surface` below computes nothing from git, so it DOES drop the
-            # credential. Revisit if paths-filter is ever replaced or the trigger stops including `push`.
-            #
-            # The `zizmor: ignore[artipacked]` below is how that exception is DECLARED, per-site, so the gate in
-            # zizmor.yml can sit at the `low` floor and still fail on any artipacked we have NOT accepted. It is
-            # scoped to this ONE step and to that ONE audit: every other finding here still reports, and the
-            # `web-surface` checkout below keeps `persist-credentials: false`. Removing the paths-filter step (or
-            # gating it to `pull_request` only) means dropping BOTH the credential and this ignore.
-            - name: Checkout # zizmor: ignore[artipacked]
+            # The whole history: what a run deploys is counted from the commit of the last green production deploy.
+            - name: Checkout
               uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+              with:
+                  fetch-depth: 0
+                  persist-credentials: false
 
             # Per-service change detection so identity-service and identity-webhooks deploy
             # independently — a webhooks-only change must not rebuild the Docker image or redeploy the
             # ECS service, and vice versa. A change under packages/infra/global/** (shared VPC/RDS/SGs)
-            # redeploys both consumers; a workflow_dispatch deploys everything. Each service leg also watches the
+            # redeploys both consumers; a first start by hand deploys everything. Each service leg also watches the
             # workspace libraries its image links, which `deployLegsWatchTheirLibraries.test.ts` derives.
+            #
+            # ⛔ Counted from the last production deploy that ENDED GREEN, not from the merge before: a run that was
+            # replaced while it waited, or that failed, is not lost. See `.github/scripts/changedSinceDeploy.sh`.
+            # It stands before the sign-in, so a refusal comes before anything at Amazon.
+            #
+            # `packages/services/ingredient-parser/**` (ADR-0025's Python CRF Lambda) is part of the RECIPE leg
+            # rather than a leg of its own because `parseLine` invokes it by a name this same flag deploys —
+            # splitting the flags would let one ship without the other.
             - name: Detect changes
-              uses: dorny/paths-filter@ceb8a2b8f2d89434be7ff52d3de7ec3738c5cc9d # v4.0.3
               id: changes
-              with:
-                  filters: |
-                      global:
-                        - 'packages/infra/global/**'
-                        - 'packages/infra/bootstrap/**'
-                        - 'packages/shared/clerk-verify/**'
-                        - 'packages/shared/db-schema-guard/**'
-                        - 'packages/shared/edge-verifier/**'
-                        - 'packages/shared/queue-check/**'
-                        - 'packages/shared/recipe-core/**'
-                        - 'packages/schemas/remote-search/**'
-                      service:
-                        - 'packages/services/identity/**'
-                        - 'Dockerfile'
-                        - 'packages/schemas/identity/**'
-                        - 'packages/shared/clerk-verify/**'
-                        - 'packages/shared/db-schema-guard/**'
-                        - 'packages/shared/identity-core/**'
-                        - 'packages/shared/identity-db/**'
-                        - 'packages/shared/nest-error-envelope/**'
-                        - 'packages/shared/nest-http-setup/**'
-                        - 'packages/shared/observability-scrubbers/**'
-                        - 'packages/shared/rds-iam-auth/**'
-                        - 'packages/shared/service-logging/**'
-                        - 'packages/utils/identity/**'
-                      webhooks:
-                        - 'packages/services/identity-webhooks/**'
-                        - 'packages/schemas/identity/**'
-                        - 'packages/services/identity/**'
-                        - 'packages/shared/clerk-verify/**'
-                        - 'packages/shared/db-schema-guard/**'
-                        - 'packages/shared/identity-core/**'
-                        - 'packages/shared/identity-db/**'
-                        - 'packages/shared/metric-dimensions/**'
-                        - 'packages/shared/nest-error-envelope/**'
-                        - 'packages/shared/nest-http-setup/**'
-                        - 'packages/shared/observability-scrubbers/**'
-                        - 'packages/shared/queue-check/**'
-                        - 'packages/shared/rds-iam-auth/**'
-                        - 'packages/shared/recipe-core/**'
-                        - 'packages/shared/service-logging/**'
-                        - 'packages/utils/identity/**'
-                      food:
-                        - 'packages/services/food-service/**'
-                        - 'packages/clients/usda/**'
-                        - 'packages/schemas/food/**'
-                        - 'packages/schemas/remote-search/**'
-                        - 'packages/shared/clerk-verify/**'
-                        - 'packages/shared/db-schema-guard/**'
-                        - 'packages/shared/messaging/**'
-                        - 'packages/shared/metric-dimensions/**'
-                        - 'packages/shared/nest-error-envelope/**'
-                        - 'packages/shared/nest-http-setup/**'
-                        - 'packages/shared/retry-after/**'
-                        - 'packages/shared/observability-scrubbers/**'
-                        - 'packages/shared/queue-check/**'
-                        - 'packages/shared/rds-iam-auth/**'
-                        - 'packages/shared/recipe-core/**'
-                        - 'packages/shared/service-logging/**'
-                      recipe:
-                        - 'packages/services/recipe-service/**'
-                        - 'packages/services/recipe-workers/**'
-                        # ADR-0025's Python CRF Lambda. It is part of the RECIPE leg rather than a leg of its
-                        # own because `parseLine` invokes it by a name this same flag deploys — splitting the
-                        # flags would let one ship without the other, which is the state this line repairs.
-                        - 'packages/services/ingredient-parser/**'
-                        - 'packages/shared/recipe-core/**'
-                        - 'packages/clients/bedrock/**'
-                        - 'packages/clients/food-service/**'
-                        - 'packages/schemas/food/**'
-                        - 'packages/schemas/recipe/**'
-                        - 'packages/shared/clerk-verify/**'
-                        - 'packages/shared/db-schema-guard/**'
-                        - 'packages/shared/identity-core/**'
-                        - 'packages/shared/metric-dimensions/**'
-                        - 'packages/shared/nest-error-envelope/**'
-                        - 'packages/shared/nest-http-setup/**'
-                        - 'packages/shared/retry-after/**'
-                        - 'packages/shared/wording-fingerprint/**'
-                        - 'packages/shared/observability-scrubbers/**'
-                        - 'packages/shared/queue-check/**'
-                        - 'packages/shared/rds-iam-auth/**'
-                        - 'packages/shared/recipe-import-core/**'
-                        - 'packages/shared/service-logging/**'
-                        - 'packages/shared/wording-fingerprint/**'
-                      search:
-                        - 'packages/services/remote-search/**'
-                        - 'packages/clients/usda/**'
-                        - 'packages/schemas/food/**'
-                        - 'packages/schemas/remote-search/**'
-                        - 'packages/shared/observability-scrubbers/**'
+              env:
+                  GH_TOKEN: ${{ github.token }}
+                  # JSON, because the script reads it with `jq`. JSON is also YAML, so the guards read it too.
+                  FILTERS: |
+                      {
+                        "global": [
+                            "packages/infra/global/**",
+                            "packages/infra/bootstrap/**",
+                            "packages/shared/clerk-verify/**",
+                            "packages/shared/db-schema-guard/**",
+                            "packages/shared/edge-verifier/**",
+                            "packages/shared/queue-check/**",
+                            "packages/shared/recipe-core/**",
+                            "packages/schemas/remote-search/**"
+                        ],
+                        "service": [
+                            "packages/services/identity/**",
+                            "Dockerfile",
+                            "packages/schemas/identity/**",
+                            "packages/shared/clerk-verify/**",
+                            "packages/shared/db-schema-guard/**",
+                            "packages/shared/identity-core/**",
+                            "packages/shared/identity-db/**",
+                            "packages/shared/nest-error-envelope/**",
+                            "packages/shared/nest-http-setup/**",
+                            "packages/shared/observability-scrubbers/**",
+                            "packages/shared/rds-iam-auth/**",
+                            "packages/shared/service-logging/**",
+                            "packages/utils/identity/**"
+                        ],
+                        "webhooks": [
+                            "packages/services/identity-webhooks/**",
+                            "packages/schemas/identity/**",
+                            "packages/services/identity/**",
+                            "packages/shared/clerk-verify/**",
+                            "packages/shared/db-schema-guard/**",
+                            "packages/shared/identity-core/**",
+                            "packages/shared/identity-db/**",
+                            "packages/shared/metric-dimensions/**",
+                            "packages/shared/nest-error-envelope/**",
+                            "packages/shared/nest-http-setup/**",
+                            "packages/shared/observability-scrubbers/**",
+                            "packages/shared/queue-check/**",
+                            "packages/shared/rds-iam-auth/**",
+                            "packages/shared/recipe-core/**",
+                            "packages/shared/service-logging/**",
+                            "packages/utils/identity/**"
+                        ],
+                        "food": [
+                            "packages/services/food-service/**",
+                            "packages/clients/usda/**",
+                            "packages/schemas/food/**",
+                            "packages/schemas/remote-search/**",
+                            "packages/shared/clerk-verify/**",
+                            "packages/shared/db-schema-guard/**",
+                            "packages/shared/messaging/**",
+                            "packages/shared/metric-dimensions/**",
+                            "packages/shared/nest-error-envelope/**",
+                            "packages/shared/nest-http-setup/**",
+                            "packages/shared/retry-after/**",
+                            "packages/shared/observability-scrubbers/**",
+                            "packages/shared/queue-check/**",
+                            "packages/shared/rds-iam-auth/**",
+                            "packages/shared/recipe-core/**",
+                            "packages/shared/service-logging/**"
+                        ],
+                        "recipe": [
+                            "packages/services/recipe-service/**",
+                            "packages/services/recipe-workers/**",
+                            "packages/services/ingredient-parser/**",
+                            "packages/shared/recipe-core/**",
+                            "packages/clients/bedrock/**",
+                            "packages/clients/food-service/**",
+                            "packages/schemas/food/**",
+                            "packages/schemas/recipe/**",
+                            "packages/shared/clerk-verify/**",
+                            "packages/shared/db-schema-guard/**",
+                            "packages/shared/identity-core/**",
+                            "packages/shared/metric-dimensions/**",
+                            "packages/shared/nest-error-envelope/**",
+                            "packages/shared/nest-http-setup/**",
+                            "packages/shared/retry-after/**",
+                            "packages/shared/wording-fingerprint/**",
+                            "packages/shared/observability-scrubbers/**",
+                            "packages/shared/queue-check/**",
+                            "packages/shared/rds-iam-auth/**",
+                            "packages/shared/recipe-import-core/**",
+                            "packages/shared/service-logging/**",
+                            "packages/shared/wording-fingerprint/**"
+                        ],
+                        "search": [
+                            "packages/services/remote-search/**",
+                            "packages/clients/usda/**",
+                            "packages/schemas/food/**",
+                            "packages/schemas/remote-search/**",
+                            "packages/shared/observability-scrubbers/**"
+                        ]
+                      }
+              run: bash .github/scripts/changedSinceDeploy.sh evaluate
 
             # ⚠️ MOVED UP (2026-09-02), from below the build steps. The deploy-graph closure in `Compute
             # deploy flags` resolves CloudFormation exports, so the credentials have to be in scope BEFORE the
@@ -269,7 +275,7 @@ jobs:
                   PAID_FEATURES_GATE_PROD: ${{ vars.PAID_FEATURES_GATE_PROD }}
               run: bash .github/scripts/resolvePaidFeaturesGate.sh "${STAGE}"
 
-            # ⛔ THE HALF A PATH DIFF CANNOT SEE. `dorny/paths-filter` answers "did this leg's sources change";
+            # ⛔ THE HALF A PATH DIFF CANNOT SEE. `Detect changes` answers "did this leg's sources change";
             # it cannot answer "is the leg this one DEPENDS ON going to run". Those are different questions and
             # only the first was ever asked here.
             #

@@ -82,7 +82,8 @@ changed_since_find_deploy() {
         WHY='GitHub did not answer with the runs'
         return 1
     fi
-    if ! jq -e '.workflow_runs | type == "array"' <<<"$answer" >/dev/null 2>&1 ||
+    # `-s`: an empty answer is then a list of nothing, where some jq versions exit 0 on no input at all.
+    if ! jq -es 'length == 1 and (.[0].workflow_runs | type == "array")' <<<"$answer" >/dev/null 2>&1 ||
         ! runs=$(jq -r '.workflow_runs[] | [.id, .head_sha, .status, .conclusion // "none"] | join(" ")' <<<"$answer"); then
         WHY='the answer about the runs was not a list of runs'
         return 1
@@ -97,7 +98,7 @@ changed_since_find_deploy() {
             WHY="GitHub did not answer with the jobs of run ${id}"
             return 1
         fi
-        if ! jq -e '.jobs | type == "array"' <<<"$jobs" >/dev/null 2>&1 ||
+        if ! jq -es 'length == 1 and (.[0].jobs | type == "array")' <<<"$jobs" >/dev/null 2>&1 ||
             ! verdict=$(jq -r --arg name "$CHANGED_SINCE_JOB" '
                 [.jobs[] | select(.name == $name)]
                 | if any(.conclusion == "success") then "green"

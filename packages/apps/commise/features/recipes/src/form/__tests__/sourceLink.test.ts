@@ -244,6 +244,12 @@ describe('sourceStatementOf: what the wire carries', () => {
 
         expect(sourceStatementOf(withLink('https://other.example/a'), inherited)).toBeUndefined();
     });
+
+    it('update: a recipe with a source record (a copy of a public version) sends nothing', () => {
+        const copy = neverPublished({ sourceRecordId: '00000000-0000-4000-8000-0000000000c2' });
+
+        expect(sourceStatementOf(withLink(ALLRECIPES), copy)).toBeUndefined();
+    });
 });
 
 describe('pastedSourcePlanOf: a link line in pasted text', () => {

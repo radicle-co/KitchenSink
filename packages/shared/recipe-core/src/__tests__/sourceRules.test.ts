@@ -19,6 +19,7 @@ describe('sourceLockOf, before the answer is confirmed', () => {
         statementKind: null,
         firstPublishedAt: null,
         clonedFromId: null,
+        sourceRecordId: null,
         sourceConfirmed: false,
     } as const;
 
@@ -149,6 +150,7 @@ describe('sourceLockOf, once the answer is confirmed', () => {
         statementKind: null,
         firstPublishedAt: null,
         clonedFromId: null,
+        sourceRecordId: null,
         sourceConfirmed: true,
     } as const;
 
@@ -220,6 +222,21 @@ describe('sourceLockOf, once the answer is confirmed', () => {
 
         expect(sourceLockOf(published)).toBe('downgradeOnly');
         expect(sourceLockOf({ ...published, sourceConfirmed: false })).toBe('open');
+    });
+});
+
+describe('sourceLockOf, a recipe with a source record', () => {
+    const own = {
+        sourceType: 'user_created',
+        sourceKind: null,
+        statementKind: null,
+        clonedFromId: null,
+        sourceConfirmed: false,
+    } as const;
+
+    it('is locked, although the same recipe without the record is open', () => {
+        expect(sourceLockOf({ ...own, sourceRecordId: null })).toBe('open');
+        expect(sourceLockOf({ ...own, sourceRecordId: 'rec-1' })).toBe('locked');
     });
 });
 

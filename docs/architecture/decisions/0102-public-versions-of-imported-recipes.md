@@ -219,6 +219,10 @@ and the worker re-claims the job without spending an attempt.
 - The routes and refusal codes of the public-version API. Their authority is
   [`contracts/publicVersion.api.md`](../../../specs/003B-public-rewrite/contracts/publicVersion.api.md).
 - The `source_class`, `classification` and `language` value sets of `recipe_source_records`.
+- `recipe_import_items.evidence`, `statement_wording_version` and `statement_wording_locale`. A new key of `evidence` is
+  read one release before it is written. The paste switch opens only when no task runs that is older than the save's
+  evidence step, because an older task leaves the first page's facts beside a replaced recipe and its save is refused by
+  the CHECK. No rollback goes below that release while pastes are held.
 
 ## Alternatives
 

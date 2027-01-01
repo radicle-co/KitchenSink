@@ -36,7 +36,7 @@ import {
     type RecipeImportItemRow,
 } from '../../database/schema/recipeImports.js';
 import type { RecipeTx } from '../../database/unitOfWork.js';
-import type { ImportRecipe, ImportStatement } from '../../recipes/import.schema.js';
+import type { ImportRecipe, ImportStatement, PasteEvidence } from '../../recipes/import.schema.js';
 import { ITEM_REVIEWS, type ItemReview } from '../domain/importBindingPolicy.js';
 import { decideItemUpsert, type ItemUpsertDecision } from '../domain/importItemUpsert.js';
 import { IMPORT_MAX_UNPAID_BYTES } from '../domain/importLimits.js';
@@ -77,6 +77,8 @@ export interface UpsertItemInput {
     /** ABSENT keeps what the item holds; PRESENT replaces it. */
     readonly statement?: ImportStatement;
     readonly visibility?: ImportVisibility;
+    /** The pasted page's facts. Taken with the recipe it belongs to, "none" included; refused on a bulk item. */
+    readonly evidence?: PasteEvidence;
 }
 
 /** What a request answers. */
@@ -86,6 +88,8 @@ export type UpsertOutcome =
     | { readonly kind: 'saved'; readonly ordinal: number }
     /** A held item was created on another channel than the one this create names; nothing was written. */
     | { readonly kind: 'otherChannel' }
+    /** A bulk item was sent with a page's facts; nothing was written. */
+    | { readonly kind: 'evidenceOnBulk'; readonly ordinal: number }
     /** The request would take the cook over {@link IMPORT_MAX_UNPAID_BYTES} of unpaid recipes; NOTHING of it was written. */
     | { readonly kind: 'storageFull' };
 
@@ -151,6 +155,11 @@ function toItem(
     return { ...row, stage, review, visibility, refusal, heldReason };
 }
 
+/** An item read for a list, which selects neither the payload nor the page's facts. Pure. */
+function toListedItem(row: Omit<RecipeImportItemRow, 'payload' | 'evidence' | 'payloadBytes'>): ImportItem {
+    return toItem({ ...row, payload: null, evidence: null });
+}
+
 /** The columns a request's statement, when it has one, writes. Pure. */
 function statementPatch(statement: ImportStatement | undefined) {
     if (statement === undefined) {
@@ -159,7 +168,14 @@ function statementPatch(statement: ImportStatement | undefined) {
 
     const columns = columnsOfStatement(statement);
 
-    return { statementKind: columns.statementKind, citation: columns.citation, sourceKind: columns.sourceKind };
+    return {
+        statementKind: columns.statementKind,
+        citation: columns.citation,
+        sourceKind: columns.sourceKind,
+        // The wording belongs to the statement it was shown beside: a statement without one drops the held one.
+        statementWordingVersion: statement.wording?.version ?? null,
+        statementWordingLocale: statement.wording?.locale ?? null,
+    };
 }
 
 /**
@@ -309,6 +325,17 @@ export class RecipeImportItemsDal {
             }
 
             const byOrdinal = new Map(held.map((row) => [row.ordinal, toItem(row)] as const));
+            // Before the per-item answers too: a page's facts on a bulk item are refused whatever the decision would be.
+            const onBulk = inputs.find(
+                (input) =>
+                    input.evidence !== undefined &&
+                    (byOrdinal.get(input.ordinal)?.channel ?? channel ?? 'bulk') !== 'paste',
+            );
+
+            if (onBulk !== undefined) {
+                return { kind: 'evidenceOnBulk', ordinal: onBulk.ordinal };
+            }
+
             const decisions = inputs.map((input) => {
                 const existing = byOrdinal.get(input.ordinal);
 
@@ -379,6 +406,7 @@ export class RecipeImportItemsDal {
                 channel: channel ?? 'bulk',
                 title: input.recipe.title,
                 payload: input.recipe,
+                evidence: input.evidence ?? null,
                 refusal: importRefusalOf({
                     ingredientLineCount: input.recipe.ingredientLines.length,
                     stepCount: input.recipe.steps.length,
@@ -402,6 +430,9 @@ export class RecipeImportItemsDal {
                 .set({
                     title: input.recipe.title,
                     payload: input.recipe,
+                    evidence: input.evidence ?? null,
+                    statementWordingVersion: null,
+                    statementWordingLocale: null,
                     // A fixed recipe clears the refusal; an emptied one sets it (a `received` item that already paid keeps its unit: no job was made from the old text).
                     refusal: importRefusalOf({
                         ingredientLineCount: input.recipe.ingredientLines.length,
@@ -451,15 +482,15 @@ export class RecipeImportItemsDal {
     }
 
     /**
-     * The stored size of every recipe the cook holds that has not spent an allowance unit, across ALL their imports.
-     * Refused recipes count (they are stored). One measure, the generated `payload_bytes` (0089: `octet_length` of the stored
-     * JSON text), so before and after agree and no payload is serialised per measure.
+     * The stored size of every recipe the cook holds that has not spent an allowance unit, across ALL their imports, and
+     * of its page's facts. Refused recipes count (they are stored). The recipe's measure is the generated `payload_bytes`
+     * (0089: `octet_length` of the stored JSON text), so no payload is serialised per measure.
      *
      * @sideEffect Reads.
      */
     private async measureUnpaid(tx: RecipeTx, userId: string): Promise<number> {
         const result = await tx.execute<{ bytes: string }>(sql`
-            SELECT COALESCE(sum(i.payload_bytes), 0)::text AS bytes
+            SELECT (COALESCE(sum(i.payload_bytes), 0) + COALESCE(sum(pg_column_size(i.evidence)), 0))::text AS bytes
               FROM recipe_import_items i
               JOIN recipe_imports h ON h.id = i.import_id
              WHERE h.user_id = ${userId}
@@ -521,7 +552,7 @@ export class RecipeImportItemsDal {
                 stepCount,
                 ...row
             }) => ({
-                ...toItem({ ...row, payload: null }),
+                ...toListedItem(row),
                 saveFacts: {
                     file: {
                         cuisine: fileCuisine,
@@ -564,7 +595,7 @@ export class RecipeImportItemsDal {
             .orderBy(order)
             .limit(limit);
 
-        return rows.map((row) => toItem({ ...row, payload: null }));
+        return rows.map((row) => toListedItem(row));
     }
 
     /**
@@ -619,7 +650,7 @@ export class RecipeImportItemsDal {
             .orderBy(asc(recipeImportItems.updatedAt), asc(recipeImportItems.ordinal))
             .limit(limit);
 
-        return rows.map((row) => toItem({ ...row, payload: null }));
+        return rows.map((row) => toListedItem(row));
     }
 
     /**
@@ -775,7 +806,7 @@ export class RecipeImportItemsDal {
                     ),
                 )
                 .for('update');
-            const byOrdinal = new Map(held.map((row) => [row.ordinal, toItem({ ...row, payload: null })] as const));
+            const byOrdinal = new Map(held.map((row) => [row.ordinal, toListedItem(row)] as const));
 
             const unwritable = unwritableEntryOf(entries, byOrdinal);
 
@@ -994,7 +1025,14 @@ export class RecipeImportItemsDal {
 
         const claimed = await tx
             .update(recipeImportItems)
-            .set({ stage: 'saved', savedAt: sql`now()`, recipeId, payload: null, updatedAt: sql`now()` })
+            .set({
+                stage: 'saved',
+                savedAt: sql`now()`,
+                recipeId,
+                payload: null,
+                evidence: null,
+                updatedAt: sql`now()`,
+            })
             .where(
                 and(
                     eq(recipeImportItems.importId, importId),
@@ -1022,42 +1060,42 @@ export class RecipeImportItemsDal {
     }
 }
 
-/** The item's columns but the payload (the list never reads the document). */
+/** The item's columns but the payload and the page's facts (the list reads neither document). */
 function itemColumnsWithoutPayload() {
-    const { payload: _payload, ...rest } = recipeImportItems;
-
     return {
-        importId: rest.importId,
-        ordinal: rest.ordinal,
-        title: rest.title,
-        stage: rest.stage,
-        review: rest.review,
-        parseJobId: rest.parseJobId,
-        parseGeneration: rest.parseGeneration,
-        decisionRev: rest.decisionRev,
-        allowanceSpentAt: rest.allowanceSpentAt,
-        matchedAt: rest.matchedAt,
-        savedAt: rest.savedAt,
-        recipeId: rest.recipeId,
-        statementKind: rest.statementKind,
-        citation: rest.citation,
-        sourceKind: rest.sourceKind,
-        visibility: rest.visibility,
-        cuisine: rest.cuisine,
-        heldAtRev: rest.heldAtRev,
-        heldReason: rest.heldReason,
-        heldCookKey: rest.heldCookKey,
-        saveFailures: rest.saveFailures,
-        servings: rest.servings,
-        prepTimeMinutes: rest.prepTimeMinutes,
-        cookTimeMinutes: rest.cookTimeMinutes,
-        refusal: rest.refusal,
-        channel: rest.channel,
-        publicAttempts: rest.publicAttempts,
-        publicWriterCalls: rest.publicWriterCalls,
-        publicWriterCostMicroUsd: rest.publicWriterCostMicroUsd,
-        createdAt: rest.createdAt,
-        updatedAt: rest.updatedAt,
+        importId: recipeImportItems.importId,
+        ordinal: recipeImportItems.ordinal,
+        title: recipeImportItems.title,
+        stage: recipeImportItems.stage,
+        review: recipeImportItems.review,
+        parseJobId: recipeImportItems.parseJobId,
+        parseGeneration: recipeImportItems.parseGeneration,
+        decisionRev: recipeImportItems.decisionRev,
+        allowanceSpentAt: recipeImportItems.allowanceSpentAt,
+        matchedAt: recipeImportItems.matchedAt,
+        savedAt: recipeImportItems.savedAt,
+        recipeId: recipeImportItems.recipeId,
+        statementKind: recipeImportItems.statementKind,
+        citation: recipeImportItems.citation,
+        sourceKind: recipeImportItems.sourceKind,
+        visibility: recipeImportItems.visibility,
+        cuisine: recipeImportItems.cuisine,
+        heldAtRev: recipeImportItems.heldAtRev,
+        heldReason: recipeImportItems.heldReason,
+        heldCookKey: recipeImportItems.heldCookKey,
+        saveFailures: recipeImportItems.saveFailures,
+        servings: recipeImportItems.servings,
+        prepTimeMinutes: recipeImportItems.prepTimeMinutes,
+        cookTimeMinutes: recipeImportItems.cookTimeMinutes,
+        refusal: recipeImportItems.refusal,
+        channel: recipeImportItems.channel,
+        statementWordingVersion: recipeImportItems.statementWordingVersion,
+        statementWordingLocale: recipeImportItems.statementWordingLocale,
+        publicAttempts: recipeImportItems.publicAttempts,
+        publicWriterCalls: recipeImportItems.publicWriterCalls,
+        publicWriterCostMicroUsd: recipeImportItems.publicWriterCostMicroUsd,
+        createdAt: recipeImportItems.createdAt,
+        updatedAt: recipeImportItems.updatedAt,
     };
 }
 

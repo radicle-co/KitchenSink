@@ -31,7 +31,7 @@ const open = (
 const BUTTONS = { add: '+ 5 min', stop: 'Stop' };
 const HAIR = 0.01;
 
-/** A button: 12 px at each side of its label, and at least as high as it is wide. */
+/** A button: 12 px at each side of its label, and at least as wide as it is high. */
 const pill = (text: string, scale: number) =>
     Math.max(48, 24 * scale + 16, labelWidth(text, 'interSemibold', 16 * scale) + 24);
 

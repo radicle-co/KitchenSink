@@ -10,7 +10,7 @@
         "documentedComponents": 121,
         "implementationsWithModuleDoc": 188,
         "implementationsWithComponentDoc": 174,
-        "documentedProps": 1390,
+        "documentedProps": 1394,
         "implementationsWithKind": 157,
         "componentsWithPatternTag": 120,
         "crossPlatformComponents": 67
@@ -9271,8 +9271,8 @@
                             "typeDetail": null,
                             "required": true,
                             "defaultValue": null,
-                            "description": "",
-                            "declaredIn": "packages/apps/commise/ui/src/fadingScroller/ScrollerEdge.tsx"
+                            "description": "What the edge draws.",
+                            "declaredIn": "packages/apps/commise/ui/src/fadingScroller/props.ts"
                         },
                         {
                             "name": "side",
@@ -9283,8 +9283,8 @@
                             ],
                             "required": true,
                             "defaultValue": null,
-                            "description": "",
-                            "declaredIn": "packages/apps/commise/ui/src/fadingScroller/ScrollerEdge.tsx"
+                            "description": "The edge of the scroller this draws.",
+                            "declaredIn": "packages/apps/commise/ui/src/fadingScroller/props.ts"
                         }
                     ],
                     "usesRefApi": [],
@@ -9323,8 +9323,8 @@
                             "typeDetail": null,
                             "required": true,
                             "defaultValue": null,
-                            "description": "",
-                            "declaredIn": "packages/apps/commise/ui/src/fadingScroller/ScrollerEdge.tsx"
+                            "description": "What the edge draws.",
+                            "declaredIn": "packages/apps/commise/ui/src/fadingScroller/props.ts"
                         },
                         {
                             "name": "side",
@@ -9335,8 +9335,8 @@
                             ],
                             "required": true,
                             "defaultValue": null,
-                            "description": "",
-                            "declaredIn": "packages/apps/commise/ui/src/fadingScroller/ScrollerEdge.tsx"
+                            "description": "The edge of the scroller this draws.",
+                            "declaredIn": "packages/apps/commise/ui/src/fadingScroller/props.ts"
                         }
                     ],
                     "usesRefApi": [],

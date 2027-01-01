@@ -14,7 +14,12 @@ import type { ScrollerGround } from './props.js';
  */
 export const FADE = { minPx: 28, rem: 1.25, afterCoverPx: 12 } as const;
 
-/** The fade's length as CSS. */
+/** The fade's length in points, where a rem is `remPx`. Pure. */
+export function fadeLength(cover: number, remPx: number): number {
+    return cover > 0 ? FADE.afterCoverPx : Math.max(FADE.minPx, FADE.rem * remPx);
+}
+
+/** The fade's length as CSS: the rule of `fadeLength`, with the browser's own rem. */
 export function fadeLengthCss(cover: number): string {
     return cover > 0 ? `${String(FADE.afterCoverPx)}px` : `max(${String(FADE.minPx)}px, ${String(FADE.rem)}rem)`;
 }

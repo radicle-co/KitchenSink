@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react';
 
 import type { Role } from '../tokens/colors.js';
+import type { Edge } from './edges.js';
 
 /** The grounds an area can have, a closed list: each needs its token in `GroundView.native.tsx`. */
 export type ScrollerGround = Extract<Role, 'paper' | 'paperRaised'>;
@@ -19,4 +20,11 @@ export interface ScrollerAreaProps {
     readonly children: ReactNode;
     /** The colour role of the ground under the area's content. */
     readonly ground: ScrollerGround;
+}
+
+export interface ScrollerEdgeProps {
+    /** The edge of the scroller this draws. */
+    readonly side: 'top' | 'bottom';
+    /** What the edge draws. */
+    readonly edge: Edge;
 }

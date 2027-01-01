@@ -235,6 +235,35 @@ describe('sentry-scrubbers', () => {
         });
     });
 
+    describe('scrubEvent request metadata', () => {
+        it.each(['authorization', 'Cookie', 'COOKIE', 'set-cookie'])('redacts the %s header', (header) => {
+            const out = scrubEvent({ request: { headers: { [header]: 'value', 'user-agent': 'agent' } } });
+
+            expect(out.request.headers).toEqual({ [header]: '[redacted]', 'user-agent': 'agent' });
+        });
+
+        it('removes the parsed cookies', () => {
+            const out = scrubEvent({ request: { cookies: { theme: 'dark' } } });
+
+            expect(out.request).toEqual({});
+        });
+
+        it('passes an event with no request and no spans', () => {
+            expect(scrubEvent({ message: 'plain' })).toEqual({ message: 'plain' });
+        });
+
+        it('scrubs the attributes of each span', () => {
+            const out = scrubEvent({
+                spans: [{ data: { 'http.request.header.cookie.other': 'value', 'http.request.method': 'GET' } }, {}],
+            });
+
+            expect(out.spans).toEqual([
+                { data: { 'http.request.header.cookie.other': '[redacted]', 'http.request.method': 'GET' } },
+                {},
+            ]);
+        });
+    });
+
     describe('scrubAttributes id pseudonymization', () => {
         it('pseudonymizes person-linked id VALUES (stable), leaves bare id, redacts denied keys', () => {
             const input = {

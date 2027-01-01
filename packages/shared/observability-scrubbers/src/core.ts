@@ -76,10 +76,10 @@ const redactAll = (text: string, pattern: RegExp): string => {
 };
 
 /**
- * Structural shape of the parts of a Sentry error event we scrub. Declared locally rather than imported
- * because `@sentry/aws-serverless` re-exports runtime values from `@sentry/node` but not the
- * `Event`/`ErrorEvent` types — and because this module must not depend on a Sentry SDK at all: three
- * different ones consume it.
+ * Structural shape of the parts of a Sentry error event or transaction we scrub. Declared locally rather than
+ * imported because `@sentry/aws-serverless` re-exports runtime values from `@sentry/node` but not the
+ * `Event`/`ErrorEvent` types — and because this module must not depend on a Sentry SDK at all: several SDKs
+ * consume it.
  */
 export interface ScrubbableEvent {
     message?: string;
@@ -87,7 +87,8 @@ export interface ScrubbableEvent {
     extra?: Record<string, unknown>;
     contexts?: Record<string, unknown>;
     tags?: Record<string, unknown>;
-    request?: { data?: unknown };
+    request?: { data?: unknown; headers?: Record<string, unknown>; cookies?: unknown };
+    spans?: Array<{ data?: Record<string, unknown> }>;
     user?: { id?: string | number } & Record<string, unknown>;
 }
 
@@ -111,7 +112,8 @@ export interface Scrubbers {
     /** Deep-scrub an arbitrary structure: redact denied keys and bearer-shaped strings. Pure; returns a copy. */
     readonly scrubAttributes: <T>(value: T) => T;
     /**
-     * `beforeSend` hook: scrub the user-data-bearing parts of an event, preserving the opaque user id.
+     * `beforeSend` and `beforeSendTransaction` hook: scrub the user-data-bearing parts of a report, preserving the
+     * opaque user id.
      *
      * @sideEffect Mutates and returns the event, as the Sentry `beforeSend` contract expects.
      */
@@ -228,6 +230,21 @@ export function createScrubbers(pseudonymize?: (raw: string) => string): Scrubbe
 
         if (event.request?.data) {
             event.request.data = scrubAttributes(event.request.data);
+        }
+
+        if (event.request?.headers) {
+            event.request.headers = scrubAttributes(event.request.headers);
+        }
+
+        if (event.request) {
+            // Removed by name: the parsed cookies are dropped without ever being read.
+            Reflect.deleteProperty(event.request, 'cookies');
+        }
+
+        for (const span of event.spans ?? []) {
+            if (span.data) {
+                span.data = scrubAttributes(span.data);
+            }
         }
 
         if (event.user) {

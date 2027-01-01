@@ -41,6 +41,7 @@ export const BackToTop: FC<BackToTopProps> = ({ label, onReturn, aboveFab = fals
 
     return (
         <div
+            data-foot-float
             className={`fixed end-4 z-40 ${
                 aboveFab
                     ? // On the room the floating button reserves (its height, its margin and 16), above the same bottom

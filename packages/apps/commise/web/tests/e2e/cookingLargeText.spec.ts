@@ -173,6 +173,8 @@ test.describe('a focus line with a very long word at 360 and 100% text', () => {
         await openCooking(page);
         await page.getByRole('checkbox', { name: LINES[0] }).click();
         await page.getByRole('checkbox', { name: LINES[1] }).click();
+        // A tick shows only after the kept session is written, and `laterLineStarts` does not wait.
+        await expect(page.getByText('Line 3 of 4')).toBeVisible();
 
         const row = page.getByRole('checkbox', { name: LINES[2] });
         const later = await laterLineStarts(row);

@@ -113,12 +113,12 @@ export const scrubEvent = <T extends DescribingEvent>(event: T): T => {
             breadcrumb.message = elementStructureOf(message);
         }
 
-        if (data !== undefined) {
+        if (data) {
             breadcrumb.data = withElementStructureIn(data);
         }
     }
 
-    if (event.extra !== undefined) {
+    if (event.extra) {
         event.extra = withElementStructureIn(event.extra);
     }
 

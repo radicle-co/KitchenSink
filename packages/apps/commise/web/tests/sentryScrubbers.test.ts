@@ -177,6 +177,20 @@ describe('sentry-scrubbers (web)', () => {
         expect(out.contexts?.trace?.data).toEqual({ 'lcp.element': 7 });
     });
 
+    it('passes an event whose extra and breadcrumb data are null', () => {
+        const event: Parameters<typeof scrubEvent>[0] = JSON.parse('{"breadcrumbs":[{"data":null}],"extra":null}');
+
+        expect(scrubEvent(event)).toEqual({ breadcrumbs: [{ data: null }], extra: null });
+    });
+
+    it('normalises an element named in the serialized form of a rejected value', () => {
+        const out = scrubEvent({
+            extra: { __serialized__: { target: '[HTMLElement: a.link[title="zanzibar"]]' } },
+        });
+
+        expect(out.extra).toEqual({ __serialized__: { target: '[HTMLElement: a.link]' } });
+    });
+
     it('normalises the element entries of the trace data only', () => {
         const described = 'img.hero[alt="zanzibar quince"]';
         const out = scrubEvent({

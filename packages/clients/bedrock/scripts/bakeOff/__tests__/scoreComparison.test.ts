@@ -68,9 +68,13 @@ describe('scoreComparison', () => {
         expect(scoreComparison(turned, answers)).toMatchObject({ easier: 3, same: 7, harder: 20 });
     });
 
-    it('refuses two words in one answer', () => {
+    // A first word that is not the one of a fault reading's nothing-to-mark, and one that is.
+    it.each([
+        ['A easier', 'B easier'],
+        ['same', 'B easier'],
+    ])('refuses the two words %s and %s in one answer', (...words) => {
         const { key, answers } = read(controls());
-        const two = answers.map((entry) => ({ ...entry, answer: ['A easier', 'B easier'] }));
+        const two = answers.map((entry) => ({ ...entry, answer: words }));
 
         expect(() => scoreComparison(key, two)).toThrow('r0 has an answer that this reading does not take');
     });

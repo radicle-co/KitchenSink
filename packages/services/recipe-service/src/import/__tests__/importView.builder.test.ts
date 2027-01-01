@@ -49,7 +49,7 @@ function build(options: {
         ...(options.items ?? []),
     ]);
     const stateOf = vi.fn<ImportAllowanceDal['stateOf']>(async () => options.allowance ?? ALLOWANCE);
-    const offersFor = vi.fn<ItemOffers['offersFor']>(async () => options.offers ?? new Map());
+    const offersFor = vi.fn<ItemOffers['offersFor']>(() => Promise.resolve(options.offers ?? new Map()));
     const builder = new ImportViewBuilder(
         {
             countsByStage: vi.fn(async () => COUNTS),
@@ -529,7 +529,7 @@ describe('ImportViewBuilder', () => {
             added.offer,
         ]);
         expect(answered.items[1]).toMatchObject(added);
-        expect(offersFor).toHaveBeenCalledWith(makePrincipal().userId, items, true);
+        expect(offersFor).toHaveBeenCalledWith(makePrincipal().userId, items, { hasSlot: true, budgetSpent: false });
         expect(answered.version).not.toBe(without.version);
     });
 });

@@ -58,7 +58,7 @@ export type PaidPublicEligibility =
     | { readonly kind: 'allowed' }
     | { readonly kind: 'unknown' }
     | { readonly kind: 'refused'; readonly reason: 'publisherOptOut' | 'aiOptOut' | 'paidSignature' }
-    /** `holdEndsOn` is there only when a date of the page is known. */
+    /** `holdEndsOn` is there only when the page's own date is known. */
     | { readonly kind: 'refused'; readonly reason: 'paidRecent'; readonly holdEndsOn?: string };
 
 /** The signals whose absence from a reading means that nobody knows whether the page may be named (FR-012b). */
@@ -188,7 +188,7 @@ function holdEndOf(start: string): string {
  *
  * @param facts - What is known of the source.
  * @param clock - Milliseconds since the epoch.
- * @returns `allowed`, `unknown`, or the first reason that refuses, with the day that ends a hold when it is known.
+ * @returns `allowed`, `unknown`, or the first reason that refuses, with the day that ends a hold when the page's own date gives it.
  */
 export function paidPublicEligibility(
     facts: SourceFacts,
@@ -208,7 +208,8 @@ export function paidPublicEligibility(
         }
 
         const today = dayOf(clock.now());
-        const start = readDay(facts.publishedOn, today) ?? readDay(facts.firstImportedOn, today);
+        const published = readDay(facts.publishedOn, today);
+        const start = published ?? readDay(facts.firstImportedOn, today);
 
         if (start === undefined) {
             return { kind: 'refused', reason: 'paidRecent' };
@@ -217,7 +218,8 @@ export function paidPublicEligibility(
         const holdEndsOn = holdEndOf(start);
 
         if (today < holdEndsOn) {
-            return { kind: 'refused', reason: 'paidRecent', holdEndsOn };
+            // A date from the first import would tell the cook when somebody else imported the page.
+            return { kind: 'refused', reason: 'paidRecent', ...(published === undefined ? {} : { holdEndsOn }) };
         }
     }
 

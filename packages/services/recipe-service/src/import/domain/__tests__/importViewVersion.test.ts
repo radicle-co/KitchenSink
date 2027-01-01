@@ -106,7 +106,7 @@ describe('importViewVersionOf: a pasted item’s source and offer', () => {
         status: 'published',
         recipeId: '66666666-6666-4666-8666-0000000000b1',
     } as const;
-    const versionWith = (patch: object) => versionOf({ items: [{ ...BASE.items[0]!, source, offer, ...patch }] });
+    const versionWith = (patch: object) => versionOf({ items: [{ ...BASE.items[0], source, offer, ...patch }] });
 
     const changes: readonly [string, object][] = [
         ['the source classification', { source: { ...source, classification: 'paid' } }],

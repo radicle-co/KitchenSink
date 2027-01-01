@@ -1062,7 +1062,7 @@ export class RecipeImportItemsDal {
     }
 }
 
-/** The item's columns but the payload and the page's facts (the list reads neither document). */
+/** The item's columns but the payload and the page's facts; `findPage` adds the facts. */
 function itemColumnsWithoutPayload() {
     return {
         importId: recipeImportItems.importId,

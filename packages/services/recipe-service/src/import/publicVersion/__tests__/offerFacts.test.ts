@@ -4,11 +4,24 @@ import { listCovers } from '../../domain/sourceLists.js';
 import type { SourceLists } from '../../domain/sourceClassification.js';
 import { makeOfferFacts } from '../__fixtures__/makeOfferFacts.js';
 import { offerOf, standingOf } from '../offer.js';
-import { sourceFactsOf, titleNamesPublisher, type StoredEvidence } from '../offerFacts.js';
+import { asksForAnOffer, sourceFactsOf, titleNamesPublisher, type StoredEvidence } from '../offerFacts.js';
 
 const DIGEST = 'a'.repeat(64);
 const LISTS: SourceLists = { paidSite: new Set(), federalPublisher: new Set(), honouredLicence: new Set() };
 const CLOCK = { now: () => Date.UTC(2026, 11, 31) };
+
+describe('asksForAnOffer', () => {
+    it.each<[string, Parameters<typeof asksForAnOffer>[0], boolean]>([
+        ['a paste with no statement yet', { channel: 'paste', statementKind: null, stage: 'received' }, true],
+        ['a paste from another person', { channel: 'paste', statementKind: 'fromPerson', stage: 'matched' }, true],
+        ['a paste being read', { channel: 'paste', statementKind: 'source', stage: 'parsing' }, true],
+        ['a saved paste', { channel: 'paste', statementKind: 'source', stage: 'saved' }, false],
+        ['a paste the cook wrote', { channel: 'paste', statementKind: 'authored', stage: 'matched' }, false],
+        ['a file item', { channel: 'bulk', statementKind: null, stage: 'matched' }, false],
+    ])('%s', (_name, item, asked) => {
+        expect(asksForAnOffer(item)).toBe(asked);
+    });
+});
 
 describe('titleNamesPublisher', () => {
     it.each<[string, string, string, boolean | null]>([

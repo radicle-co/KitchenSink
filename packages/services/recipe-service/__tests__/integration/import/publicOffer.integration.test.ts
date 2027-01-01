@@ -5,6 +5,9 @@
  */
 import 'reflect-metadata';
 
+import { Logger } from '@nestjs/common';
+import type { SQL } from 'drizzle-orm';
+import { PgDialect } from 'drizzle-orm/pg-core';
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { importViewSchema } from '@kitchensink/schema-recipe';
@@ -13,8 +16,14 @@ import type { BootedServiceApp } from '@kitchensink/service-test-harness';
 import { ImportAllowanceDal } from '../../../src/common/dal/importAllowance.dal.js';
 import { DrizzleProvider } from '../../../src/database/database.module.js';
 import { recipeSourceLists } from '../../../src/database/schema/recipeSourceLists.js';
+import { recipeSourceRecords } from '../../../src/database/schema/recipeSourceRecords.js';
 import { recipes } from '../../../src/database/schema/index.js';
-import { makeHeader, makeListedItem, makePrincipal } from '../../../src/import/__fixtures__/importFixtures.js';
+import {
+    IMPORT_ID,
+    makeHeader,
+    makeListedItem,
+    makePrincipal,
+} from '../../../src/import/__fixtures__/importFixtures.js';
 import type { ListedImportItem } from '../../../src/import/dal/recipeImportItems.dal.js';
 import {
     PUBLIC_VERSIONS_OPEN,
@@ -32,10 +41,12 @@ let tables = new Map<unknown, unknown[]>();
 let reads = 0;
 let page: ListedImportItem[] = [];
 const hasAvailable = vi.fn(() => Promise.resolve(true));
+/** The conditions each read was given. */
+let conditions: SQL[] = [];
 
 /** A select that can be awaited, or narrowed and then awaited. */
 interface Query extends Promise<unknown[]> {
-    where: () => Query;
+    where: (condition: SQL) => Query;
     unionAll: () => Query;
     groupBy: () => Query;
 }
@@ -46,7 +57,11 @@ const database = {
         from: (table: unknown) => {
             reads += 1;
             const query: Query = Object.assign(Promise.resolve(tables.get(table) ?? []), {
-                where: () => query,
+                where: (condition: SQL) => {
+                    conditions.push(condition);
+
+                    return query;
+                },
                 unionAll: () => query,
                 groupBy: () => query,
             });
@@ -79,11 +94,10 @@ let open: BootedServiceApp;
 let closed: BootedServiceApp;
 
 beforeAll(async () => {
-    vi.stubEnv('PUBLIC_VERSION_MARKETS', 'us');
-    open = await bootMockedRecipeApp({ doubles });
-    closed = await bootMockedRecipeApp({
-        doubles: [...doubles, { provide: PUBLIC_VERSIONS_OPEN, useValue: false }],
-    });
+    // No market: the module's own factory closes the switch. `publicOfferSwitch` proves that it opens it.
+    vi.stubEnv('PUBLIC_VERSION_MARKETS', '');
+    closed = await bootMockedRecipeApp({ doubles });
+    open = await bootMockedRecipeApp({ doubles: [...doubles, { provide: PUBLIC_VERSIONS_OPEN, useValue: true }] });
 });
 
 afterAll(async () => {
@@ -96,12 +110,16 @@ beforeEach(() => {
     tables = new Map();
     reads = 0;
     page = [];
+    conditions = [];
 });
 
-const evidenceAt = (address: string) => ({
+const evidenceAt = (address: string, payment: 'paid' | null = null) => ({
     pasteDigest: 'a'.repeat(64),
-    page: { address, payment: null, publisherOptOut: null, aiOptOut: null },
+    page: { address, payment, publisherOptOut: null, aiOptOut: null },
 });
+
+const DAY_MS = 86_400_000;
+const daysAgo = (days: number) => new Date(Date.now() - days * DAY_MS).toISOString().slice(0, 10);
 
 const pasted = (ordinal: number, overrides: Partial<ListedImportItem> = {}): ListedImportItem =>
     makeListedItem({ ordinal, channel: 'paste', evidence: evidenceAt(ADDRESS), ...overrides });
@@ -162,24 +180,87 @@ describe('the source and offer of a pasted item', () => {
 
         const [off, on] = [await view(closed), await view(open)];
 
-        expect(Object.keys(off.items[0]!).sort()).toStrictEqual([...before, 'offer'].sort());
-        expect(Object.keys(on.items[0]!).sort()).toStrictEqual([...before, 'offer', 'source'].sort());
+        expect(new Set(Object.keys(off.items[0] ?? {}))).toEqual(new Set([...before, 'offer']));
+        expect(new Set(Object.keys(on.items[0] ?? {}))).toEqual(new Set([...before, 'offer', 'source']));
     });
 
     it('asks as often for a full page as for two items', async () => {
-        page = [pasted(0), pasted(1)];
+        const undated = (ordinal: number) =>
+            pasted(ordinal, { evidence: evidenceAt(`${ADDRESS}-${String(ordinal)}`, 'paid') });
+        page = [undated(0), undated(1)];
         await view(open);
         const forTwo = reads;
         reads = 0;
-        page = Array.from({ length: 200 }, (_unused, ordinal) =>
-            pasted(ordinal, { evidence: evidenceAt(`${ADDRESS}-${String(ordinal)}`) }),
-        );
+        page = Array.from({ length: 200 }, (_unused, ordinal) => undated(ordinal));
 
         const full = await view(open);
 
         expect(full.items).toHaveLength(200);
         expect(forTwo).toBeGreaterThan(0);
         expect(reads).toBe(forTwo);
+    });
+
+    it.each([
+        ['two months old refuses, and tells no day', 60, { kind: 'privateOnly', reason: 'paidRecent' }],
+        ['seven months old allows', 220, { kind: 'choice', credit: 'paid' }],
+    ])('of an undated paid page whose first record is %s', async (_name, days, offer) => {
+        page = [pasted(0, { evidence: evidenceAt(ADDRESS, 'paid') })];
+        tables.set(recipeSourceRecords, [{ pageKey: ADDRESS, day: daysAgo(days) }]);
+
+        const answered = await view(open);
+
+        expect(answered.items[0]?.offer).toStrictEqual(offer);
+    });
+
+    it('is publicOnly with no free slot, and noSteps without a step', async () => {
+        const [free] = [pasted(0)];
+        hasAvailable.mockResolvedValueOnce(false);
+        page = [free];
+        const full = await view(open);
+        page = [pasted(0, { saveFacts: { ...free.saveFacts, stepCount: 0 } })];
+        const stepless = await view(open);
+
+        expect(full.items[0]?.offer).toStrictEqual({ kind: 'publicOnly', credit: 'free' });
+        expect(stepless.items[0]?.offer).toStrictEqual({ kind: 'privateOnly', reason: 'noSteps' });
+    });
+
+    it('asks about the holders as the cook who shows these items', async () => {
+        page = [pasted(7)];
+
+        await view(open);
+
+        const asked = conditions.flatMap((condition) => new PgDialect().sqlToQuery(condition).params);
+        expect(asked).toEqual(expect.arrayContaining([IMPORT_ID, 7, ADDRESS]));
+    });
+
+    it.each(['open', 'closed'] as const)('is absent for a saved paste, the switch %s', async (state) => {
+        page = [pasted(0, { stage: 'saved', evidence: null })];
+
+        const answered = await view(state === 'open' ? open : closed);
+
+        expect(answered.items[0]?.offer).toBeUndefined();
+        expect(answered.items[0]?.source).toBeUndefined();
+        expect(reads).toBe(0);
+    });
+
+    it('logs where evidence does not read, never what it holds, and answers the items beside it', async () => {
+        const warn = vi.spyOn(Logger.prototype, 'warn').mockImplementation(() => undefined);
+        page = [pasted(0, { evidence: evidenceAt('not a url') }), pasted(1)];
+
+        const answered = await view(open);
+
+        expect(warn.mock.calls).toStrictEqual([
+            [
+                {
+                    message: 'import item evidence does not read',
+                    importId: IMPORT_ID,
+                    ordinal: 0,
+                    paths: ['page.address'],
+                },
+            ],
+        ]);
+        expect(answered.items.map((item) => item.offer?.kind)).toStrictEqual([undefined, 'choice']);
+        warn.mockRestore();
     });
 
     it('is absent for a bulk file, which reads nothing', async () => {

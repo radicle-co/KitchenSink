@@ -16,12 +16,18 @@ import type { ListedImportItem } from '../dal/recipeImportItems.dal.js';
 import { lacksHoldStart, type SourceLists } from '../domain/sourceClassification.js';
 import { listCovers } from '../domain/sourceLists.js';
 import { PUBLIC_VERSIONS_OPEN } from '../import.tokens.js';
-import { sourceFactsOf, type PageFacts } from './offerFacts.js';
+import { asksForAnOffer, sourceFactsOf, type PageFacts } from './offerFacts.js';
 import { offerOf, standingOf, type PageHolder } from './offer.js';
 import { firstRecordedOn, holdersOf } from './pageHolders.dal.js';
 
 /** What a view adds to a pasted item. */
 export type ItemOffer = Pick<ImportView['items'][number], 'source' | 'offer'>;
+
+/** What the caller knows about the cook. */
+export interface OfferAsker {
+    readonly hasSlot: boolean;
+    readonly budgetSpent: boolean;
+}
 
 /** One item that gets an offer. */
 interface Candidate {
@@ -47,14 +53,14 @@ export class ItemOffers {
      *
      * @param userId - The cook.
      * @param items - The shown items.
-     * @param hasSlot - Whether the cook has a free private slot.
+     * @param cook - Whether the cook has a free private slot, and whether this month's writing budget is spent.
      * @returns The additions by ordinal. No query when no item gets one.
      * @sideEffect Reads the source lists, the pages' holders and their first records, once each.
      */
     public async offersFor(
         userId: string,
         items: readonly ListedImportItem[],
-        hasSlot: boolean,
+        cook: OfferAsker,
     ): Promise<ReadonlyMap<number, ItemOffer>> {
         const candidates = items.flatMap((item) => this.candidateOf(item));
 
@@ -82,7 +88,7 @@ export class ItemOffers {
         return new Map(
             candidates.map((candidate) => [
                 candidate.item.ordinal,
-                this.offerFor(candidate, { lists, holders, firstDays, hasSlot, clock }),
+                this.offerFor(candidate, { lists, holders, firstDays, cook, clock }),
             ]),
         );
     }
@@ -93,7 +99,7 @@ export class ItemOffers {
      * @sideEffect Logs evidence that does not read.
      */
     private candidateOf(item: ListedImportItem): Candidate[] {
-        if (item.channel !== 'paste' || item.statementKind === 'authored') {
+        if (!asksForAnOffer(item)) {
             return [];
         }
 
@@ -122,7 +128,7 @@ export class ItemOffers {
             readonly lists: SourceLists;
             readonly holders: ReadonlyMap<string, PageHolder>;
             readonly firstDays: ReadonlyMap<string, string>;
-            readonly hasSlot: boolean;
+            readonly cook: OfferAsker;
             readonly clock: { readonly now: () => number };
         },
     ): ItemOffer {
@@ -142,8 +148,8 @@ export class ItemOffers {
             // No language is judged yet.
             language: 'notRead',
             hasSteps: item.saveFacts.stepCount > 0,
-            budgetSpent: false,
-            hasSlot: read.hasSlot,
+            budgetSpent: read.cook.budgetSpent,
+            hasSlot: read.cook.hasSlot,
         });
 
         if (!this.switchOpen) {

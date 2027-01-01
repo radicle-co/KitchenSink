@@ -64,6 +64,7 @@ describe('storedPasteEvidenceSchema', () => {
         ['a day that is no day', { pasteDigest: DIGEST, page: { publishedOn: '2026-02-30' } }],
         ['a page that is no object', { pasteDigest: DIGEST, page: 'x' }],
         ['no digest', { page: {} }],
+        ['an address that is no URL', { pasteDigest: DIGEST, page: { address: 'not a url' } }],
     ])('does not read %s', (_name, held) => {
         expect(storedPasteEvidenceSchema.safeParse(held).success).toBe(false);
     });

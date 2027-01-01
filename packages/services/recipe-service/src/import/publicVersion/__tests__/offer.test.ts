@@ -249,7 +249,11 @@ const SIGNAL_VALUES = {
     paidSignature: [true, null, undefined],
 } as const;
 
+/** One value from each list. */
+type Row<T> = { [K in keyof T]: T[K] extends readonly (infer V)[] ? V : never };
+
 /** Every combination of one value from each list. */
+function product<T extends Record<string, readonly unknown[]>>(lists: T): Row<T>[];
 function product(lists: Record<string, readonly unknown[]>): Record<string, unknown>[] {
     return Object.entries(lists).reduce<Record<string, unknown>[]>(
         (rows, [key, values]) => rows.flatMap((row) => values.map((value) => ({ ...row, [key]: value }))),
@@ -257,29 +261,29 @@ function product(lists: Record<string, readonly unknown[]>): Record<string, unkn
     );
 }
 
+const HOLDERS: readonly (PageHolder | undefined)[] = [undefined, published, { status: 'writing', recipeId: null }];
+const LANGUAGES: readonly OfferFacts['language'][] = ['en', 'uncertain', 'unsupported'];
+
 const COMBINATIONS = product({
     ...SIGNAL_VALUES,
     site: ['plain.example', 'paid.example'],
     switchOpen: [true, false],
     hasSlot: [true, false],
-    holder: [undefined, published, { status: 'writing', recipeId: null }],
+    holder: HOLDERS,
     hasSteps: [true, false],
-    language: ['en', 'uncertain', 'unsupported'],
+    language: LANGUAGES,
 });
 
 /** The offer of one combination. */
-function offerOfCombination(row: Record<string, unknown>): PublicVersionOffer {
+function offerOfCombination(row: (typeof COMBINATIONS)[number]): PublicVersionOffer {
     const { payment, publisherOptOut, aiOptOut, paidSignature, site, ...over } = row;
 
-    return offerFor(
-        { payment, publisherOptOut, aiOptOut, paidSignature, site, publishedOn: RECENT } as SourceFacts,
-        over as Partial<OfferFacts>,
-    );
+    return offerFor({ payment, publisherOptOut, aiOptOut, paidSignature, site, publishedOn: RECENT }, over);
 }
 
 describe('offerOf over every combination', () => {
     it('never answers privateOnly when no slot is free', () => {
-        const wrong = COMBINATIONS.filter((row) => row['hasSlot'] === false).filter(
+        const wrong = COMBINATIONS.filter((row) => row.hasSlot === false).filter(
             (row) => offerOfCombination(row).kind === 'privateOnly',
         );
 
@@ -288,7 +292,7 @@ describe('offerOf over every combination', () => {
 
     it('answers only switchOff or its no-slot form with the switch off', () => {
         const answers = new Set(
-            COMBINATIONS.filter((row) => row['switchOpen'] === false).map((row) =>
+            COMBINATIONS.filter((row) => row.switchOpen === false).map((row) =>
                 JSON.stringify(offerOfCombination(row)),
             ),
         );

@@ -88,7 +88,8 @@ export class ImportViewBuilder {
         // Out of slots is derived, never stored (ADR-0073 §8): no free slot, and something unsaved would use one.
         const [outOfSlots, offers] = await Promise.all([
             hasSlot ? false : this.imports.countUnsavedPrivate(header.id).then((unsaved) => unsaved > 0),
-            this.offers.offersFor(principal.userId, shown, hasSlot),
+            // The page's offer does not ask the writing budget; Start does.
+            this.offers.offersFor(principal.userId, shown, { hasSlot, budgetSpent: false }),
         ]);
         const pause = outOfSlots ? { reason: 'outOfSlots' } : null;
         const items = shown.map((item) => ({

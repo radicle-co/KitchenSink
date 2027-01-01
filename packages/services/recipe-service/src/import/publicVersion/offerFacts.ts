@@ -8,6 +8,7 @@ import type { z } from 'zod';
 import { comparisonForm } from '@kitchensink/wording-fingerprint/comparison-words';
 
 import type { storedPasteEvidenceSchema } from '../../recipes/import.schema.js';
+import type { ImportItem } from '../dal/recipeImportItems.dal.js';
 import { siteOf } from '../domain/sourceLists.js';
 import type { SourceFacts } from '../domain/sourceClassification.js';
 
@@ -26,6 +27,17 @@ export function titleNamesPublisher(title: string, publisher: string): boolean |
     const words = (name[0] === 'the' ? name.slice(1) : name).join(' ');
 
     return words === '' ? null : ` ${comparisonForm(title)} `.includes(` ${words} `);
+}
+
+/**
+ * Whether an item is asked about a public version: a paste, not written by the cook and not saved. The save clears the
+ * page's facts, so a saved item has no true answer.
+ *
+ * @param item - The item as the list reads it.
+ * @returns Whether it gets a source and an offer. Pure.
+ */
+export function asksForAnOffer(item: Pick<ImportItem, 'channel' | 'statementKind' | 'stage'>): boolean {
+    return item.channel === 'paste' && item.statementKind !== 'authored' && item.stage !== 'saved';
 }
 
 /** The page's address and the facts about its source. */

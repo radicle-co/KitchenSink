@@ -1,25 +1,26 @@
 /**
  * The order of the locking statements of a create's transaction, over the booted app with its database MOCKED
  * (`docs/CODING_STANDARDS.md` §7.1a): the app's own import advance, `RecipesService` and repositories over a stand-in for
- * the Drizzle client that records each read and lock. The stand-in answers a free cook at the private limit, so a create
+ * the Drizzle client (`makeFakeDrizzle`) that records each call. Its queued rows give a free cook at the private limit, so a create
  * stops right after its locks with `PRIVATE_SLOTS_FULL`. The advance's earlier reads are stubbed on the app's instances.
  *
  * That PostgreSQL ends no deadlock under this order is the LOCAL e2e tier's (`tests/e2e/import/importSave.e2e.test.ts`).
  */
 import 'reflect-metadata';
 
-import type { SQL } from 'drizzle-orm';
-import { PgDialect } from 'drizzle-orm/pg-core';
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { ADVISORY_LOCK_CLASSES } from '@kitchensink/db-schema-guard';
 import { RecipeErrorCode, RecipeVisibility } from '@kitchensink/recipe-core';
 import type { BootedServiceApp } from '@kitchensink/service-test-harness';
 
+import { makeFakeDrizzle, type RecordedCall } from '../../../src/__testing__/makeFakeDrizzle.js';
+import { statements } from '../../../src/__testing__/statements.js';
 import { AuthorHandlesDal } from '../../../src/authors/dal/authorHandles.dal.js';
+import type { RecipeDrizzle } from '../../../src/database/client.js';
 import { DrizzleProvider } from '../../../src/database/database.module.js';
 import type { FoodLookupArm } from '../../../src/database/schema/foodLookupArm.js';
-import { recipeImportItems, recipeImports, recipes } from '../../../src/database/schema/index.js';
+import { authorHandles, recipeImportItems, recipeImports, recipes } from '../../../src/database/schema/index.js';
 import {
     IMPORT_ID,
     makeHeader,
@@ -70,47 +71,48 @@ const DTO: CreateRecipeDto = {
     steps: [{ instruction: 'Blend.' }],
 };
 
-/** What reached the database, in order: each read with the row lock it asked for, each raw statement, and the byline. */
-const taken: string[] = [];
-
 const NAMES = new Map<unknown, string>([
+    [authorHandles, 'byline'],
     [recipeImports, 'header'],
     [recipeImportItems, 'item'],
     [recipes, 'private count'],
 ]);
 
-const database = {
-    select: () => ({
-        from: (table: unknown) => ({
-            where: () => {
-                const name = NAMES.get(table) ?? 'another table';
-                const rows = table === recipes ? [{ used: LIMIT }] : [];
+const fake = makeFakeDrizzle<RecipeDrizzle>();
 
-                return {
-                    for: (strength: string) => {
-                        taken.push(`${name} for ${strength}`);
+/** The provider value. The fake itself has a `then`, so Nest would resolve it to a queued row instead of providing it. */
+const database = { transaction: <T>(work: (tx: RecipeDrizzle) => T): T => work(fake.db) };
 
-                        return Promise.resolve(rows);
-                    },
-                    then: (resolve: (value: unknown[]) => void) => {
-                        taken.push(name);
-                        resolve(rows);
-                    },
-                };
-            },
-        }),
-    }),
-    execute: (statement: SQL) => {
-        const { sql: text, params } = new PgDialect().sqlToQuery(statement);
-        const isSlotLock =
-            text.includes('pg_advisory_xact_lock') && params.includes(ADVISORY_LOCK_CLASSES.recipePrivateSlots);
+/** Where the running test's calls begin in the fake's record, which the whole file shares. */
+let mark = 0;
 
-        taken.push(isSlotLock ? 'slot lock' : text);
+/** A raw statement, by its name when it is the private-slot lock and by its text when it is not. */
+function nameOfStatement(call: RecordedCall): string {
+    return statements({ calls: [call] })
+        .map(({ text, params }) =>
+            text.includes('pg_advisory_xact_lock') && params.includes(ADVISORY_LOCK_CLASSES.recipePrivateSlots)
+                ? 'slot lock'
+                : text,
+        )
+        .join();
+}
 
-        return Promise.resolve({ rows: [] });
-    },
-    transaction: (work: (tx: unknown) => Promise<unknown>): Promise<unknown> => work(database),
-};
+/** What reached the database, in order: each table read with the row lock it asked for, and each raw statement. */
+function taken(): string[] {
+    const names: string[] = [];
+
+    for (const call of fake.calls.slice(mark)) {
+        if (call.method === 'from') {
+            names.push(NAMES.get(call.args.at(0)) ?? 'another table');
+        } else if (call.method === 'for') {
+            names.push(`${String(names.pop())} for ${String(call.args.at(0))}`);
+        } else if (call.method === 'execute') {
+            names.push(nameOfStatement(call));
+        }
+    }
+
+    return names;
+}
 
 let food: FoodFake;
 let booted: BootedServiceApp;
@@ -122,16 +124,8 @@ beforeAll(async () => {
         foodServiceUrl: food.origin,
         doubles: [
             { provide: DrizzleProvider, useValue: database },
-            {
-                provide: AuthorHandlesDal,
-                useValue: {
-                    findByline: () => {
-                        taken.push('byline');
-
-                        return Promise.resolve(undefined);
-                    },
-                },
-            },
+            // The repository itself, in place of the boot's default that answers without a read.
+            { provide: AuthorHandlesDal, useValue: new AuthorHandlesDal(fake.db) },
             {
                 provide: FoodLookupsDal,
                 useValue: { findByIds: () => Promise.resolve(new Map([[BASIL.lookupId, BASIL]])) },
@@ -141,7 +135,7 @@ beforeAll(async () => {
 });
 
 beforeEach(() => {
-    taken.length = 0;
+    mark = fake.calls.length;
 });
 
 afterEach(() => {
@@ -212,10 +206,13 @@ async function advanceOneReadyItem(): Promise<void> {
 
 describe('the locks of a create’s transaction, as statements', () => {
     it('⛔ an import’s save takes the byline, then its header, then its item, then the slot lock', async () => {
+        // The rows of each read in turn: no byline, the header, the item, then a cook at the private limit.
+        fake.enqueue([], [], [], [{ used: LIMIT }]);
+
         await advanceOneReadyItem();
 
-        expect(taken).toStrictEqual([
-            'byline',
+        expect(taken()).toStrictEqual([
+            'byline for share',
             'header for no key update',
             'item for update',
             'slot lock',
@@ -224,10 +221,12 @@ describe('the locks of a create’s transaction, as statements', () => {
     });
 
     it('⛔ a create that is no import asks for neither import lock', async () => {
+        fake.enqueue([], [{ used: LIMIT }]);
+
         await expect(booted.app.get(RecipesService).create(makePrincipal(), DTO, undefined)).rejects.toMatchObject({
             code: RecipeErrorCode.PRIVATE_SLOTS_FULL,
         });
 
-        expect(taken).toStrictEqual(['byline', 'slot lock', 'private count']);
+        expect(taken()).toStrictEqual(['byline for share', 'slot lock', 'private count']);
     });
 });

@@ -143,9 +143,12 @@ describe('RecipesService.create - the order of what its transaction takes', () =
             throw new Error('an authored statement resolves');
         }
 
+        const dto = structuredClone(CREATE_DTO);
+        dto.visibility = 'private';
+
         await service.create(
             principal(),
-            { ...CREATE_DTO, visibility: 'private' },
+            dto,
             undefined,
             imported
                 ? {

@@ -634,7 +634,7 @@ describe('MatchProposalService.propose — an outage is never a stored no-match'
         try {
             await service.propose(COOK, CALLER, JOB);
 
-            expect(warned.mock.calls.map((call) => call.at(1))).toContainEqual({ error: failed });
+            expect(warned).toHaveBeenCalledWith(expect.anything(), { error: failed });
         } finally {
             warned.mockRestore();
         }

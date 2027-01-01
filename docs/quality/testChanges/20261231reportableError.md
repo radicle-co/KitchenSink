@@ -21,14 +21,14 @@ TEST-CHANGE: `packages/services/recipe-service/src/common/filters/__tests__/apiE
 - coverage: this row, and the renderer rows of the shared package. Red when the tracker gets the raw error.
 - reviewer: qse
 
-TEST-CHANGE: `packages/services/recipe-service/src/import/__tests__/importAdvance.service.test.ts` blob=20bfc621be84ca89c674600efcbf052ab4a9081b
+TEST-CHANGE: `packages/services/recipe-service/src/import/__tests__/importAdvance.service.test.ts` blob=05eaadc683a123848c539a1ab8df34b6a1784c4d
 
 - kind: assertionEdit
 - reason: the logger now gets the error itself.
 - coverage: the renderer rows of the shared package. Red when the call passes another value.
 - reviewer: qse
 
-TEST-CHANGE: `packages/services/recipe-service/src/recipes/__tests__/matchProposal.service.test.ts` blob=facfc9e6c5b5f0e8583b09c8484721c23c69efae
+TEST-CHANGE: `packages/services/recipe-service/src/recipes/__tests__/matchProposal.service.test.ts` blob=297cf8dcce388adeb2ddcb9ae9042c0742fffe6f
 
 - kind: assertionEdit
 - reason: the logger now gets the error itself.

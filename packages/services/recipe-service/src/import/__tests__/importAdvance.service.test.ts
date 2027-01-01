@@ -933,7 +933,7 @@ describe('ImportAdvanceService — saving what is ready', () => {
         try {
             await built.service.advance(built.principal, CALLER, IMPORT_ID);
 
-            expect(logged.mock.calls.map((call) => call.at(1))).toContainEqual({ error: failed });
+            expect(logged).toHaveBeenCalledWith(expect.anything(), { error: failed });
         } finally {
             logged.mockRestore();
             warned.mockRestore();

@@ -49,6 +49,7 @@ const STEP = `step-${randomUUID()}`;
 const LINE = `line-${randomUUID()}`;
 const CITATION = `citation-${randomUUID()}`;
 const MARKERS = [TITLE, STEP, LINE, CITATION];
+const CONSTRAINT = 'recipe_import_items_recipe_check';
 
 const create = {
     id: IMPORT_ID,
@@ -77,10 +78,11 @@ const create = {
 function failedStatement(): DrizzleQueryError {
     const words = MARKERS.join(' ');
     const refusal = Object.assign(new DatabaseError(`refused ${words}`, 0, 'error'), {
+        severity: 'ERROR',
         code: '23514',
         detail: `Failing row contains (${words}).`,
         table: 'recipe_import_items',
-        constraint: 'recipe_import_items_recipe_check',
+        constraint: CONSTRAINT,
     });
 
     return new DrizzleQueryError('insert into "recipe_import_items" values ($1)', [words], refusal);
@@ -250,8 +252,8 @@ describe('a forced error leaves no recipe word in an event, a transaction or a l
         expect(await call('POST', path, body)).toBe(500);
         await reported(1, path);
 
-        expect(written().events.join('\n')).toContain('recipe_import_items_recipe_check');
-        expect(written().log).toContain('recipe_import_items_recipe_check');
+        expect(written().events.join('\n')).toContain(`constraint ${CONSTRAINT}`);
+        expect(written().log).toContain(`constraint ${CONSTRAINT}`);
         expectNoMarker();
     });
 

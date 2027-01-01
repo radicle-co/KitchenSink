@@ -1533,28 +1533,28 @@
       "x": 0,
       "y": 85030,
       "w": 384,
-      "h": 2935,
+      "h": 2995,
       "title": "Recipe, from another person (mobile, Android 384)"
     },
     "RecipeDetailPersonIpad834.dc.html": {
       "x": 464,
       "y": 85030,
       "w": 834,
-      "h": 3961,
+      "h": 3981,
       "title": "Recipe, from another person (mobile, iPad 834)"
     },
     "RecipeDetailPersonIphone390.dc.html": {
       "x": 1378,
       "y": 85030,
       "w": 390,
-      "h": 2971,
+      "h": 3031,
       "title": "Recipe, from another person (mobile, iPhone 390)"
     },
     "RecipeDetailPersonLargeTextIphone390.dc.html": {
       "x": 1848,
       "y": 85030,
       "w": 390,
-      "h": 3896,
+      "h": 3848,
       "title": "Recipe, from another person (mobile, iPhone 390, largest text)"
     }
   },

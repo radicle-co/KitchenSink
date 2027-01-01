@@ -876,6 +876,7 @@ Added in the second part of T409:
 
 `recipeDetailWeb` and `recipeDetailMobile` have one board of this spec, `RecipeDetailPerson`: a reader with the name, a reader without it,
 and the cook after the permission was withdrawn. Sizes: Web1280, Web390, Ipad834, Iphone390, Android384, LargeText Web390 and Iphone390.
+The boards leave out the actions of the page, which stay as they are: `RecipeDetailReader` draws them for a reader, `RecipeDetail` for its cook.
 
 ### 12.3 Open: where two sheets stand on a wide website
 

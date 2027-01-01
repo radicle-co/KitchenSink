@@ -1274,21 +1274,21 @@
       "x": 0,
       "y": 83220,
       "w": 390,
-      "h": 3888,
+      "h": 3840,
       "title": "Recipe, from another person (web, 390, largest text)"
     },
     "RecipeDetailPersonWeb1280.dc.html": {
       "x": 470,
       "y": 83220,
       "w": 1280,
-      "h": 2959,
+      "h": 2979,
       "title": "Recipe, from another person (web, 1280)"
     },
     "RecipeDetailPersonWeb390.dc.html": {
       "x": 1830,
       "y": 83220,
       "w": 390,
-      "h": 2839,
+      "h": 2899,
       "title": "Recipe, from another person (web, 390)"
     }
   },

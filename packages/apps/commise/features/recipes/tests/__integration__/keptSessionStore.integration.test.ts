@@ -98,6 +98,23 @@ describe('two tabs over one record (ADR-0094 section 6)', () => {
         expect(outcome).toEqual({ kind: 'joined', step: step(3) });
         expect(data.get(KEY)).toBe(afterB);
     });
+
+    it.each([
+        { name: 'B set 3 (mutant: the given count beats the record)', chosen: 3, expected: 3 },
+        { name: 'nobody set a count (mutant: the given count is dropped)', expected: 6 },
+    ])('Cook it again in A, which has not drawn B, starts with $expected: $name', async ({ chosen, expected }) => {
+        const { a, b, stored } = await twoTabs({ [KEY]: withSession });
+
+        await a.dispatch({ type: 'finish', recipeId: 'r1' });
+
+        if (chosen !== undefined) {
+            await b.dispatch({ type: 'setServings', recipeId: 'r1', servings: chosen });
+        }
+
+        await a.dispatch({ type: 'startSession', recipeId: 'r1', step: step(0), servings: 6 });
+
+        expect(stored().entries['r1']).toMatchObject({ kind: 'cooking', servings: expected });
+    });
 });
 
 /** The digests the cook screen hands `rebind`: the real splitter skips blank steps, the real digest hashes each one. */

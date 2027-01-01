@@ -142,7 +142,7 @@ export class ApiExceptionFilter implements ExceptionFilter {
         const path = address.split('?', 1).join('');
         const route = `${request?.method ?? ''} ${path}`.trim();
         const { status, body } = resolve(exception);
-        const line = `${route} -> ${status} ${body.code}: ${body.message.replace(address, () => path)}`;
+        const line = `${route} -> ${String(status)} ${body.code}: ${body.message.replace(address, () => path)}`;
 
         if (status >= HttpStatus.INTERNAL_SERVER_ERROR) {
             // ⛔ REPORTED, not just logged (plan U17). The line below reaches Sentry as a LOG — since U22a step 2

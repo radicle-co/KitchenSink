@@ -1,0 +1,23 @@
+/**
+ * The public read of recipes, for a reader without an account. No route of this module takes a credential.
+ */
+import { Module } from '@nestjs/common';
+
+import type { RecipeDrizzle } from '../database/client.js';
+import { DrizzleProvider } from '../database/database.module.js';
+import { contentReadingsProvider } from './contentReadings.provider.js';
+import { PublicAddressDal } from './dal/publicAddress.dal.js';
+import { PublicAddressService } from './publicAddress.service.js';
+
+@Module({
+    providers: [
+        {
+            provide: PublicAddressDal,
+            inject: [DrizzleProvider],
+            useFactory: (db: RecipeDrizzle): PublicAddressDal => new PublicAddressDal(db),
+        },
+        contentReadingsProvider,
+        PublicAddressService,
+    ],
+})
+export class PublicReadModule {}

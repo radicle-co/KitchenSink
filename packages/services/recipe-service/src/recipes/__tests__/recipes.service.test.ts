@@ -583,6 +583,17 @@ describe('RecipesService.getById', () => {
         await expect(read).rejects.toMatchObject({ message: 'Recipe asked-1 not found.' });
     });
 
+    // A re-read after a write gives no `askedAs`.
+    it.each([
+        ['is not there', undefined],
+        ['is closed to the viewer', publishable({ visibility: 'private' })],
+    ])('names the id read when no address was given and the recipe %s', async (_name, found) => {
+        const dal = fakeRecipesDal({ findById: vi.fn().mockResolvedValue(found) });
+        const read = newService(dal).getById({ viewerId: OTHER, id: 'row-1', caller: undefined, budget: 'read' });
+
+        await expect(read).rejects.toMatchObject({ message: 'Recipe row-1 not found.' });
+    });
+
     it('allows a non-owner to read a public recipe', async () => {
         const dal = fakeRecipesDal({ findById: vi.fn().mockResolvedValue(publishable({ visibility: 'public' })) });
 

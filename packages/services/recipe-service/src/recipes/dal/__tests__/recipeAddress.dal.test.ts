@@ -2,15 +2,14 @@
  * The address lookup's answer to its caller. Which recipe an address names is proved against PostgreSQL in the LOCAL
  * e2e tier.
  */
-import { describe, expect, it, vi } from 'vitest';
+import { describe, expect, it } from 'vitest';
 
 import { RecipeAddressDal } from '../recipeAddress.dal.js';
+import { makeFakeDrizzle } from '../../../__testing__/makeFakeDrizzle.js';
 import type { RecipeDrizzle } from '../../../database/client.js';
 
 function dalAnswering(rows: { row_id: string | null }[]): RecipeAddressDal {
-    const db: Pick<RecipeDrizzle, 'execute'> = { execute: vi.fn().mockResolvedValue({ rows }) };
-
-    return new RecipeAddressDal(db as RecipeDrizzle);
+    return new RecipeAddressDal(makeFakeDrizzle<RecipeDrizzle>({ executeRows: () => rows }).db);
 }
 
 describe('RecipeAddressDal.findRowId', () => {

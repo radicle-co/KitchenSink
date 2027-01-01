@@ -50,6 +50,7 @@ import { DEFAULT_IMPORT_ADVANCE_LIMITS } from '../../../src/import/domain/import
 import { ImportService } from '../../../src/import/import.service.js';
 import {
     IMPORT_ADVANCE_LIMITS,
+    IMPORT_PASTE_MODE,
     RECIPE_IMPORT_ITEMS_DAL,
     RECIPE_IMPORT_LINES_DAL,
     RECIPE_IMPORTS_DAL,
@@ -136,6 +137,7 @@ async function compile(slots: PrivateSlotsPort = UNLIMITED_PRIVATE_SLOTS) {
             { provide: RECIPE_IMPORT_LINES_DAL, useValue: lines },
             { provide: ImportAllowanceDal, useValue: allowance },
             { provide: DrizzleProvider, useValue: DB },
+            { provide: IMPORT_PASTE_MODE, useValue: 'closed' },
             { provide: PRIVATE_SLOTS, useValue: slots },
             { provide: IMPORT_ADVANCE_LIMITS, useValue: DEFAULT_IMPORT_ADVANCE_LIMITS },
             { provide: RECIPE_LINE_VERIFICATIONS_DAL, useValue: verdicts },

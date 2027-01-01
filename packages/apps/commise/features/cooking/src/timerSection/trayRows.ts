@@ -70,7 +70,7 @@ export function timerIdentityOf(
 }
 
 /** Where a row says its timer is: a step of this recipe, or another recipe, which the row links to. */
-export type TimerPlace =
+type TimerPlace =
     | { readonly kind: 'step'; readonly label: string | undefined; readonly step: number }
     | { readonly kind: 'recipe'; readonly label: string; readonly recipeId: string };
 
@@ -112,6 +112,7 @@ function inOrder({ state, order }: TrayRowsInput): readonly { timer: ActiveTimer
 
         return found === undefined ? [] : [found];
     });
+
     const placeOf = (id: string): number => {
         const at = order?.indexOf(id) ?? -1;
 
@@ -149,7 +150,7 @@ function spokenOf(words: string, who: TimerIdentity, { copy }: TrayRowsInput): s
     const place =
         who.recipe ?? (who.isFallback ? undefined : fillTemplate(copy.tray.spokenStep, { n: who.step.number }));
 
-    return place === undefined ? words : `${words}, ${place}`;
+    return place === undefined ? words : fillTemplate(copy.tray.spokenPlace, { words, place });
 }
 
 /** One timer's row. */

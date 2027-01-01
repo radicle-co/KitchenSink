@@ -111,7 +111,9 @@ function doneName(
     room: number,
     nameWidth: (label: string) => number,
 ): BarForm['name'] {
-    if (nameWidth(bar.names.map(([first]) => first).join(', ')) <= room) {
+    const [long] = bar.name;
+
+    if (nameWidth(long) <= room) {
         return 'inline';
     }
 
@@ -119,7 +121,7 @@ function doneName(
         return 'none';
     }
 
-    return bar.names.at(0)?.at(1) === undefined ? 'inline' : 'short';
+    return bar.name.at(1) === undefined ? 'inline' : 'short';
 }
 
 /** The done or ringing bar: the bell, the name with "done" and the count, and the action under them. */
@@ -128,34 +130,27 @@ function doneForm(bar: Extract<SectionBar, { kind: 'done' | 'ringing' }>, space:
     const room = space.width - BELL_PX - BELL_GAP_PX;
     const gap = lineGap('timerFigure', scale);
     const nameRole = isNarrowPage(space.pageWidth, scale) ? 'body' : 'timerFigure';
-    const several = bar.waiting !== undefined;
-    const done = several ? 0 : gap / 2 + widthOf(bar.doneWord, 'interSemibold', 'cardTitle', scale);
+    const done = bar.waiting !== undefined ? 0 : gap / 2 + widthOf(bar.doneWord, 'interSemibold', 'cardTitle', scale);
     const nameWidth = (label: string): number => widthOf(label, 'manropeSemibold', nameRole, scale) + done;
     const name = doneName(bar, room, nameWidth);
-    const shown = bar.names.map((labels) => labels[name === 'short' ? 1 : 0] ?? labels[0]).join(', ');
+    const shown = bar.name[name === 'short' ? 1 : 0] ?? bar.name[0];
     const count =
         name === 'none'
             ? 'none'
             : (countForms(bar, scale).find(({ width: own }) => nameWidth(shown) + gap + own <= room)?.form ?? 'none');
-    // What stands before the action: "done" for several names, else the other recipe.
-    const lead = several ? bar.doneWord : bar.recipe;
-    const fits = (...parts: readonly (string | undefined)[]): boolean =>
-        widthOf(parts.filter((part) => part !== undefined).join('. '), 'interSemibold', 'body', scale) <= room;
-    const [long] = bar.action;
-    const short = bar.action.at(1);
+    const fits = (line: string): boolean => widthOf(line, 'interSemibold', 'body', scale) <= room;
     const fixed = { count, name, nameRole } as const;
+    const { plain, withAgo } = bar.lines;
 
     if (bar.kind === 'done') {
-        const ago = several ? fits(lead, bar.ago, long) : fits(bar.ago, lead, long);
-
-        return { ...fixed, action: fits(lead, long) ? 'inline' : 'ownRow', ago };
+        return { ...fixed, action: fits(plain.inline) ? 'inline' : 'ownRow', ago: fits(withAgo.inline) };
     }
 
-    if (fits(lead, long)) {
+    if (fits(plain.inline)) {
         return { ...fixed, action: 'inline', ago: false };
     }
 
-    return { ...fixed, action: short !== undefined && fits(lead, short) ? 'short' : 'ownRow', ago: false };
+    return { ...fixed, action: bar.shortLine !== undefined && fits(bar.shortLine) ? 'short' : 'ownRow', ago: false };
 }
 
 /**

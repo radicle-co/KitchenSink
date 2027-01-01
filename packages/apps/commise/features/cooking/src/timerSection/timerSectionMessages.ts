@@ -5,7 +5,7 @@
 import type { LocalizedMessages, PluralText } from '@commise/i18n';
 
 /** A sentence that differs for a finger and a mouse. */
-export interface PressWords {
+interface PressWords {
     readonly tap: string;
     readonly click: string;
 }
@@ -38,6 +38,12 @@ export interface TimerSectionMessages {
         readonly ringing: string;
         /** Spoken (contains `{names}`, `{ago}`). */
         readonly ended: string;
+        /** A running timer of another recipe (contains `{name}`, `{recipe}`). */
+        readonly nameWithRecipe: string;
+        /** Two sentences, one after the other (contains `{first}`, `{next}`). */
+        readonly sentences: string;
+        /** The end of the spoken words (contains `{words}`). */
+        readonly lastSentence: string;
         /** Spoken, the first and the last words of the section's name. */
         readonly timers: string;
         readonly open: string;
@@ -70,6 +76,8 @@ export interface TimerSectionMessages {
         readonly cancelledRow: string;
         /** Spoken, the step of a row (contains `{n}`). */
         readonly spokenStep: string;
+        /** Spoken, a row and then its step or recipe (contains `{words}`, `{place}`). */
+        readonly spokenPlace: string;
     };
     /** Start and the line that takes its place. */
     readonly start: {
@@ -114,6 +122,9 @@ export const timerSectionMessages: LocalizedMessages<TimerSectionMessages> = {
             running: '{count} running',
             ringing: '{names} done',
             ended: '{names} done, {ago}',
+            nameWithRecipe: '{name}, {recipe}',
+            sentences: '{first}. {next}',
+            lastSentence: '{words}.',
             timers: 'Timers',
             open: 'Open',
             silenceAndOpen: 'Silence and open',
@@ -134,6 +145,7 @@ export const timerSectionMessages: LocalizedMessages<TimerSectionMessages> = {
             doneRow: '{name} timer done',
             cancelledRow: '{name} timer cancelled',
             spokenStep: 'step\u00a0{n}',
+            spokenPlace: '{words}, {place}',
         },
         start: {
             start: 'Start {duration}',

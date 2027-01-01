@@ -1,4 +1,4 @@
-import { snugButtonHeight } from '@commise/ui/button';
+import { BUTTON_GLYPH_SIZE, snugButtonHeight } from '@commise/ui/button';
 import { ScrollerControl } from '@commise/ui/fading-scroller';
 import { Icon } from '@commise/ui/icon';
 import { Text, useTextScale } from '@commise/ui/text';
@@ -15,7 +15,7 @@ import { useTimerFocus } from './useTimerFocus.native.js';
  *
  * @componentKind render
  */
-export const StartedLine: FC<StartedLineProps> = ({ words, spoken }) => {
+export const StartedLine: FC<StartedLineProps> = ({ words, spoken, icon }) => {
     const { ref, ...focus } = useTimerFocus(TIMER_STARTED_FOCUS_ID);
     const scale = useTextScale();
 
@@ -30,7 +30,14 @@ export const StartedLine: FC<StartedLineProps> = ({ words, spoken }) => {
                     justifyContent="center"
                     gap="$2"
                 >
-                    <Icon name="timer" tone="onActionSoft" scaleWith={{ role: 'cardTitle' }} />
+                    {icon === undefined ? null : (
+                        <Icon
+                            name={icon}
+                            size={BUTTON_GLYPH_SIZE}
+                            tone="onActionSoft"
+                            scaleWith={{ role: 'cardTitle' }}
+                        />
+                    )}
                     <Text typeRole="cardTitle" color="$onActionSoft">
                         {words}
                     </Text>

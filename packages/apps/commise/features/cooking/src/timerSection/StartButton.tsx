@@ -9,11 +9,11 @@ import type { StartButtonProps } from './sectionProps.js';
  *
  * @componentKind render
  */
-export const StartButton: FC<StartButtonProps> = ({ label, refusal, onPress }) => (
+export const StartButton: FC<StartButtonProps> = ({ label, icon, refusal, onPress }) => (
     <div className="flex w-full max-w-[360px] flex-col gap-[8px]">
         <ScrollerControl>
             <div className="flex flex-col">
-                <Button variant="actionSoft" size="lgSnug" icon="timer" onPress={onPress}>
+                <Button variant="actionSoft" size="lgSnug" icon={icon} onPress={onPress}>
                     {label}
                 </Button>
             </div>

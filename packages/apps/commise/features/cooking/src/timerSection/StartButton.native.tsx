@@ -11,10 +11,10 @@ import type { StartButtonProps } from './sectionProps.js';
  *
  * @componentKind render
  */
-export const StartButton: FC<StartButtonProps> = ({ label, refusal, onPress }) => (
+export const StartButton: FC<StartButtonProps> = ({ label, icon, refusal, onPress }) => (
     <YStack width="100%" maxWidth={360} gap="$2">
         <ScrollerControl>
-            <Button variant="actionSoft" size="lgSnug" icon="timer" onPress={onPress}>
+            <Button variant="actionSoft" size="lgSnug" icon={icon} onPress={onPress}>
                 {label}
             </Button>
         </ScrollerControl>

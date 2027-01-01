@@ -3,6 +3,7 @@
  * cook's language, and every fit is already decided.
  */
 import type { Role } from '@commise/ui/colors';
+import type { IconName } from '@commise/ui/icon';
 import type { ReactNode } from 'react';
 
 import type { FrameEdges } from '../page/pageLayout.js';
@@ -166,6 +167,8 @@ export interface TrayRowFrameProps {
 }
 
 export interface StartButtonProps {
+    /** The clock, where it fits. */
+    readonly icon: IconName | undefined;
     readonly label: string;
     /** Why the last Start did not start a timer. */
     readonly refusal: string | undefined;
@@ -175,6 +178,8 @@ export interface StartButtonProps {
 /** One line of words: the line that takes Start's place, and the first timer's hint. */
 export interface StartedLineProps {
     readonly words: string;
+    /** The clock, where it fits. */
+    readonly icon: IconName | undefined;
     /** The line's name to a screen reader. */
     readonly spoken: string;
 }

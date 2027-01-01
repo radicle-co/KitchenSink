@@ -33,12 +33,16 @@ afterEach(() => {
 describe('StartButton', () => {
     it('is the button that starts, with the refusal under it only when there is one', () => {
         const onPress = vi.fn();
-        const { rerender } = render(<StartButton label="Start 5 min" refusal={undefined} onPress={onPress} />);
+        const { rerender } = render(
+            <StartButton label="Start 5 min" icon="timer" refusal={undefined} onPress={onPress} />,
+        );
 
         fireEvent.click(screen.getByRole('button', { name: 'Start 5 min' }));
         expect(onPress).toHaveBeenCalledTimes(1);
         expect(screen.queryByRole('alert')).toBeNull();
-        rerender(<StartButton label="Start 5 min" refusal="You can run 10 timers at once." onPress={onPress} />);
+        rerender(
+            <StartButton label="Start 5 min" icon="timer" refusal="You can run 10 timers at once." onPress={onPress} />,
+        );
         expect(screen.getByRole('alert').textContent).toBe('You can run 10 timers at once.');
     });
 });
@@ -47,7 +51,7 @@ describe('StartedLine and FirstTimerHint', () => {
     it('draw their words', () => {
         render(
             <>
-                <StartedLine words="5 min timer started" spoken="5 minute timer started" />
+                <StartedLine words="5 min timer started" spoken="5 minute timer started" icon="timer" />
                 <FirstTimerHint words="Tap it below to pause or cancel." />
             </>,
         );
@@ -62,7 +66,7 @@ describe('StartedLine', () => {
         const store = createFocusRequestStore();
         render(
             <FocusRequestProvider store={store}>
-                <StartedLine words="5 min timer started" spoken="5 minute timer started" />
+                <StartedLine words="5 min timer started" spoken="5 minute timer started" icon="timer" />
             </FocusRequestProvider>,
         );
 
@@ -74,6 +78,27 @@ describe('StartedLine', () => {
             'focus',
         );
         expect(screen.queryByRole('button')).toBeNull();
+    });
+});
+
+describe('the clock of Start and of its line', () => {
+    const glyph = () =>
+        document.querySelector('[data-commise-stub="icon"]')?.getAttribute('data-icon-size') ?? undefined;
+
+    it('is the same size in both, so that nothing moves (point 10)', () => {
+        render(<StartButton label="Start 5 min" icon="timer" refusal={undefined} onPress={vi.fn()} />);
+        const button = glyph();
+        cleanup();
+        render(<StartedLine words="Timer started" spoken="5 minute timer started" icon="timer" />);
+
+        expect(button).toBeDefined();
+        expect(glyph()).toBe(button);
+    });
+
+    it('is drawn only when it is there', () => {
+        render(<StartedLine words="Timer started" spoken="5 minute timer started" icon={undefined} />);
+
+        expect(glyph()).toBeUndefined();
     });
 });
 

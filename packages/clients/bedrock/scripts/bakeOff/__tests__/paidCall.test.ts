@@ -1,11 +1,11 @@
-import { appendFileSync, existsSync } from 'node:fs';
+import { appendFileSync, existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 
 import { describe, expect, it, vi } from 'vitest';
 
 import { createBedrockConverseClient, type ConverseTransport } from '../../../src/BedrockConverseClient.js';
 import { converseResponseWith } from '../../../src/__fixtures__/converseResponse.js';
-import { openStore } from '../answerStore.js';
+import { ANSWERS_FILE, openStore } from '../answerStore.js';
 import { CANDIDATES } from '../candidates.js';
 import { ANSWER_MICROS, makePaidRequest, NOVA_PRO } from '../__fixtures__/makePaidRequest.js';
 import { paidCall, worstCaseOf, type PaidRequest } from '../paidCall.js';
@@ -234,6 +234,31 @@ describe('paidCall', () => {
         },
     );
 
+    it('keeps the client’s own message of an error it cannot place, and nothing else of it', async () => {
+        const { folder, call } = setUp(() =>
+            Promise.reject(Object.assign(new Error('zebra-secret'), { name: 'SomethingNobodyListed' })),
+        );
+
+        await call();
+
+        const line = readFileSync(join(folder, ANSWERS_FILE), 'utf8');
+
+        expect(openStore(folder).all().at(0)?.answer).toEqual({
+            kind: 'none',
+            why: 'BedrockClientError',
+            unplaced: 'bedrock: unrecognised failure (SomethingNobodyListed)',
+        });
+        expect(line).not.toContain('zebra-secret');
+    });
+
+    it('adds no such message to a timeout', async () => {
+        const { run, call } = setUp(failing('TimeoutError'));
+
+        await call();
+
+        expect(run.store.all().at(0)?.answer).not.toHaveProperty('unplaced');
+    });
+
     it('charges an answer without a token count in full', async () => {
         const { call, spent } = setUp(answering(converseResponseWith('Heat.', { usage: undefined })));
 
@@ -277,6 +302,21 @@ describe('paidCall on a stored attempt', () => {
         expect(again.send).toHaveBeenCalledTimes(1);
         expect(again.run.store.all()).toHaveLength(1);
         expect(again.spent()).toBe(WORST + ANSWER_MICROS);
+    });
+
+    it('asks a bare client error again when its line holds no message of the client', async () => {
+        const first = setUp(failing('ExpiredTokenException'));
+
+        await first.call();
+
+        const path = join(first.folder, ANSWERS_FILE);
+
+        writeFileSync(path, readFileSync(path, 'utf8').replace(/,"unplaced":"[^"]*"/u, ''));
+
+        const again = second(first.folder);
+
+        await expect(again.call()).resolves.toMatchObject({ kind: 'attempt', fresh: true, failed: false });
+        expect(again.send).toHaveBeenCalledTimes(1);
     });
 
     it('does not ask a timeout or a stopped answer again', async () => {

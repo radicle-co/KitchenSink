@@ -7,8 +7,8 @@ import { CANDIDATES } from '../candidates.js';
 import { CALL_SETTINGS, settingsDigest } from '../callSettings.js';
 
 describe('CANDIDATES', () => {
-    it('are six models, none of them Anthropic', () => {
-        expect(CANDIDATES).toHaveLength(6);
+    it('are four models, none of them Anthropic', () => {
+        expect(CANDIDATES).toHaveLength(4);
         expect(CANDIDATES.filter((candidate) => isRefusedModelId(candidate.invocationId))).toEqual([]);
     });
 
@@ -20,13 +20,17 @@ describe('CANDIDATES', () => {
     });
 
     it('charges the input price for both cache fields where no cache price is listed', () => {
-        const llama = CANDIDATES.find((candidate) => candidate.invocationId.includes('llama3-3'));
+        const mistral = CANDIDATES.find((candidate) => candidate.invocationId.includes('mistral-large'));
 
-        expect(llama?.rate).toMatchObject({
-            inputMicrosPerMillionTokens: 720_000,
-            cacheReadMicrosPerMillionTokens: 720_000,
-            cacheWriteMicrosPerMillionTokens: 720_000,
+        expect(mistral?.rate).toMatchObject({
+            inputMicrosPerMillionTokens: 500_000,
+            cacheReadMicrosPerMillionTokens: 500_000,
+            cacheWriteMicrosPerMillionTokens: 500_000,
         });
+    });
+
+    it('holds no Llama model', () => {
+        expect(CANDIDATES.filter((candidate) => candidate.invocationId.includes('llama'))).toEqual([]);
     });
 
     it.each([

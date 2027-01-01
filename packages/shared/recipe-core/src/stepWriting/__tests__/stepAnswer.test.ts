@@ -86,13 +86,71 @@ describe('parseStepAnswer, the number of steps', () => {
     });
 });
 
+describe('parseStepAnswer, one code fence around the answer', () => {
+    const good = oneStep('Melt.');
+    /** The answer between two lines of three backticks. */
+    const fence = (body: string, word = ''): string => `\`\`\`${word}\n${body}\n\`\`\``;
+    const read = { ok: true, steps: [{ text: 'Melt.', covers: [0] }] };
+
+    it.each([
+        ['with a word after the backticks', fence(good, 'json')],
+        ['without a word', fence(good)],
+        ['with blank lines around the fence and inside it', `\n\n${fence(`\n${good}\n`)}\n\n`],
+    ])('reads the answer %s', (_what, raw) => {
+        expect(parseStepAnswer(raw, 1)).toEqual(read);
+    });
+
+    it('reads an answer with a byte order mark before it', () => {
+        expect(parseStepAnswer(`\ufeff${good}`, 1)).toEqual(read);
+    });
+
+    it('leaves the backticks inside a step unchanged', () => {
+        const text = 'Write ``` on the lid.';
+
+        expect(parseStepAnswer(oneStep(text), 1)).toEqual({ ok: true, steps: [{ text, covers: [0] }] });
+        expect(parseStepAnswer(fence(oneStep(text)), 1)).toEqual({ ok: true, steps: [{ text, covers: [0] }] });
+    });
+
+    it.each([
+        [
+            'another field beside the steps',
+            '{"steps":[{"text":"Melt.","covers":[0]}],"note":"I changed the oven"}',
+            'outsideList',
+        ],
+        ['a source step that does not exist', answer([{ text: 'Melt.', covers: [5] }]), 'badCovers'],
+        ['an address', oneStep('See evil.cooking.'), 'unsafeText'],
+    ])('refuses %s inside a fence for the same reason as outside', (_what, body, refused) => {
+        expect(parseStepAnswer(fence(body), 1)).toEqual({ ok: false, refused });
+    });
+
+    it.each([
+        ['a sentence before the fence', `Here are your steps:\n${fence(good)}`],
+        ['a sentence after the fence', `${fence(good)}\nEnjoy!`],
+        ['a fence without an end', `\`\`\`json\n${good}`],
+        ['a fence without a beginning', `${good}\n\`\`\``],
+        ['a Windows line end after the opening line', `\`\`\`json\r\n${good}\n\`\`\``],
+    ])('refuses %s as text outside the list', (_what, raw) => {
+        expect(parseStepAnswer(raw, 1)).toEqual({ ok: false, refused: 'outsideList' });
+    });
+
+    it('refuses two fenced answers', () => {
+        expect(parseStepAnswer(`${fence(good)}\n${fence(good)}`, 1)).toEqual({ ok: false, refused: 'unreadable' });
+    });
+
+    it.each([
+        ['before', `\u202e${fence(good)}`],
+        ['after', `${fence(good)}\u202e`],
+    ])('refuses a direction control %s the fence', (_what, raw) => {
+        expect(parseStepAnswer(raw, 1)).toEqual({ ok: false, refused: 'unsafeText' });
+    });
+});
+
 describe('parseStepAnswer, refusals', () => {
     const good = oneStep('Melt.');
 
     it.each([
         ['a sentence before the answer', `Here are your steps: ${good}`],
         ['a sentence after the answer', `${good}\nHope that helps!`],
-        ['a code fence around the answer', `\`\`\`json\n${good}\n\`\`\``],
         ['another field beside the steps', '{"steps":[{"text":"Melt.","covers":[0]}],"note":"I changed the oven"}'],
         ['another field on a step', answer([{ text: 'Melt.', covers: [0], title: 'Butter' }])],
     ])('refuses %s as text outside the list', (_what, raw) => {

@@ -4,7 +4,7 @@
  */
 import { describe, expect, it, vi } from 'vitest';
 
-import { createOneTabAlarmSound } from '../oneTabAlarmSound.js';
+import { createOneTabAlarmSound, watchBrowserPage } from '../oneTabAlarmSound.js';
 
 describe('createOneTabAlarmSound with no document', () => {
     it('builds without touching the page (mutant: the server render throws)', () => {
@@ -14,6 +14,7 @@ describe('createOneTabAlarmSound with no document', () => {
                 onFailure: vi.fn(),
                 locks: { request: vi.fn(() => Promise.resolve()) },
                 lockName: 'alarm',
+                page: watchBrowserPage(),
             });
 
         expect(build).not.toThrow();

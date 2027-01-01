@@ -5,7 +5,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { makeFakeLockManager } from '../../__fixtures__/fakeLockManager.js';
-import { createOneTabAlarmSound } from '../oneTabAlarmSound.js';
+import { createOneTabAlarmSound, watchBrowserPage } from '../oneTabAlarmSound.js';
 
 interface TabOptions {
     readonly visible?: boolean;
@@ -326,6 +326,7 @@ describe('the browser page', () => {
             onFailure: vi.fn(),
             locks: { request },
             lockName: 'alarm',
+            page: watchBrowserPage(),
         });
 
         before();
@@ -456,6 +457,7 @@ describe('without Web Locks', () => {
             onFailure: vi.fn(),
             locks: undefined,
             lockName: 'alarm',
+            page: () => ({ visible: true, seen: true, activated: true }),
         });
 
         expect(sound).toBe(inner);

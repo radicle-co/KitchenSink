@@ -58,6 +58,11 @@ describe('two tabs over one record (ADR-0094 section 6)', () => {
             rev: 3,
             entries: { r1: { kind: 'cooking', step: step(5), ticks: [TICK.butter] } },
         });
+        // Tab 2 shows what it wrote, with no re-read (mutant: its snapshot comes from its own older copy).
+        expect(b.getSnapshot()).toMatchObject({
+            status: 'ready',
+            doc: { rev: 3, entries: { r1: { step: step(5), ticks: [TICK.butter] } } },
+        });
     });
 
     it('both tabs dispatch in the same tick and both changes survive (mutant: the write runs outside the lock)', async () => {

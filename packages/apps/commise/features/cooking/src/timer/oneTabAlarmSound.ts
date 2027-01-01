@@ -10,7 +10,7 @@ import type { ErrorReporter } from '@commise/features-core';
 import type { AlarmSound } from './alarmSound.js';
 
 /** What the browser says about this page now. */
-export interface AlarmPage {
+interface AlarmPage {
     readonly visible: boolean;
     /** A person has touched this page (`navigator.userActivation`). */
     readonly activated: boolean;
@@ -19,7 +19,7 @@ export interface AlarmPage {
 }
 
 /** The one call of `navigator.locks` the wrapper makes. */
-export interface AlarmLocks {
+interface AlarmLocks {
     request(
         name: string,
         options: { readonly steal?: boolean; readonly signal?: AbortSignal },
@@ -36,7 +36,8 @@ export interface OneTabAlarmSoundOptions {
     readonly locks: AlarmLocks | undefined;
     /** The lock every tab of this cook asks for. */
     readonly lockName: string;
-    readonly page?: () => AlarmPage;
+    /** Reads the page at each ask. An app builds it with `watchBrowserPage`. */
+    readonly page: () => AlarmPage;
 }
 
 /**
@@ -84,8 +85,6 @@ export function createOneTabAlarmSound({
     if (locks === undefined) {
         return soundOf(onFailure, () => undefined);
     }
-
-    const readPage = page ?? watchBrowserPage();
 
     let ringing = false;
     /** Goes up when a ring ends, so a grant that arrives afterwards is given back. */
@@ -200,7 +199,7 @@ export function createOneTabAlarmSound({
 
     /** Asks as far as this tab may: a touched tab in view takes the lock, one that was seen or touched waits. */
     const ask = (manager: AlarmLocks): void => {
-        const { visible, activated, seen } = readPage();
+        const { visible, activated, seen } = page();
         const tapped = primed || activated;
 
         if (release !== undefined || stealing) {

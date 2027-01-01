@@ -10,6 +10,7 @@
 import { z } from 'zod';
 import { hasExactlyOneAzpMode } from '@kitchensink/clerk-verify';
 import { DATABASE_ROLES } from '@kitchensink/db-schema-guard';
+import { PASTE_IMPORT_MODES } from '@kitchensink/recipe-core';
 import { BASE_RECIPE_DATABASE_NAME } from '@kitchensink/recipe-core/database-name';
 import { TEST_PRINCIPAL_CONTAINMENT_MODES } from '../common/containmentPolicy.js';
 import { RATE_LIMIT_DEFAULTS } from '../common/throttle/throttleDefaults.js';
@@ -703,6 +704,20 @@ export const testPrincipalContainmentConfigMeta: Record<keyof TestPrincipalConta
 };
 
 // ---------------------------------------------------------------------------
+// Paste Import Config
+// ---------------------------------------------------------------------------
+
+/**
+ * The paste switch: whether a create may say it is a paste (`pasteImportAllowed`).
+ *
+ * An absent or unrecognised value is `closed`, and the service still starts: a switch for one new way in may not take
+ * the whole service down.
+ */
+const pasteImportConfigSchema = z.object({
+    IMPORT_PASTE_MODE: z.enum(PASTE_IMPORT_MODES).default('closed').catch('closed'),
+});
+
+// ---------------------------------------------------------------------------
 // Composite: Full API Config
 // ---------------------------------------------------------------------------
 
@@ -728,6 +743,7 @@ export const apiConfigSchema = baseConfigSchema
     .merge(ingredientVerificationConfigSchema)
     .merge(parseJobConfigSchema)
     .merge(testPrincipalContainmentConfigSchema)
+    .extend(pasteImportConfigSchema.shape)
     // The DB connection is an either/or (URL vs discrete IAM parts), so it is intersected in rather
     // than merged — a union is not a ZodObject and cannot be `.merge()`d.
     .and(databaseConnectionSchema)

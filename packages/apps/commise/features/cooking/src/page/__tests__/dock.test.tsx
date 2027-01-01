@@ -128,7 +128,7 @@ describe('CookingDock', () => {
     it('is one row on every sideways page, whatever the text size, as on native', () => {
         const { container } = render(<CookingDock ground="paperRaised">x</CookingDock>);
 
-        expect(container.querySelector(`#${COOKING_FOOT_ID}`)?.className).toContain(
+        expect(container.querySelector(`#${COOKING_FOOT_ID}`)?.firstElementChild?.className).toContain(
             '[@media(min-width:640px)_and_(max-height:416px)]:flex-row',
         );
     });

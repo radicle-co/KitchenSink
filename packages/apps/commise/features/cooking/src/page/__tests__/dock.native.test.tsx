@@ -226,7 +226,7 @@ describe('the dock’s room (native)', () => {
     ])('pads and runs as the picture does on %s', (_name, width, height, direction, side) => {
         Object.assign(viewport, { width, height });
         render(<CookingDock ground="paperRaised">x</CookingDock>);
-        const dock = screen.getByTestId('cooking-foot');
+        const dock = screen.getByTestId('cooking-dock-pads');
 
         expect(resolvedStyle(dock, 'flexDirection')).toBe(direction);
         expect(resolvedStyle(dock, 'paddingLeft')).toBe(side);

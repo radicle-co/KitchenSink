@@ -338,8 +338,13 @@ export function footPadsOf(room: CookingRoom): FootPads {
     const { bottom, gap } = frameEdges(room).dock;
     const side = sideOf(room);
 
-    if (side !== 'upright') {
-        return { top: side === 'narrowSideways' ? ROWS_TO_BUTTONS_PX : 0, bottom, gap };
+    if (side === 'narrowSideways') {
+        return { top: ROWS_TO_BUTTONS_PX, bottom, gap };
+    }
+
+    // Beside the section, nothing is drawn above the buttons.
+    if (pageLayout(room).dockIsOneRow) {
+        return { top: 0, bottom, gap };
     }
 
     const perScale = isNarrowPage(room.width, room.scale) ? NARROW_FOOT_GAP_PER_SCALE : FOOT_GAP_PER_SCALE;

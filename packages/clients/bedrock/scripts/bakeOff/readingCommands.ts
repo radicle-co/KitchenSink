@@ -43,6 +43,9 @@ import type { ReadingKind } from './scoreReading.js';
 
 type Print = (line: string) => void;
 
+/** The kinds of fault that every fault reading plants. */
+const REQUIRED_PLANTS = ['too close', 'wrong order'] as const;
+
 /** The options of one command. */
 interface Options {
     readonly kind?: string;
@@ -191,8 +194,10 @@ function packItems(command: Command, kind: ReadingKind): readonly PackItem[] {
         throw new BakeOffRefusal('the reading has no planted fault');
     }
 
-    if (!plants.some((plant) => plant.kind === 'too close')) {
-        throw new BakeOffRefusal('the reading has no planted copy, of the kind too close');
+    const absent = REQUIRED_PLANTS.find((kind) => !plants.some((plant) => plant.kind === kind));
+
+    if (absent !== undefined) {
+        throw new BakeOffRefusal(`the reading has no planted one of the kind ${absent}`);
     }
 
     const silent = models.find((model) => !items.some((item) => item.model === model));

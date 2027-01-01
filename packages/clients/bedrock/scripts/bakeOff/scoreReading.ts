@@ -13,6 +13,7 @@ export const FAULT_KINDS = [
     'not clear',
     'wrong language',
     'too close',
+    'wrong order',
 ] as const;
 
 /** The words of each reading. The first word of each says that nothing is to mark; in the refused one, the product owner gets the rest. */

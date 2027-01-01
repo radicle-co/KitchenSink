@@ -14,7 +14,7 @@ export interface StepWordsProps {
 }
 
 /** A part whose margin follows the recipe: ten steps or more need room for two digits (D192). */
-export interface StepMarginProps {
+interface StepMarginProps {
     /** The recipe's steps. */
     readonly stepCount: number;
 }

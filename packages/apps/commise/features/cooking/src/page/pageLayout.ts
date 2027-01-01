@@ -48,7 +48,7 @@ export interface TextWidths {
 }
 
 /** A block's pads from the edges of its own column, in px. */
-export interface Pads {
+interface Pads {
     readonly start: number;
     readonly end: number;
 }

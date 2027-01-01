@@ -24,7 +24,7 @@ export interface NowLine {
     readonly focus: boolean;
 }
 
-export interface NowStepView {
+interface NowStepView {
     readonly number: number;
     readonly total: number;
     readonly lines: readonly NowLine[];

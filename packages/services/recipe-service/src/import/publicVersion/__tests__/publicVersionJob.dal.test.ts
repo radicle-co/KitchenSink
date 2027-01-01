@@ -1,3 +1,5 @@
+import type { SQL } from 'drizzle-orm';
+import { PgDialect } from 'drizzle-orm/pg-core';
 import { describe, expect, it } from 'vitest';
 
 import { makeFakeDrizzle } from '../../../__testing__/makeFakeDrizzle.js';
@@ -6,7 +8,7 @@ import type { RecipeDrizzle } from '../../../database/client.js';
 import type { RecipeTx } from '../../../database/unitOfWork.js';
 import { publicVersionJobs } from '../../../database/schema/publicVersionJobs.js';
 import { PublicVersionJobDal, type NewPublicVersionJob } from '../publicVersionJob.dal.js';
-import { isUnknownJobStateError } from '../unknownJobState.error.js';
+import { isUnknownJobStateError, UnknownJobStateError } from '../unknownJobState.error.js';
 
 const JOB_ID = '00000000-0000-4000-8000-000000000002';
 const OWNER = '01JPUBLICVERSIONOWNER00001';
@@ -64,8 +66,24 @@ describe('PublicVersionJobDal', () => {
         expect(fake.calls).toEqual([]);
         expect(tx.calls.find((call) => call.method === 'insert')?.args.at(0)).toBe(publicVersionJobs);
         expect(tx.calls.find((call) => call.method === 'values')?.args).toEqual([job]);
-        expect(tx.calls.find((call) => call.method === 'onConflictDoNothing')?.args.at(0)).toMatchObject({
-            target: publicVersionJobs.pageKey,
+        const conflict = tx.calls.find((call) => call.method === 'onConflictDoNothing')?.args.at(0) as {
+            target: unknown;
+            where: SQL;
+        };
+
+        expect(conflict.target).toBe(publicVersionJobs.pageKey);
+        // Literals and no parameter: PostgreSQL matches the partial index only by the text of its predicate.
+        expect(new PgDialect().sqlToQuery(conflict.where)).toMatchObject({
+            sql: `"public_version_jobs"."state" in ('pending', 'writing', 'ready')`,
+            params: [],
+        });
+        expect(tx.calls.find((call) => call.method === 'returning')?.args).toEqual([{ id: publicVersionJobs.id }]);
+    });
+
+    it('names the job in the error for an unknown state', () => {
+        expect(new UnknownJobStateError(JOB_ID)).toMatchObject({
+            name: 'UnknownJobStateError',
+            message: `Public version job ${JOB_ID} has a state that is not known.`,
         });
     });
 });

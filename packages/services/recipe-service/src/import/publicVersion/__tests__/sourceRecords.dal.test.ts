@@ -4,6 +4,7 @@ import { makeFakeDrizzle } from '../../../__testing__/makeFakeDrizzle.js';
 import { orderBySql } from '../../../__testing__/orderBySql.js';
 import { statements } from '../../../__testing__/statements.js';
 import type { RecipeDrizzle } from '../../../database/client.js';
+import { recipeSourceRecords } from '../../../database/schema/recipeSourceRecords.js';
 import type { RecipeTx } from '../../../database/unitOfWork.js';
 import type { FingerprintReadinessState } from '../fingerprintReadiness.js';
 import { SourceRecordsDal, type NewSourceRecord } from '../sourceRecords.dal.js';
@@ -43,6 +44,7 @@ describe('SourceRecordsDal.insert', () => {
             titleShingles: [-2n, 2n],
             titleHash: -5n,
         });
+        expect(tx.calls.find((call) => call.method === 'returning')?.args).toEqual([{ id: recipeSourceRecords.id }]);
     });
 
     it('stores when only the Unicode version differs', async () => {

@@ -68,6 +68,26 @@ describe.each(NOTICES)('%s', (_name, read, way) => {
     });
 });
 
+describe('a notice that does not fit', () => {
+    afterEach(() => {
+        vi.restoreAllMocks();
+    });
+
+    it('is a region named by the notice’s title', async () => {
+        // jsdom lays nothing out: the heights make the content taller than its box, so the scroller takes its name.
+        vi.spyOn(Element.prototype, 'clientHeight', 'get').mockReturnValue(100);
+        vi.spyOn(Element.prototype, 'scrollHeight', 'get').mockReturnValue(300);
+        await open({ kind: 'failed', offline: false, retry: vi.fn() });
+        const title = screen.getByRole('heading', { level: 1 }).textContent;
+
+        expect(title).not.toBe('');
+        // The notice's own section carries the title too, so the scroller is picked out by what makes it one.
+        const named = screen.getAllByRole('region', { name: title }).map((region) => region.className);
+
+        expect(named).toContainEqual(expect.stringContaining('overflow-y-auto'));
+    });
+});
+
 describe('a notice’s one button', () => {
     it('stands where the pair stands on every other page', async () => {
         await open({ kind: 'gone' });

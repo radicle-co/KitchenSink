@@ -399,6 +399,75 @@ test.describe('cooking mode at 390 with 200% text (plans 0002 and 0003a)', () =>
     });
 });
 
+/** Two steps, each taller than a 390 x 640 screen. */
+const TALL_ID = 'c0000000-0000-4000-8000-0000000000a4';
+const TALL_LINES = [1, 2].map((step) =>
+    Array.from({ length: 8 }, (_, line) => `Step ${String(step)} line ${String(line + 1)} has words enough to wrap.`),
+);
+
+test.describe('a new step opens at its first line (AE28)', () => {
+    test.use({ viewport: { width: 390, height: 640 } });
+
+    test('after Next step, Back and the arrow keys, from the end of a long step', async ({ page }) => {
+        await seed(page, [
+            makeRecipeDetail({
+                id: TALL_ID,
+                title: 'Two long steps',
+                steps: TALL_LINES.map((lines, index) => ({ stepNumber: index + 1, instruction: lines.join(' ') })),
+            }),
+        ]);
+        await page.goto(route(`/recipes/${TALL_ID}/cook`));
+        await expect(stepRegion(page, 1, 2)).toBeVisible();
+
+        const moves = [
+            { to: 2, move: () => nextButton(page, 2).click() },
+            { to: 1, move: () => backButton(page).click() },
+            { to: 2, move: () => page.keyboard.press('ArrowRight') },
+            { to: 1, move: () => page.keyboard.press('ArrowLeft') },
+        ];
+
+        for (const { to, move } of moves) {
+            const from = to === 2 ? 0 : 1;
+            const last = checkbox(page, TALL_LINES[from]?.[7] ?? '');
+            await last.scrollIntoViewIfNeeded();
+            await expect(checkbox(page, TALL_LINES[from]?.[0] ?? '')).not.toBeInViewport({ ratio: 1 });
+
+            await move();
+
+            await expect(checkbox(page, TALL_LINES[to - 1]?.[0] ?? '')).toBeInViewport({ ratio: 1 });
+        }
+    });
+});
+
+// AE47: sideways, the coming steps stand beside the step at normal text, and under it when the text is large.
+test.describe('the coming steps on a phone sideways (AE47)', () => {
+    test.use({ viewport: { width: 844, height: 390 } });
+
+    const beside = (page: Page): Locator => page.getByRole('region', { name: 'Coming steps' });
+
+    test('stand beside the step at 100% text', async ({ page }) => {
+        await seed(page);
+        await openCooking(page);
+
+        await expect(beside(page)).toBeVisible();
+        const step = await stepRegion(page, 1, 6).boundingBox();
+        const coming = await beside(page).boundingBox();
+        expect(coming?.x ?? 0).toBeGreaterThanOrEqual((step?.x ?? 0) + (step?.width ?? 0));
+    });
+
+    test('stand under the step at 200% text', async ({ page }) => {
+        await seed(page);
+        await openCooking(page);
+        await applyTextScale(page, TEXT_SCALE);
+
+        await expect(beside(page)).toBeHidden();
+        const then = page.getByRole('main').getByText(/^Then step/u);
+        await expect(then).toBeVisible();
+        const step = await stepRegion(page, 1, 6).boundingBox();
+        expect((await then.boundingBox())?.y ?? 0).toBeGreaterThanOrEqual((step?.y ?? 0) + (step?.height ?? 0));
+    });
+});
+
 /**
  * The ingredients in cooking mode (T-015a): at one column the header's Ingredients button opens a sheet over the
  * step, and closing it leaves the cook on the same step; from 1024 wide the ingredients are a column beside the step

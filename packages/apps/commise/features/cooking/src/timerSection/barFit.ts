@@ -20,7 +20,7 @@ const LARGE_TEXT_SCALE = 1.5;
 type BarRole = 'timerFigure' | 'timerName' | 'timerNameNarrow' | 'caption' | 'bodyStrong';
 
 /** The bell of a done bar, and the gap after it (spec 7). */
-const BELL_PX = 48;
+export const BELL_PX = 48;
 const BELL_GAP_PX = 12;
 /** The clock of the count, as `BarCountClock` draws it. */
 export const BAR_CLOCK_PX = 16;

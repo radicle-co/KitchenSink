@@ -11,6 +11,7 @@ import { pageLayout } from '../page/pageLayout.js';
 import { isNarrowSideways, isSideways, type CookingRoom } from '../room/cookingRoom.js';
 import type { DoneWords } from './doneRow.js';
 import type { TrayRow } from './trayRows.js';
+import { BELL_PX } from './barFit.js';
 import { lineCount } from './lineCount.js';
 import { isNarrowestPage, isNarrowPage } from './narrowPage.js';
 
@@ -125,7 +126,6 @@ export function footHeightOf(input: FootInput): number {
 
 /** Between the bell, the name, the two buttons, and the row's end. */
 const ROW_GAPS_PX = 40;
-const BELL_PX = 48;
 /** What a row takes from a name that stands above the buttons: the bell and its gaps. */
 const UNDER_TAKEN_PX = 64;
 const NARROWEST_TAKEN_PX = 60;
@@ -270,26 +270,60 @@ function topRowOf({ width, scale }: CookingRoom, side: Side): number {
     return button(scale) + (side !== 'upright' && width >= 640 * scale ? 12 : 16);
 }
 
+// The open section around its rows, as spec 17 gives it.
+/** The heading row at normal text, and on the narrowest page at any size. */
+const HEADING_PX = 48;
+/** Upright: above the heading row, and under the buttons. */
+const ABOVE_HEADING_PX = 12;
+const UNDER_BUTTONS_PX = 16;
+/** Upright, between the rows and the buttons: at least this, or so many px for each step of the text size. */
+const FOOT_GAP_PX = 16;
+const FOOT_GAP_PER_SCALE = 18;
+const NARROW_FOOT_GAP_PER_SCALE = 12;
+/** Sideways: above the rows where the heading stands beside the buttons, and where it stands above the rows. */
+const ABOVE_ROWS_NARROW_PX = 16;
+const ABOVE_ROWS_WIDE_PX = 8;
+const ROWS_TO_BUTTONS_PX = 8;
+const UNDER_ROWS_PX = 12;
+
+// The most the open part takes with no done row, as what it leaves of the page's height (spec 17).
+const SIDEWAYS_LEFT_PX = 164;
+const UPRIGHT_LEFT_PX = 212;
+/** The narrowest page leaves the top row, the space above the step and the step's own lines. */
+const NARROW_LEFT_PX = 80;
+const NARROW_SPACE_PER_SCALE = 18;
+const NARROW_STEP_PER_SCALE = 108;
+const NARROW_LEAST_PX = 380;
+
 /** What the dock takes around the rows. Sideways the heading and, from 832 px, the foot stand beside the section. */
 function chromeOf({ width, scale }: CookingRoom, side: Side, footHeight: number): number {
     if (side !== 'upright') {
-        return side === 'narrowSideways' ? 36 + footHeight : 68;
+        return side === 'narrowSideways'
+            ? ABOVE_ROWS_NARROW_PX + ROWS_TO_BUTTONS_PX + footHeight + UNDER_ROWS_PX
+            : ABOVE_ROWS_WIDE_PX + HEADING_PX + UNDER_ROWS_PX;
     }
 
     const narrow = isNarrowPage(width, scale);
-    const heading = narrow ? 48 : button(scale);
-    const gap = ceil4(Math.max(16, (narrow ? 12 : 18) * scale));
+    const heading = narrow ? HEADING_PX : button(scale);
+    const perScale = narrow ? NARROW_FOOT_GAP_PER_SCALE : FOOT_GAP_PER_SCALE;
+    const gap = ceil4(Math.max(FOOT_GAP_PX, perScale * scale));
 
-    return 12 + heading + gap + footHeight + 16;
+    return ABOVE_HEADING_PX + heading + gap + footHeight + UNDER_BUTTONS_PX;
 }
 
 /** How high the dock may stand when the rows do not ask for more. */
 function capOf({ width, height, scale }: CookingRoom, side: Side, atMost: number): number {
     if (side !== 'upright') {
-        return side === 'narrowSideways' ? atMost : height - 164;
+        return side === 'narrowSideways' ? atMost : height - SIDEWAYS_LEFT_PX;
     }
 
-    return isNarrowPage(width, scale) ? Math.max(380, height - 80 - ceil4(18 * scale) - 108 * scale) : height - 212;
+    if (!isNarrowPage(width, scale)) {
+        return height - UPRIGHT_LEFT_PX;
+    }
+
+    const left = NARROW_LEFT_PX + ceil4(NARROW_SPACE_PER_SCALE * scale) + NARROW_STEP_PER_SCALE * scale;
+
+    return Math.max(NARROW_LEAST_PX, height - left);
 }
 
 /** The height that shows two whole lines of the first done row, or all of a lone row that is nearly there. */

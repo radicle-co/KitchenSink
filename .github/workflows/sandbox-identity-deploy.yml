@@ -162,6 +162,7 @@ jobs:
                         - 'packages/shared/db-schema-guard/**'
                         - 'packages/shared/edge-verifier/**'
                         - 'packages/shared/queue-check/**'
+                        - 'packages/shared/recipe-core/**'
                         - 'packages/schemas/remote-search/**'
                       service:
                         - 'packages/services/identity/**'

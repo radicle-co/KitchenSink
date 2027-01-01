@@ -9,7 +9,7 @@
  * collaborator issues is covered against a real Postgres in `tests/e2e/foodLookupsDal.e2e.test.ts`.
  */
 import { describe, expect, it, vi, type Mock } from 'vitest';
-import { HttpStatus, type HttpException } from '@nestjs/common';
+import { HttpStatus, Logger, type HttpException } from '@nestjs/common';
 import { RecipeErrorCode } from '@kitchensink/recipe-core';
 
 import {
@@ -370,6 +370,24 @@ describe('addByNameThroughCascade — the settled tiers first, then food, and ev
 
         expect(h.food.addByName).toHaveBeenCalledWith(NAME);
         expect(ingredient.foodResolutionStatus).toBe('PENDING');
+    });
+
+    it('logs a mapping that is not bindable without the ingredient’s words', async () => {
+        const warned = vi.spyOn(Logger.prototype, 'warn').mockImplementation(() => undefined);
+        const h = build([hit('food-stale')]);
+        h.refs.resolveForBind.mockResolvedValueOnce({ outcome: 'absent' });
+        h.food.addByName.mockResolvedValue({ id: 'food-pending', status: 'PENDING' });
+
+        try {
+            await h.service.addByNameThroughCascade(CALLER, NAME, COOK);
+
+            const said = warned.mock.calls.flat().join('\n');
+
+            expect(said).toContain('food-stale');
+            expect(said).not.toContain(NAME);
+        } finally {
+            warned.mockRestore();
+        }
     });
 
     it('records a PENDING answer as awaiting the source, carrying food’s handle', async () => {

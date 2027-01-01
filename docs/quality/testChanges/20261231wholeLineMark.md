@@ -34,3 +34,10 @@ TEST-CHANGE: `packages/services/recipe-service/src/ingredients/__tests__/ingredi
 - reason: the expected declaration calls state that a typed name is not a whole line.
 - coverage: the same expectations, now stricter: a mark of `true` fails them.
 - reviewer: qse
+
+TEST-CHANGE: `packages/services/recipe-service/src/database/__tests__/schema.test.ts` blob=b7316b6fd59995121d87f55b7f88a84d5acd3e78
+
+- kind: assertionEdit
+- reason: the pinned columns of `unresolved_foods` gain `is_whole_line`.
+- coverage: the same expectation, now stricter by the one new column.
+- reviewer: qse

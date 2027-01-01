@@ -797,7 +797,8 @@
                                 "\"lg\"",
                                 "\"md\"",
                                 "\"sm\"",
-                                "\"lgSnug\""
+                                "\"lgSnug\"",
+                                "\"mdSnug\""
                             ],
                             "required": false,
                             "defaultValue": null,
@@ -838,7 +839,10 @@
                                 "\"ghost\"",
                                 "\"quiet\"",
                                 "\"soft\"",
-                                "\"raised\""
+                                "\"raised\"",
+                                "\"actionSoft\"",
+                                "\"onRinging\"",
+                                "\"ringingButton\""
                             ],
                             "required": false,
                             "defaultValue": null,
@@ -1034,7 +1038,8 @@
                                 "\"lg\"",
                                 "\"md\"",
                                 "\"sm\"",
-                                "\"lgSnug\""
+                                "\"lgSnug\"",
+                                "\"mdSnug\""
                             ],
                             "required": false,
                             "defaultValue": null,
@@ -1075,7 +1080,10 @@
                                 "\"ghost\"",
                                 "\"quiet\"",
                                 "\"soft\"",
-                                "\"raised\""
+                                "\"raised\"",
+                                "\"actionSoft\"",
+                                "\"onRinging\"",
+                                "\"ringingButton\""
                             ],
                             "required": false,
                             "defaultValue": null,
@@ -1247,7 +1255,9 @@
                                 "\"stepText\"",
                                 "\"timerFigure\"",
                                 "\"timerName\"",
-                                "\"stepLabel\""
+                                "\"stepLabel\"",
+                                "\"timerNameNarrow\"",
+                                "\"bodyStrong\""
                             ],
                             "required": false,
                             "defaultValue": "body",
@@ -1327,7 +1337,9 @@
                                 "\"stepText\"",
                                 "\"timerFigure\"",
                                 "\"timerName\"",
-                                "\"stepLabel\""
+                                "\"stepLabel\"",
+                                "\"timerNameNarrow\"",
+                                "\"bodyStrong\""
                             ],
                             "required": false,
                             "defaultValue": "body",
@@ -9065,6 +9077,7 @@
                             "typeDetail": [
                                 "\"paperRaised\"",
                                 "\"paperCalm\"",
+                                "\"ringing\"",
                                 "\"readingGround\""
                             ],
                             "required": true,
@@ -9109,6 +9122,7 @@
                             "typeDetail": [
                                 "\"paperRaised\"",
                                 "\"paperCalm\"",
+                                "\"ringing\"",
                                 "\"readingGround\""
                             ],
                             "required": true,
@@ -10360,6 +10374,9 @@
                             "name": "tone",
                             "type": "enum",
                             "typeDetail": [
+                                "\"actionSoft\"",
+                                "\"onRinging\"",
+                                "\"ringingButton\"",
                                 "\"action\"",
                                 "\"canvas\"",
                                 "\"paper\"",
@@ -10392,14 +10409,11 @@
                                 "\"dangerPressed\"",
                                 "\"paperCalm\"",
                                 "\"inkSoft\"",
-                                "\"actionSoft\"",
                                 "\"onActionSoft\"",
                                 "\"chipFill\"",
                                 "\"lineRule\"",
                                 "\"ringing\"",
-                                "\"onRinging\"",
                                 "\"onRingingFill\"",
-                                "\"ringingButton\"",
                                 "\"readingGround\"",
                                 "\"backFill\"",
                                 "\"progressFill\"",
@@ -10547,6 +10561,9 @@
                             "name": "tone",
                             "type": "enum",
                             "typeDetail": [
+                                "\"actionSoft\"",
+                                "\"onRinging\"",
+                                "\"ringingButton\"",
                                 "\"action\"",
                                 "\"canvas\"",
                                 "\"paper\"",
@@ -10579,14 +10596,11 @@
                                 "\"dangerPressed\"",
                                 "\"paperCalm\"",
                                 "\"inkSoft\"",
-                                "\"actionSoft\"",
                                 "\"onActionSoft\"",
                                 "\"chipFill\"",
                                 "\"lineRule\"",
                                 "\"ringing\"",
-                                "\"onRinging\"",
                                 "\"onRingingFill\"",
-                                "\"ringingButton\"",
                                 "\"readingGround\"",
                                 "\"backFill\"",
                                 "\"progressFill\"",
@@ -14723,7 +14737,9 @@
                                 "\"stepText\"",
                                 "\"timerFigure\"",
                                 "\"timerName\"",
-                                "\"stepLabel\""
+                                "\"stepLabel\"",
+                                "\"timerNameNarrow\"",
+                                "\"bodyStrong\""
                             ],
                             "required": false,
                             "defaultValue": null,
@@ -14863,7 +14879,9 @@
                                 "\"stepText\"",
                                 "\"timerFigure\"",
                                 "\"timerName\"",
-                                "\"stepLabel\""
+                                "\"stepLabel\"",
+                                "\"timerNameNarrow\"",
+                                "\"bodyStrong\""
                             ],
                             "required": false,
                             "defaultValue": null,
@@ -25383,6 +25401,7 @@
                                 "\"paperRaised\"",
                                 "\"paperOverlay\"",
                                 "\"inverse\"",
+                                "\"ringing\"",
                                 "\"muted\""
                             ],
                             "required": true,
@@ -25566,6 +25585,7 @@
                                 "\"paperRaised\"",
                                 "\"paperOverlay\"",
                                 "\"inverse\"",
+                                "\"ringing\"",
                                 "\"muted\""
                             ],
                             "required": true,
@@ -25632,6 +25652,7 @@
                                 "\"paperRaised\"",
                                 "\"paperOverlay\"",
                                 "\"inverse\"",
+                                "\"ringing\"",
                                 "\"muted\""
                             ],
                             "required": true,

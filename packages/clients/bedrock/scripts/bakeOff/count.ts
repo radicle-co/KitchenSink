@@ -52,10 +52,27 @@ export interface ModelCount {
     readonly lost: Tally;
     readonly added: Tally;
     readonly micros: number;
+    readonly spreads: Readonly<Record<'whole' | 'step' | 'sentences' | 'characters', Spread | undefined>>;
     readonly missing: readonly string[];
     readonly groups: readonly Group[];
     readonly floors: { readonly shown: Floor; readonly time: Floor };
 }
+
+/** The smallest, the middle and the largest of the numbers there are. */
+interface Spread {
+    readonly least: number;
+    readonly middle: number;
+    readonly most: number;
+}
+
+const spreadOf = (values: readonly (number | undefined)[]): Spread | undefined => {
+    const sorted = values.filter((value) => value !== undefined).sort((a, b) => a - b);
+    const least = sorted.at(0);
+    const middle = sorted.at(Math.floor(sorted.length / 2));
+    const most = sorted.at(-1);
+
+    return least === undefined || middle === undefined || most === undefined ? undefined : { least, middle, most };
+};
 
 /** @returns The smallest value that 95 in 100 are at or under. Pure. */
 export function percentile95(values: readonly number[]): number | undefined {
@@ -122,6 +139,12 @@ export function countModel(runs: readonly RecipeRun[]): ModelCount {
         lost: tallyOf(judged.flatMap(({ missing }) => missing)),
         added: tallyOf(judged.flatMap(({ added }) => added)),
         micros: runs.reduce((sum, run) => sum + run.tries.reduce((part, { micros }) => part + micros, 0), 0),
+        spreads: {
+            whole: spreadOf(judged.map(({ whole }) => whole)),
+            step: spreadOf(judged.map(({ step }) => step)),
+            sentences: spreadOf(judged.map(({ sentences }) => sentences)),
+            characters: spreadOf(judged.map(({ characters }) => characters)),
+        },
         missing: runs.filter((run) => run.missing).map((run) => run.recipeId),
         groups: groupsOf(runs),
         floors: floorsOf(runs),

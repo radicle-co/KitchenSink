@@ -46,6 +46,8 @@ describe('countModel', () => {
         expect(counted.lost).toEqual({ amount: 3 });
         expect(counted.added).toEqual({ time: 3 });
         expect(counted.micros).toBe(60);
+        expect(counted.spreads.sentences).toEqual({ least: 1, middle: 1, most: 1 });
+        expect(countModel([]).spreads.whole).toBeUndefined();
     });
 
     it('meets the floor of 90 in 100 at 108 of 120 and not at 107', () => {

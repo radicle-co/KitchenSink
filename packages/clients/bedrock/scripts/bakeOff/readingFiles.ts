@@ -35,7 +35,7 @@ const plantsFile = (reading: string): string => `plants-${reading}.json`;
 export const listFile = (list: 'choice' | 'owner'): string => `list-${list}.json`;
 
 /** `judged.jsonl`: one line for each attempt that counts, the shown one or the refused ones. */
-const judgedSchema = z.discriminatedUnion('verdict', [
+export const judgedSchema = z.discriminatedUnion('verdict', [
     z.strictObject({ ...line, verdict: z.literal('passed'), nearness }),
     z.strictObject({
         ...line,
@@ -46,7 +46,7 @@ const judgedSchema = z.discriminatedUnion('verdict', [
 ]);
 
 /** `pairs.jsonl`: the pairs that the limit table picked for a reader. */
-const pairSchema = z.strictObject(line);
+export const pairSchema = z.strictObject(line);
 
 /** `plants-<reading>.json`: a list of these. */
 const plantSchema = z.strictObject({

@@ -6,6 +6,7 @@
  * a switch that returns from every arm, so a new class fails to compile there. The total is built by plain branches.
  */
 import { stepWaitsOf, type StepWaitsInput, type Wait } from './duration.js';
+import { sourceLineOf } from './sourceLine.js';
 
 /** The rounding step of the total: it goes up to the next 5 minutes. */
 const TOTAL_STEP_SECONDS = 300;
@@ -54,11 +55,30 @@ type StepClass =
     | { readonly kind: 'untimed' }
     | { readonly kind: 'readStep' };
 
+/** The wait of a stored timer: its own seconds, and the range, repeat and line of the one line that says them. */
+const storedWaitOf = (lines: readonly string[], seconds: number): Wait => {
+    const source = sourceLineOf({ lines, timerSeconds: seconds, lineIndex: null });
+
+    if (source === undefined) {
+        return { seconds, offers: true };
+    }
+
+    const { highSeconds, perRepeat } = source.reading;
+
+    return {
+        seconds,
+        offers: true,
+        lineIndex: source.index,
+        ...(highSeconds === undefined ? {} : { highSeconds }),
+        ...(perRepeat === undefined ? {} : { perRepeat }),
+    };
+};
+
 const classOf = (step: JobStepInput): StepClass => {
     const reading = stepWaitsOf(step);
 
     if (reading.kind === 'stored') {
-        return { kind: 'wait', waits: [{ seconds: reading.seconds, offers: true }] };
+        return { kind: 'wait', waits: [storedWaitOf(step.lines, reading.seconds)] };
     }
 
     if (reading.unread) {

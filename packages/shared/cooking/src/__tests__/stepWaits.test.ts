@@ -93,6 +93,16 @@ describe('stepWaitsOf, the line of a wait (D9)', () => {
     });
 });
 
+describe('stepWaitsOf, the line of a wait after an unread line (D9)', () => {
+    it('is the index in the step lines, not in the lines that were read', () => {
+        expect(stepWaitsOf({ lines: ['Bake 10 minutes, then rest 5 minutes.', 'Rest for 20 min.'] })).toStrictEqual({
+            kind: 'lines',
+            waits: [{ seconds: 1_200, offers: true, lineIndex: 1 }],
+            unread: true,
+        });
+    });
+});
+
 describe('stepWaitsOf, times outside the timer bounds', () => {
     it('counts a time over 24 hours as a wait that offers no timer', () => {
         expect(stepWaitsOf({ lines: ['Marinate for 48 hours.'] })).toEqual({

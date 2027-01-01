@@ -31,7 +31,6 @@ import { authorHandles, recipes as recipesTable, recipeImports } from '../../../
 import type { Writer } from '../../../src/database/unitOfWork.js';
 import { makePrincipal } from '../../../src/import/__fixtures__/importFixtures.js';
 import { RecipeImportItemsDal } from '../../../src/import/dal/recipeImportItems.dal.js';
-import { ImportItemChangedError } from '../../../src/import/dal/recipeImportItems.errors.js';
 import { RecipeImportLinesDal, type NewImportLine } from '../../../src/import/dal/recipeImportLines.dal.js';
 import { lockImportHeader } from '../../../src/import/dal/importLocks.js';
 import { RecipeImportsDal } from '../../../src/import/dal/recipeImports.dal.js';
@@ -690,7 +689,7 @@ describe('the import save and the writers it shares locks with (LOCAL e2e, real 
                         .for('update'),
                 (tx) => tx.delete(recipeImports).where(eq(recipeImports.id, importId)),
             ),
-        ).resolves.toBeInstanceOf(ImportItemChangedError);
+        ).resolves.toMatchObject({ cause: { constraint: 'ingredients_import_line_id_fkey' } });
 
         expect(await recipeCount(ERASED_COOK)).toBe(0);
     });

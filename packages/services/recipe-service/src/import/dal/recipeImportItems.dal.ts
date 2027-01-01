@@ -955,7 +955,7 @@ export class RecipeImportItemsDal {
     /**
      * The import's locks for the save of one item, header then item, INSIDE the recipe's own transaction and before it
      * takes the private-slot lock: the order every paste and job transaction shares. A header or item that is gone locks
-     * nothing, and {@link claimSave} gives the answer.
+     * nothing: the recipe's own writes or {@link claimSave} then fail, and the transaction rolls back.
      *
      * @param tx - The recipe's transaction.
      * @sideEffect Takes two row locks.

@@ -995,6 +995,21 @@ describe('ImportAdvanceService — saving what is ready', () => {
         expect(ingredients.createFreeformOnce.mock.calls.map((call) => call[0])).toEqual(['pepper', 'FOR THE SAUCE']);
     });
 
+    it('⛔ marks a declared name only when the raw line became it: a line kept whole, or a food with no usable name', async () => {
+        const named = { ...pepper, name: 'cracked pepper' };
+        const nameless = { ...salt, name: '' };
+        const unmatched = { ...matches, 'L-salt': matches['L-pepper'] };
+        const { answered, ingredients } = run(world({ lines: { 0: [milk, nameless, named] }, matches: unmatched }));
+
+        await answered;
+
+        expect(ingredients.createFreeformOnce.mock.calls.map(([name, , isWholeLine]) => [name, isWholeLine])).toEqual([
+            ['1 tsp salt and pepper', true],
+            ['cracked pepper', false],
+            ['FOR THE SAUCE', true],
+        ]);
+    });
+
     it('⛔ saves the row the editor saves: the shown words and the note, and a line kept as written under its saved NAME', async () => {
         // Owner ruling 2026-11-08: the cook's words are the shown name and "(9 inch)" is a note. The snapshot keeps the row
         // `pastedLineRowOf` built (migration 0074); the phrase is what the match was asked, not what the line is called.

@@ -28,3 +28,24 @@ export function pendingMigrations(files: readonly string[], applied: readonly st
 
     return files.filter((file) => !done.has(file));
 }
+
+/**
+ * The `psql` options that apply one migration file, read from stdin, and record it.
+ *
+ * ⛔ One transaction for both, as the deployed runner (`applyMigrations`) does: a migration may rely on being in one
+ * (`LOCK TABLE`, `SET LOCAL`), and a failure leaves neither its statements nor its record.
+ *
+ * @param file - The migration's filename.
+ * @returns The options, without the connection's. Pure.
+ */
+export function migrationPsqlArgs(file: string): readonly string[] {
+    return [
+        '-v',
+        'ON_ERROR_STOP=1',
+        '--single-transaction',
+        '-f',
+        '-',
+        '-c',
+        `INSERT INTO ${MIGRATION_TABLE} (name) VALUES ('${file}') ON CONFLICT DO NOTHING`,
+    ];
+}

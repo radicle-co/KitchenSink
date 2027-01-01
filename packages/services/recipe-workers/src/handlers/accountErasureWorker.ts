@@ -928,6 +928,8 @@ export const eraseRecipeRows = async (
         //    ⛔ AND ONLY a recipe the cook did not say is another person's (`fromPersonOf`, recipe-core): a donation publishes
         //    it, and "from another person" is private at every route. The database function is `recipe_is_from_person`
         //    (migration 0087), a separate rule from the statement rule on purpose, and it adds no SQL parameter either.
+        //    ⛔ AND ONLY a recipe with no source record (003B-FR-062a): a cook's copy of a public version stays private, and a
+        //    public version its cook made private is not published again.
         await tx.execute(sql`
             UPDATE recipes
             SET visibility = 'public', status = 'published', updated_at = now()
@@ -938,6 +940,7 @@ export const eraseRecipeRows = async (
               AND NOT ${heldFromReaders}
               AND NOT recipe_needs_statement(id)
               AND NOT recipe_is_from_person(id)
+              AND source_record_id IS NULL
         `);
 
         // 4. Ratings root (CR-001) — before the recipe delete; the statement trigger re-derives survivors.

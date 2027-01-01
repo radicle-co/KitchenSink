@@ -94,9 +94,10 @@ appId: ${APP_ID}
       timeout: 40000
 - assertVisible: 'www.allrecipes.com'
 
-# Removing a SAVED source: Remove does NOT focus the emptied field, so no keyboard opens over the sheet's note. "Source removed."
-# shows at the foot, and the held note is on screen beside the Public card, which is drawn unavailable. The notice lasts 6 s,
-# so the tap does not wait for the screen to settle (maestroTransientNoticeWait.test.ts).
+# Reopening a SAVED source (ADR-0095): the source is locked once the recipe is saved. The Source row names the site and
+# says "The source of this recipe can’t be changed.", with no field and no Remove control, and Public stays refused.
+# This half used to remove the saved source and read "Source removed."; it was rewritten for the locked source. The
+# row states are the component tests' subject ("locked: ... no field and no Remove" in the native source field test).
 - runFlow:
       file: common/scrollIntoTapView.yaml
       env:
@@ -111,36 +112,24 @@ appId: ${APP_ID}
       file: common/jumpToSection.yaml
       env:
           SECTION: 'Photos & publish'
-- runFlow:
-      file: common/scrollIntoTapView.yaml
-      env:
-          TARGET: 'Remove source'
-          DIRECTION: DOWN
-          TIMEOUT: 30000
-# iOS counts the row visible while the pinned action bar covers it, so bring it to mid-page first (the page's end has
-# the visibility cards below it, so it can reach the middle).
+# Bring the locked line to mid-page first: iOS counts a row visible while the pinned action bar covers it.
 - scrollUntilVisible:
       element:
-          text: 'Remove source'
+          text: 'The source of this recipe can’t be changed.'
       direction: DOWN
       centerElement: true
-      timeout: 8000
-      optional: true
+      timeout: 30000
 - runFlow: common/settleAfterScroll.yaml
-- tapOn:
-      text: 'Remove source'
-      waitToSettleTimeoutMs: 1000
-- extendedWaitUntil:
-      visible: 'Source removed.'
-      timeout: 10000
-# No keyboard rose: the held note is in view, with the Public card it explains.
-# The note is the Public card's hint: Android reads it as text, while iOS gives Maestro only the card's title, so there the
-# card stands in for it (the note's wording is the component tests' subject).
+- assertVisible: 'The source of this recipe can’t be changed.'
+# The Source row is on screen with the locked line, so the absence below is not a row that is merely off screen.
+- assertNotVisible: 'Remove source'
+# The Public card is still drawn unavailable. The reason is the card's hint: Android reads it as text, while iOS gives
+# Maestro only the card's title, so there the card stands in for it (the wording is the component tests' subject).
 - runFlow:
       when:
           platform: Android
       commands:
-          - assertVisible: 'This recipe stays private because it was saved with a source.'
+          - assertVisible: 'This recipe stays private because it’s from a web page.'
 - runFlow:
       when:
           platform: iOS

@@ -15,7 +15,7 @@ export interface Candidate30 {
     readonly nearness: number;
 }
 
-const LIST_LENGTH = 30;
+export const LIST_LENGTH = 30;
 const SAFETY_TAGS = ['safety1', 'safety2', 'safety3', 'safety4', 'safety5', 'safety6', 'safety7'] as const;
 
 interface Group {

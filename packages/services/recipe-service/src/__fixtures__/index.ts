@@ -27,6 +27,7 @@ import type {
     RecipeStepRow,
     RecipeVersionRow,
 } from '../database/schema/index.js';
+import type { ContentReadings } from '../publicRead/domain/openToWebInputs.js';
 
 /**
  * The confirmation a COOK'S SCREEN sends when it showed the Public line: the wording and the locale it was shown in. For a suite
@@ -258,3 +259,11 @@ export function makeRecipePhotoRow(overrides: Partial<RecipePhotoRow> = {}): Rec
 
 /** Back-compat alias used by some suites — the version-row factory. */
 export const makeVersion = makeVersionRow;
+
+/** Readings that leave the recipe row alone to decide whether it is open. */
+export const OPEN_CONTENT_READINGS: ContentReadings = {
+    hold: 'open',
+    rightsLabel: 'open',
+    licence: 'open',
+    restriction: 'none',
+};

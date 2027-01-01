@@ -107,6 +107,7 @@ export {
 export { shouldRetryRecipeServiceFailure } from './retryPolicy.js';
 
 export type {
+    ImportItemRead,
     PublishPublicVersionResult,
     StartPublicVersionInput,
     AddIngredientByFoodRequest,

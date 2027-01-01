@@ -31,6 +31,10 @@
         "./keyed-shingle-hash": {
             "types": "./dist/keyedShingleHash.d.ts",
             "default": "./dist/keyedShingleHash.js"
+        },
+        "./unicode-version": {
+            "types": "./dist/unicode17/classes.generated.d.ts",
+            "default": "./dist/unicode17/classes.generated.js"
         }
     },
     "engines": {

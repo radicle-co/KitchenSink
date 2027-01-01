@@ -37,6 +37,7 @@ import { ImportLineView } from './importLineView.js';
 import { ImportStepService } from './importStep.service.js';
 import { ImportViewBuilder } from './importView.builder.js';
 import { PRIVATE_SLOTS, privateSlotsOf } from './privateSlots.port.js';
+import { FingerprintReadiness } from './publicVersion/fingerprintReadiness.js';
 
 @Module({
     imports: [RecipesModule, IngredientsModule, FingerprintKeyModule],
@@ -73,6 +74,8 @@ import { PRIVATE_SLOTS, privateSlotsOf } from './privateSlots.port.js';
             inject: [RecipesService],
             useFactory: privateSlotsOf,
         },
+        // A factory: the class takes values that are not providers.
+        { provide: FingerprintReadiness, useFactory: (): FingerprintReadiness => new FingerprintReadiness() },
         ImportViewBuilder,
         ImportLineView,
         ImportService,

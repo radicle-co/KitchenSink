@@ -26,6 +26,10 @@
             "types": "./dist/recipeDatabaseName.d.ts",
             "default": "./dist/recipeDatabaseName.js"
         },
+        "./locales/route-locales": {
+            "types": "./dist/locales/routeLocales.d.ts",
+            "default": "./dist/locales/routeLocales.js"
+        },
         "./public-reader-key": {
             "types": "./dist/publicReaderKey.d.ts",
             "default": "./dist/publicReaderKey.js"
@@ -41,6 +45,10 @@
         "./source-event-names": {
             "types": "./dist/sourceEventNames.d.ts",
             "default": "./dist/sourceEventNames.js"
+        },
+        "./public-version/event-names": {
+            "types": "./dist/publicVersion/eventNames.d.ts",
+            "default": "./dist/publicVersion/eventNames.js"
         },
         "./food-name": {
             "types": "./dist/foodName.d.ts",

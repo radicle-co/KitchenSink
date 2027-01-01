@@ -312,6 +312,7 @@ const PAGE_AUTHORS_MAX_CHARS = 2_000;
  * the reader of the stored form and the request share every limit.
  */
 const PAGE_FACTS = {
+    pasteDigest: z.string().regex(/^[0-9a-f]{64}$/),
     address: z.string().max(SOURCE_LINK_MAX_LENGTH),
     payment: z.enum(['free', 'paid', 'metered']).nullable(),
     optOut: z.literal(true).nullable(),
@@ -371,7 +372,7 @@ const trimmedText = (value: unknown): unknown => (typeof value === 'string' ? va
  * without `credit`.
  */
 export const pasteEvidenceSchema = z.strictObject({
-    pasteDigest: z.string().regex(/^[0-9a-f]{64}$/),
+    pasteDigest: PAGE_FACTS.pasteDigest,
     page: z
         .strictObject({
             address: readOrUnread(PAGE_FACTS.address, linkOf),
@@ -389,6 +390,33 @@ export const pasteEvidenceSchema = z.strictObject({
                 })
                 .optional(),
             language: readOrUnread(PAGE_FACTS.language, trimmedText),
+        })
+        .optional(),
+});
+
+/**
+ * The stored evidence column, read back. Strict on a known key's value, so a broken one does not read; an unknown key is
+ * ignored, so a row a newer release wrote still reads.
+ */
+export const storedPasteEvidenceSchema = z.object({
+    pasteDigest: PAGE_FACTS.pasteDigest,
+    page: z
+        .object({
+            address: PAGE_FACTS.address.optional(),
+            payment: PAGE_FACTS.payment.optional(),
+            publisherOptOut: PAGE_FACTS.optOut.optional(),
+            aiOptOut: PAGE_FACTS.optOut.optional(),
+            licence: PAGE_FACTS.licence.optional(),
+            publishedOn: PAGE_FACTS.publishedOn.optional(),
+            credit: z
+                .object({
+                    authors: PAGE_FACTS.authors.optional(),
+                    publisher: PAGE_FACTS.publisher.optional(),
+                    copyrightNotice: PAGE_FACTS.copyrightNotice.optional(),
+                    copyrightHolder: PAGE_FACTS.copyrightHolder.optional(),
+                })
+                .optional(),
+            language: PAGE_FACTS.language.optional(),
         })
         .optional(),
 });

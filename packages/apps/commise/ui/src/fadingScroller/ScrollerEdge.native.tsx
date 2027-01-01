@@ -5,14 +5,12 @@
 import type { FC } from 'react';
 import { View } from 'tamagui';
 
+import { cappedFontScale } from '../text/fontScaleCap.js';
+import { ROOT_FONT_PX } from '../text/scaledType.js';
 import { useTextScale } from '../text/useTextScale.native.js';
-import { FADE } from './edges.js';
+import { fadeLength } from './edges.js';
 import { GroundView } from './GroundView.native.js';
-import type { ScrollerEdgeProps } from './ScrollerEdge.js';
-
-/** The fade's length in points; a rem is 16 at the cook's default text size. */
-const fadeHeight = (textScale: number, cover: number): number =>
-    cover > 0 ? FADE.afterCoverPx : Math.max(FADE.minPx, FADE.rem * 16 * textScale);
+import type { ScrollerEdgeProps } from './props.js';
 
 /**
  * Props → JSX.
@@ -22,7 +20,7 @@ const fadeHeight = (textScale: number, cover: number): number =>
  * @componentKind render
  */
 export const ScrollerEdge: FC<ScrollerEdgeProps> = ({ side, edge }) => {
-    const fade = fadeHeight(useTextScale(), edge.cover);
+    const fade = fadeLength(edge.cover, ROOT_FONT_PX * cappedFontScale(useTextScale()));
     const at = side === 'top' ? { top: 0 } : { bottom: 0 };
 
     return (

@@ -5,12 +5,8 @@
 import type { CSSProperties, FC } from 'react';
 
 import { kebab } from '../tokens/emit.js';
-import { fadeLengthCss, type Edge } from './edges.js';
-
-export interface ScrollerEdgeProps {
-    readonly side: 'top' | 'bottom';
-    readonly edge: Edge;
-}
+import { fadeLengthCss } from './edges.js';
+import type { ScrollerEdgeProps } from './props.js';
 
 /**
  * Props → JSX.

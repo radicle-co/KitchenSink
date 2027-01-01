@@ -5,6 +5,12 @@ import type { Role } from '../tokens/colors.js';
 /** The grounds an area can have, a closed list: each needs its token in `GroundView.native.tsx`. */
 export type ScrollerGround = Extract<Role, 'paperRaised' | 'readingGround' | 'paperCalm'>;
 
+/** One edge: the ground it takes its colour from, and the px of it to cover whole. */
+export interface Edge {
+    readonly ground: ScrollerGround;
+    readonly cover: number;
+}
+
 export interface FadingScrollerProps {
     /**
      * One column of `ScrollerArea`s, one after the other and never inside each other, that together hold all the
@@ -24,4 +30,11 @@ export interface ScrollerAreaProps {
 export interface ScrollerControlProps {
     /** A control that stands in an area: an edge that lies inside its box draws nothing (D189). */
     readonly children: ReactNode;
+}
+
+export interface ScrollerEdgeProps {
+    /** The edge of the scroller this draws. */
+    readonly side: 'top' | 'bottom';
+    /** What the edge draws. */
+    readonly edge: Edge;
 }

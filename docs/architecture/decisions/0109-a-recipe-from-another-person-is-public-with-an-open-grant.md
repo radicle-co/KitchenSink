@@ -35,8 +35,8 @@ the feature must ship dark, so that no stage can store a grant until it is switc
 ## Decision
 
 1. **A grant is an append-only act on the recipe.** The table `recipe_giver_permissions` holds three acts: `granted`,
-   `revoked` and `namingWithdrawn`. Every act keys on `recipe_ref`, which is kept after the recipe is deleted, with a
-   partial unique key per act. No act is updated or deleted, with two exceptions: the erasure scrub replaces the cook id by a token, and a recipe delete sets `recipe_id` to NULL while `recipe_ref` is kept. A grant stores the wording key and version, its locale,
+   `revoked` and `namingWithdrawn`. Every act keys on `recipe_ref`, which is kept after the recipe is deleted, with one
+   `UNIQUE (recipe_ref, act)`. No act is updated or deleted, with two exceptions: the erasure and the test-account reset replace the actor id by a token, and a recipe delete sets `recipe_id` to NULL while `recipe_ref` is kept. A grant stores the wording key and version, its locale,
    whether it names the giver, and the server's terms version (`GIVER_PERMISSION_TERMS_VERSION`, a constant in
    `recipe-core` until a terms record exists). The table holds no free text.
 2. **The read term is a wrapper.** `recipe_held_from_readers` keeps its signature and key format. Its fourth term becomes

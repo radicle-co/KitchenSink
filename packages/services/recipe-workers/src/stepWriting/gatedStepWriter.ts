@@ -1,13 +1,13 @@
 /**
  * The step writer over the gated LLM leg: it takes the finished prompt and gives back the model's text. It builds no
- * prompt and checks no fact. The caller hands in the measured settings.
+ * prompt and checks no fact. The caller hands in the measured settings and the call site that pays.
  *
  * A text the model did not end by itself is never `written`. Every error but the ceiling's goes on as it is.
  *
  * @pattern Adapter
  */
 import { isRefusedModelId, type ConverseRequest } from '@kitchensink/bedrock-client';
-import { IMPORT_PUBLIC_REWRITE_CALL_SITE } from '@kitchensink/recipe-core/spend/spend-arithmetic';
+import type { SpendCallSite } from '@kitchensink/recipe-core/spend/spend-arithmetic';
 import type { StepPrompt } from '@kitchensink/recipe-core/step-writing/step-prompt';
 
 import { isSpendCeilingDeniedError } from '../common/spendCeilingDenied.js';
@@ -36,6 +36,7 @@ export function isStepWriterModelError(error: unknown): error is StepWriterModel
 /**
  * @param deps - The gated leg's collaborators.
  * @param modelId - The writer's model. It wins over the model the leg's settings name.
+ * @param callSite - The claimant the spend is attributed to.
  * @param settings - The temperature and the answer's token limit of each call.
  * @returns The writer.
  * @throws {StepWriterModelError} When the model is refused, before any call.
@@ -43,6 +44,7 @@ export function isStepWriterModelError(error: unknown): error is StepWriterModel
 export function createGatedStepWriter(
     deps: GatedLlmDeps,
     modelId: string,
+    callSite: SpendCallSite,
     settings: {
         readonly temperature: NonNullable<ConverseRequest['temperature']>;
         readonly maxOutputTokens: ConverseRequest['maxOutputTokens'];
@@ -58,7 +60,7 @@ export function createGatedStepWriter(
 
         try {
             outcome = await gatedConverse(deps, {
-                callSite: IMPORT_PUBLIC_REWRITE_CALL_SITE,
+                callSite,
                 modelId,
                 // Field by field: whatever else a caller's object carries must not change the call.
                 request: {

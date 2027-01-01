@@ -39,7 +39,6 @@ import {
     rateFor,
     registryEntryFor,
     residencyClearance,
-    IMPORT_PUBLIC_REWRITE_CALL_SITE,
     PASTE_MATCH_REVIEW_CALL_SITE,
     SPEND_CALL_SITES,
     VERIFICATION_GATE_CALL_SITE,
@@ -1137,9 +1136,8 @@ describe('the paste-match review call site (ADR-0071)', () => {
 });
 
 describe('the public-rewrite call site (ADR-0024)', () => {
-    it("is 'import-public-rewrite', a claimant of its own on the one pool", () => {
-        expect(IMPORT_PUBLIC_REWRITE_CALL_SITE).toBe('import-public-rewrite');
-        expect(SPEND_CALL_SITES).toContain(IMPORT_PUBLIC_REWRITE_CALL_SITE);
+    it("has 'import-public-rewrite' as a claimant of its own on the one pool", () => {
+        expect(SPEND_CALL_SITES).toContain('import-public-rewrite');
         expect(new Set(SPEND_CALL_SITES).size).toBe(SPEND_CALL_SITES.length);
     });
 });

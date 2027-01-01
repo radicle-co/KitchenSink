@@ -31,6 +31,7 @@ function makeWriter(reservation: Awaited<ReturnType<SpendLedger['reserve']>>, st
             now: () => new Date('2027-01-01T12:00:00.000Z'),
         },
         NOVA_LITE_MODEL_ID,
+        'import-public-rewrite',
         SETTINGS,
     );
 

@@ -6,9 +6,9 @@ import { describe, expect, it, vi } from 'vitest';
 import type { BedrockConverseClient, ConverseOutcome } from '@kitchensink/bedrock-client';
 import {
     BEDROCK_MODEL_REGISTRY,
-    IMPORT_PUBLIC_REWRITE_CALL_SITE,
     NOVA_LITE_MODEL_ID,
     NOVA_MICRO_MODEL_ID,
+    PASTE_MATCH_REVIEW_CALL_SITE,
     inputTokenBound,
     worstCaseMicros,
 } from '@kitchensink/recipe-core/spend/spend-arithmetic';
@@ -22,6 +22,7 @@ import { createGatedStepWriter, isStepWriterModelError } from '../gatedStepWrite
 
 const PROMPT = { systemPrompt: 'write the steps', userMessage: '<recipe>{}</recipe>' };
 const SETTINGS = { temperature: 0.7, maxOutputTokens: 1234 };
+const CALL_SITE = 'import-public-rewrite';
 const USAGE = { inputTokens: 10, outputTokens: 5, totalTokens: 15 };
 
 function makeWorld(
@@ -60,7 +61,7 @@ describe('createGatedStepWriter: which models', () => {
         let thrown: unknown;
 
         try {
-            createGatedStepWriter(makeWorld().deps, modelId, SETTINGS);
+            createGatedStepWriter(makeWorld().deps, modelId, CALL_SITE, SETTINGS);
         } catch (error) {
             thrown = error;
         }
@@ -69,7 +70,7 @@ describe('createGatedStepWriter: which models', () => {
     });
 
     it('takes a model of another provider', () => {
-        expect(() => createGatedStepWriter(makeWorld().deps, NOVA_LITE_MODEL_ID, SETTINGS)).not.toThrow();
+        expect(() => createGatedStepWriter(makeWorld().deps, NOVA_LITE_MODEL_ID, CALL_SITE, SETTINGS)).not.toThrow();
     });
 });
 
@@ -80,7 +81,9 @@ describe('createGatedStepWriter: one call', () => {
         // A caller's wider object: its other fields are live request fields and must not reach the call.
         const settings = { ...SETTINGS, serviceTier: 'priority', cachePrompt: true };
 
-        await expect(createGatedStepWriter(deps, NOVA_LITE_MODEL_ID, settings)(PROMPT)).resolves.toStrictEqual({
+        await expect(
+            createGatedStepWriter(deps, NOVA_LITE_MODEL_ID, CALL_SITE, settings)(PROMPT),
+        ).resolves.toStrictEqual({
             kind: 'written',
             text: 'steps',
         });
@@ -96,16 +99,31 @@ describe('createGatedStepWriter: one call', () => {
         expect(emit).toHaveBeenCalledWith(
             expect.objectContaining({
                 name: SPEND_METRIC_NAME,
-                dimensions: { CallSite: IMPORT_PUBLIC_REWRITE_CALL_SITE },
+                dimensions: { CallSite: CALL_SITE },
             }),
         );
     });
+
+    it.each([CALL_SITE, PASTE_MATCH_REVIEW_CALL_SITE] as const)(
+        'charges the spend to the call site it was given: %s',
+        async (callSite) => {
+            const { deps, emit } = makeWorld();
+
+            await createGatedStepWriter(deps, NOVA_LITE_MODEL_ID, callSite, SETTINGS)(PROMPT);
+
+            expect(emit).toHaveBeenCalledWith(
+                expect.objectContaining({ name: SPEND_METRIC_NAME, dimensions: { CallSite: callSite } }),
+            );
+        },
+    );
 
     it('answers budgetSpent without a call when the ceiling refuses the reservation', async () => {
         const { deps, reserve, converse } = makeWorld();
         reserve.mockResolvedValue({ kind: 'denied', period: '2027-01' });
 
-        await expect(createGatedStepWriter(deps, NOVA_LITE_MODEL_ID, SETTINGS)(PROMPT)).resolves.toStrictEqual({
+        await expect(
+            createGatedStepWriter(deps, NOVA_LITE_MODEL_ID, CALL_SITE, SETTINGS)(PROMPT),
+        ).resolves.toStrictEqual({
             kind: 'budgetSpent',
         });
         expect(converse).not.toHaveBeenCalled();
@@ -116,7 +134,9 @@ describe('createGatedStepWriter: one call', () => {
         async (stopReason) => {
             const { deps } = makeWorld({ kind: 'answered', text: 'half a st', stopReason, usage: USAGE });
 
-            await expect(createGatedStepWriter(deps, NOVA_LITE_MODEL_ID, SETTINGS)(PROMPT)).resolves.toStrictEqual({
+            await expect(
+                createGatedStepWriter(deps, NOVA_LITE_MODEL_ID, CALL_SITE, SETTINGS)(PROMPT),
+            ).resolves.toStrictEqual({
                 kind: 'unusable',
                 why: 'stopped-early',
             });
@@ -126,7 +146,9 @@ describe('createGatedStepWriter: one call', () => {
     it('answers unusable when the response holds no answer', async () => {
         const { deps } = makeWorld({ kind: 'unusable', reason: 'no text', stopReason: 'end_turn', usage: USAGE });
 
-        await expect(createGatedStepWriter(deps, NOVA_LITE_MODEL_ID, SETTINGS)(PROMPT)).resolves.toStrictEqual({
+        await expect(
+            createGatedStepWriter(deps, NOVA_LITE_MODEL_ID, CALL_SITE, SETTINGS)(PROMPT),
+        ).resolves.toStrictEqual({
             kind: 'unusable',
             why: 'no-answer',
         });
@@ -137,6 +159,7 @@ describe('createGatedStepWriter: one call', () => {
         const writer = createGatedStepWriter(
             { ...deps, registry: UNWARRANTED_REGISTRY },
             UNWARRANTED_MODEL_ID,
+            CALL_SITE,
             SETTINGS,
         );
 
@@ -149,6 +172,8 @@ describe('createGatedStepWriter: one call', () => {
         const failure = new Error('the counter or the transport');
         converse.mockRejectedValue(failure);
 
-        await expect(createGatedStepWriter(deps, NOVA_LITE_MODEL_ID, SETTINGS)(PROMPT)).rejects.toBe(failure);
+        await expect(createGatedStepWriter(deps, NOVA_LITE_MODEL_ID, CALL_SITE, SETTINGS)(PROMPT)).rejects.toBe(
+            failure,
+        );
     });
 });

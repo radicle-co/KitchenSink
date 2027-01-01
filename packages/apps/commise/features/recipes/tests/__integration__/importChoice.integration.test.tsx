@@ -96,7 +96,13 @@ function service() {
 
 function open(entry: ImportChoiceEntry, world = service()) {
     const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
-    const host = { openRecipe: vi.fn(), leave: vi.fn(), saveRecipe: vi.fn(async () => {}), announce: vi.fn() };
+    const host = {
+        openRecipe: vi.fn(),
+        leave: vi.fn(),
+        saveRecipe: vi.fn(async () => {}),
+        announce: vi.fn(),
+        isOnline: () => onlineManager.isOnline(),
+    };
     const wrapper = ({ children }: { readonly children?: ReactNode }) =>
         createElement(
             QueryClientProvider,

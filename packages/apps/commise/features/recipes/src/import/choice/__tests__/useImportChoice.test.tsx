@@ -56,6 +56,7 @@ function setUp(entry: ImportChoiceEntry, world: World = {}) {
         leave: vi.fn(),
         saveRecipe: vi.fn(async () => {}),
         announce: vi.fn(),
+        isOnline: () => onlineManager.isOnline(),
     };
     const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
     const wrapper = ({ children }: { readonly children?: ReactNode }) =>

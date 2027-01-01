@@ -28,6 +28,8 @@ import { useImportChoiceReads } from './useImportChoiceReads.js';
 export interface ImportChoiceHost {
     readonly openRecipe: (recipeId: string) => void;
     readonly leave: (to: 'previous' | 'myRecipes') => void;
+    /** Whether a command can be sent now; nothing is sent later. */
+    readonly isOnline: () => boolean;
     /** The host's ordinary save of the item, for "Save my copy". */
     readonly saveRecipe: () => Promise<void>;
     readonly announce: (words: 'leaveSaved' | 'discardDone' | 'deadEndClosed') => void;
@@ -65,6 +67,7 @@ export function useImportChoice({ entry, host }: UseImportChoiceOptions) {
         local,
         dispatch,
         saveRecipe: host.saveRecipe,
+        isOnline: host.isOnline,
         screen,
         path,
         privateRecipeId,

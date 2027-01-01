@@ -5,7 +5,7 @@
  * @pattern Command - each press is one TanStack mutation behind one gate
  */
 import type { Dispatch } from 'react';
-import { onlineManager, useMutation, useQueryClient } from '@tanstack/react-query';
+import { useMutation, useQueryClient } from '@tanstack/react-query';
 
 import { isPublicVersionRefusedError } from '@kitchensink/recipe-service-client';
 import {
@@ -40,6 +40,7 @@ export interface ImportChoiceCommandContext {
     readonly dispatch: Dispatch<ImportChoiceEvent>;
     /** The host's ordinary save of the item. */
     readonly saveRecipe: () => Promise<void>;
+    readonly isOnline: () => boolean;
     readonly screen: ImportChoiceScreen;
     readonly path: ImportChoicePath;
     /** The private copy of a saved recipe. */
@@ -66,7 +67,7 @@ const noop = () => {};
  * @sideEffect Subscribes to the command mutations.
  */
 export function useImportChoiceCommands(context: ImportChoiceCommandContext) {
-    const { reads, local, dispatch, saveRecipe, screen, path, privateRecipeId } = context;
+    const { reads, local, dispatch, saveRecipe, isOnline, screen, path, privateRecipeId } = context;
     const { jobId } = reads;
     const { entry } = reads.facts;
     const queryClient = useQueryClient();
@@ -150,7 +151,7 @@ export function useImportChoiceCommands(context: ImportChoiceCommandContext) {
             return false;
         }
 
-        if (!onlineManager.isOnline()) {
+        if (!isOnline()) {
             noticed('offline');
 
             return false;

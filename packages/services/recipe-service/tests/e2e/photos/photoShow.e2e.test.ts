@@ -22,6 +22,7 @@ import { DrizzleProvider } from '../../../src/database/database.module.js';
 import { collections, recipeCollections } from '../../../src/database/schema/collections.js';
 import { recipePhotos } from '../../../src/database/schema/photos.js';
 import { recipes } from '../../../src/database/schema/recipes.js';
+import { RecipeMediaKeysDal } from '../../../src/media/recipeMediaKeys.dal.js';
 import { PHOTOS_STORAGE, type PhotoStoragePort } from '../../../src/photos/photos.service.js';
 import { recipeDb } from '../../support/roleDb.js';
 import { bootRecipeApp, type BootedRecipeApp } from '../harness.js';
@@ -82,9 +83,11 @@ async function seedRecipe(ownerId: string, copies: readonly Copies[]): Promise<S
     const id = rows[0]?.id ?? '';
     const photos: Seeded[] = [];
 
+    const mediaKeys = await booted.app.get(RecipeMediaKeysDal).findByRecipe(id);
+
     // The last place is written first, so a read that does not order its rows shows it.
     for (const [sortOrder, has] of [...copies.entries()].reverse()) {
-        const upload = `${recipePhotoKeyPrefix(ownerId, id)}${String(sortOrder)}`;
+        const upload = `${recipePhotoKeyPrefix(mediaKeys)}${String(sortOrder)}`;
         const thumbnailKey = has === 'none' ? null : recipePhotoThumbnailKey(upload);
         const largeKey = has === 'both' ? recipePhotoLargeKey(upload) : null;
         await db

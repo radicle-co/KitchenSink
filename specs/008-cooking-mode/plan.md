@@ -422,6 +422,8 @@ interface OfflineStrategy {
 
 ## 8. Session Resume
 
+Replaced by FR-038 to FR-040 in [spec.md](spec.md).
+
 ```typescript
 // Resume within 24 hours
 interface SessionResume {
@@ -443,7 +445,7 @@ interface SessionResume {
 1. **Voice command language**: English only for MVP?
 2. **Timer sounds**: Custom audio asset or system default?
 3. **Step images**: Required or optional per step? (affects recipe entry UX in 001)
-4. **Session resume timeout**: 24 hours default — power users need longer?
+4. **Session resume timeout**: 24 hours default — power users need longer? Answered by FR-040.
 
 ---
 
@@ -472,6 +474,23 @@ The work goes in two kinds of pull request, so that the live screen changes in s
 2. **Integration.** One pull request at a time puts parts on the live screen and deletes what they replace. The order is: page, timer section,
    ringing, lists, coming back, timers of another recipe, movement.
 
-[tasks.md](tasks.md), section "Cooking page redesign", names each part, its exports, and the task and the file that will use it. Every rule that chooses a
-layout is a pure function over one value, `CookingRoom` (width, height and text scale). Components are composed through `children` only. The format of the
-kept timer record does not change.
+[tasks.md](tasks.md), section "Cooking page redesign", names each part, its exports, and the task and the file that will use it. Every rule that
+decides what fits is a pure function of the room that it gets. The room of the page is `CookingRoom` (width, height and text scale). On the web, gaps
+and the number of coming steps are CSS. Components are composed through `children` only. The format of the kept timer record does not change.
+
+**What this section replaces.** From T-032 on, it replaces section 4, and the table in [tasks.md](tasks.md) names the parts. The sizes of FR-032
+replace the minimum font size in section 6. FR-038 to FR-040 replace section 8.
+
+**Pattern register.**
+
+| Pattern                                                            | Where                                                                                         |
+| ------------------------------------------------------------------ | --------------------------------------------------------------------------------------------- |
+| Composite through `children`                                       | `CookingPage`, `CookingDock`, `TimerTray`                                                     |
+| State as a discriminated union with an exhaustive switch (Visitor) | the element factories over the results of `sectionView`, `trayRows`, `startOffer`, `pageView` |
+| Presentation Model (pure)                                          | `pageView`, `sectionView`, `trayRows`, `doneRow`                                              |
+| Specification (pure)                                               | `firstThatFits`, `headingFit`, `barFit`, `finishQuestionOf`                                   |
+| Command                                                            | `silence` (the timer and its run), `restore` and `discardUndo` (the timer)                    |
+| Adapter                                                            | `useCookingRoom`, `useTrayPull`                                                               |
+| Mediator                                                           | `useTimerSection`, the one place where store, sound, focus and words meet                     |
+| Repository                                                         | `createCookingHintRecord`                                                                     |
+| Dependency Injection                                               | the names and words of other recipes, and the offline notice                                  |

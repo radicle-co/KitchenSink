@@ -30,7 +30,7 @@ sequenceDiagram
     App->>API: GET /api/v1/recipes/{id} (already fetched by recipe detail)
     API-->>App: recipe with steps: RecipeStepView[] (incl. timerSeconds)
 
-    Note right of App: FR-032: one-step-at-a-time large text
+    Note right of App: FR-032: the current step in large text, the coming steps below it
     App->>U: Render Step 1 of N (large readable format)
 
     U->>App: Tap Next / swipe left
@@ -75,12 +75,12 @@ sequenceDiagram
 
 ---
 
-## Edge Flow 2: App Interruption and Resume Prompt
+## Edge Flow 2: App Interruption and Resume
 
 1. User leaves app while timers are active.
 2. Session state is persisted with step index + timers.
-3. On return (within configured window), app offers resume prompt.
-4. User resumes at previous step and timer state.
+3. On return within 4 hours, the app opens at the previous step with no question. After 4 hours or more, it asks "Carry on from earlier?" first (FR-039).
+4. User goes on at the previous step, and the timers show the right time.
 
 **Coverage**: Plan session-resume model; mapped to US-007 (Should Have).
 

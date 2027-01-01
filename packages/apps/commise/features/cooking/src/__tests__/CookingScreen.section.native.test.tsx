@@ -40,7 +40,7 @@ vi.mock('react-native', async (importOriginal) => {
 
 const STEPS = [
     { stepNumber: 1, instruction: 'Roast for 20 min.', timerSeconds: 1200 },
-    { stepNumber: 2, instruction: 'Serve.' },
+    { stepNumber: 2, instruction: 'Butter the dish. Serve.' },
 ];
 
 async function setup(onLeave = vi.fn()) {
@@ -67,8 +67,7 @@ const press = async (name: string | RegExp): Promise<void> => {
 const button = (name: string | RegExp) => screen.queryByRole('button', { name });
 
 /** A finger that goes down on the page above the dock and comes up `travel` px lower. */
-function touch(travel: number): void {
-    const target = screen.getByRole('main').firstElementChild!;
+function touch(travel: number, target: Element = screen.getByRole('main').firstElementChild!): void {
     const finger = (type: 'touchStart' | 'touchEnd', pageY: number) => {
         // react-native-web's responder system reads the touch list.
         const touches = [{ identifier: 1, force: 0, clientX: 0, clientY: pageY, pageX: 0, pageY, target }];
@@ -114,6 +113,23 @@ describe('the open section and the page', () => {
         touch(2);
         expect(button('Close')).toBeNull();
         expect(button(/Open\.$/u)).not.toBeNull();
+    });
+});
+
+describe('a tap on a control of the page while the section is open', () => {
+    it('closes it, and the tick box still ticks', async () => {
+        Object.assign(viewport, { width: 390, height: 844 });
+        await setup();
+        await press('Start 20 min');
+        await press(/^Next step, step 2/u);
+        await press(/Open\.$/u);
+        const box = screen.getByRole('checkbox', { name: 'Butter the dish.' });
+
+        touch(2, box);
+        await settle(() => fireEvent.click(box));
+
+        expect(button('Close')).toBeNull();
+        expect(screen.getByRole('checkbox', { name: 'Butter the dish.' }).getAttribute('aria-checked')).toBe('true');
     });
 });
 

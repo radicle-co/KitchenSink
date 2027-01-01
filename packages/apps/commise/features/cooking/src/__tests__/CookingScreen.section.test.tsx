@@ -113,6 +113,35 @@ describe('the open section on the page', () => {
     });
 });
 
+describe('a tap on the page while the section is open', () => {
+    const LINES = [STEPS[0]!, { stepNumber: 2, instruction: 'Butter the dish. Serve.' }];
+
+    const openOnStepTwo = async () => {
+        const made = await setup(LINES);
+        await startAndNext();
+        await press(/Open\.$/u);
+
+        return made;
+    };
+
+    it('closes it, and the tick box still ticks', async () => {
+        await openOnStepTwo();
+
+        await settle(() => fireEvent.click(screen.getByRole('checkbox', { name: 'Butter the dish.' })));
+
+        expect(button('Close')).toBeNull();
+        expect(screen.getByRole('checkbox', { name: 'Butter the dish.' }).getAttribute('aria-checked')).toBe('true');
+    });
+
+    it('does not close for a scroll', async () => {
+        await openOnStepTwo();
+
+        await settle(() => fireEvent.scroll(screen.getByRole('checkbox', { name: 'Serve.' })));
+
+        expect(button('Close')).not.toBeNull();
+    });
+});
+
 describe('Finish with a timer running', () => {
     const askToFinish = async (): Promise<{ store: Awaited<ReturnType<typeof setup>>['store'] }> => {
         const made = await setup();

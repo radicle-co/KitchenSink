@@ -349,6 +349,29 @@ describe('what a screen reader can reach on the page', () => {
         return found;
     };
 
+    it('stays so with the timer section open (KTD14)', async () => {
+        const steps = [
+            { stepNumber: 1, instruction: 'Roast for 20 min.', timerSeconds: 1200 },
+            { stepNumber: 2, instruction: 'Add the butter. Stir well.', timerSeconds: 300 },
+        ];
+        render(screenOf('reach-open', steps), { wrapper: makeCookingWrapper().Wrapper });
+        await settle();
+        await settle();
+        await press('Start 20 min');
+        await press(/^Next step/u);
+
+        await press(/Open\.$/u);
+
+        expect(screen.getByRole('button', { name: 'Close' })).toBeTruthy();
+
+        for (const control of [
+            ...screen.getAllByRole('checkbox'),
+            screen.getByRole('button', { name: 'Start 5 min' }),
+        ]) {
+            expect(hiding(control)).toEqual([]);
+        }
+    });
+
     it('is the step’s words, each tick box and the timer’s Start, with no element around them', async () => {
         const steps = [
             { stepNumber: 1, instruction: 'Roast for 20 min.', timerSeconds: 1200 },

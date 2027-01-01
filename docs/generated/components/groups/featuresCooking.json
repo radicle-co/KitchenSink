@@ -12,7 +12,7 @@
         "implementationsWithComponentDoc": 124,
         "documentedProps": 220,
         "implementationsWithKind": 124,
-        "componentsWithPatternTag": 22,
+        "componentsWithPatternTag": 23,
         "crossPlatformComponents": 61
     },
     "components": [
@@ -5472,7 +5472,10 @@
             "packageName": "@commise/features-cooking",
             "layer": "feature",
             "dir": "packages/apps/commise/features/cooking/src/timerSection",
-            "patterns": [],
+            "patterns": [
+                "Adapter — the phone’s Back as the question’s own Back",
+                "Null Object — the platform with no hardware Back takes none"
+            ],
             "platforms": [
                 "web",
                 "native"
@@ -5491,8 +5494,12 @@
                     "description": "A browser has no hardware Back: the question's own button closes it.",
                     "tags": [
                         {
+                            "name": "pattern",
+                            "text": "Null Object — the platform with no hardware Back takes none"
+                        },
+                        {
                             "name": "componentKind",
-                            "text": "render"
+                            "text": "orchestration"
                         }
                     ],
                     "detectedBy": "react-docgen-typescript",
@@ -5510,7 +5517,7 @@
                     ],
                     "usesRefApi": [],
                     "booleanPropsSelectingSubtree": [],
-                    "kind": "render"
+                    "kind": "orchestration"
                 },
                 {
                     "name": "FinishBack",
@@ -5521,6 +5528,10 @@
                     "moduleTags": [],
                     "description": "Takes the phone's Back while the Finish question shows: Back closes the question (R31).",
                     "tags": [
+                        {
+                            "name": "pattern",
+                            "text": "Adapter — the phone’s Back as the question’s own Back"
+                        },
                         {
                             "name": "componentKind",
                             "text": "orchestration"

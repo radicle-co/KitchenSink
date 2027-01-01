@@ -6,7 +6,7 @@
  *
  * @pattern Mediator — the section, the session model and the focus store meet here, so neither screen wires them twice
  */
-import { useLocale, useMessages } from '@commise/i18n/react';
+import { useLocale, useMessages, useRouteLocale } from '@commise/i18n/react';
 import { createFocusRequestStore, type FocusRequestStore } from '@commise/ui/focus-request';
 import { cookingStepsOf, stepDigestsOf } from '@kitchensink/cooking-core';
 import { useEffect, useEffectEvent, useState } from 'react';
@@ -76,6 +76,8 @@ export function useCookingSectionScreen(recipe: CookingRecipe, model: CookingSes
     const copy = useMessages(cookingMessages);
     const sectionCopy = useMessages(timerSectionMessages);
     const locale = useLocale();
+    // The locale the copy is read in, so a quoted step and the words around it are one language.
+    const routeLocale = useRouteLocale();
     const room = useCookingRoom();
     const press = usePressWord();
     const timers = useTimerStore();
@@ -106,7 +108,7 @@ export function useCookingSectionScreen(recipe: CookingRecipe, model: CookingSes
     const section = useTimerSection({
         recipeId: recipe.id,
         recipeOf: (id) => (id === recipe.id ? recipe : undefined),
-        language: quoteLanguageOf(cookingMessages, locale),
+        language: quoteLanguageOf(cookingMessages, routeLocale),
         locale,
         press,
         room,

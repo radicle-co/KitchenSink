@@ -7,6 +7,7 @@
  * offer. No React, no platform APIs — total functions over the recipe-domain type only.
  */
 import { RecipeStatus, RecipeVisibility, type Recipe } from '@kitchensink/recipe-core';
+import type { NotKeepableReason } from '@kitchensink/recipe-core/recipe-state';
 
 /**
  * The exact phrase a user MUST type to confirm the irreversible erasure (U7). This is the CLIENT-SIDE
@@ -50,23 +51,32 @@ type ErasurePlace =
     | { readonly kind: 'offered' }
     | { readonly kind: 'deleted'; readonly reason: ErasureDeletedReason };
 
+/** The group of each word the service can send today. A new word does not compile until it has a group here. */
+const GROUP_OF_WORD = {
+    fromPerson: 'fromPerson',
+    tooClose: 'other',
+    source: 'source',
+    privateFood: 'privateFood',
+    statementMissing: 'unsaid',
+} as const satisfies Record<NotKeepableReason, ErasureDeletedReason>;
+
+/** Whether this app knows the word. The wire type is an open string. Pure. */
+function isKnownWord(word: string): word is NotKeepableReason {
+    return Object.hasOwn(GROUP_OF_WORD, word);
+}
+
 /**
- * The group of the service's word. The word is an open string on the wire, so one this app does not know still lists the
- * recipe. Only a private, published recipe can still be kept by saying where it is from. Pure.
+ * The group of the service's word. A word this app does not know still lists the recipe. Only a private, published
+ * recipe can still be kept by saying where it is from. Pure.
  */
 function reasonOfWord(word: string, recipe: ErasureElectionRecipe): ErasureDeletedReason {
-    switch (word) {
-        case 'fromPerson':
-        case 'source':
-        case 'privateFood':
-            return word;
-        case 'statementMissing':
-            return recipe.visibility === RecipeVisibility.PRIVATE && recipe.status === RecipeStatus.PUBLISHED
-                ? 'unsaidFixable'
-                : 'unsaid';
-        default:
-            return 'other';
+    if (!isKnownWord(word)) {
+        return 'other';
     }
+
+    const fixable = recipe.visibility === RecipeVisibility.PRIVATE && recipe.status === RecipeStatus.PUBLISHED;
+
+    return word === 'statementMissing' && fixable ? 'unsaidFixable' : GROUP_OF_WORD[word];
 }
 
 /**

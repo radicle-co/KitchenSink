@@ -198,7 +198,7 @@ export function createKeptSessionStore(deps: KeptSessionStoreDeps): KeptSessionS
                         heldElsewhere: false,
                         nowMs: Date.parse(now),
                     },
-                    undo: undefined,
+                    undo: [],
                 },
                 now,
             );

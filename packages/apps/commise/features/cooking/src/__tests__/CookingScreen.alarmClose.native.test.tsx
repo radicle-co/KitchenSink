@@ -47,7 +47,7 @@ const ringing = (id: string, endedAt: number): RingingTimer => ({
 
 /** The cooking screen with these timers already ringing. */
 async function mountRinging(...timers: RingingTimer[]): Promise<void> {
-    const { Wrapper } = makeCookingWrapper(createTimerStore({ timers, undo: undefined }));
+    const { Wrapper } = makeCookingWrapper(createTimerStore({ timers, undo: [] }));
 
     render(
         <CookingScreen

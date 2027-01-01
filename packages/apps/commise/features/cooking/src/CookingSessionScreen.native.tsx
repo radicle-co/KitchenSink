@@ -82,6 +82,7 @@ export const CookingSessionScreen: FC<CookingSessionScreenProps> = ({
         recipe,
         position: model.session.place.position,
         finished: model.done !== null,
+        moves: model.moves,
     });
     const alarm = useCookingAlarm({
         recipe,

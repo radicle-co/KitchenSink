@@ -4,7 +4,7 @@ import { act, cleanup, fireEvent, render, renderHook, screen } from '@testing-li
 import type { ReactNode } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
-import { COOKING_DONE_TITLE_FOCUS_ID, TIMER_OFFER_FOCUS_ID } from '../../src/cookingFocusIds.js';
+import { COOKING_DONE_TITLE_FOCUS_ID, COOKING_STEP_FOCUS_ID, TIMER_OFFER_FOCUS_ID } from '../../src/cookingFocusIds.js';
 import { makeCookingRecipe } from '../../src/__fixtures__/makeCookingRecipe.js';
 import { makeKeptStore } from '../../src/__fixtures__/makeKeptStore.js';
 import { NULL_ALARM_SOUND, useAlarmSound, type AlarmSound } from '../../src/timer/alarmSound.js';
@@ -40,14 +40,20 @@ const wrapper = ({ children }: { readonly children: ReactNode }) => (
     </LocaleProvider>
 );
 
-const mount = (position: number, finished = false) =>
-    renderHook(
-        (props: { position: number; finished: boolean }) => useCookingSessionDock({ recipe: RECIPE, ...props }),
-        {
-            wrapper,
-            initialProps: { position, finished },
-        },
-    );
+interface DockProps {
+    readonly position: number;
+    readonly finished: boolean;
+    readonly moves?: number;
+}
+
+const mount = (position: number, finished = false) => {
+    const initialProps: DockProps = { position, finished };
+
+    return renderHook((props: DockProps) => useCookingSessionDock({ recipe: RECIPE, moves: 0, ...props }), {
+        wrapper,
+        initialProps,
+    });
+};
 
 describe('useCookingSessionDock over the real timer store and focus store', () => {
     it('offers the length of the step the cook is on, and nothing on a step without one', () => {
@@ -88,6 +94,33 @@ describe('useCookingSessionDock over the real timer store and focus store', () =
         rerender({ position: 2, finished: true });
 
         expect(result.current.timerDock.rows).toHaveLength(1);
+    });
+
+    it('asks for no focus when cooking opens', () => {
+        const { result } = mount(2);
+
+        expect(result.current.focusStore.isPending(COOKING_STEP_FOCUS_ID)).toBe(false);
+        expect(result.current.focusStore.isPending(COOKING_DONE_TITLE_FOCUS_ID)).toBe(false);
+    });
+
+    it('asks for the step’s words after a move', () => {
+        const { result, rerender } = mount(1);
+
+        rerender({ position: 2, finished: false, moves: 1 });
+
+        expect(result.current.focusStore.isPending(COOKING_STEP_FOCUS_ID)).toBe(true);
+    });
+
+    it('asks for the title on Done, and for the step’s words after Cook it again', () => {
+        const { result, rerender } = mount(2);
+
+        rerender({ position: 2, finished: true, moves: 1 });
+
+        expect(result.current.focusStore.isPending(COOKING_DONE_TITLE_FOCUS_ID)).toBe(true);
+
+        rerender({ position: 1, finished: false, moves: 2 });
+
+        expect(result.current.focusStore.isPending(COOKING_STEP_FOCUS_ID)).toBe(true);
     });
 
     const cancelTheOnlyRow = (result: { readonly current: ReturnType<typeof useCookingSessionDock> }) => {
@@ -141,7 +174,7 @@ describe('the alarm sound across leaving and re-entering cooking mode', () => {
         const Visit = (): ReactNode => {
             seen.push(useAlarmSound());
 
-            const { timerDock } = useCookingSessionDock({ recipe: RECIPE, position: 2, finished: false });
+            const { timerDock } = useCookingSessionDock({ recipe: RECIPE, position: 2, finished: false, moves: 0 });
             const row = timerDock.rows.at(0);
 
             return (

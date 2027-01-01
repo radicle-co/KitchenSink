@@ -21,5 +21,5 @@ export interface CookingTimerDockProps {
  * @componentKind render
  */
 export const CookingTimerDock: FC<CookingTimerDockProps> = ({ children }) => (
-    <div className="flex flex-col gap-2 px-4">{children}</div>
+    <div className="flex min-w-0 flex-col gap-2">{children}</div>
 );

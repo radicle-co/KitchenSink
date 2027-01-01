@@ -5,7 +5,7 @@
  * Mutation lens: keep the focus on the button, ask for it on opening, say the step twice, rename Next step once every
  * line is ticked, or lose the coming step, and a row fails.
  */
-import { cleanup, fireEvent, render, screen, within } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import { RecipeStatus } from '@kitchensink/recipe-core';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
@@ -14,29 +14,44 @@ import { makeCookingWrapper } from '../__fixtures__/makeCookingWrapper.js';
 import { settle } from '../__fixtures__/settleKept.js';
 import { CookingScreen } from '../CookingScreen.js';
 import { COOKING_STEP_FOCUS_ID } from '../cookingFocusIds.js';
+import { DONE_SETTLE_MS } from '../doneSettle.js';
 
 const { Wrapper } = makeCookingWrapper();
 
 const STEPS = [
     { stepNumber: 1, instruction: 'Chop the onion.' },
     { stepNumber: 2, instruction: 'Add the butter. Stir well.' },
-    { stepNumber: 3, instruction: 'Roast for 40 min.' },
+    { stepNumber: 3, instruction: 'Roast the meat. Baste it.' },
 ];
 
-const open = async () => {
+const screenOf = (visit: string) => {
     const recipe = makeCookingRecipe({ id: 'page', status: RecipeStatus.PUBLISHED, steps: STEPS });
-    render(
+
+    return (
         <CookingScreen
+            key={visit}
             read={{ kind: 'ready', recipe, viewerIsOwner: false }}
             recipeId="page"
             onLeave={vi.fn()}
             onEdit={vi.fn()}
             onHome={vi.fn()}
-        />,
-        { wrapper: Wrapper },
+        />
     );
+};
+
+const open = async () => {
+    const view = render(screenOf('first'), { wrapper: Wrapper });
     await settle();
     await settle();
+
+    return {
+        // The same providers, so the kept session is read again by a new screen.
+        reopen: async () => {
+            view.rerender(screenOf('again'));
+            await settle();
+            await settle();
+        },
+    };
 };
 
 const press = async (name: string | RegExp) => {
@@ -81,6 +96,46 @@ describe('the focus after a move', () => {
         await press(/^Next step/u);
 
         expect(screen.queryByText(/Step 2 of 3\. /u)).toBeNull();
+    });
+});
+
+describe('the focus the cook did not move', () => {
+    it('stays on the box that was ticked', async () => {
+        await open();
+        await press(/^Next step/u);
+        const box = screen.getByRole('checkbox', { name: 'Add the butter.' });
+        box.focus();
+        await settle(() => {
+            fireEvent.click(box);
+        });
+
+        expect(focused()).toBe(screen.getByRole('checkbox', { name: 'Add the butter.' }));
+    });
+
+    it('is not asked for by a kept session that opens on step 3 with a ticked line', async () => {
+        const { reopen } = await open();
+        await press(/^Next step/u);
+        await press(/^Next step/u);
+        await settle(() => {
+            fireEvent.click(screen.getByRole('checkbox', { name: 'Baste it.' }));
+        });
+        (document.activeElement as HTMLElement).blur();
+        await reopen();
+
+        expect(screen.getByRole('checkbox', { name: 'Baste it.' }).getAttribute('aria-checked')).toBe('true');
+        expect(focused()).toBe(document.body);
+    });
+
+    it('goes to step 1’s words after Cook it again, from a session finished on step 3', async () => {
+        await open();
+        await press(/^Next step/u);
+        await press(/^Next step/u);
+        await press('Finish');
+        await act(() => new Promise((resolve) => setTimeout(resolve, DONE_SETTLE_MS + 50)));
+        await press('Cook it again');
+
+        expect(focused()?.id).toBe(COOKING_STEP_FOCUS_ID);
+        expect(focused()?.textContent).toContain('Chop the onion.');
     });
 });
 

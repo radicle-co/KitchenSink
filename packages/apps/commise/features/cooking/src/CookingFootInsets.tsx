@@ -78,13 +78,17 @@ export const CookingFootInsets: FC<{ readonly children: ReactNode }> = ({ childr
     const column = useCallback((): PageColumn => {
         const footBox = foot?.getBoundingClientRect();
         const root = document.documentElement;
+        const slotBox = slot?.getBoundingClientRect();
+        const twoPane = slotBox !== undefined && slotBox.width > 0;
+        const footLeft = footBox?.left ?? 0;
 
         return stepColumnBandOf({
-            footLeft: footBox?.left ?? 0,
-            footWidth: footBox?.width ?? 0,
+            footLeft,
+            // The foot spans the page and the ingredients stand at its right: the step's column ends where they start.
+            footWidth: twoPane ? slotBox.left - footLeft : (footBox?.width ?? 0),
             viewportWidth: root.clientWidth,
             remPx: parseFloat(getComputedStyle(root).fontSize),
-            twoPane: slot !== null && slot.getBoundingClientRect().width > 0,
+            twoPane,
         });
     }, [foot, slot]);
     // The root element resizes with the viewport, which covers the column sliding without resizing above its cap.

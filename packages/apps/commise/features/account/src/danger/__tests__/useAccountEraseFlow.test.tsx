@@ -190,7 +190,7 @@ describe('useAccountEraseFlow', () => {
             result.current.onPhraseChange(PHRASE);
         });
         reads(complete([{ ...recipe('a'), notKeepableReason: 'source' }]));
-        expect(result.current.choice.election).toMatchObject({ offered: [] });
+        expect(result.current.choice.election).toMatchObject({ offered: [], noneKeepable: true });
         act(() => {
             result.current.confirm.onPress();
         });

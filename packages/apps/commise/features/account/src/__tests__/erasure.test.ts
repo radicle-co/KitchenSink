@@ -101,6 +101,11 @@ describe('erasurePlaceOf: the service says why a recipe cannot stay public', () 
     const deleted = (reason: string) => ({ kind: 'deleted', reason });
 
     it.each([
+        [
+            'a word beside the private-food flag',
+            { visibility: PRIVATE, status: DRAFT, holdsPrivateFood: true, notKeepableReason: 'statementMissing' },
+            deleted('unsaid'),
+        ],
         ['another person', { ...owned, notKeepableReason: 'fromPerson' }, deleted('fromPerson')],
         ['a source', { ...owned, notKeepableReason: 'source' }, deleted('source')],
         ['a private food', { ...owned, notKeepableReason: 'privateFood' }, deleted('privateFood')],
@@ -162,7 +167,16 @@ describe('erasureListsOf: nothing of the private recipes can be kept', () => {
         expect(erasureListsOf([{ ...owned, notKeepableReason: 'source' }]).noneKeepable).toBe(true);
     });
 
-    it('does not say so when only a public recipe is deleted', () => {
+    it.each([RecipeVisibility.PUBLIC, RecipeVisibility.PRIVATE])(
+        'says so when the only recipe is a draft stored as %s',
+        (visibility) => {
+            const draft = { visibility, status: RecipeStatus.DRAFT, notKeepableReason: 'statementMissing' };
+
+            expect(erasureListsOf([draft]).noneKeepable).toBe(true);
+        },
+    );
+
+    it('does not say so when only a public, published recipe is deleted', () => {
         expect(erasureListsOf([hiddenPublic]).noneKeepable).toBeUndefined();
     });
 

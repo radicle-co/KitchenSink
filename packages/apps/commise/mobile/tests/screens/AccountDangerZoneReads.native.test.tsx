@@ -239,6 +239,15 @@ describe('the erase dialog — the first read', () => {
         expect(box('X')).not.toBeNull();
     });
 
+    it('says none of the private recipes can be kept when each one has a reason', async () => {
+        const { list } = setup();
+        list.mockResolvedValue(pageOf([owned('SRC', { notKeepableReason: 'source' })]));
+        open();
+
+        await screen.findByText('None of your private recipes can be kept as they are.');
+        expect(screen.queryByText('You have no private recipes to publish. Everything will be deleted.')).toBeNull();
+    });
+
     it('AE3: a failed first page says so, and the press sends no recipe', async () => {
         const { list, erase } = setup();
         list.mockImplementation(refused);

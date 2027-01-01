@@ -329,8 +329,8 @@ describe('notKeepableReason: the owner is told on their own list, and nowhere el
         return row.id;
     }
 
-    // No `tooClose` row: only a Commise-written version can carry the wording hold, and this release's list cannot read one.
-    // The worker's LOCAL e2e (`heldErasure.e2e.test.ts`) proves that word against the database.
+    // No `tooClose` row: only a Commise-written version can carry the wording hold. The worker's LOCAL e2e
+    // (`heldErasure.e2e.test.ts`) proves that word against the database.
     it('lists each recipe with the word the database gives for it, and none where it gives none (AE11)', async () => {
         const privateFood = await seed();
         await insertIngredientLine(pool, {

@@ -14,6 +14,15 @@ import { EraseChoicePanel } from '../EraseChoicePanel.js';
 import { accountDangerMessages } from '../messages.js';
 import type { EraseElection } from '../model.js';
 import { makeDonatableRecipe } from '../__fixtures__/index.js';
+import {
+    FIXABLE_ONE,
+    GROUP_SENTENCES,
+    NONE_KEEPABLE,
+    UNSAID_MANY,
+    makeBlockedElection,
+    makeDeletedRecipes,
+    makeLockableElection,
+} from '../__fixtures__/notKeepable.js';
 
 afterEach(cleanup);
 
@@ -91,68 +100,34 @@ describe('eraseElectionParts (web)', () => {
 });
 
 describe('eraseElectionParts (web) — why a recipe cannot be kept', () => {
-    const rows = (count: number) =>
-        Array.from({ length: count }, (_, index) => makeDonatableRecipe({ id: `r${index}`, title: `Recipe ${index}` }));
-    const blocked = (
-        deleted: Extract<EraseElection, { state: 'complete' }>['deleted'],
-        noneKeepable?: true,
-    ): EraseElection => ({
-        state: 'complete',
-        offered: [],
-        deleted,
-        ...(noneKeepable === undefined ? {} : { noneKeepable }),
-    });
-    const FIXABLE_ONE =
-        'You haven’t said where it’s from. If you wrote it, you can keep it: before you erase your data, open it and make it public.';
-    const FIXABLE_MANY =
-        'You haven’t said where these are from. If you wrote one, you can keep it: before you erase your data, open it and make it public.';
-    const UNSAID_MANY = 'You haven’t said where these are from, so they can’t be public.';
-    const NONE = 'None of your private recipes can be kept as they are.';
-
-    it.each([
-        ['unsaidFixable', FIXABLE_ONE, FIXABLE_MANY],
-        ['unsaid', 'You haven’t said where it’s from, so it can’t be public.', UNSAID_MANY],
-        [
-            'source',
-            'It was saved with a source, such as a web page or a book, so it can’t be public.',
-            'These were saved with a source, such as a web page or a book, so they can’t be public.',
-        ],
-        [
-            'fromPerson',
-            'You said that it’s from another person, so it can’t be public.',
-            'You said that these are from another person, so they can’t be public.',
-        ],
-        ['other', 'It can’t be public.', 'These can’t be public.'],
-    ] as const)('says the %s sentence for one and for two', (reason, one, many) => {
-        render(<Parts election={blocked([{ reason, recipes: rows(1) }])} />);
+    it.each(GROUP_SENTENCES)('says the %s sentence for one and for two', (reason, one, many) => {
+        render(<Parts election={makeBlockedElection([{ reason, recipes: makeDeletedRecipes(1) }])} />);
         expect(screen.getByText(one)).toBeTruthy();
         cleanup();
 
-        render(<Parts election={blocked([{ reason, recipes: rows(2) }])} />);
+        render(<Parts election={makeBlockedElection([{ reason, recipes: makeDeletedRecipes(2) }])} />);
         expect(screen.getByText(many)).toBeTruthy();
     });
 
     it('says none of the private recipes can be kept, and not that there are none', () => {
-        render(<Parts election={blocked([{ reason: 'unsaidFixable', recipes: rows(1) }], true)} />);
+        const deleted = [{ reason: 'unsaidFixable' as const, recipes: makeDeletedRecipes(1) }];
+        render(<Parts election={makeBlockedElection(deleted, true)} />);
 
-        expect(screen.getByText(NONE)).toBeTruthy();
+        expect(screen.getByText(NONE_KEEPABLE)).toBeTruthy();
         expect(screen.queryByText(erase.donateEmpty)).toBeNull();
         expect(screen.getByText('Recipe 0')).toBeTruthy();
     });
 
     it('keeps today’s line when no private recipe is among the deleted ones', () => {
-        render(<Parts election={blocked([{ reason: 'hidden', recipes: rows(1) }])} />);
+        const deleted = [{ reason: 'hidden' as const, recipes: makeDeletedRecipes(1) }];
+        render(<Parts election={makeBlockedElection(deleted)} />);
 
         expect(screen.getByText(erase.donateEmpty)).toBeTruthy();
-        expect(screen.queryByText(NONE)).toBeNull();
+        expect(screen.queryByText(NONE_KEEPABLE)).toBeNull();
     });
 
     it('drops the promise into one group while the choice is locked, and gives it back after', () => {
-        const election = blocked([
-            { reason: 'unsaidFixable', recipes: rows(1) },
-            { reason: 'unsaid', recipes: [makeDonatableRecipe({ id: 'd', title: 'Draft' })] },
-            { reason: 'source', recipes: [makeDonatableRecipe({ id: 's', title: 'Stew' })] },
-        ]);
+        const election = makeLockableElection();
         const view = render(<Parts election={election} />);
         expect(screen.getByText(FIXABLE_ONE)).toBeTruthy();
 

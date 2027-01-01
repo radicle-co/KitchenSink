@@ -7,16 +7,9 @@ TEST-CHANGE: `packages/apps/commise/features/account/src/danger/__tests__/Accoun
 - coverage: this file, and `eraseElectionParts.test.tsx`, which holds a row for the old line.
 - reviewer: qse
 
-TEST-CHANGE: `packages/apps/commise/features/account/src/danger/__tests__/AccountEraseDialog.native.test.tsx` blob=48a5b77e2acede5de50b8c375796fe969b7f967d
+TEST-CHANGE: `packages/apps/commise/features/account/src/danger/__tests__/AccountEraseDialog.native.test.tsx` blob=42a0998faee863d1ecd2aaee09bc5b88a7cd269d
 
 - kind: assertionEdit
 - reason: the same change on the phone.
 - coverage: this file, and `eraseElectionParts.native.test.tsx`, which holds a row for the old line.
-- reviewer: qse
-
-TEST-CHANGE: `packages/services/recipe-service/tests/e2e/recipes/notKeepableReason.e2e.test.ts` blob=2642b77956cfa602ea3835a59bc5dd7e911cb8c1
-
-- kind: fixtureEdit
-- reason: a call can be made as a second cook, and the clean-up removes that cook's rows. One row is added.
-- coverage: this file. No earlier assertion changes.
 - reviewer: qse

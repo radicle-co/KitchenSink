@@ -523,6 +523,7 @@ describe('AccountEraseDialog (native) — recipes that hold a private food (priv
 
         expect(screen.getByText('None of your private recipes can be kept as they are.')).toBeTruthy();
         expect(screen.queryByText('You have no private recipes to publish. Everything will be deleted.')).toBeNull();
+        expect(screen.getByText('My oat bake')).toBeTruthy();
         expect(screen.queryByRole('checkbox')).toBeNull();
     });
 

@@ -181,7 +181,7 @@ Previews that share buckets keep their objects when a preview's database is drop
 
 ### U1: Token contracts, `PublicReaderKeyStack`, the signer
 
-- [x] T025 {U1} [P] Unit test: claims built, per `contracts/publicReaderToken.md`, in `RC/src/__tests__/publicReaderToken.test.ts` and `RS/src/publicRead/__tests__/publicReaderToken.signer.test.ts`.
+- [ ] T025 {U1} [P] Unit test: claims built and parsed, per `contracts/publicReaderToken.md`, in `RC/src/__tests__/publicReaderToken.test.ts` and `RS/src/publicRead/__tests__/publicReaderToken.signer.test.ts`.
     - `kid` is the thumbprint of the JWK, `iat` is now, `exp` is `iat + 60`, and `sub` is the service's.
 - [ ] T026 {U1} [P] Synth test: the secret is not in the template, the SSM outputs exist, and the provisioner is not in the VPC, in `IG/__tests__/PublicReaderKeyStack.test.ts`.
     - A pointer outside the trusted set is refused.
@@ -192,7 +192,7 @@ Previews that share buckets keep their objects when a preview's database is drop
     - `RC/src/publicReaderToken.ts`
     - `RS/src/publicRead/publicReaderToken.signer.ts`
     - `IG/lib/platform/PublicReaderKeyStack.ts`
-    - `IG/src/publicReaderSigningKey/handler.ts` (Ed25519, not in the VPC). Add it to the entry points of `IG/esbuild.mjs`. `IG/src/signingKey/signingKeyProvisioner.ts` takes the kind of key as a Strategy, and no copy of it is made
+    - `IG/src/publicReaderSigningKey/handler.ts` (Ed25519, not in the VPC). Add it to the entry points of `IG/esbuild.mjs`. `IG/src/remoteSearchSigningKey/signingKeyProvisioner.ts` takes the kind of key as a Strategy, and no copy of it is made
     - A unit test on the real handler: its answer and its log line are compared whole and hold no private part. For a damaged stored value, the error equals the fixed message and has no `cause`. A search for the whole `d` proves nothing, because a parse error quotes only a part of it. Red: add the cause
     - The provisioner's life rows, as one table over both kinds of key: Create over CloudFormation's random value, and over no value, writes one key and answers its public half (red: treat a parse error as a refusal). Create over a stored key keeps it. Create over a JSON object that is not a usable key is refused and writes nothing (`ed25519Jwk` only; for `rsa2048Pem` the row is a PEM key that is not usable). Update keeps the key and answers the same public key. Update of a secret that lost its key is refused. Delete touches nothing. Red: write always
     - `RS/src/config/config.types.ts` and `loadConfig.ts` (signing key), with failing rows first in the existing `RS/src/config/__tests__/loadConfig.test.ts`: with the key missing, not JSON, or of the wrong kind, the config loads, and the log line, compared whole, is the fixed message with no `cause`. Red: let the parse error through, and add the cause

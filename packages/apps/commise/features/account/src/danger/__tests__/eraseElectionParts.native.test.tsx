@@ -107,6 +107,85 @@ describe('eraseElectionParts (native)', () => {
     });
 });
 
+describe('eraseElectionParts (native) — why a recipe cannot be kept', () => {
+    const rows = (count: number) =>
+        Array.from({ length: count }, (_, index) => makeDonatableRecipe({ id: `r${index}`, title: `Recipe ${index}` }));
+    const blocked = (
+        deleted: Extract<EraseElection, { state: 'complete' }>['deleted'],
+        noneKeepable?: true,
+    ): EraseElection => ({
+        state: 'complete',
+        offered: [],
+        deleted,
+        ...(noneKeepable === undefined ? {} : { noneKeepable }),
+    });
+    const FIXABLE_ONE =
+        'You haven’t said where it’s from. If you wrote it, you can keep it: before you erase your data, open it and make it public.';
+    const FIXABLE_MANY =
+        'You haven’t said where these are from. If you wrote one, you can keep it: before you erase your data, open it and make it public.';
+    const UNSAID_MANY = 'You haven’t said where these are from, so they can’t be public.';
+    const NONE = 'None of your private recipes can be kept as they are.';
+
+    it.each([
+        ['unsaidFixable', FIXABLE_ONE, FIXABLE_MANY],
+        ['unsaid', 'You haven’t said where it’s from, so it can’t be public.', UNSAID_MANY],
+        [
+            'source',
+            'It was saved with a source, such as a web page or a book, so it can’t be public.',
+            'These were saved with a source, such as a web page or a book, so they can’t be public.',
+        ],
+        [
+            'fromPerson',
+            'You said that it’s from another person, so it can’t be public.',
+            'You said that these are from another person, so they can’t be public.',
+        ],
+        ['other', 'It can’t be public.', 'These can’t be public.'],
+    ] as const)('says the %s sentence for one and for two', (reason, one, many) => {
+        render(<Parts election={blocked([{ reason, recipes: rows(1) }])} />);
+        expect(screen.getByText(one)).toBeTruthy();
+        cleanup();
+
+        render(<Parts election={blocked([{ reason, recipes: rows(2) }])} />);
+        expect(screen.getByText(many)).toBeTruthy();
+    });
+
+    it('says none of the private recipes can be kept, and not that there are none', () => {
+        render(<Parts election={blocked([{ reason: 'unsaidFixable', recipes: rows(1) }], true)} />);
+
+        expect(screen.getByText(NONE)).toBeTruthy();
+        expect(screen.queryByText(erase.donateEmpty)).toBeNull();
+        expect(screen.getByText('Recipe 0')).toBeTruthy();
+    });
+
+    it('keeps today’s line when no private recipe is among the deleted ones', () => {
+        render(<Parts election={blocked([{ reason: 'hidden', recipes: rows(1) }])} />);
+
+        expect(screen.getByText(erase.donateEmpty)).toBeTruthy();
+        expect(screen.queryByText(NONE)).toBeNull();
+    });
+
+    it('drops the promise into one group while the choice is locked, and gives it back after', () => {
+        const election = blocked([
+            { reason: 'unsaidFixable', recipes: rows(1) },
+            { reason: 'unsaid', recipes: [makeDonatableRecipe({ id: 'd', title: 'Draft' })] },
+            { reason: 'source', recipes: [makeDonatableRecipe({ id: 's', title: 'Stew' })] },
+        ]);
+        const view = render(<Parts election={election} />);
+        expect(screen.getByText(FIXABLE_ONE)).toBeTruthy();
+
+        view.rerender(<Parts election={election} disabled />);
+        expect(screen.queryByText(FIXABLE_ONE)).toBeNull();
+        expect(screen.getAllByText(UNSAID_MANY)).toHaveLength(1);
+        expect(screen.getByText('Recipe 0')).toBeTruthy();
+        expect(screen.getByText('Draft')).toBeTruthy();
+        expect(screen.getByText('3 recipes can’t be kept as they are.')).toBeTruthy();
+
+        view.rerender(<Parts election={election} />);
+        expect(screen.getByText(FIXABLE_ONE)).toBeTruthy();
+        expect(screen.queryByText(UNSAID_MANY)).toBeNull();
+    });
+});
+
 describe('eraseElectionParts (native) — the locked choice', () => {
     const whole: EraseElection = {
         state: 'complete',

@@ -40,17 +40,19 @@ const MEASURED = [
     ['light', 'muted', '#E9EDF2', '#D4D8DD', 1.22],
     ['light', 'paperRaised', '#FFFFFF', '#E8E8E9', 1.22],
     ['light', 'inverse', '#171B20', '#2E3236', 1.34],
+    ['light', 'ringing', '#FBD080', '#E4BE76', 1.2],
     ['dark', 'canvas', '#0E161E', '#293037', 1.37],
     ['dark', 'paper', '#172029', '#303941', 1.4],
     ['dark', 'paperOverlay', '#26313D', '#3E4853', 1.42],
     ['dark', 'muted', '#212B36', '#39434D', 1.42],
     ['dark', 'paperRaised', '#212B36', '#39434D', 1.42],
     ['dark', 'inverse', '#EBEFF2', '#D2D6D9', 1.26],
+    ['dark', 'ringing', '#EFBA64', '#D5A75C', 1.25],
 ] as const;
 
 describe('SURFACE_TONES', () => {
-    it('covers canvas, paper, paperRaised, paperOverlay, muted and inverse, and nothing else', () => {
-        const all = ['canvas', 'inverse', 'muted', 'paper', 'paperOverlay', 'paperRaised'];
+    it('covers canvas, paper, paperRaised, paperOverlay, muted, inverse and ringing, and nothing else', () => {
+        const all = ['canvas', 'inverse', 'muted', 'paper', 'paperOverlay', 'paperRaised', 'ringing'];
 
         expect([...SURFACE_TONE_NAMES].sort()).toEqual(all);
         expect(Object.keys(SURFACE_TONES).sort()).toEqual(all);
@@ -63,15 +65,22 @@ describe('SURFACE_TONES', () => {
         expect(SURFACE_TONES.muted.fill).toBe('surfaceMuted');
         expect(SURFACE_TONES.paperRaised.fill).toBe('paperRaised');
         expect(SURFACE_TONES.inverse.fill).toBe('inverse');
+        expect(SURFACE_TONES.ringing.fill).toBe('ringing');
     });
 
     // §10b: inverse presses with its OWN ink (inverseInk) laid over it, since the page ink would vanish on a charcoal fill.
     it('lays the inverse surface’s own ink over it, and the page ink over every other', () => {
         expect(SURFACE_TONES.inverse.ink).toBe('inverseInk');
 
-        for (const name of SURFACE_TONE_NAMES.filter((tone) => tone !== 'inverse')) {
+        for (const name of SURFACE_TONE_NAMES.filter((tone) => tone !== 'inverse' && tone !== 'ringing')) {
             expect(SURFACE_TONES[name].ink, name).toBe('ink');
         }
+    });
+
+    // D191: amber is light in both themes, so its ink and its focus ring are the charcoal made for it.
+    it('lays onRinging over the ringing surface, and rings a control on it in onRinging', () => {
+        expect(SURFACE_TONES.ringing.ink).toBe('onRinging');
+        expect(SURFACE_TONES.ringing.ring).toBe('onRinging');
     });
 
     for (const [scheme, { colors, press }] of Object.entries(THEMES)) {
@@ -214,6 +223,9 @@ describe('pressToneOf: the press of a control that paints its own fill', () => {
 
     it('moves a paper control on the inverse surface to the paper wash, and no other tone', () => {
         expect(pressToneOf('inverse', 'paper')).toBe('paper');
-        expect(SURFACE_TONE_NAMES.filter((tone) => pressToneOf(tone, 'paper') !== tone)).toEqual(['inverse']);
+        expect(SURFACE_TONE_NAMES.filter((tone) => pressToneOf(tone, 'paper') !== tone)).toEqual([
+            'inverse',
+            'ringing',
+        ]);
     });
 });

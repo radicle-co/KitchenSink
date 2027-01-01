@@ -116,10 +116,11 @@ describe('the press of a control that paints its own paper fill (componentFixes 
 });
 
 describe('the focus ring a surface states (D117)', () => {
-    it('is inverseAction on the inverse surface and focusRing on every other, which nesting relies on', () => {
+    it('is its own on the inverse and ringing surfaces and focusRing on every other, which nesting relies on', () => {
         expect(propertyOf(surfaceToneClass('inverse'), RING_VAR)).toBe('var(--color-inverse-action)');
+        expect(propertyOf(surfaceToneClass('ringing'), RING_VAR)).toBe('var(--color-on-ringing)');
 
-        for (const name of SURFACE_TONE_NAMES.filter((tone) => tone !== 'inverse')) {
+        for (const name of SURFACE_TONE_NAMES.filter((tone) => tone !== 'inverse' && tone !== 'ringing')) {
             expect(propertyOf(surfaceToneClass(name), RING_VAR), name).toBe('var(--color-focus-ring)');
         }
     });

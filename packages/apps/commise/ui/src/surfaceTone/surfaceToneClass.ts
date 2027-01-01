@@ -49,6 +49,10 @@ export const SURFACE_TONE_CLASS: Readonly<Record<SurfaceTone, string>> = {
         'bg-inverse [--cm-surface:var(--color-inverse)] [--cm-press:var(--color-press-inverse)] [--cm-paper-press:var(--color-press-paper)] ' +
         '[--cm-ring:var(--color-inverse-action)] ' +
         '[--cm-chip-fill:var(--color-chip-fill-inverse)] [--cm-chip-press:var(--color-chip-press-inverse)]',
+    ringing:
+        'bg-ringing [--cm-surface:var(--color-ringing)] [--cm-press:var(--color-press-ringing)] [--cm-paper-press:var(--color-press-paper)] ' +
+        '[--cm-ring:var(--color-on-ringing)] ' +
+        '[--cm-chip-fill:var(--color-chip-fill-ringing)] [--cm-chip-press:var(--color-chip-press-ringing)]',
     muted:
         'bg-surface-muted [--cm-surface:var(--color-surface-muted)] [--cm-press:var(--color-press-muted)] [--cm-paper-press:var(--color-press-muted)] ' +
         '[--cm-ring:var(--color-focus-ring)] ' +

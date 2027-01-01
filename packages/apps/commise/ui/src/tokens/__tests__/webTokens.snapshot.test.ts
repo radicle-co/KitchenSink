@@ -68,6 +68,7 @@ describe('web tokens — byte-identical values and order', () => {
             lg: '0 2px 4px rgba(10,20,30,0.08), 0 8px 22px rgba(10,20,30,0.12)',
             xl: '0 12px 30px rgba(10,20,30,0.18)',
             glow: '0 0 0 3px rgba(50,92,127,0.25)',
+            up: '0 -1px 2px rgba(20,44,66,0.1), 0 -8px 26px rgba(20,44,66,0.13)',
         });
     });
 
@@ -223,6 +224,7 @@ describe('web tokens — generated theme.css artifact', () => {
               --shadow-lg: 0 2px 4px rgba(10,20,30,0.08), 0 8px 22px rgba(10,20,30,0.12);
               --shadow-xl: 0 12px 30px rgba(10,20,30,0.18);
               --shadow-glow: 0 0 0 3px rgba(50,92,127,0.25);
+              --shadow-up: 0 -1px 2px rgba(20,44,66,0.1), 0 -8px 26px rgba(20,44,66,0.13);
               --background-image-hero: linear-gradient(180deg, #EFF3F6 0%, #EFF3F6 100%);
               --color-canvas: #EFF3F6;
               --color-paper: #FCFDFF;
@@ -274,6 +276,7 @@ describe('web tokens — generated theme.css artifact', () => {
               --color-press-paper-overlay: #e8e8e9;
               --color-press-muted: #d4d8dd;
               --color-press-inverse: #2e3236;
+              --color-press-ringing: #e4be76;
               --color-chip-fill-canvas: #E9EDF2;
               --color-chip-press-canvas: #d4d8dd;
               --color-chip-fill-paper: #E9EDF2;
@@ -286,6 +289,8 @@ describe('web tokens — generated theme.css artifact', () => {
               --color-chip-press-muted: #e5e6e9;
               --color-chip-fill-inverse: #E9EDF2;
               --color-chip-press-inverse: #d4d8dd;
+              --color-chip-fill-ringing: #E9EDF2;
+              --color-chip-press-ringing: #d4d8dd;
               --text-large-title: clamp(1.75rem, 1.75rem + 0cqi, 1.75rem);
               --text-large-title--line-height: calc(32 / 28);
               --text-large-title--font-weight: 600;
@@ -464,6 +469,7 @@ describe('web tokens — generated theme.css artifact', () => {
                   --color-press-paper-overlay: #3e4853;
                   --color-press-muted: #39434d;
                   --color-press-inverse: #d2d6d9;
+                  --color-press-ringing: #d5a75c;
                   --color-chip-fill-canvas: #212B36;
                   --color-chip-press-canvas: #39434d;
                   --color-chip-fill-paper: #212B36;
@@ -476,6 +482,8 @@ describe('web tokens — generated theme.css artifact', () => {
                   --color-chip-press-muted: #303941;
                   --color-chip-fill-inverse: #212B36;
                   --color-chip-press-inverse: #39434d;
+                  --color-chip-fill-ringing: #212B36;
+                  --color-chip-press-ringing: #39434d;
                   --color-background: #0E161E;
                   --color-foreground: #EBEFF2;
                   --color-card: #172029;

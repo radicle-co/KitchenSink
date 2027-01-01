@@ -277,6 +277,7 @@ describe('the surface-tone sub-themes (audit H3)', () => {
             const derived = SURFACE_TONE_NAMES.filter((tone) => SURFACE_TONES[tone].ink !== 'ink');
 
             expect(derived).toContain('inverse');
+            expect(derived).toContain('ringing');
 
             for (const tone of derived) {
                 const theme = (tamaguiThemes as Readonly<Record<string, Readonly<Record<string, string>>>>)[
@@ -291,9 +292,11 @@ describe('the surface-tone sub-themes (audit H3)', () => {
         },
     );
 
-    it('is the only place an inverse surface’s ink differs from the page’s', () => {
+    it('gives the inverse and ringing surfaces an ink of their own, unlike the page’s', () => {
         expect(tamaguiThemes['light_inverse'].ink).toBe(role.inverseInk);
         expect(tamaguiThemes['dark_inverse'].ink).toBe(roleDark.inverseInk);
         expect(tamaguiThemes['light_paper'].ink).toBe(role.ink);
+        expect(tamaguiThemes['light_ringing'].ink).toBe(role.onRinging);
+        expect(tamaguiThemes['dark_ringing'].ink).toBe(roleDark.onRinging);
     });
 });

@@ -10,14 +10,13 @@
  * @pattern Mediator — the timer store, the sound and the copy meet here
  */
 import { fillTemplate } from '@commise/i18n';
-import { useMessages, useRouteLocale } from '@commise/i18n/react';
+import { useMessages } from '@commise/i18n/react';
 import type { RingingTimer } from '@kitchensink/cooking-core';
 import { useState } from 'react';
 
 import { useAlarmSoundDriver } from '../../alarm/useAlarmSoundDriver.js';
 import { cookingMessages } from '../../messages.js';
 import { useCookingTimers } from '../../timer/useCookingTimers.js';
-import { useTimerStore } from '../../timer/useTimerStore.js';
 import { timerSectionMessages } from '../timerSectionMessages.js';
 import { timerIdentityOf, type TimerRecipe } from '../trayRows.js';
 
@@ -52,8 +51,6 @@ const ringOf = ({ id, run }: RingingTimer): string => `${id}:${String(run)}`;
 export function useRinging({ sectionShown, recipeId, recipeOf }: RingingInput): RingingAnnouncement {
     const copy = useMessages(timerSectionMessages);
     const cooking = useMessages(cookingMessages);
-    const locale = useRouteLocale();
-    const store = useTimerStore();
     const { alarmQueue } = useCookingTimers();
     const head = alarmQueue.at(0);
 
@@ -68,15 +65,7 @@ export function useRinging({ sectionShown, recipeId, recipeOf }: RingingInput): 
 
     if (fresh.length > 0) {
         const words = fresh.map((timer) => {
-            const who = timerIdentityOf(timer, {
-                state: store.getSnapshot(),
-                recipeId,
-                recipeOf,
-                nowMs: timer.endedAt,
-                copy,
-                cooking,
-                locale,
-            });
+            const who = timerIdentityOf(timer, { recipeId, recipeOf, copy, cooking });
             const where =
                 who.recipe ??
                 (who.isFallback ? undefined : fillTemplate(cooking.timer.stepLabel, { n: who.step.number }));

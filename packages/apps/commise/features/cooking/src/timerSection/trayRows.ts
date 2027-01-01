@@ -55,7 +55,7 @@ export interface TimerIdentity {
  */
 export function timerIdentityOf(
     timer: ActiveTimer,
-    { recipeId, recipeOf, copy, cooking }: TimerViewInput,
+    { recipeId, recipeOf, copy, cooking }: Pick<TimerViewInput, 'recipeId' | 'recipeOf' | 'copy' | 'cooking'>,
 ): TimerIdentity {
     const recipe = recipeOf(timer.recipeId);
     const step = timerStepOf(timer, recipe && { id: timer.recipeId, steps: recipe.steps });

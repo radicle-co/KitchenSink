@@ -1,6 +1,8 @@
 /**
  * @module openLayout — how high the open timer section is, whether the step stays on the page, and where the heading
  * stands, by arithmetic on the room (spec section 17, D176, D183, D190; KTD18). No screen measures first.
+ * It measures the redesigned page, whose ingredients column starts at 1024 px (`hasAsideColumn`). The screen of today
+ * keeps `TWO_COLUMN` (800 px) until `specs/008-cooking-mode/tasks.md` T-032 replaces it.
  *
  * @pattern Specification — one pure rule with every number of the open section
  */

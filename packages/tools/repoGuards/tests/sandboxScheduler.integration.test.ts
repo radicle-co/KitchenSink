@@ -254,6 +254,10 @@ const thrown = (errorType: string, errorMessage: string, trace: readonly string[
     response: JSON.stringify({ errorType, errorMessage, trace }),
 });
 
+/** The function's list of failures, in the text its `SchedulerRunFailedError` makes. */
+const failedRules = (...errors: string[]): CliAnswer =>
+    thrown('SchedulerRunFailedError', `sandbox-scheduler sync failed: ${errors.join('; ')}`);
+
 const GOOD: CliAnswer = { response: '{"action":"sync","warnings":[],"errors":[]}' };
 const FOUND: CliAnswer = { stdout: LIVE.functionName };
 const LOOKUP_BUSY = cliError('Throttling', 'ListExports', 'Rate exceeded');
@@ -283,6 +287,14 @@ const BUSY_FORMS: readonly Busy[] = [
         thrown('RequestLimitExceeded', 'Request limit exceeded.'),
         'Request limit exceeded.',
     ],
+    ['a list of one', 'invokes', failedRules('rule enable a: Rate exceeded'), 'Rate exceeded'],
+    [
+        'a list of several',
+        'invokes',
+        failedRules('rule enable a: Rate exceeded.', 'rule disable b: Request limit exceeded.'),
+        'Request limit exceeded.',
+    ],
+    ['a list in small and capital letters', 'invokes', failedRules('rule disable b: rate EXCEEDED'), 'rate EXCEEDED'],
 ];
 
 describe('sandboxScheduler.sh: Amazon answers "too many requests"', () => {
@@ -326,6 +338,17 @@ describe('sandboxScheduler.sh: Amazon answers "too many requests"', () => {
             { ...LIVE, invokes: [{ exit: 255, stderr: 'Read timeout on endpoint URL\n' }] },
             1,
         ],
+        [
+            'a list holds a busy rule AND another fault',
+            { ...LIVE, invokes: [failedRules('rule enable a: Rate exceeded', 'rule disable b: not authorized')] },
+            1,
+        ],
+        [
+            'a busy text does not end its part of a list',
+            { ...LIVE, invokes: [failedRules('rule enable a: Rate exceeded for a while')] },
+            1,
+        ],
+        ['a list holds no failure at all', { ...LIVE, invokes: [failedRules()] }, 1],
         [
             'a busy word stands only in the trace of another fault',
             { ...LIVE, invokes: [thrown('Error', 'boom', ['Throttling: Rate exceeded'])] },

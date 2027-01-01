@@ -4,7 +4,7 @@ import { describe, expect, it } from 'vitest';
 import { makeFactsSheet as sheetOf } from '../__fixtures__/makeFactsSheet.js';
 import { makeOutputLanguage } from '../__fixtures__/makeOutputLanguage.js';
 import { digitTimesOf, type DigitTime } from '../digitTimes.js';
-import { buildFactsSheet } from '../factsSheet.js';
+import { buildFactsSheet, stepReader } from '../factsSheet.js';
 
 type FactName = 'amounts' | 'temperatures' | 'times' | 'ingredients';
 
@@ -286,5 +286,19 @@ describe('buildFactsSheet', () => {
         ['-18C', '-18F'],
     ])('gives %s and %s the same facts', (one, other) => {
         expect(same(one, other)).toBe(true);
+    });
+});
+
+describe('stepReader', () => {
+    it('says where in the reading copy each fact stands, and reads no number of a time a second time', () => {
+        const read = stepReader({ language: makeOutputLanguage('en'), ingredientNames: ['eggs'] }, digitTimesOf);
+        const { copy, facts: found } = read('Boil 2\u00a0eggs for 1 h 30 min at 180 °C.');
+
+        expect(found.map(({ kind, at, length }) => [kind, copy.slice(at, at + length)])).toStrictEqual([
+            ['amount', '2'],
+            ['temperature', '180 °C'],
+            ['time', '1 h 30 min'],
+            ['ingredient', 'eggs'],
+        ]);
     });
 });

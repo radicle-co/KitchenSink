@@ -2,13 +2,10 @@
  * Where the facts of a recipe stand in its steps, as our own readers find them, for the owner's page. A step is cut
  * into pieces; the marked ones are facts.
  */
-import { digitMeasuresOf, TEMPERATURE_SCALES } from '@kitchensink/recipe-core/step-writing/digit-measures';
 import { digitTimesOf } from '@kitchensink/recipe-core/step-writing/digit-times';
 import { factCheck, factKey, type FactValue } from '@kitchensink/recipe-core/step-writing/fact-check';
-import { buildFactsSheet } from '@kitchensink/recipe-core/step-writing/facts-sheet';
-import { nameFinder } from '@kitchensink/recipe-core/step-writing/names-in-text';
+import { buildFactsSheet, stepReader } from '@kitchensink/recipe-core/step-writing/facts-sheet';
 import { parseOutputLanguage, type OutputLanguage } from '@kitchensink/recipe-core/step-writing/output-language';
-import { readingCopyOf } from '@kitchensink/recipe-core/step-writing/reading-copy';
 
 import { BakeOffRefusal } from './refusal.js';
 
@@ -25,29 +22,44 @@ interface Place {
     readonly value: string;
 }
 
+interface Marked {
+    readonly steps: readonly (readonly Segment[])[];
+    /** Every value that has a mark. */
+    readonly shown: ReadonlySet<string>;
+}
+
 /** Cut `text` at the places. Of two places that cross, the first one stands. Pure. */
-function cut(
-    text: string,
-    places: readonly Place[],
-    differing: ReadonlySet<string>,
-    shown: Set<string>,
-): readonly Segment[] {
-    const segments: Segment[] = [];
+function cut(text: string, places: readonly Place[]): { readonly taken: readonly Place[]; readonly rest: string } {
+    const taken: Place[] = [];
     let done = 0;
 
-    for (const { at, length, value } of [...places].sort((a, b) => a.at - b.at || b.length - a.length)) {
-        if (at >= done) {
-            const mark = differing.has(value) ? 'one' : 'found';
-
-            segments.push({ text: text.slice(done, at) }, { text: text.slice(at, at + length), mark });
-            done = at + length;
-            shown.add(value);
+    for (const place of [...places].sort((a, b) => a.at - b.at || b.length - a.length)) {
+        if (place.at >= done) {
+            taken.push(place);
+            done = place.at + place.length;
         }
     }
 
-    segments.push({ text: text.slice(done) });
+    return { taken, rest: text.slice(done) };
+}
 
-    return segments.filter((segment) => segment.text !== '');
+/** The pieces of one text, each taken place with its mark. Pure. */
+function segmentsOf(
+    text: string,
+    taken: readonly Place[],
+    rest: string,
+    differing: ReadonlySet<string>,
+): readonly Segment[] {
+    const segments = taken.flatMap(({ at, length, value }, index): Segment[] => {
+        const before = taken[index - 1];
+
+        return [
+            { text: text.slice(before === undefined ? 0 : before.at + before.length, at) },
+            { text: text.slice(at, at + length), mark: differing.has(value) ? 'one' : 'found' },
+        ];
+    });
+
+    return [...segments, { text: rest }].filter((segment) => segment.text !== '');
 }
 
 /** The owner reads English only. Pure. */
@@ -61,54 +73,29 @@ function english(): OutputLanguage {
     return language;
 }
 
+/** Pure. */
+function marked(steps: readonly string[], names: readonly string[], differing: ReadonlySet<string>): Marked {
+    const read = stepReader({ language: english(), ingredientNames: names }, digitTimesOf);
+    const cuts = steps.map((step) => {
+        const { copy, facts } = read(step);
+        const places = facts.map((found) => ({ at: found.at, length: found.length, value: factKey(found) }));
+
+        return { copy, ...cut(copy, places) };
+    });
+
+    return {
+        steps: cuts.map(({ copy, taken, rest }) => segmentsOf(copy, taken, rest, differing)),
+        shown: new Set(cuts.flatMap(({ taken }) => taken.map((place) => place.value))),
+    };
+}
+
 /**
  * @param steps - The steps of one side.
  * @param names - The names of the recipe's ingredient lines.
- * @param differing - The values that get the other mark.
- * @param shown - Gets every value that has a mark.
- * @returns The pieces of each step of the copy our check reads. Pure but for `shown`.
+ * @returns The pieces of each step of the copy our check reads. Pure.
  */
-export function markFacts(
-    steps: readonly string[],
-    names: readonly string[],
-    differing: ReadonlySet<string> = new Set(),
-    shown: Set<string> = new Set(),
-): readonly (readonly Segment[])[] {
-    const language = english();
-    const findNames = nameFinder(names, language);
-    // The sheet knows which ingredient each amount ties to, in the reading order of the amounts.
-    const sheet = buildFactsSheet({ language, ingredientNames: names, steps }, digitTimesOf);
-
-    return steps.map((step, index) => {
-        const copy = readingCopyOf(step);
-        const times = digitTimesOf(copy).map((time) => ({
-            ...time,
-            value: factKey({ kind: 'time', fact: time }),
-        }));
-        const found = findNames(copy).map((hit) => ({
-            ...hit,
-            value: factKey({ kind: 'ingredient', fact: hit.name }),
-        }));
-        const amounts = [...(sheet.steps.at(index)?.amounts ?? [])];
-        const inTime = (at: number): boolean => times.some((time) => at >= time.at && at < time.at + time.length);
-        const measures = digitMeasuresOf(copy)
-            .filter(({ at }) => !inTime(at))
-            .map(({ at, length, low, high, unit }) => {
-                const scale = TEMPERATURE_SCALES.get(unit);
-                const value =
-                    scale === undefined
-                        ? factKey({
-                              kind: 'amount',
-                              fact: { low, high, unit, ingredient: amounts.shift()?.ingredient ?? null },
-                          })
-                        : factKey({ kind: 'temperature', fact: { low, high, scale } });
-
-                return { at, length, value };
-            });
-
-        // A time comes before the numbers inside it, so the whole time is one mark.
-        return cut(copy, [...times, ...found, ...measures], differing, shown);
-    });
+export function markFacts(steps: readonly string[], names: readonly string[]): readonly (readonly Segment[])[] {
+    return marked(steps, names, new Set()).steps;
 }
 
 /**
@@ -129,14 +116,13 @@ export function markPair(
 
     const side = (steps: readonly string[], facts: readonly FactValue[]): readonly (readonly Segment[])[] => {
         const differing = new Set(facts.map(factKey));
-        const shown = new Set<string>();
-        const marked = markFacts(steps, names, differing, shown);
+        const { steps: pieces, shown } = marked(steps, names, differing);
 
         if ([...differing].some((value) => !shown.has(value))) {
             throw new BakeOffRefusal(`${recipeId}: a difference gets no mark`);
         }
 
-        return marked;
+        return pieces;
     };
 
     return { source: side(sourceSteps, differs.missing), version: side(versionSteps, differs.added) };

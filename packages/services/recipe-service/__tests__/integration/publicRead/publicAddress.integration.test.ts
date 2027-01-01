@@ -66,7 +66,9 @@ async function ask(app: BootedServiceApp, path: string, headers: Record<string, 
     return {
         status: response.status,
         body: await response.text(),
-        headers: Object.fromEntries([...response.headers].filter(([name]) => !PER_REQUEST_HEADERS.has(name))),
+        headers: Object.fromEntries(
+            [...response.headers].map(([name, value]) => [name, PER_REQUEST_HEADERS.has(name) ? 'changes' : value]),
+        ),
     };
 }
 

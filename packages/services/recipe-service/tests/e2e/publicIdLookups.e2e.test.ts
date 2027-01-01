@@ -32,6 +32,7 @@ describe('the public address lookups against PostgreSQL', () => {
     let dal: PublicAddressDal;
     let app: BootedRecipeApp;
     const recipeIds: string[] = [];
+    const endedIds: string[] = [];
 
     async function makeRecipe(
         columns: Record<string, unknown> = {},
@@ -53,6 +54,7 @@ describe('the public address lookups against PostgreSQL', () => {
     }
 
     async function endId(publicId: string): Promise<void> {
+        endedIds.push(publicId);
         await pool.query('INSERT INTO recipe_retired_public_ids (public_id) VALUES ($1)', [publicId]);
         await pool.query('DELETE FROM recipe_public_ids WHERE public_id = $1', [publicId]);
     }
@@ -72,6 +74,7 @@ describe('the public address lookups against PostgreSQL', () => {
 
     afterAll(async () => {
         await pool.query('DELETE FROM recipes WHERE id = ANY($1::uuid[])', [recipeIds]);
+        await pool.query('DELETE FROM recipe_retired_public_ids WHERE public_id = ANY($1::uuid[])', [endedIds]);
         await app.close();
         await pool.end();
     });

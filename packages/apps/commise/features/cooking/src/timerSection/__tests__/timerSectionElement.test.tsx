@@ -172,6 +172,8 @@ describe('the open section', () => {
         expect(grounds).toEqual(['ringing', 'ringing', 'paperRaised']);
         expect(container.querySelectorAll('[data-ground] [data-ground]')).toHaveLength(0);
         expect(container.querySelectorAll('.h-px.bg-on-ringing')).toHaveLength(1);
+        // The line lies on the top edge of the second amber area, outside the row's pads.
+        expect(container.querySelectorAll('[data-ground="ringing"] > .h-px:first-child')).toHaveLength(1);
     });
 
     it('leaves the heading out where it stands beside the buttons', () => {

@@ -139,7 +139,6 @@ export interface TrayRowsProps {
 export interface TrayRowFrameProps {
     /** The section's side pads on native (px). The web reads `PAGE_CLASS.section`. */
     readonly side: number;
-    readonly ground: 'paperRaised' | 'ringing';
     /** The space above the row (px). */
     readonly above: 8 | 12;
     readonly children: ReactNode;

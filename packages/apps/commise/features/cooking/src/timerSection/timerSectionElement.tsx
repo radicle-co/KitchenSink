@@ -3,6 +3,7 @@
  *
  * @pattern Factory — one switch over the view; the parts take words and presses only
  */
+import { ScrollerArea } from '@commise/ui/fading-scroller';
 import { snugButtonHeight } from '@commise/ui/button';
 import { fillTemplate } from '@commise/i18n';
 import type { ReactElement } from 'react';
@@ -200,15 +201,16 @@ export function timerSectionElement(model: TimerSectionModel, space: SectionRoom
             {heading === 'ownRow' ? trayHeadingElement(model, space) : null}
             <TrayRows label={view.heading}>
                 {view.rows.map((row, index) => (
-                    <TrayRowFrame
-                        key={row.id}
-                        side={frameEdges(space.room).section}
-                        ground={row.kind === 'done' ? 'ringing' : 'paperRaised'}
-                        above={trayRowPadOf(row.kind, view.rows[index - 1]?.kind, narrowest)}
-                    >
+                    // Each row is an area of the scroller of its own, so an amber row is not inside a white one.
+                    <ScrollerArea key={row.id} ground={row.kind === 'done' ? 'ringing' : 'paperRaised'}>
                         {row.kind === 'done' && view.rows[index - 1]?.kind === 'done' ? <DoneRowLine /> : null}
-                        {rowElement(model, row, buttons)}
-                    </TrayRowFrame>
+                        <TrayRowFrame
+                            side={frameEdges(space.room).section}
+                            above={trayRowPadOf(row.kind, view.rows[index - 1]?.kind, narrowest)}
+                        >
+                            {rowElement(model, row, buttons)}
+                        </TrayRowFrame>
+                    </ScrollerArea>
                 ))}
             </TrayRows>
         </TimerTray>

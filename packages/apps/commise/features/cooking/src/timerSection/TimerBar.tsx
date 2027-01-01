@@ -1,4 +1,5 @@
 import { FOCUS_RING_CLASS } from '@commise/ui/focus-ring';
+import { gapCss } from '@commise/ui/gap';
 import type { FC } from 'react';
 
 import { PAGE_CLASS } from '../page/pageLayout.js';
@@ -35,11 +36,14 @@ export const TimerBar: FC<TimerBarProps> = ({
         aria-expanded={false}
         aria-label={spoken}
         onClick={onPress}
-        className={`flex w-full flex-col gap-[12px] py-[16px] text-start ${PAGE_CLASS.section} ${FOCUS_RING_CLASS.inset}`}
+        className={`flex w-full flex-col gap-[12px] pt-[8px] text-start ${PAGE_CLASS.section} ${FOCUS_RING_CLASS.inset}`}
         {...useTimerFocus<HTMLButtonElement>(TIMER_SECTION_FOCUS_ID)}
     >
         <GrabBar fill="lineControl" />
-        <span className="flex w-full flex-wrap items-baseline gap-x-[12px]">
+        <span
+            className="flex min-h-[max(48px,1.5rem+16px)] w-full flex-wrap content-center items-baseline"
+            style={{ columnGap: gapCss('between', 'timerFigure') }}
+        >
             <span className="font-display text-timer-figure text-ink">{time}</span>
             {pausedWord === undefined ? null : <span className="text-body text-ink-muted">{pausedWord}</span>}
             {name === undefined ? null : (

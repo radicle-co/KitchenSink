@@ -21,17 +21,21 @@ import { TimerBar } from '../TimerBar.native.js';
 import { TIMER_SECTION_FOCUS_ID } from '../timerFocusIds.js';
 import { TimerLine } from '../TimerLine.native.js';
 
+const viewport = vi.hoisted(() => ({ width: 390, height: 844 }));
+
 // react-native-web does not implement `sendAccessibilityEvent`; the focus move is asserted as the call it makes.
 vi.mock('react-native', async (importOriginal) => {
     const actual = await importOriginal<typeof import('react-native')>();
 
     return {
         ...actual,
+        useWindowDimensions: () => ({ ...actual.useWindowDimensions(), ...viewport }),
         AccessibilityInfo: { ...actual.AccessibilityInfo, sendAccessibilityEvent: vi.fn() },
     };
 });
 
 afterEach(() => {
+    Object.assign(viewport, { width: 390, height: 844 });
     cleanup();
     vi.mocked(AccessibilityInfo.sendAccessibilityEvent).mockClear();
 });
@@ -186,5 +190,40 @@ describe('DoneBar', () => {
             store.request(TIMER_SECTION_FOCUS_ID);
         });
         expect(AccessibilityInfo.sendAccessibilityEvent).toHaveBeenCalledWith(bar(), 'focus');
+    });
+});
+
+describe('the closed section', () => {
+    const style = (testId: string, property: Parameters<typeof resolvedStyle>[1]) =>
+        resolvedStyle(screen.getByTestId(testId), property);
+
+    it.each([
+        ['calm', <TimerBar key="calm" {...running()} />, '0', '48px'],
+        ['amber', <DoneBar key="amber" {...done()} />, '12px', '65px'],
+    ])('is as high as the approved page draws the %s bar', (_name, drawn, under, row) => {
+        render(drawn);
+
+        expect(style('bar-body', 'paddingTop')).toBe('8px');
+        expect(style('bar-body', 'paddingBottom')).toBe(under);
+        expect(style('bar-body', 'gap')).toBe('12px');
+        expect(style('bar-row', 'minHeight')).toBe(row);
+    });
+
+    it('sets the parts of one line apart by the size of the time, and "done" half as far from its name', () => {
+        render(<TimerBar {...running()} />);
+        expect(style('bar-row', 'columnGap')).toBe('20px');
+        cleanup();
+        render(<DoneBar {...done()} />);
+        expect(style('bar-head', 'columnGap')).toBe('10px');
+    });
+
+    it.each([
+        [390, 844, 1],
+        [1280, 800, 0],
+    ])('draws the grab bar at %s by %s: %s', (width, height, bars) => {
+        Object.assign(viewport, { width, height });
+        render(<TimerBar {...running()} />);
+
+        expect(screen.queryAllByTestId('grab-bar')).toHaveLength(bars);
     });
 });

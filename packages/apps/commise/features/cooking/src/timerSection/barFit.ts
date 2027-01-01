@@ -42,6 +42,9 @@ export interface BarForm {
     readonly ago: boolean;
 }
 
+/** The height of the bar's row on native at the cook's text size, the web's `min-h-[max(48px,1.5rem+16px)]`. Pure. */
+export const barRowHeight = (scale: number): number => Math.max(48, 24 * scale + 16);
+
 /** The width of words set in a type role at the cook's text size. */
 const widthOf = (text: string, face: LabelFace, role: BarRole, scale: number): number =>
     labelWidth(text, face, typeRole[role].size * scale);

@@ -84,7 +84,7 @@ const draw = () => {
                 <TimerTray onClose={onPress}>
                     <TrayHeading heading="2 timers" close={{ label: 'Close', onPress }} closeBleed={0} side={16} />
                     <TrayRows label="2 timers">
-                        <TrayRowFrame ground="paperRaised" above={8} side={16}>
+                        <TrayRowFrame above={8} side={16}>
                             <Text typeRole="body">A row</Text>
                         </TrayRowFrame>
                     </TrayRows>

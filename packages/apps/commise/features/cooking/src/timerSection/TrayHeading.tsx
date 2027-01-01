@@ -16,7 +16,7 @@ import { useTrayPull } from './useTrayPull.js';
 export const TrayHeading: FC<TrayHeadingProps> = ({ heading, close, closeBleed }) => (
     <div className={`flex touch-none flex-col pt-[8px] ${PAGE_CLASS.section}`} {...useTrayPull('down', close.onPress)}>
         <GrabBar fill="lineControl" />
-        <div className="flex min-h-[max(48px,1.5rem+16px)] items-center justify-between gap-[12px]">
+        <div className="flex min-h-[48px] items-center justify-between gap-[12px]">
             <h2
                 tabIndex={-1}
                 className="text-card-title text-ink-soft"

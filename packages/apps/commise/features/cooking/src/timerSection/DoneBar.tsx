@@ -1,4 +1,5 @@
 import { FOCUS_RING_CLASS } from '@commise/ui/focus-ring';
+import { gapCss } from '@commise/ui/gap';
 import { Surface } from '@commise/ui/surface-tone';
 import type { FC } from 'react';
 
@@ -21,14 +22,18 @@ export const DoneBar: FC<DoneBarProps> = ({ name, doneWord, lines, children, spo
             aria-expanded={false}
             aria-label={spoken}
             onClick={onPress}
-            className={`flex w-full flex-col gap-[12px] py-[16px] text-start ${PAGE_CLASS.section} ${FOCUS_RING_CLASS.inset}`}
+            className={`flex w-full flex-col gap-[12px] pt-[8px] pb-[12px] text-start ${PAGE_CLASS.section} ${FOCUS_RING_CLASS.inset}`}
             {...useTimerFocus<HTMLButtonElement>(TIMER_SECTION_FOCUS_ID)}
         >
             <GrabBar fill="onRinging" />
-            <span className="flex w-full items-center gap-[12px]">
+            {/* As high as the running bar's row, gap and line, so nothing moves when a timer rings. */}
+            <span className="flex min-h-[calc(max(48px,1.5rem+16px)+17px)] w-full items-center gap-[12px]">
                 <RingingBell />
                 <span className="flex min-w-0 grow flex-col">
-                    <span className="flex flex-wrap items-baseline gap-x-[8px]">
+                    <span
+                        className="flex flex-wrap items-baseline"
+                        style={{ columnGap: `calc(${gapCss('between', 'timerFigure')} / 2)` }}
+                    >
                         <span className="break-words font-display text-timer-figure">{name}</span>
                         {doneWord === undefined ? null : (
                             <span className="font-display text-card-title">{doneWord}</span>

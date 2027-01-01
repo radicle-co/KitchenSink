@@ -65,9 +65,12 @@
         "./step-writing/digit-times": "./src/stepWriting/digitTimes.ts",
         "./step-writing/facts-sheet": "./src/stepWriting/factsSheet.ts",
         "./step-writing/fact-check": "./src/stepWriting/factCheck.ts",
+        "./step-writing/language-vote": "./src/stepWriting/languageVote.ts",
+        "./step-writing/sentence-detector": "./src/stepWriting/sentenceDetector.ts",
         "./public-version/job-expiry": "./src/publicVersion/jobExpiry.ts"
     },
     "dependencies": {
+        "eld": "2.1.1",
         "numeric-quantity": "^3.3.1",
         "tldts": "^7.4.11",
         "zod": "^4.6.7"

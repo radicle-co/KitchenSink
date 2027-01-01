@@ -21,9 +21,10 @@ const judged = (recipeId: string, over: Record<string, unknown> = {}) => ({
 const rowSchema = z.record(z.string(), z.unknown());
 const keySchema = z.object({ items: z.array(z.object({ label: z.string(), planted: z.string().nullable() })) });
 const plant = { recipeId: 'e003', model: 'm1', steps: [`Boil ${MARKER}.`], kind: 'lost', where: 'step 1' };
-const plants = [plant, { ...plant, recipeId: 'e004', kind: 'too close' }];
+const copy = { ...plant, recipeId: 'e004', kind: 'too close' };
+const plants = [plant, copy, { ...plant, model: 'hand', kind: 'wrong order' }];
 
-/** A folder with one real result in each of the two parts, one invented one, and one planted answer. */
+/** A folder with one real result in each of the two parts, one invented one, and the planted answers. */
 function makeFolder(rows: readonly unknown[] = [judged('e001'), judged('e002'), judged('w001')]): string {
     const folder = makeSetFolder();
 
@@ -65,7 +66,7 @@ function answer(folder: string, file: string, kind: string): string {
     const key = keySchema.parse(JSON.parse(readFileSync(join(folder, 'readings/one/key.json'), 'utf8')));
     const path = join(folder, file);
 
-    // `kind` is what he calls the planted `lost` one; the other planted one he names rightly.
+    // `kind` is what he calls the planted `lost` one; the other planted ones he names rightly.
     writeFileSync(
         path,
         jsonLines(
@@ -83,11 +84,11 @@ describe('runReading', () => {
     it('packs the passed results of both parts with the planted one, the reader apart from the key', () => {
         const folder = makeFolder();
 
-        expect(run('pack', folder, 'one', '--kind', 'reading', '--model', 'm1')).toBe('4 results to read');
+        expect(run('pack', folder, 'one', '--kind', 'reading', '--model', 'm1')).toBe('5 results to read');
 
         const pack = read(join(folder, 'readings/one/reader/pack.jsonl'));
 
-        expect(pack).toHaveLength(4);
+        expect(pack).toHaveLength(5);
         expect(Object.keys(pack[0] ?? {})).toStrictEqual(['label', 'source', 'version']);
         expect(JSON.stringify(pack)).not.toMatch(/e00\d|"m1"|lost/u);
     });
@@ -286,6 +287,7 @@ describe('runReading', () => {
     it.each([
         ['no planted fault', [], 'm1', 'no planted fault'],
         ['no planted copy', [plant], 'm1', 'too close'],
+        ['no planted wrong order', [plant, copy], 'm1', 'wrong order'],
         ['a model without one result', plants, 'typo', 'typo has no result'],
         ['one planted answer twice', [...plants, plant], 'm1', 'e003 m1 stands twice'],
     ])('refuses a reading with %s', (_, planted, model, message) => {
@@ -410,10 +412,10 @@ describe('runReading', () => {
         writeFileSync(join(folder, 'plants-two.json'), JSON.stringify(plants));
         run('choose', folder, '--list', 'choice', '--model', 'm1');
 
-        // Each pack holds two planted ones too.
-        expect(run('pack', folder, 'one', '--kind', 'reading', '--model', 'm1')).toBe('4 results to read');
+        // Each pack holds the planted ones too.
+        expect(run('pack', folder, 'one', '--kind', 'reading', '--model', 'm1')).toBe('5 results to read');
         expect(run('pack', folder, 'two', '--kind', 'reading', '--model', 'm1', '--list', 'choice')).toBe(
-            '4 results to read',
+            '5 results to read',
         );
 
         const listed = readFileSync(join(folder, 'readings/two/key.json'), 'utf8');

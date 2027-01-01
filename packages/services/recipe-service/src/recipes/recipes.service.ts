@@ -587,6 +587,12 @@ export interface ImportedCreate {
     /** One directive per ingredient line, in line order: the origin the import states and the snapshot line it came from. */
     readonly lineOrigins: readonly LineOriginDirective[];
     /**
+     * Runs INSIDE the recipe's transaction, after the byline read and BEFORE the private-slot lock. The import takes its
+     * own row locks here, so that every writer of an import takes them in one order. Takes locks only: no write and no
+     * network call. A throw rolls the create back.
+     */
+    readonly beforeLocks?: (tx: RecipeTx) => Promise<void>;
+    /**
      * Runs INSIDE the recipe's transaction, right after the recipe row is written, with what was persisted. The import uses it
      * to claim its item (`UPDATE … WHERE saved_at IS NULL`) in the same transaction as the recipe, so two saves of one item
      * cannot both commit, and to store the verdict key of each saved line. A throw rolls the whole create back.
@@ -966,16 +972,20 @@ export class RecipesService {
         // 2026-09-06). Everything above stays OUTSIDE — reads, policy and pure derivation — and so does
         // everything below, because a Postgres transaction must never be held across a network call.
         const aggregate = await this.dal.transaction(async (tx) => {
-            // ⛔ ADR-0073: the per-user lock and the count are the FIRST statements of this transaction, and the verdict is
-            // read from the number counted under that lock - a count taken before the transaction is the race the lock closes.
+            // The author's byline (plan 2026-10-15-010 D8): the read model first, read INSIDE this transaction. ⛔ It is the
+            // FIRST statement: an account erasure locks the cook's `author_handles` row before it touches an import, so a save
+            // that waits for it here holds nothing the erasure needs.
+            const byline = await this.bylineIn(tx, principal);
+
+            await imported?.beforeLocks?.(tx);
+
+            // ⛔ ADR-0073: the verdict is read from the number counted under the per-user lock - a count taken before the
+            // transaction is the race the lock closes.
             if (needsSlot) {
                 const standing = await this.slotStandingIn(tx, principal.userId, isPremium);
 
                 assertVisibilityAllowed(visibilityAsk, standing);
             }
-
-            // The author's byline (plan 2026-10-15-010 D8): the read model first, read INSIDE this transaction.
-            const byline = await this.bylineIn(tx, principal);
 
             if (nowPublicFoods.length > 0) {
                 await this.dal.clearPublicFoodOwners(tx, nowPublicFoods);
@@ -1601,7 +1611,8 @@ export class RecipesService {
             // 2026-10-15-010 D8). Read BEFORE the recipe row is written, as `create` and `clone` do: the handle-sync
             // fan-out locks `author_handles` and then the cook's recipes, so the opposite order here can deadlock. The
             // order is therefore slot lock, byline, row lock (below), write - and set-visibility takes the slot lock before
-            // the row lock too, so the two never wait on each other the other way round.
+            // the row lock too, so the two never wait on each other the other way round. `create` reads the byline before
+            // its slot lock; both read it `FOR SHARE`, so the two orders never wait on each other at that row.
             const editor = await this.bylineIn(tx, principal);
 
             // ⛔ The row's facts are read under the lock, and what depends on them is decided FROM them, in two cases. A write that
@@ -2298,7 +2309,7 @@ export class RecipesService {
     /**
      * A cook's private-slot standing, read UNDER the per-user lock (ADR-0073).
      *
-     * ⛔ Call it as the FIRST statement of the transaction that writes the recipe, and judge from what it returns inside
+     * ⛔ Call it BEFORE the recipe is written, in the transaction that writes it, and judge from what it returns inside
      * that same transaction. Premium never counts, so it takes no lock and no count.
      *
      * @param tx - The write's open transaction.

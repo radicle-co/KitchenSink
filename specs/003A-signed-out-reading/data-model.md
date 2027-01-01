@@ -73,8 +73,8 @@ Validation:
 _(PR #481 review, 2026-11-26.)_ A photo's address is its stored key (ADR-0064): `recipes/{owner media key}/{recipe media key}/photos/{object id}`, and its thumbnail is the same plus `.thumb.jpg`. Its check copy (`020` data-model §1, `check_key`) is the same plus `.check.jpg`.
 
 - All three are random version 4 UUIDs (`gen_random_uuid()` in SQL, `randomUUID()` from `node:crypto` in Node), never v7, because a v7 UUID carries its creation time: `owner_media_keys.media_key` (one per owner id), `recipes.media_key` (one per recipe, `UNIQUE`), and the object id made at upload. `owner_media_keys` has no time column.
-- Migrations `0105` and `0106` make the keys. `0106` adds the table `owner_media_keys` (an `owner_id` and its `media_key`, nothing else) and the column `recipes.media_key`, fills both for existing rows, and has a trigger make the cook's row with the first recipe. `0105` adds `account_erasure_jobs.removed_media_keys`, an object from recipe id to that recipe's media key, or null for a recipe removed without one. Erasure, the sweeper, the test reset, the edge purge and version reads cover this form and the owner-id form.
-- Every photo uses this form, signed in and signed out, and version archives use the same prefix. Neither the row id nor the owner id appears in it. No writer uses this form until U15's second PR.
+- Migrations `0105` and `0106` make the keys. `0106` adds the table `owner_media_keys` (an `owner_id` and its `media_key`, nothing else) and the column `recipes.media_key`, fills both for existing rows, and has a trigger make the cook's row with the first recipe. `0105` adds `account_erasure_jobs.removed_media_keys`, an object from recipe id to that recipe's media key, or null for a recipe removed without one; `0117` makes an entry for every removed id a rule of the table. New objects are written under the media keys. Erasure, the sweeper, the test reset, the edge purge and version reads cover this form and the owner-id form.
+- Every photo uses this form, signed in and signed out, and version archives use the same prefix. Neither the row id nor the owner id appears in it.
 - Before erasure, a cook's photos share their owner media key, which names no one. At erasure, each kept recipe gets fresh keys and fresh object ids (closure plan U3b, Photos).
 
 ## Erased owner
@@ -102,7 +102,7 @@ _(Owner ruling 2026-11-21.)_ A recipe's public id is stored in its own table, `r
 - Renewal (`016-FR-037`, a name scrubbed from the title) is one transaction: insert the old id into `recipe_retired_public_ids`, delete the old row, insert a new row. The `UNIQUE` is not deferrable, so the delete comes before the insert.
 - `recipe_retired_public_ids` has one column, `public_id uuid` primary key. It has no recipe id, no foreign key and no time, so nothing links it to a recipe. Neither table has a timestamp.
 - Two reads resolve an `{id}`. The public read and the public address accept only a current public id. A retired id answers `410` there, and a row id or anything else answers `404`. `/{locale}/recipe/{rowId}/…` answers `404` (the not-available page), never a redirect. Only the signed-in in-app read accepts a row id, and it accepts a current public id too. For a recipe with the erasure marker it accepts only the current public id. A retired id answers `404` there. No recipe is read for a retired id.
-- Both tables are created by the migrator as the owner role. The service role gets the default data rights (ADR-0039). The migration is owed to plan U4.
+- Both tables are created by the migrator as the owner role. The service role gets the default data rights (ADR-0039). The migration is `0118_recipe_public_ids.sql`.
 
 ## Public recipe address
 

@@ -91,4 +91,16 @@ describe('sentry-scrubbers (web)', () => {
         expect(scrubText('user@example.com trailing')).not.toContain('user@example.com');
         expect(scrubText('contact prefix-user@example.com now')).not.toContain('prefix-user@example.com');
     });
+
+    it('redacts a Cookie header and removes the parsed cookies', () => {
+        const out = scrubEvent({ request: { headers: { Cookie: 'theme=dark' }, cookies: { theme: 'dark' } } });
+
+        expect(out.request).toEqual({ headers: { Cookie: '[redacted]' } });
+    });
+
+    it('ends the request path before its query', () => {
+        const out = scrubEvent({ contexts: { nextjs: { request_path: '/recipes/search?q=zanzibar-quince' } } });
+
+        expect(out).toEqual({ contexts: { nextjs: { request_path: '/recipes/search' } } });
+    });
 });

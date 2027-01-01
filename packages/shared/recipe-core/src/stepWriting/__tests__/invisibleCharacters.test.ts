@@ -1,6 +1,11 @@
 import { describe, expect, it } from 'vitest';
 
-import { holdsControlCharacter, holdsDirectionControl, withoutInvisible } from '../invisibleCharacters.js';
+import {
+    holdsControlCharacter,
+    holdsDirectionControl,
+    withoutInvisible,
+    withoutJoiners,
+} from '../invisibleCharacters.js';
 
 /** The bidirectional controls a public text may never hold. */
 const DIRECTION_CONTROLS = [
@@ -61,5 +66,11 @@ describe('withoutInvisible', () => {
     // Persian and Hindi spell words with these two.
     it.each(['\u200c', '\u200d'])('keeps %j', (joiner) => {
         expect(withoutInvisible(`a${joiner}b`)).toBe(`a${joiner}b`);
+    });
+});
+
+describe('withoutJoiners', () => {
+    it('drops U+200C and U+200D, and nothing else', () => {
+        expect(withoutJoiners('a\u200cb\u200dc\u00add')).toBe('abc\u00add');
     });
 });

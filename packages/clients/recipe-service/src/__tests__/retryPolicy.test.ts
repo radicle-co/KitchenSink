@@ -41,6 +41,7 @@ import {
     VersionLineUnrestorableError,
     PrivateFoodsOnPublicRecipeError,
     PublishRequirementsUnmetError,
+    PublicVersionRefusedError,
 } from '../errors.js';
 import { shouldRetryRecipeServiceFailure } from '../retryPolicy.js';
 
@@ -92,6 +93,11 @@ const CLASSIFICATION: Readonly<Record<string, { readonly error: RecipeServiceCli
         // The ALB's own 404 page: a routing outage, so transient like a dropped connection.
         ServiceUnreachableError: { error: new ServiceUnreachableError(), retry: true },
         InvalidRequestError: { error: new InvalidRequestError('createRecipe', new Error('bad')), retry: false },
+        // A refusal of a public-version route, also one that can pass: the cook decides whether to send again.
+        PublicVersionRefusedError: {
+            error: new PublicVersionRefusedError(503, { code: 'CHECK_UNAVAILABLE', message: 'no' }),
+            retry: false,
+        },
         // The unmapped-status class is the ONE place a status range is legitimate, because "a status I have
         // no dedicated class for" is the whole of its contract. `500` stands for it in the table; the 4xx/429
         // edges get their own assertions below.

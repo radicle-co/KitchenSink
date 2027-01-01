@@ -662,7 +662,7 @@ imported recipes, planned). The reviewer check that flags a source and "Report a
     - Every public version: the writer sees the facts sheet and the source step text only, as `027-FR-035` says, and never the address, the statement or the source title _(amends ADR-0093 §4, ruled 2026-11-17; the feature ADR of spec 003B records it, T004)_. A similarity check runs on every
       save, with a two-way fact and safety check. The cook confirms before it publishes. "Report a problem" hides it
       until staff look (`020`). It uses no source photos and has a descriptive title. AI is disclosed plainly, for
-      example "Steps written by Commise with AI, checked by {cook}" (wording to be confirmed, `FR-046`). A free-site
+      example "Steps written by Commise with AI, read and shared by {cook}" (wording to be confirmed, `FR-046`). A free-site
       version names and links the domain, with "Not affiliated."
 - **FR-078**: **The Commise licence.** Text Commise writes, including the instructions of a public version, is
   licensed CC BY-SA 4.0 and credited "Commise and contributors". It replaces CC0 for that text. A cook's opt-in CC BY

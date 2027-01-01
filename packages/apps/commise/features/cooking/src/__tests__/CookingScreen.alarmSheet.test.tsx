@@ -7,6 +7,7 @@ import { RecipeStatus } from '@kitchensink/recipe-core';
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
+import { settle } from '../__fixtures__/settleKept.js';
 import { makeCookingRecipe } from '../__fixtures__/makeCookingRecipe.js';
 import { makeRecipeIngredientView } from '../__fixtures__/makeRecipeIngredientView.js';
 import { makeCookingWrapper } from '../__fixtures__/makeCookingWrapper.js';
@@ -33,8 +34,8 @@ const ringing = (id: string, endedAt: number, label?: TimerLabel): RingingTimer 
     endedAt,
 });
 
-function mount(...timers: RingingTimer[]): void {
-    const { Wrapper } = makeCookingWrapper(createTimerStore({ timers, undo: undefined }));
+async function mount(...timers: RingingTimer[]): Promise<void> {
+    const { Wrapper } = makeCookingWrapper(createTimerStore({ timers, undo: [] }));
 
     render(
         <CookingScreen
@@ -50,6 +51,9 @@ function mount(...timers: RingingTimer[]): void {
         />,
         { wrapper: Wrapper },
     );
+    await act(async () => {});
+    await act(async () => {});
+    await settle();
 }
 
 afterEach(() => {
@@ -62,13 +66,13 @@ afterEach(() => {
 describe('CookingScreen: two timers ringing', () => {
     it('keeps focus on Stop alarm when the first is stopped, and the dialog stays up', async () => {
         // A different label for the second ring, so a dialog keyed on its words would remount.
-        mount(ringing('a', 1), ringing('b', 2, { kind: 'typed', text: 'Rice' }));
+        await mount(ringing('a', 1), ringing('b', 2, { kind: 'typed', text: 'Rice' }));
 
         const stop = await screen.findByRole('button', { name: /^Stop alarm/u });
         const dialog = screen.getByRole('alertdialog');
         const focus = vi.spyOn(HTMLElement.prototype, 'focus');
 
-        fireEvent.click(stop);
+        await settle(() => fireEvent.click(stop));
 
         const next = screen.getByRole('button', { name: /^Stop alarm/u });
 
@@ -87,7 +91,7 @@ describe('CookingScreen: two timers ringing', () => {
 
     it.each([/^Stop alarm/u, /^\+ 5 min/u])(
         'puts focus on the Ingredients sheet title when %s closes an alarm over the open sheet',
-        (control) => {
+        async (control) => {
             // A narrow window: the Ingredients open as a sheet, which the alarm rings over.
             vi.stubGlobal('matchMedia', () => ({
                 matches: false,
@@ -117,7 +121,10 @@ describe('CookingScreen: two timers ringing', () => {
                 />,
                 { wrapper: Wrapper },
             );
-            fireEvent.click(screen.getByRole('button', { name: 'Ingredients' }));
+            await act(async () => {});
+            await act(async () => {});
+            await settle();
+            await settle(() => fireEvent.click(screen.getByRole('button', { name: 'Ingredients' })));
 
             // The cook's focus is on the page itself, so the alarm's close finds it lost and the rule must choose.
             if (document.activeElement instanceof HTMLElement) {
@@ -141,7 +148,7 @@ describe('CookingScreen: two timers ringing', () => {
             // behind the sheet, and a close rule that ignored the open sheet would send focus there.
             const focus = vi.spyOn(HTMLElement.prototype, 'focus');
 
-            fireEvent.click(screen.getByRole('button', { name: control }));
+            await settle(() => fireEvent.click(screen.getByRole('button', { name: control })));
             // Radix hands focus back from a timeout after the dialog unmounts.
             act(() => {
                 vi.advanceTimersByTime(50);

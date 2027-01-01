@@ -1,6 +1,7 @@
 import { Catch, HttpException, HttpStatus, Logger, type ArgumentsHost, type ExceptionFilter } from '@nestjs/common';
 import { isRecipeError } from '@kitchensink/recipe-core';
 import * as Sentry from '@sentry/nestjs';
+import { reportableError } from '@kitchensink/service-logging';
 
 import {
     normalizeBodyParserError,
@@ -136,8 +137,12 @@ export class ApiExceptionFilter implements ExceptionFilter {
     public catch(exception: unknown, host: ArgumentsHost): void {
         const http = host.switchToHttp();
         const request = http.getRequest<Request | undefined>();
-        const route = `${request?.method ?? ''} ${request?.originalUrl ?? request?.url ?? ''}`.trim();
+        // The log line holds the path and no query, also where a message names the address.
+        const address = request?.originalUrl ?? request?.url ?? '';
+        const path = address.split('?', 1).join('');
+        const route = `${request?.method ?? ''} ${path}`.trim();
         const { status, body } = resolve(exception);
+        const line = `${route} -> ${String(status)} ${body.code}: ${body.message.replace(address, () => path)}`;
 
         if (status >= HttpStatus.INTERNAL_SERVER_ERROR) {
             // ⛔ REPORTED, not just logged (plan U17). The line below reaches Sentry as a LOG — since U22a step 2
@@ -149,18 +154,15 @@ export class ApiExceptionFilter implements ExceptionFilter {
             // ⚠️ ONLY a 5xx. A 4xx is expected control flow — a 404 for a recipe that does not exist, a 401
             // for an expired token — and capturing those would create an issue per bad request, which is how
             // a Sentry project becomes unreadable and then ignored.
-            Sentry.captureException(exception);
+            Sentry.captureException(reportableError(exception));
 
-            // ⛔ THE THROWABLE WHOLE, not pre-rendered. A 5xx must log the full error INCLUDING its `cause`
-            // chain — `.stack` alone dropped drizzle's wrapped Postgres error, which is why `renderThrowable`
-            // exists — but rendering it HERE produced free text the sink had not made, and the sink scrubs
-            // what it renders. `@kitchensink/service-logging` owns both halves: it renders the cause chain
-            // and scrubs the result. The response still deliberately carries none of it.
-            this.logger.error(`${route} -> ${status} ${body.code}: ${body.message}`, { error: exception });
+            // The error itself, not `.stack`: the logger renders its `cause` chain, and writes a failed statement
+            // without its values.
+            this.logger.error(line, { error: exception });
         } else {
             // A 4xx (and the readiness 503's sibling cases) is expected control flow: visible at `warn` with the
             // code, so a log query can group failures without a stack per request.
-            this.logger.warn(`${route} -> ${status} ${body.code}: ${body.message}`);
+            this.logger.warn(line);
         }
 
         http.getResponse<Response>().status(status).json(body);

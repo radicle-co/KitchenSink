@@ -244,7 +244,7 @@ export async function readOrEmpty<T>(
     try {
         return await within(deadline, read);
     } catch (error) {
-        logger.warn(`${subject}: ${failure}`, error instanceof Error ? error.stack : String(error));
+        logger.warn(`${subject}: ${failure}`, { error });
 
         return empty;
     }
@@ -301,10 +301,7 @@ export async function reportCurationOnce<R extends { readonly foodId: string }>(
             }
 
             // Observability must not become an availability dependency.
-            sinks.logger.warn(
-                `${ask.subject}: a curated contradiction could not be counted`,
-                error instanceof Error ? error.stack : String(error),
-            );
+            sinks.logger.warn(`${ask.subject}: a curated contradiction could not be counted`, { error });
         }
     }
 }

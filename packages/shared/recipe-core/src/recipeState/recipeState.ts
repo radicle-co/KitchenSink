@@ -37,7 +37,8 @@ export {
     encodeOrigin,
     isUnmappedOriginError,
 } from './originCodec.js';
-export type { OriginSource, OriginValue } from './originCodec.js';
+export type { OriginSource, OriginValue, StoredSource } from './originCodec.js';
+export { readSourceOf } from './readSource.js';
 export { TRANSITIONS, GUARD_NAMES } from './transitions.js';
 export type { GuardName, Move, TransitionRow } from './transitions.js';
 export { CREATIONS } from './creations.js';
@@ -53,3 +54,4 @@ export type { RetiredGroup, RetiredName } from './retiredNames.js';
 export { noticeWithEarned } from './earnedNotice.js';
 export { hiddenReasonOf, knownHiddenReasonOf } from './hiddenReason.js';
 export type { HiddenReason, HiddenReasonFacts } from './hiddenReason.js';
+export type { NotKeepableReason } from './notKeepableReason.js';

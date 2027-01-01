@@ -66,6 +66,19 @@ function countingBarElement(
     );
 }
 
+/** The count in the form that fits, or nothing. */
+function countElement(
+    count: SectionBar['count'],
+    form: BarForm['count'],
+    ink: 'inkMuted' | 'onRinging',
+): ReactElement | undefined {
+    if (count === undefined || form === 'none') {
+        return undefined;
+    }
+
+    return form === 'words' ? <BarCountWords text={count.words} ink={ink} /> : <BarCountClock n={count.n} ink={ink} />;
+}
+
 function barElement(model: TimerSectionModel, { room }: SectionRoom): ReactElement | null {
     const { view, open } = model;
 
@@ -77,13 +90,7 @@ function barElement(model: TimerSectionModel, { room }: SectionRoom): ReactEleme
     const form = barFit(bar, { width: pageLayout(room).sectionWidth, pageWidth: room.width, scale: room.scale });
     const edges = frameEdges(room).section;
     const ink = bar.kind === 'counting' ? 'inkMuted' : 'onRinging';
-    const count =
-        bar.count === undefined || form.count === 'none' ? undefined : form.count === 'words' ? (
-            <BarCountWords text={bar.count.words} ink={ink} />
-        ) : (
-            <BarCountClock n={bar.count.n} ink={ink} />
-        );
-
+    const count = countElement(bar.count, form.count, ink);
     const drawn =
         bar.kind === 'counting' ? (
             countingBarElement(bar, form, { edges, onPress: open }, count)

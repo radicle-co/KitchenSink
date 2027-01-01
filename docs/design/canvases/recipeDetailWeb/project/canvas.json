@@ -1204,7 +1204,7 @@
       "x": 0,
       "y": 75490,
       "w": 1280,
-      "h": 4416,
+      "h": 4546,
       "title": "Recipe, signed out, words and keys (web, 1280)"
     },
     "RecipeSignedOutLinkPreviewPhotoWeb1200.dc.html": {
@@ -1234,6 +1234,41 @@
       "w": 1200,
       "h": 630,
       "title": "Recipe, signed out, link preview, not available (web, 1200)"
+    },
+    "RecipeSignedOutNotAvailableSignedInWeb390.dc.html": {
+      "x": 0,
+      "y": 81696,
+      "w": 390,
+      "h": 844,
+      "title": "Recipe, signed in, not available, the visitor can open it (web, 390)"
+    },
+    "RecipeSignedOutNotAvailableSignedInWeb768.dc.html": {
+      "x": 470,
+      "y": 81696,
+      "w": 768,
+      "h": 1024,
+      "title": "Recipe, signed in, not available, the visitor can open it (web, 768)"
+    },
+    "RecipeSignedOutNotAvailableSignedInWeb1280.dc.html": {
+      "x": 1318,
+      "y": 81696,
+      "w": 1280,
+      "h": 800,
+      "title": "Recipe, signed in, not available, the visitor can open it (web, 1280)"
+    },
+    "RecipeSignedOutUnavailableWeb768.dc.html": {
+      "x": 2678,
+      "y": 81696,
+      "w": 768,
+      "h": 1024,
+      "title": "Recipe, signed out, could not load (web, 768)"
+    },
+    "RecipeSignedOutUnavailableLargeTextWeb1280.dc.html": {
+      "x": 3526,
+      "y": 81696,
+      "w": 1280,
+      "h": 800,
+      "title": "Recipe, signed out, could not load, text at 200% (web, 1280)"
     }
   },
   "order": [
@@ -1382,7 +1417,11 @@
     "RecipeSignedOutNotAvailableWeb390.dc.html",
     "RecipeSignedOutNotAvailableWeb768.dc.html",
     "RecipeSignedOutNotAvailableWeb1280.dc.html",
+    "RecipeSignedOutNotAvailableSignedInWeb390.dc.html",
+    "RecipeSignedOutNotAvailableSignedInWeb768.dc.html",
+    "RecipeSignedOutNotAvailableSignedInWeb1280.dc.html",
     "RecipeSignedOutUnavailableWeb390.dc.html",
+    "RecipeSignedOutUnavailableWeb768.dc.html",
     "RecipeSignedOutUnavailableWeb1280.dc.html",
     "RecipeSignedOutStatesWeb390.dc.html",
     "RecipeSignedOutOwnerNoteWeb390.dc.html",
@@ -1401,6 +1440,7 @@
     "RecipeSignedOutLargeTextWeb1280.dc.html",
     "RecipeSignedOutSheetLargeTextWeb320.dc.html",
     "RecipeSignedOutUnavailableLargeTextWeb390.dc.html",
+    "RecipeSignedOutUnavailableLargeTextWeb1280.dc.html",
     "RecipeSignedOutReturnLargeTextWeb390.dc.html",
     "RecipeSignedOutDarkWeb390.dc.html",
     "RecipeSignedOutDarkWeb1280.dc.html",

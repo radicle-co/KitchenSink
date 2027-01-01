@@ -17,6 +17,7 @@ const shown = (milliseconds = 1_000, micros = 10): Try => ({
         characters: 1,
     },
 });
+
 const lost = (milliseconds = 1_000): Try => {
     const made = shown(milliseconds);
 

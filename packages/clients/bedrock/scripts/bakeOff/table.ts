@@ -151,6 +151,7 @@ export function lengthLimitsOf(
             ? span
             : undefined;
     };
+
     const sentences = limitOf((ratios) => ratios.sentences);
     const characters = limitOf((ratios) => ratios.characters);
 

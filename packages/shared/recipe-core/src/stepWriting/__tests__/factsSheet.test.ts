@@ -301,4 +301,18 @@ describe('stepReader', () => {
             ['ingredient', 'eggs'],
         ]);
     });
+
+    it('gives the sheet every fact it read, of every kind', () => {
+        const step = 'Boil 2 eggs and 3 l of water for 1 h 30 min at 180 °C, then 5 min.';
+        const source = { language: makeOutputLanguage('en'), ingredientNames: ['eggs', 'water'] };
+        const read = stepReader(source, digitTimesOf)(step).facts;
+        const [sheet] = buildFactsSheet({ ...source, steps: [step] }, digitTimesOf).steps;
+        const kept = [sheet?.amounts, sheet?.temperatures, sheet?.times, sheet?.ingredients].reduce(
+            (count, facts) => count + (facts?.length ?? 0),
+            0,
+        );
+
+        expect(new Set(read.map((hit) => hit.kind)).size).toBe(4);
+        expect(kept).toBe(read.length);
+    });
 });

@@ -136,13 +136,15 @@ function makeTie(copy: string, found: readonly NameFound[]): (measure: DigitMeas
     };
 }
 
-/** A fact and where it stands in the reading copy. */
-type ReadFact = { readonly at: number; readonly length: number } & (
+/** What a fact is: the one list of the kinds and of what each holds. */
+export type Fact =
     | { readonly kind: 'amount'; readonly fact: AmountFact }
     | { readonly kind: 'temperature'; readonly fact: TemperatureFact }
     | { readonly kind: 'time'; readonly fact: TimeFact }
-    | { readonly kind: 'ingredient'; readonly fact: string }
-);
+    | { readonly kind: 'ingredient'; readonly fact: string };
+
+/** A fact and where it stands in the reading copy. */
+type ReadFact = { readonly at: number; readonly length: number } & Fact;
 
 /** The reading copy of one step and its facts: amounts and temperatures, then times, then names, each in reading order. */
 interface ReadStep {
@@ -225,14 +227,32 @@ export function buildFactsSheet({ language, ingredientNames, steps }: FactsSourc
     const read = stepReader({ language, ingredientNames }, readTimes);
 
     const factsOf = (step: string): StepFacts => {
-        const { facts } = read(step);
+        const amounts: AmountFact[] = [];
+        const temperatures: TemperatureFact[] = [];
+        const times: TimeFact[] = [];
+        const ingredients: string[] = [];
 
-        return {
-            amounts: facts.flatMap((hit) => (hit.kind === 'amount' ? [hit.fact] : [])),
-            temperatures: facts.flatMap((hit) => (hit.kind === 'temperature' ? [hit.fact] : [])),
-            times: facts.flatMap((hit) => (hit.kind === 'time' ? [hit.fact] : [])),
-            ingredients: facts.flatMap((hit) => (hit.kind === 'ingredient' ? [hit.fact] : [])),
-        };
+        for (const hit of read(step).facts) {
+            switch (hit.kind) {
+                case 'amount':
+                    amounts.push(hit.fact);
+                    break;
+                case 'temperature':
+                    temperatures.push(hit.fact);
+                    break;
+                case 'time':
+                    times.push(hit.fact);
+                    break;
+                case 'ingredient':
+                    ingredients.push(hit.fact);
+                    break;
+                default:
+                    // A new kind has to get its list here, or this does not compile.
+                    hit satisfies never;
+            }
+        }
+
+        return { amounts, temperatures, times, ingredients };
     };
 
     return { language, ingredientNames, steps: steps.map(factsOf) };

@@ -3,7 +3,7 @@
  * schema as it is built, so a test cannot state a body the service could not send.
  */
 import { importViewSchema, publicVersionJobResponseSchema } from '@kitchensink/schema-recipe';
-import type { PublicVersionJobResponse, PublicVersionOffer } from '@kitchensink/schema-recipe';
+import type { ImportView, PublicVersionJobResponse, PublicVersionOffer } from '@kitchensink/schema-recipe';
 import type { ImportItemRead } from '@kitchensink/recipe-service-client';
 
 import { INITIAL_IMPORT_CHOICE } from '../importChoiceMachine.js';
@@ -31,11 +31,11 @@ interface ItemOptions {
     readonly expectedTotal?: number;
 }
 
-/** One pasted item, not yet saved, as the client's `getImportItem` answers it. */
-export function makeItemRead(options: ItemOptions = {}): ImportItemRead {
+/** The import page that holds one pasted item, not yet saved. */
+export function makeImportBody(options: ItemOptions = {}): ImportView {
     const { stage = 'matched', recipeId = null, jobState, expectedTotal = 1 } = options;
     const channel = 'channel' in options ? options.channel : 'paste';
-    const view = importViewSchema.parse({
+    return importViewSchema.parse({
         id: IMPORT_ID,
         matchMode: 'keepAsWritten',
         visibility: 'private',
@@ -63,6 +63,11 @@ export function makeItemRead(options: ItemOptions = {}): ImportItemRead {
         ],
         nextAfter: null,
     });
+}
+
+/** The one item of {@link makeImportBody}, as the client reads it. */
+export function makeItemRead(options: ItemOptions = {}): ImportItemRead {
+    const view = makeImportBody(options);
 
     return { item: view.items[0]!, allowance: view.allowance };
 }

@@ -10,7 +10,7 @@ import { inspect } from 'node:util';
 import pg from 'pg';
 import { describe, expect, it, vi } from 'vitest';
 
-import type { PublicVersionJobState } from '@kitchensink/recipe-core/public-version/job-expiry';
+import type { PublicVersionJobState } from '@kitchensink/recipe-core';
 
 import { logger } from '../../common/logger.js';
 import type { EmfMetric } from '../../common/metrics.js';

@@ -616,7 +616,15 @@ describe('useFieldRevealHost — a focus (specSharedSystem.md §16.3)', () => {
             await Promise.resolve();
         });
 
-        await expect(resize(rendered, 416)).resolves.toBeUndefined();
+        const measured = seam.measured;
+        const before = [...seam.scrolls];
+        // The growth checks the arrival (no answer), and would then give a surviving re-check the field and its end.
+        seam.measures = [null, { top: 400, height: 47, offset: 0 }, { top: 450, height: 40, offset: 0 }];
+
+        await resize(rendered, 416);
+
+        expect(seam.measured).toBe(measured + 1);
+        expect(seam.scrolls).toEqual(before);
     });
 
     it('no re-check runs while a list is open', async () => {

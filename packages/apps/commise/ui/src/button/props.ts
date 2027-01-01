@@ -35,15 +35,24 @@ import type { PressScaleWidth } from '../pressScale/props.js';
 export type ButtonVariant = 'primary' | 'secondary' | 'destructive' | TextButton['variant'];
 
 /** The sizes (§1.6): 52, 44 and 36 visual px. `sm` keeps a 44 px hit area (48 dp on Android). */
-/** `lgSnug` is the cooking page's large button: narrow pads at every width, and a height that grows with the text. */
-export type ButtonSize = 'lg' | 'md' | 'sm' | 'lgSnug';
+/**
+ * `lgSnug` is the cooking page's large button and `mdSnug` the timer section's row button: narrow pads at every width,
+ * and a height that grows with the text.
+ */
+export type ButtonSize = 'lg' | 'md' | 'sm' | 'lgSnug' | 'mdSnug';
 
 /**
  * The visual height of each size, in points (§1.6). On Android `md` IS the 48 dp touch floor, so the native leaf grows it
  * there. Exported so a control that cannot be a `Button` — a third-party brand button whose look its owner specifies —
  * can still stand at exactly a button's height beside one.
  */
-export const BUTTON_VISUAL_HEIGHT: Readonly<Record<ButtonSize, number>> = { lg: 52, md: 44, sm: 36, lgSnug: 52 };
+export const BUTTON_VISUAL_HEIGHT: Readonly<Record<ButtonSize, number>> = {
+    lg: 52,
+    md: 44,
+    sm: 36,
+    lgSnug: 52,
+    mdSnug: 48,
+};
 
 /** A destructive button's tone: a danger label inline, or the filled surface a confirm dialog's action takes. */
 export type DestructiveTone = 'inline' | 'confirm';

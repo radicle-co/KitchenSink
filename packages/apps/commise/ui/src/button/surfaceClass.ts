@@ -94,6 +94,7 @@ const SIZE: Readonly<Record<ButtonSize, string>> = {
         `${PADS} relative min-h-9 rounded-[calc(var(--spacing)*4.5)] py-1.5 before:content-[''] before:absolute ` +
         'before:inset-x-0 before:-inset-y-1',
     lgSnug: 'gap-[8px] px-[12px] min-h-[max(52px,1.5rem+16px)] rounded-full py-[8px]',
+    mdSnug: 'gap-[8px] px-[12px] min-h-[max(48px,1.5rem+16px)] rounded-full py-[8px]',
 };
 
 /** A sign-only button is as wide as it is high. */
@@ -102,6 +103,7 @@ const SQUARE: Readonly<Record<ButtonSize, string>> = {
     md: 'w-11 px-0!',
     sm: 'w-9 px-0!',
     lgSnug: 'w-[max(52px,1.5rem+16px)] px-0!',
+    mdSnug: 'w-[max(48px,1.5rem+16px)] px-0!',
 };
 
 /** The classes a button with no words adds. */

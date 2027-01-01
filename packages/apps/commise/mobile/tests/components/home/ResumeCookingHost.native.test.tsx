@@ -1,6 +1,7 @@
+import { render } from '@commise/ui/testing/tamagui';
 import type { ResumeSectionProps } from '@commise/features-cooking/home';
 import { focusManager } from '@tanstack/react-query';
-import { act, cleanup, render } from '@testing-library/react';
+import { act, cleanup } from '@testing-library/react';
 import { useContext, type JSX } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 

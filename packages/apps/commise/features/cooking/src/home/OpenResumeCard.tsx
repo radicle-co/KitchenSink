@@ -1,5 +1,10 @@
 'use client';
 
+/**
+ * @module home/OpenResumeCard — a card that can be continued.
+ *
+ * @pattern Compound Component — its parts nest as plain children
+ */
 import { useMessages } from '@commise/i18n/react';
 import { ActionMenu } from '@commise/ui/action-menu';
 import { fillTemplate } from '@commise/i18n';

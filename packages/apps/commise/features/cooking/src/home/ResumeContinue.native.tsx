@@ -1,3 +1,8 @@
+/**
+ * @module home/ResumeContinue — the card's Continue button.
+ *
+ * @pattern Compound Component — its parts nest as plain children
+ */
 import { Button } from '@commise/ui/button';
 import { nativeButtonLabel } from '@commise/ui/button-chrome';
 import { useCardWidth } from '@commise/ui/card-strip';
@@ -9,7 +14,7 @@ import { BESIDE_BUTTON, type ResumeNavigation } from './resumeCardStyles.js';
 /**
  * "Continue cooking", or "Continue" where that does not fit the card.
  *
- * @componentKind render
+ * @componentKind orchestration
  */
 export const ResumeContinue: FC<
     ResumeNavigation & { readonly accessibilityLabel: string; readonly full: string; readonly short: string }

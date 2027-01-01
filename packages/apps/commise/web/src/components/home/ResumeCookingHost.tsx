@@ -10,9 +10,10 @@ import { useAuth } from '@clerk/nextjs';
 import { ResumeSection, useAppReturns } from '@commise/features-cooking/home';
 import { claimedViewerIdOf, viewerIdOf, viewerKnown } from '@commise/features-recipes/detail';
 import { useRouteLocale } from '@commise/i18n/react';
+import { onlineManager } from '@tanstack/react-query';
 import type { Route } from 'next';
 import { useRouter } from 'next/navigation';
-import type { JSX } from 'react';
+import { useSyncExternalStore, type JSX } from 'react';
 
 import { useUserProfile } from '@/hooks/useUserProfile';
 import { withBasePath } from '@/lib/basePath';
@@ -48,6 +49,11 @@ function focusAfterSection(): void {
 export function ResumeCookingHost(): JSX.Element {
     const router = useRouter();
     const locale = useRouteLocale();
+    const online = useSyncExternalStore(
+        (notify) => onlineManager.subscribe(notify),
+        () => onlineManager.isOnline(),
+        () => onlineManager.isOnline(),
+    );
     const visit = useAppReturns();
     const { sessionClaims } = useAuth();
     const profile = useUserProfile();
@@ -61,6 +67,7 @@ export function ResumeCookingHost(): JSX.Element {
             <ResumeSection
                 visit={visit}
                 viewer={{ id: viewerId, known: viewerKnown(viewerId, profile.isLoading) }}
+                online={online}
                 focusAfterSection={focusAfterSection}
                 recipeHref={(recipeId) => withBasePath(recipePath(recipeId))}
                 cookHref={(recipeId) => withBasePath(cookPath(recipeId))}

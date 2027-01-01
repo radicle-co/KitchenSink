@@ -1,3 +1,8 @@
+/**
+ * @module home/ResumeContinue — the card's Continue button.
+ *
+ * @pattern Compound Component — its parts nest as plain children
+ */
 import { buttonSurfaceClass } from '@commise/ui/button';
 import { Icon } from '@commise/ui/icon';
 import { RouteAction } from '@commise/ui/route-link';

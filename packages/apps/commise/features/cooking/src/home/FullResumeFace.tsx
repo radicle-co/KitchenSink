@@ -1,5 +1,10 @@
 'use client';
 
+/**
+ * @module home/FullResumeFace — the face of a read recipe.
+ *
+ * @pattern Compound Component — its parts nest as plain children
+ */
 import { useMessages } from '@commise/i18n/react';
 import { RecipeCover } from '@commise/ui/recipe-cover';
 import { fillTemplate } from '@commise/i18n';

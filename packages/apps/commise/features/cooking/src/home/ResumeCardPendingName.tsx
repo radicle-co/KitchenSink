@@ -1,3 +1,8 @@
+/**
+ * @module home/ResumeCardPendingName — the name's place while the recipe is read.
+ *
+ * @pattern Compound Component — its parts nest as plain children
+ */
 import { RouteAction } from '@commise/ui/route-link';
 import type { FC } from 'react';
 

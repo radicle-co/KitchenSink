@@ -7,7 +7,8 @@
 import { ResumeSection, ResumeShownContext, useAppReturns } from '@commise/features-cooking/home';
 import { claimedViewerIdOf, viewerIdOf, viewerKnown } from '@commise/features-recipes/detail';
 import { useFocusEffect, useIsFocused, useNavigation } from '@react-navigation/native';
-import { useCallback, useContext, useState, type JSX } from 'react';
+import { onlineManager } from '@tanstack/react-query';
+import { useCallback, useContext, useState, useSyncExternalStore, type JSX } from 'react';
 
 import { useSessionClaims } from '../../hooks/useSessionClaims.js';
 import { useUserProfile } from '../../hooks/useUserProfile.js';
@@ -45,6 +46,11 @@ export function ResumeCookingHost(): JSX.Element {
         throw new Error('ResumeCookingHost must render inside a HomeWidgetSurface.');
     }
 
+    const online = useSyncExternalStore(
+        (notify) => onlineManager.subscribe(notify),
+        () => onlineManager.isOnline(),
+        () => onlineManager.isOnline(),
+    );
     const visit = useVisits();
     // A tab keeps Home mounted behind another screen.
     const focused = useIsFocused();
@@ -58,6 +64,7 @@ export function ResumeCookingHost(): JSX.Element {
             <ResumeSection
                 visit={visit}
                 viewer={{ id: viewerId, known: viewerKnown(viewerId, profile.isLoading) }}
+                online={online}
                 {...routes}
                 // It runs after a write: by then another screen may cover Home.
                 focusAfterSection={() => {

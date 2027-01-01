@@ -1,4 +1,5 @@
-import { act, cleanup, render, renderHook, screen } from '@testing-library/react';
+import { render } from '@commise/ui/testing/tamagui';
+import { act, cleanup, renderHook, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 const facts = vi.hoisted(() => ({ libraryYields: false, dishOpen: true, low: true, atTop: true }));

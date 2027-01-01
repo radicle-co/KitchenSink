@@ -1,5 +1,10 @@
 'use client';
 
+/**
+ * @module home/FallbackResumeFace — the face of a recipe that cannot be read now.
+ *
+ * @pattern Compound Component — its parts nest as plain children
+ */
 import { useMessages } from '@commise/i18n/react';
 import { fillTemplate } from '@commise/i18n';
 import type { FC } from 'react';

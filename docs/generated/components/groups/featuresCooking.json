@@ -6,13 +6,13 @@
     "coverage": {
         "components": 47,
         "implementations": 81,
-        "props": 271,
-        "documentedComponents": 47,
-        "implementationsWithModuleDoc": 79,
+        "props": 272,
+        "documentedComponents": 44,
+        "implementationsWithModuleDoc": 65,
         "implementationsWithComponentDoc": 74,
-        "documentedProps": 172,
+        "documentedProps": 173,
         "implementationsWithKind": 81,
-        "componentsWithPatternTag": 33,
+        "componentsWithPatternTag": 26,
         "crossPlatformComponents": 35
     },
     "components": [
@@ -2856,7 +2856,7 @@
             "layer": "feature",
             "dir": "packages/apps/commise/features/cooking/src/home",
             "patterns": [
-                "Compound Component — a face nests its photo and name in the shared parts as plain children"
+                "Compound Component — its parts nest as plain children"
             ],
             "platforms": [
                 "web"
@@ -2868,17 +2868,17 @@
                 {
                     "name": "FallbackResumeFace",
                     "platform": "web",
-                    "sourcePath": "packages/apps/commise/features/cooking/src/home/ResumeCard.tsx",
+                    "sourcePath": "packages/apps/commise/features/cooking/src/home/FallbackResumeFace.tsx",
                     "dir": "packages/apps/commise/features/cooking/src/home",
-                    "moduleDoc": "home/ResumeCard — one dish's card: the shared parts of a card that can be continued, its face while the recipe is\nbeing read, unread or read, and the unavailable card. The section chooses.",
+                    "moduleDoc": "home/FallbackResumeFace — the face of a recipe that cannot be read now.",
                     "moduleTags": [
                         {
                             "name": "module",
-                            "text": "home/ResumeCard — one dish's card: the shared parts of a card that can be continued, its face while the recipe is"
+                            "text": "home/FallbackResumeFace — the face of a recipe that cannot be read now."
                         },
                         {
                             "name": "pattern",
-                            "text": "Compound Component — a face nests its photo and name in the shared parts as plain children"
+                            "text": "Compound Component — its parts nest as plain children"
                         }
                     ],
                     "description": "The recipe cannot be read now.",
@@ -2898,7 +2898,7 @@
                             "required": true,
                             "defaultValue": null,
                             "description": "",
-                            "declaredIn": "packages/apps/commise/features/cooking/src/home/ResumeCard.tsx"
+                            "declaredIn": "packages/apps/commise/features/cooking/src/home/resumeCardProps.ts"
                         },
                         {
                             "name": "recipeHref",
@@ -2907,7 +2907,7 @@
                             "required": false,
                             "defaultValue": null,
                             "description": "",
-                            "declaredIn": "packages/apps/commise/features/cooking/src/home/ResumeCard.tsx"
+                            "declaredIn": "packages/apps/commise/features/cooking/src/home/resumeCardProps.ts"
                         },
                         {
                             "name": "stepNumber",
@@ -2933,7 +2933,7 @@
             "layer": "feature",
             "dir": "packages/apps/commise/features/cooking/src/home",
             "patterns": [
-                "Compound Component — a face nests its photo and name in the shared parts as plain children"
+                "Compound Component — its parts nest as plain children"
             ],
             "platforms": [
                 "web"
@@ -2945,17 +2945,17 @@
                 {
                     "name": "FullResumeFace",
                     "platform": "web",
-                    "sourcePath": "packages/apps/commise/features/cooking/src/home/ResumeCard.tsx",
+                    "sourcePath": "packages/apps/commise/features/cooking/src/home/FullResumeFace.tsx",
                     "dir": "packages/apps/commise/features/cooking/src/home",
-                    "moduleDoc": "home/ResumeCard — one dish's card: the shared parts of a card that can be continued, its face while the recipe is\nbeing read, unread or read, and the unavailable card. The section chooses.",
+                    "moduleDoc": "home/FullResumeFace — the face of a read recipe.",
                     "moduleTags": [
                         {
                             "name": "module",
-                            "text": "home/ResumeCard — one dish's card: the shared parts of a card that can be continued, its face while the recipe is"
+                            "text": "home/FullResumeFace — the face of a read recipe."
                         },
                         {
                             "name": "pattern",
-                            "text": "Compound Component — a face nests its photo and name in the shared parts as plain children"
+                            "text": "Compound Component — its parts nest as plain children"
                         }
                     ],
                     "description": "The recipe is read.",
@@ -2984,7 +2984,7 @@
                             "required": true,
                             "defaultValue": null,
                             "description": "",
-                            "declaredIn": "packages/apps/commise/features/cooking/src/home/ResumeCard.tsx"
+                            "declaredIn": "packages/apps/commise/features/cooking/src/home/resumeCardProps.ts"
                         },
                         {
                             "name": "recipeHref",
@@ -2993,7 +2993,7 @@
                             "required": false,
                             "defaultValue": null,
                             "description": "",
-                            "declaredIn": "packages/apps/commise/features/cooking/src/home/ResumeCard.tsx"
+                            "declaredIn": "packages/apps/commise/features/cooking/src/home/resumeCardProps.ts"
                         },
                         {
                             "name": "recipeId",
@@ -3019,7 +3019,7 @@
             "layer": "feature",
             "dir": "packages/apps/commise/features/cooking/src/home",
             "patterns": [
-                "Compound Component — a face nests its photo and name in the shared parts as plain children"
+                "Compound Component — its parts nest as plain children"
             ],
             "platforms": [
                 "web"
@@ -3031,17 +3031,17 @@
                 {
                     "name": "GoneResumeCard",
                     "platform": "web",
-                    "sourcePath": "packages/apps/commise/features/cooking/src/home/ResumeCard.tsx",
+                    "sourcePath": "packages/apps/commise/features/cooking/src/home/GoneResumeCard.tsx",
                     "dir": "packages/apps/commise/features/cooking/src/home",
-                    "moduleDoc": "home/ResumeCard — one dish's card: the shared parts of a card that can be continued, its face while the recipe is\nbeing read, unread or read, and the unavailable card. The section chooses.",
+                    "moduleDoc": "home/GoneResumeCard — the unavailable card.",
                     "moduleTags": [
                         {
                             "name": "module",
-                            "text": "home/ResumeCard — one dish's card: the shared parts of a card that can be continued, its face while the recipe is"
+                            "text": "home/GoneResumeCard — the unavailable card."
                         },
                         {
                             "name": "pattern",
-                            "text": "Compound Component — a face nests its photo and name in the shared parts as plain children"
+                            "text": "Compound Component — its parts nest as plain children"
                         }
                     ],
                     "description": "The recipe can no longer be cooked: only End is left.",
@@ -3061,7 +3061,7 @@
                             "required": false,
                             "defaultValue": null,
                             "description": "",
-                            "declaredIn": "packages/apps/commise/features/cooking/src/home/ResumeCard.tsx"
+                            "declaredIn": "packages/apps/commise/features/cooking/src/home/resumeCardProps.ts"
                         },
                         {
                             "name": "data",
@@ -3070,7 +3070,7 @@
                             "required": true,
                             "defaultValue": null,
                             "description": "",
-                            "declaredIn": "packages/apps/commise/features/cooking/src/home/ResumeCard.tsx"
+                            "declaredIn": "packages/apps/commise/features/cooking/src/home/resumeCardProps.ts"
                         },
                         {
                             "name": "onContinue",
@@ -3079,7 +3079,7 @@
                             "required": true,
                             "defaultValue": null,
                             "description": "",
-                            "declaredIn": "packages/apps/commise/features/cooking/src/home/ResumeCard.tsx"
+                            "declaredIn": "packages/apps/commise/features/cooking/src/home/resumeCardProps.ts"
                         },
                         {
                             "name": "onEnd",
@@ -3088,7 +3088,7 @@
                             "required": true,
                             "defaultValue": null,
                             "description": "",
-                            "declaredIn": "packages/apps/commise/features/cooking/src/home/ResumeCard.tsx"
+                            "declaredIn": "packages/apps/commise/features/cooking/src/home/resumeCardProps.ts"
                         },
                         {
                             "name": "onFocusRequestHandled",
@@ -3097,7 +3097,7 @@
                             "required": true,
                             "defaultValue": null,
                             "description": "",
-                            "declaredIn": "packages/apps/commise/features/cooking/src/home/ResumeCard.tsx"
+                            "declaredIn": "packages/apps/commise/features/cooking/src/home/resumeCardProps.ts"
                         },
                         {
                             "name": "onOpenRecipe",
@@ -3106,7 +3106,7 @@
                             "required": true,
                             "defaultValue": null,
                             "description": "",
-                            "declaredIn": "packages/apps/commise/features/cooking/src/home/ResumeCard.tsx"
+                            "declaredIn": "packages/apps/commise/features/cooking/src/home/resumeCardProps.ts"
                         },
                         {
                             "name": "recipeHref",
@@ -3115,7 +3115,7 @@
                             "required": false,
                             "defaultValue": null,
                             "description": "",
-                            "declaredIn": "packages/apps/commise/features/cooking/src/home/ResumeCard.tsx"
+                            "declaredIn": "packages/apps/commise/features/cooking/src/home/resumeCardProps.ts"
                         }
                     ],
                     "usesRefApi": [],
@@ -3132,7 +3132,7 @@
             "layer": "feature",
             "dir": "packages/apps/commise/features/cooking/src/home",
             "patterns": [
-                "Compound Component — a face nests its photo and name in the shared parts as plain children"
+                "Compound Component — its parts nest as plain children"
             ],
             "platforms": [
                 "web"
@@ -3144,17 +3144,17 @@
                 {
                     "name": "LoadingResumeFace",
                     "platform": "web",
-                    "sourcePath": "packages/apps/commise/features/cooking/src/home/ResumeCard.tsx",
+                    "sourcePath": "packages/apps/commise/features/cooking/src/home/LoadingResumeFace.tsx",
                     "dir": "packages/apps/commise/features/cooking/src/home",
-                    "moduleDoc": "home/ResumeCard — one dish's card: the shared parts of a card that can be continued, its face while the recipe is\nbeing read, unread or read, and the unavailable card. The section chooses.",
+                    "moduleDoc": "home/LoadingResumeFace — the face while the recipe is read.",
                     "moduleTags": [
                         {
                             "name": "module",
-                            "text": "home/ResumeCard — one dish's card: the shared parts of a card that can be continued, its face while the recipe is"
+                            "text": "home/LoadingResumeFace — the face while the recipe is read."
                         },
                         {
                             "name": "pattern",
-                            "text": "Compound Component — a face nests its photo and name in the shared parts as plain children"
+                            "text": "Compound Component — its parts nest as plain children"
                         }
                     ],
                     "description": "The recipe is being read.",
@@ -3174,7 +3174,7 @@
                             "required": true,
                             "defaultValue": null,
                             "description": "",
-                            "declaredIn": "packages/apps/commise/features/cooking/src/home/ResumeCard.tsx"
+                            "declaredIn": "packages/apps/commise/features/cooking/src/home/resumeCardProps.ts"
                         },
                         {
                             "name": "recipeHref",
@@ -3183,7 +3183,7 @@
                             "required": false,
                             "defaultValue": null,
                             "description": "",
-                            "declaredIn": "packages/apps/commise/features/cooking/src/home/ResumeCard.tsx"
+                            "declaredIn": "packages/apps/commise/features/cooking/src/home/resumeCardProps.ts"
                         },
                         {
                             "name": "stepNumber",
@@ -3209,7 +3209,7 @@
             "layer": "feature",
             "dir": "packages/apps/commise/features/cooking/src/home",
             "patterns": [
-                "Compound Component — a face nests its photo and name in the shared parts as plain children"
+                "Compound Component — its parts nest as plain children"
             ],
             "platforms": [
                 "web"
@@ -3221,17 +3221,17 @@
                 {
                     "name": "OpenResumeCard",
                     "platform": "web",
-                    "sourcePath": "packages/apps/commise/features/cooking/src/home/ResumeCard.tsx",
+                    "sourcePath": "packages/apps/commise/features/cooking/src/home/OpenResumeCard.tsx",
                     "dir": "packages/apps/commise/features/cooking/src/home",
-                    "moduleDoc": "home/ResumeCard — one dish's card: the shared parts of a card that can be continued, its face while the recipe is\nbeing read, unread or read, and the unavailable card. The section chooses.",
+                    "moduleDoc": "home/OpenResumeCard — a card that can be continued.",
                     "moduleTags": [
                         {
                             "name": "module",
-                            "text": "home/ResumeCard — one dish's card: the shared parts of a card that can be continued, its face while the recipe is"
+                            "text": "home/OpenResumeCard — a card that can be continued."
                         },
                         {
                             "name": "pattern",
-                            "text": "Compound Component — a face nests its photo and name in the shared parts as plain children"
+                            "text": "Compound Component — its parts nest as plain children"
                         }
                     ],
                     "description": "A card that can be continued: its menu, its face, the timer and \"Continue\". One component for every face, so the card's\ncontrols and the focus on them stay when the read answers.",
@@ -3251,7 +3251,7 @@
                             "required": false,
                             "defaultValue": null,
                             "description": "",
-                            "declaredIn": "packages/apps/commise/features/cooking/src/home/ResumeCard.tsx"
+                            "declaredIn": "packages/apps/commise/features/cooking/src/home/resumeCardProps.ts"
                         },
                         {
                             "name": "data",
@@ -3260,7 +3260,7 @@
                             "required": true,
                             "defaultValue": null,
                             "description": "",
-                            "declaredIn": "packages/apps/commise/features/cooking/src/home/ResumeCard.tsx"
+                            "declaredIn": "packages/apps/commise/features/cooking/src/home/resumeCardProps.ts"
                         },
                         {
                             "name": "onContinue",
@@ -3269,7 +3269,7 @@
                             "required": true,
                             "defaultValue": null,
                             "description": "",
-                            "declaredIn": "packages/apps/commise/features/cooking/src/home/ResumeCard.tsx"
+                            "declaredIn": "packages/apps/commise/features/cooking/src/home/resumeCardProps.ts"
                         },
                         {
                             "name": "onEnd",
@@ -3278,7 +3278,7 @@
                             "required": true,
                             "defaultValue": null,
                             "description": "",
-                            "declaredIn": "packages/apps/commise/features/cooking/src/home/ResumeCard.tsx"
+                            "declaredIn": "packages/apps/commise/features/cooking/src/home/resumeCardProps.ts"
                         },
                         {
                             "name": "onFocusRequestHandled",
@@ -3287,7 +3287,7 @@
                             "required": true,
                             "defaultValue": null,
                             "description": "",
-                            "declaredIn": "packages/apps/commise/features/cooking/src/home/ResumeCard.tsx"
+                            "declaredIn": "packages/apps/commise/features/cooking/src/home/resumeCardProps.ts"
                         },
                         {
                             "name": "onOpenRecipe",
@@ -3296,7 +3296,7 @@
                             "required": true,
                             "defaultValue": null,
                             "description": "",
-                            "declaredIn": "packages/apps/commise/features/cooking/src/home/ResumeCard.tsx"
+                            "declaredIn": "packages/apps/commise/features/cooking/src/home/resumeCardProps.ts"
                         },
                         {
                             "name": "recipeHref",
@@ -3305,7 +3305,7 @@
                             "required": false,
                             "defaultValue": null,
                             "description": "",
-                            "declaredIn": "packages/apps/commise/features/cooking/src/home/ResumeCard.tsx"
+                            "declaredIn": "packages/apps/commise/features/cooking/src/home/resumeCardProps.ts"
                         },
                         {
                             "name": "title",
@@ -3330,9 +3330,7 @@
             "packageName": "@commise/features-cooking",
             "layer": "feature",
             "dir": "packages/apps/commise/features/cooking/src/home",
-            "patterns": [
-                "Compound Component — the parts nest in the frame as plain children"
-            ],
+            "patterns": [],
             "platforms": [
                 "web",
                 "native"
@@ -3344,19 +3342,10 @@
                 {
                     "name": "ResumeCardFooter",
                     "platform": "web",
-                    "sourcePath": "packages/apps/commise/features/cooking/src/home/ResumeCardParts.tsx",
+                    "sourcePath": "packages/apps/commise/features/cooking/src/home/ResumeCardFooter.tsx",
                     "dir": "packages/apps/commise/features/cooking/src/home",
-                    "moduleDoc": "home/ResumeCardParts — the web parts of a Home cooking card (`specs/008-cooking-mode`, Home cards). Each draws\none thing; a card is these, nested by its orchestrator.\n\nThe card is a CSS container, so the button and its glyph choose their short form from the card's own width, with no\nmeasuring. The name's link covers the card; the button and the menu stand over it.",
-                    "moduleTags": [
-                        {
-                            "name": "module",
-                            "text": "home/ResumeCardParts — the web parts of a Home cooking card (`specs/008-cooking-mode`, Home cards). Each draws"
-                        },
-                        {
-                            "name": "pattern",
-                            "text": "Compound Component — the parts nest in the frame as plain children"
-                        }
-                    ],
+                    "moduleDoc": "",
+                    "moduleTags": [],
                     "description": "The card's action row, held at its foot.",
                     "tags": [
                         {
@@ -3374,19 +3363,10 @@
                 {
                     "name": "ResumeCardFooter",
                     "platform": "native",
-                    "sourcePath": "packages/apps/commise/features/cooking/src/home/ResumeCardParts.native.tsx",
+                    "sourcePath": "packages/apps/commise/features/cooking/src/home/ResumeCardFooter.native.tsx",
                     "dir": "packages/apps/commise/features/cooking/src/home",
-                    "moduleDoc": "home/ResumeCardParts — the native parts of a Home cooking card (`specs/008-cooking-mode`, Home cards), with the\nnames and props of the web ones, so one orchestrator composes both. A native link cannot cover the card, so the photo\nand the name each open the recipe.\n\nStyled with Tamagui (ADR-0080).",
-                    "moduleTags": [
-                        {
-                            "name": "module",
-                            "text": "home/ResumeCardParts — the native parts of a Home cooking card (`specs/008-cooking-mode`, Home cards), with the"
-                        },
-                        {
-                            "name": "pattern",
-                            "text": "Compound Component — the parts nest in the frame as plain children"
-                        }
-                    ],
+                    "moduleDoc": "",
+                    "moduleTags": [],
                     "description": "The card's action row, held at its foot.",
                     "tags": [
                         {
@@ -3410,33 +3390,22 @@
             "packageName": "@commise/features-cooking",
             "layer": "feature",
             "dir": "packages/apps/commise/features/cooking/src/home",
-            "patterns": [
-                "Compound Component — the parts nest in the frame as plain children"
-            ],
+            "patterns": [],
             "platforms": [
                 "web",
                 "native"
             ],
             "crossPlatform": true,
             "propsDiverge": false,
-            "documented": true,
+            "documented": false,
             "implementations": [
                 {
                     "name": "ResumeCardFrame",
                     "platform": "web",
-                    "sourcePath": "packages/apps/commise/features/cooking/src/home/ResumeCardParts.tsx",
+                    "sourcePath": "packages/apps/commise/features/cooking/src/home/ResumeCardFrame.tsx",
                     "dir": "packages/apps/commise/features/cooking/src/home",
-                    "moduleDoc": "home/ResumeCardParts — the web parts of a Home cooking card (`specs/008-cooking-mode`, Home cards). Each draws\none thing; a card is these, nested by its orchestrator.\n\nThe card is a CSS container, so the button and its glyph choose their short form from the card's own width, with no\nmeasuring. The name's link covers the card; the button and the menu stand over it.",
-                    "moduleTags": [
-                        {
-                            "name": "module",
-                            "text": "home/ResumeCardParts — the web parts of a Home cooking card (`specs/008-cooking-mode`, Home cards). Each draws"
-                        },
-                        {
-                            "name": "pattern",
-                            "text": "Compound Component — the parts nest in the frame as plain children"
-                        }
-                    ],
+                    "moduleDoc": "",
+                    "moduleTags": [],
                     "description": "",
                     "tags": [
                         {
@@ -3454,19 +3423,10 @@
                 {
                     "name": "ResumeCardFrame",
                     "platform": "native",
-                    "sourcePath": "packages/apps/commise/features/cooking/src/home/ResumeCardParts.native.tsx",
+                    "sourcePath": "packages/apps/commise/features/cooking/src/home/ResumeCardFrame.native.tsx",
                     "dir": "packages/apps/commise/features/cooking/src/home",
-                    "moduleDoc": "home/ResumeCardParts — the native parts of a Home cooking card (`specs/008-cooking-mode`, Home cards), with the\nnames and props of the web ones, so one orchestrator composes both. A native link cannot cover the card, so the photo\nand the name each open the recipe.\n\nStyled with Tamagui (ADR-0080).",
-                    "moduleTags": [
-                        {
-                            "name": "module",
-                            "text": "home/ResumeCardParts — the native parts of a Home cooking card (`specs/008-cooking-mode`, Home cards), with the"
-                        },
-                        {
-                            "name": "pattern",
-                            "text": "Compound Component — the parts nest in the frame as plain children"
-                        }
-                    ],
+                    "moduleDoc": "",
+                    "moduleTags": [],
                     "description": "",
                     "tags": [
                         {
@@ -3491,7 +3451,7 @@
             "layer": "feature",
             "dir": "packages/apps/commise/features/cooking/src/home",
             "patterns": [
-                "Compound Component — the parts nest in the frame as plain children"
+                "Compound Component — its parts nest as plain children"
             ],
             "platforms": [
                 "web",
@@ -3504,24 +3464,24 @@
                 {
                     "name": "ResumeCardGone",
                     "platform": "web",
-                    "sourcePath": "packages/apps/commise/features/cooking/src/home/ResumeCardParts.tsx",
+                    "sourcePath": "packages/apps/commise/features/cooking/src/home/ResumeCardGone.tsx",
                     "dir": "packages/apps/commise/features/cooking/src/home",
-                    "moduleDoc": "home/ResumeCardParts — the web parts of a Home cooking card (`specs/008-cooking-mode`, Home cards). Each draws\none thing; a card is these, nested by its orchestrator.\n\nThe card is a CSS container, so the button and its glyph choose their short form from the card's own width, with no\nmeasuring. The name's link covers the card; the button and the menu stand over it.",
+                    "moduleDoc": "home/ResumeCardGone — the name and reason of a gone recipe.",
                     "moduleTags": [
                         {
                             "name": "module",
-                            "text": "home/ResumeCardParts — the web parts of a Home cooking card (`specs/008-cooking-mode`, Home cards). Each draws"
+                            "text": "home/ResumeCardGone — the name and reason of a gone recipe."
                         },
                         {
                             "name": "pattern",
-                            "text": "Compound Component — the parts nest in the frame as plain children"
+                            "text": "Compound Component — its parts nest as plain children"
                         }
                     ],
                     "description": "The name and reason of a card whose recipe is gone.",
                     "tags": [
                         {
                             "name": "componentKind",
-                            "text": "render"
+                            "text": "orchestration"
                         }
                     ],
                     "detectedBy": "react-docgen-typescript",
@@ -3548,29 +3508,29 @@
                     ],
                     "usesRefApi": [],
                     "booleanPropsSelectingSubtree": [],
-                    "kind": "render"
+                    "kind": "orchestration"
                 },
                 {
                     "name": "ResumeCardGone",
                     "platform": "native",
-                    "sourcePath": "packages/apps/commise/features/cooking/src/home/ResumeCardParts.native.tsx",
+                    "sourcePath": "packages/apps/commise/features/cooking/src/home/ResumeCardGone.native.tsx",
                     "dir": "packages/apps/commise/features/cooking/src/home",
-                    "moduleDoc": "home/ResumeCardParts — the native parts of a Home cooking card (`specs/008-cooking-mode`, Home cards), with the\nnames and props of the web ones, so one orchestrator composes both. A native link cannot cover the card, so the photo\nand the name each open the recipe.\n\nStyled with Tamagui (ADR-0080).",
+                    "moduleDoc": "home/ResumeCardGone — the name and reason of a gone recipe.",
                     "moduleTags": [
                         {
                             "name": "module",
-                            "text": "home/ResumeCardParts — the native parts of a Home cooking card (`specs/008-cooking-mode`, Home cards), with the"
+                            "text": "home/ResumeCardGone — the name and reason of a gone recipe."
                         },
                         {
                             "name": "pattern",
-                            "text": "Compound Component — the parts nest in the frame as plain children"
+                            "text": "Compound Component — its parts nest as plain children"
                         }
                     ],
                     "description": "The name and reason of a card whose recipe is gone.",
                     "tags": [
                         {
                             "name": "componentKind",
-                            "text": "render"
+                            "text": "orchestration"
                         }
                     ],
                     "detectedBy": "react-docgen-typescript",
@@ -3597,7 +3557,7 @@
                     ],
                     "usesRefApi": [],
                     "booleanPropsSelectingSubtree": [],
-                    "kind": "render"
+                    "kind": "orchestration"
                 }
             ]
         },
@@ -3608,9 +3568,7 @@
             "packageName": "@commise/features-cooking",
             "layer": "feature",
             "dir": "packages/apps/commise/features/cooking/src/home",
-            "patterns": [
-                "Compound Component — the parts nest in the frame as plain children"
-            ],
+            "patterns": [],
             "platforms": [
                 "web",
                 "native"
@@ -3622,19 +3580,10 @@
                 {
                     "name": "ResumeCardMenuSlot",
                     "platform": "web",
-                    "sourcePath": "packages/apps/commise/features/cooking/src/home/ResumeCardParts.tsx",
+                    "sourcePath": "packages/apps/commise/features/cooking/src/home/ResumeCardMenuSlot.tsx",
                     "dir": "packages/apps/commise/features/cooking/src/home",
-                    "moduleDoc": "home/ResumeCardParts — the web parts of a Home cooking card (`specs/008-cooking-mode`, Home cards). Each draws\none thing; a card is these, nested by its orchestrator.\n\nThe card is a CSS container, so the button and its glyph choose their short form from the card's own width, with no\nmeasuring. The name's link covers the card; the button and the menu stand over it.",
-                    "moduleTags": [
-                        {
-                            "name": "module",
-                            "text": "home/ResumeCardParts — the web parts of a Home cooking card (`specs/008-cooking-mode`, Home cards). Each draws"
-                        },
-                        {
-                            "name": "pattern",
-                            "text": "Compound Component — the parts nest in the frame as plain children"
-                        }
-                    ],
+                    "moduleDoc": "",
+                    "moduleTags": [],
                     "description": "Where the more-actions menu stands: over the photo's end corner.",
                     "tags": [
                         {
@@ -3652,19 +3601,10 @@
                 {
                     "name": "ResumeCardMenuSlot",
                     "platform": "native",
-                    "sourcePath": "packages/apps/commise/features/cooking/src/home/ResumeCardParts.native.tsx",
+                    "sourcePath": "packages/apps/commise/features/cooking/src/home/ResumeCardMenuSlot.native.tsx",
                     "dir": "packages/apps/commise/features/cooking/src/home",
-                    "moduleDoc": "home/ResumeCardParts — the native parts of a Home cooking card (`specs/008-cooking-mode`, Home cards), with the\nnames and props of the web ones, so one orchestrator composes both. A native link cannot cover the card, so the photo\nand the name each open the recipe.\n\nStyled with Tamagui (ADR-0080).",
-                    "moduleTags": [
-                        {
-                            "name": "module",
-                            "text": "home/ResumeCardParts — the native parts of a Home cooking card (`specs/008-cooking-mode`, Home cards), with the"
-                        },
-                        {
-                            "name": "pattern",
-                            "text": "Compound Component — the parts nest in the frame as plain children"
-                        }
-                    ],
+                    "moduleDoc": "",
+                    "moduleTags": [],
                     "description": "Where the more-actions menu stands: over the photo's end corner.",
                     "tags": [
                         {
@@ -3689,7 +3629,7 @@
             "layer": "feature",
             "dir": "packages/apps/commise/features/cooking/src/home",
             "patterns": [
-                "Compound Component — the parts nest in the frame as plain children"
+                "Compound Component — its parts nest as plain children"
             ],
             "platforms": [
                 "web",
@@ -3702,24 +3642,24 @@
                 {
                     "name": "ResumeCardName",
                     "platform": "web",
-                    "sourcePath": "packages/apps/commise/features/cooking/src/home/ResumeCardParts.tsx",
+                    "sourcePath": "packages/apps/commise/features/cooking/src/home/ResumeCardName.tsx",
                     "dir": "packages/apps/commise/features/cooking/src/home",
-                    "moduleDoc": "home/ResumeCardParts — the web parts of a Home cooking card (`specs/008-cooking-mode`, Home cards). Each draws\none thing; a card is these, nested by its orchestrator.\n\nThe card is a CSS container, so the button and its glyph choose their short form from the card's own width, with no\nmeasuring. The name's link covers the card; the button and the menu stand over it.",
+                    "moduleDoc": "home/ResumeCardName — the card's name and step.",
                     "moduleTags": [
                         {
                             "name": "module",
-                            "text": "home/ResumeCardParts — the web parts of a Home cooking card (`specs/008-cooking-mode`, Home cards). Each draws"
+                            "text": "home/ResumeCardName — the card's name and step."
                         },
                         {
                             "name": "pattern",
-                            "text": "Compound Component — the parts nest in the frame as plain children"
+                            "text": "Compound Component — its parts nest as plain children"
                         }
                     ],
                     "description": "The card's name and step; the name goes to the recipe and covers the card.",
                     "tags": [
                         {
                             "name": "componentKind",
-                            "text": "render"
+                            "text": "orchestration"
                         }
                     ],
                     "detectedBy": "react-docgen-typescript",
@@ -3732,7 +3672,7 @@
                             "required": true,
                             "defaultValue": null,
                             "description": "",
-                            "declaredIn": "packages/apps/commise/features/cooking/src/home/ResumeCardParts.tsx"
+                            "declaredIn": "packages/apps/commise/features/cooking/src/home/resumeCardClasses.ts"
                         },
                         {
                             "name": "name",
@@ -3750,7 +3690,7 @@
                             "required": true,
                             "defaultValue": null,
                             "description": "",
-                            "declaredIn": "packages/apps/commise/features/cooking/src/home/ResumeCardParts.tsx"
+                            "declaredIn": "packages/apps/commise/features/cooking/src/home/resumeCardClasses.ts"
                         },
                         {
                             "name": "step",
@@ -3764,29 +3704,29 @@
                     ],
                     "usesRefApi": [],
                     "booleanPropsSelectingSubtree": [],
-                    "kind": "render"
+                    "kind": "orchestration"
                 },
                 {
                     "name": "ResumeCardName",
                     "platform": "native",
-                    "sourcePath": "packages/apps/commise/features/cooking/src/home/ResumeCardParts.native.tsx",
+                    "sourcePath": "packages/apps/commise/features/cooking/src/home/ResumeCardName.native.tsx",
                     "dir": "packages/apps/commise/features/cooking/src/home",
-                    "moduleDoc": "home/ResumeCardParts — the native parts of a Home cooking card (`specs/008-cooking-mode`, Home cards), with the\nnames and props of the web ones, so one orchestrator composes both. A native link cannot cover the card, so the photo\nand the name each open the recipe.\n\nStyled with Tamagui (ADR-0080).",
+                    "moduleDoc": "home/ResumeCardName — the card's name and step.",
                     "moduleTags": [
                         {
                             "name": "module",
-                            "text": "home/ResumeCardParts — the native parts of a Home cooking card (`specs/008-cooking-mode`, Home cards), with the"
+                            "text": "home/ResumeCardName — the card's name and step."
                         },
                         {
                             "name": "pattern",
-                            "text": "Compound Component — the parts nest in the frame as plain children"
+                            "text": "Compound Component — its parts nest as plain children"
                         }
                     ],
                     "description": "The card's name and step; the name goes to the recipe.",
                     "tags": [
                         {
                             "name": "componentKind",
-                            "text": "render"
+                            "text": "orchestration"
                         }
                     ],
                     "detectedBy": "react-docgen-typescript",
@@ -3799,7 +3739,7 @@
                             "required": true,
                             "defaultValue": null,
                             "description": "",
-                            "declaredIn": "packages/apps/commise/features/cooking/src/home/ResumeCardParts.native.tsx"
+                            "declaredIn": "packages/apps/commise/features/cooking/src/home/resumeCardStyles.ts"
                         },
                         {
                             "name": "name",
@@ -3817,7 +3757,7 @@
                             "required": true,
                             "defaultValue": null,
                             "description": "",
-                            "declaredIn": "packages/apps/commise/features/cooking/src/home/ResumeCardParts.native.tsx"
+                            "declaredIn": "packages/apps/commise/features/cooking/src/home/resumeCardStyles.ts"
                         },
                         {
                             "name": "step",
@@ -3831,7 +3771,7 @@
                     ],
                     "usesRefApi": [],
                     "booleanPropsSelectingSubtree": [],
-                    "kind": "render"
+                    "kind": "orchestration"
                 }
             ]
         },
@@ -3842,9 +3782,7 @@
             "packageName": "@commise/features-cooking",
             "layer": "feature",
             "dir": "packages/apps/commise/features/cooking/src/home",
-            "patterns": [
-                "Compound Component — the parts nest in the frame as plain children"
-            ],
+            "patterns": [],
             "platforms": [
                 "web",
                 "native"
@@ -3856,19 +3794,10 @@
                 {
                     "name": "ResumeCardNoPhoto",
                     "platform": "web",
-                    "sourcePath": "packages/apps/commise/features/cooking/src/home/ResumeCardParts.tsx",
+                    "sourcePath": "packages/apps/commise/features/cooking/src/home/ResumeCardNoPhoto.tsx",
                     "dir": "packages/apps/commise/features/cooking/src/home",
-                    "moduleDoc": "home/ResumeCardParts — the web parts of a Home cooking card (`specs/008-cooking-mode`, Home cards). Each draws\none thing; a card is these, nested by its orchestrator.\n\nThe card is a CSS container, so the button and its glyph choose their short form from the card's own width, with no\nmeasuring. The name's link covers the card; the button and the menu stand over it.",
-                    "moduleTags": [
-                        {
-                            "name": "module",
-                            "text": "home/ResumeCardParts — the web parts of a Home cooking card (`specs/008-cooking-mode`, Home cards). Each draws"
-                        },
-                        {
-                            "name": "pattern",
-                            "text": "Compound Component — the parts nest in the frame as plain children"
-                        }
-                    ],
+                    "moduleDoc": "",
+                    "moduleTags": [],
                     "description": "The photo of a card that cannot name its recipe.",
                     "tags": [
                         {
@@ -3886,19 +3815,10 @@
                 {
                     "name": "ResumeCardNoPhoto",
                     "platform": "native",
-                    "sourcePath": "packages/apps/commise/features/cooking/src/home/ResumeCardParts.native.tsx",
+                    "sourcePath": "packages/apps/commise/features/cooking/src/home/ResumeCardNoPhoto.native.tsx",
                     "dir": "packages/apps/commise/features/cooking/src/home",
-                    "moduleDoc": "home/ResumeCardParts — the native parts of a Home cooking card (`specs/008-cooking-mode`, Home cards), with the\nnames and props of the web ones, so one orchestrator composes both. A native link cannot cover the card, so the photo\nand the name each open the recipe.\n\nStyled with Tamagui (ADR-0080).",
-                    "moduleTags": [
-                        {
-                            "name": "module",
-                            "text": "home/ResumeCardParts — the native parts of a Home cooking card (`specs/008-cooking-mode`, Home cards), with the"
-                        },
-                        {
-                            "name": "pattern",
-                            "text": "Compound Component — the parts nest in the frame as plain children"
-                        }
-                    ],
+                    "moduleDoc": "",
+                    "moduleTags": [],
                     "description": "The photo of a card that cannot name its recipe.",
                     "tags": [
                         {
@@ -3923,7 +3843,7 @@
             "layer": "feature",
             "dir": "packages/apps/commise/features/cooking/src/home",
             "patterns": [
-                "Compound Component — the parts nest in the frame as plain children"
+                "Compound Component — its parts nest as plain children"
             ],
             "platforms": [
                 "web",
@@ -3936,24 +3856,24 @@
                 {
                     "name": "ResumeCardPendingName",
                     "platform": "web",
-                    "sourcePath": "packages/apps/commise/features/cooking/src/home/ResumeCardParts.tsx",
+                    "sourcePath": "packages/apps/commise/features/cooking/src/home/ResumeCardPendingName.tsx",
                     "dir": "packages/apps/commise/features/cooking/src/home",
-                    "moduleDoc": "home/ResumeCardParts — the web parts of a Home cooking card (`specs/008-cooking-mode`, Home cards). Each draws\none thing; a card is these, nested by its orchestrator.\n\nThe card is a CSS container, so the button and its glyph choose their short form from the card's own width, with no\nmeasuring. The name's link covers the card; the button and the menu stand over it.",
+                    "moduleDoc": "home/ResumeCardPendingName — the name's place while the recipe is read.",
                     "moduleTags": [
                         {
                             "name": "module",
-                            "text": "home/ResumeCardParts — the web parts of a Home cooking card (`specs/008-cooking-mode`, Home cards). Each draws"
+                            "text": "home/ResumeCardPendingName — the name's place while the recipe is read."
                         },
                         {
                             "name": "pattern",
-                            "text": "Compound Component — the parts nest in the frame as plain children"
+                            "text": "Compound Component — its parts nest as plain children"
                         }
                     ],
                     "description": "The name's place while the recipe is read.",
                     "tags": [
                         {
                             "name": "componentKind",
-                            "text": "render"
+                            "text": "orchestration"
                         }
                     ],
                     "detectedBy": "react-docgen-typescript",
@@ -3966,7 +3886,7 @@
                             "required": true,
                             "defaultValue": null,
                             "description": "",
-                            "declaredIn": "packages/apps/commise/features/cooking/src/home/ResumeCardParts.tsx"
+                            "declaredIn": "packages/apps/commise/features/cooking/src/home/resumeCardClasses.ts"
                         },
                         {
                             "name": "label",
@@ -3984,7 +3904,7 @@
                             "required": true,
                             "defaultValue": null,
                             "description": "",
-                            "declaredIn": "packages/apps/commise/features/cooking/src/home/ResumeCardParts.tsx"
+                            "declaredIn": "packages/apps/commise/features/cooking/src/home/resumeCardClasses.ts"
                         },
                         {
                             "name": "step",
@@ -3998,29 +3918,29 @@
                     ],
                     "usesRefApi": [],
                     "booleanPropsSelectingSubtree": [],
-                    "kind": "render"
+                    "kind": "orchestration"
                 },
                 {
                     "name": "ResumeCardPendingName",
                     "platform": "native",
-                    "sourcePath": "packages/apps/commise/features/cooking/src/home/ResumeCardParts.native.tsx",
+                    "sourcePath": "packages/apps/commise/features/cooking/src/home/ResumeCardPendingName.native.tsx",
                     "dir": "packages/apps/commise/features/cooking/src/home",
-                    "moduleDoc": "home/ResumeCardParts — the native parts of a Home cooking card (`specs/008-cooking-mode`, Home cards), with the\nnames and props of the web ones, so one orchestrator composes both. A native link cannot cover the card, so the photo\nand the name each open the recipe.\n\nStyled with Tamagui (ADR-0080).",
+                    "moduleDoc": "home/ResumeCardPendingName — the name's place while the recipe is read.",
                     "moduleTags": [
                         {
                             "name": "module",
-                            "text": "home/ResumeCardParts — the native parts of a Home cooking card (`specs/008-cooking-mode`, Home cards), with the"
+                            "text": "home/ResumeCardPendingName — the name's place while the recipe is read."
                         },
                         {
                             "name": "pattern",
-                            "text": "Compound Component — the parts nest in the frame as plain children"
+                            "text": "Compound Component — its parts nest as plain children"
                         }
                     ],
                     "description": "The name's place while the recipe is read.",
                     "tags": [
                         {
                             "name": "componentKind",
-                            "text": "render"
+                            "text": "orchestration"
                         }
                     ],
                     "detectedBy": "react-docgen-typescript",
@@ -4033,7 +3953,7 @@
                             "required": true,
                             "defaultValue": null,
                             "description": "",
-                            "declaredIn": "packages/apps/commise/features/cooking/src/home/ResumeCardParts.native.tsx"
+                            "declaredIn": "packages/apps/commise/features/cooking/src/home/resumeCardStyles.ts"
                         },
                         {
                             "name": "label",
@@ -4051,7 +3971,7 @@
                             "required": true,
                             "defaultValue": null,
                             "description": "",
-                            "declaredIn": "packages/apps/commise/features/cooking/src/home/ResumeCardParts.native.tsx"
+                            "declaredIn": "packages/apps/commise/features/cooking/src/home/resumeCardStyles.ts"
                         },
                         {
                             "name": "step",
@@ -4065,7 +3985,7 @@
                     ],
                     "usesRefApi": [],
                     "booleanPropsSelectingSubtree": [],
-                    "kind": "render"
+                    "kind": "orchestration"
                 }
             ]
         },
@@ -4076,9 +3996,7 @@
             "packageName": "@commise/features-cooking",
             "layer": "feature",
             "dir": "packages/apps/commise/features/cooking/src/home",
-            "patterns": [
-                "Compound Component — the parts nest in the frame as plain children"
-            ],
+            "patterns": [],
             "platforms": [
                 "web",
                 "native"
@@ -4090,19 +4008,10 @@
                 {
                     "name": "ResumeCardPhoto",
                     "platform": "web",
-                    "sourcePath": "packages/apps/commise/features/cooking/src/home/ResumeCardParts.tsx",
+                    "sourcePath": "packages/apps/commise/features/cooking/src/home/ResumeCardPhoto.tsx",
                     "dir": "packages/apps/commise/features/cooking/src/home",
-                    "moduleDoc": "home/ResumeCardParts — the web parts of a Home cooking card (`specs/008-cooking-mode`, Home cards). Each draws\none thing; a card is these, nested by its orchestrator.\n\nThe card is a CSS container, so the button and its glyph choose their short form from the card's own width, with no\nmeasuring. The name's link covers the card; the button and the menu stand over it.",
-                    "moduleTags": [
-                        {
-                            "name": "module",
-                            "text": "home/ResumeCardParts — the web parts of a Home cooking card (`specs/008-cooking-mode`, Home cards). Each draws"
-                        },
-                        {
-                            "name": "pattern",
-                            "text": "Compound Component — the parts nest in the frame as plain children"
-                        }
-                    ],
+                    "moduleDoc": "",
+                    "moduleTags": [],
                     "description": "The photo's rounded box.",
                     "tags": [
                         {
@@ -4120,19 +4029,10 @@
                 {
                     "name": "ResumeCardPhoto",
                     "platform": "native",
-                    "sourcePath": "packages/apps/commise/features/cooking/src/home/ResumeCardParts.native.tsx",
+                    "sourcePath": "packages/apps/commise/features/cooking/src/home/ResumeCardPhoto.native.tsx",
                     "dir": "packages/apps/commise/features/cooking/src/home",
-                    "moduleDoc": "home/ResumeCardParts — the native parts of a Home cooking card (`specs/008-cooking-mode`, Home cards), with the\nnames and props of the web ones, so one orchestrator composes both. A native link cannot cover the card, so the photo\nand the name each open the recipe.\n\nStyled with Tamagui (ADR-0080).",
-                    "moduleTags": [
-                        {
-                            "name": "module",
-                            "text": "home/ResumeCardParts — the native parts of a Home cooking card (`specs/008-cooking-mode`, Home cards), with the"
-                        },
-                        {
-                            "name": "pattern",
-                            "text": "Compound Component — the parts nest in the frame as plain children"
-                        }
-                    ],
+                    "moduleDoc": "",
+                    "moduleTags": [],
                     "description": "The photo's rounded box, hidden from a screen reader: the name says what it is.",
                     "tags": [
                         {
@@ -4157,7 +4057,7 @@
             "layer": "feature",
             "dir": "packages/apps/commise/features/cooking/src/home",
             "patterns": [
-                "Compound Component — the parts nest in the frame as plain children"
+                "Compound Component — its parts nest as plain children"
             ],
             "platforms": [
                 "web",
@@ -4170,24 +4070,24 @@
                 {
                     "name": "ResumeCardPressablePhoto",
                     "platform": "web",
-                    "sourcePath": "packages/apps/commise/features/cooking/src/home/ResumeCardParts.tsx",
+                    "sourcePath": "packages/apps/commise/features/cooking/src/home/ResumeCardPressablePhoto.tsx",
                     "dir": "packages/apps/commise/features/cooking/src/home",
-                    "moduleDoc": "home/ResumeCardParts — the web parts of a Home cooking card (`specs/008-cooking-mode`, Home cards). Each draws\none thing; a card is these, nested by its orchestrator.\n\nThe card is a CSS container, so the button and its glyph choose their short form from the card's own width, with no\nmeasuring. The name's link covers the card; the button and the menu stand over it.",
+                    "moduleDoc": "home/ResumeCardPressablePhoto — the photo of a recipe that can be opened.",
                     "moduleTags": [
                         {
                             "name": "module",
-                            "text": "home/ResumeCardParts — the web parts of a Home cooking card (`specs/008-cooking-mode`, Home cards). Each draws"
+                            "text": "home/ResumeCardPressablePhoto — the photo of a recipe that can be opened."
                         },
                         {
                             "name": "pattern",
-                            "text": "Compound Component — the parts nest in the frame as plain children"
+                            "text": "Compound Component — its parts nest as plain children"
                         }
                     ],
                     "description": "The photo of a recipe that can be opened. The name's link covers it here, so the press is the link's.",
                     "tags": [
                         {
                             "name": "componentKind",
-                            "text": "render"
+                            "text": "orchestration"
                         }
                     ],
                     "detectedBy": "react-docgen-typescript",
@@ -4205,29 +4105,29 @@
                     ],
                     "usesRefApi": [],
                     "booleanPropsSelectingSubtree": [],
-                    "kind": "render"
+                    "kind": "orchestration"
                 },
                 {
                     "name": "ResumeCardPressablePhoto",
                     "platform": "native",
-                    "sourcePath": "packages/apps/commise/features/cooking/src/home/ResumeCardParts.native.tsx",
+                    "sourcePath": "packages/apps/commise/features/cooking/src/home/ResumeCardPressablePhoto.native.tsx",
                     "dir": "packages/apps/commise/features/cooking/src/home",
-                    "moduleDoc": "home/ResumeCardParts — the native parts of a Home cooking card (`specs/008-cooking-mode`, Home cards), with the\nnames and props of the web ones, so one orchestrator composes both. A native link cannot cover the card, so the photo\nand the name each open the recipe.\n\nStyled with Tamagui (ADR-0080).",
+                    "moduleDoc": "home/ResumeCardPressablePhoto — the photo of a recipe that can be opened.",
                     "moduleTags": [
                         {
                             "name": "module",
-                            "text": "home/ResumeCardParts — the native parts of a Home cooking card (`specs/008-cooking-mode`, Home cards), with the"
+                            "text": "home/ResumeCardPressablePhoto — the photo of a recipe that can be opened."
                         },
                         {
                             "name": "pattern",
-                            "text": "Compound Component — the parts nest in the frame as plain children"
+                            "text": "Compound Component — its parts nest as plain children"
                         }
                     ],
                     "description": "The photo of a recipe that can be opened: a press on it opens it too.",
                     "tags": [
                         {
                             "name": "componentKind",
-                            "text": "render"
+                            "text": "orchestration"
                         }
                     ],
                     "detectedBy": "react-docgen-typescript",
@@ -4245,7 +4145,7 @@
                     ],
                     "usesRefApi": [],
                     "booleanPropsSelectingSubtree": [],
-                    "kind": "render"
+                    "kind": "orchestration"
                 }
             ]
         },
@@ -4257,7 +4157,7 @@
             "layer": "feature",
             "dir": "packages/apps/commise/features/cooking/src/home",
             "patterns": [
-                "Compound Component — the parts nest in the frame as plain children"
+                "Compound Component — its parts nest as plain children"
             ],
             "platforms": [
                 "web",
@@ -4270,24 +4170,24 @@
                 {
                     "name": "ResumeCardTimer",
                     "platform": "web",
-                    "sourcePath": "packages/apps/commise/features/cooking/src/home/ResumeCardParts.tsx",
+                    "sourcePath": "packages/apps/commise/features/cooking/src/home/ResumeCardTimer.tsx",
                     "dir": "packages/apps/commise/features/cooking/src/home",
-                    "moduleDoc": "home/ResumeCardParts — the web parts of a Home cooking card (`specs/008-cooking-mode`, Home cards). Each draws\none thing; a card is these, nested by its orchestrator.\n\nThe card is a CSS container, so the button and its glyph choose their short form from the card's own width, with no\nmeasuring. The name's link covers the card; the button and the menu stand over it.",
+                    "moduleDoc": "home/ResumeCardTimer — the timer of a card.",
                     "moduleTags": [
                         {
                             "name": "module",
-                            "text": "home/ResumeCardParts — the web parts of a Home cooking card (`specs/008-cooking-mode`, Home cards). Each draws"
+                            "text": "home/ResumeCardTimer — the timer of a card."
                         },
                         {
                             "name": "pattern",
-                            "text": "Compound Component — the parts nest in the frame as plain children"
+                            "text": "Compound Component — its parts nest as plain children"
                         }
                     ],
                     "description": "The timer that matters now: its time, its name, how many there are and the line that empties.",
                     "tags": [
                         {
                             "name": "componentKind",
-                            "text": "render"
+                            "text": "orchestration"
                         }
                     ],
                     "detectedBy": "react-docgen-typescript",
@@ -4305,29 +4205,29 @@
                     ],
                     "usesRefApi": [],
                     "booleanPropsSelectingSubtree": [],
-                    "kind": "render"
+                    "kind": "orchestration"
                 },
                 {
                     "name": "ResumeCardTimer",
                     "platform": "native",
-                    "sourcePath": "packages/apps/commise/features/cooking/src/home/ResumeCardParts.native.tsx",
+                    "sourcePath": "packages/apps/commise/features/cooking/src/home/ResumeCardTimer.native.tsx",
                     "dir": "packages/apps/commise/features/cooking/src/home",
-                    "moduleDoc": "home/ResumeCardParts — the native parts of a Home cooking card (`specs/008-cooking-mode`, Home cards), with the\nnames and props of the web ones, so one orchestrator composes both. A native link cannot cover the card, so the photo\nand the name each open the recipe.\n\nStyled with Tamagui (ADR-0080).",
+                    "moduleDoc": "home/ResumeCardTimer — the timer of a card.",
                     "moduleTags": [
                         {
                             "name": "module",
-                            "text": "home/ResumeCardParts — the native parts of a Home cooking card (`specs/008-cooking-mode`, Home cards), with the"
+                            "text": "home/ResumeCardTimer — the timer of a card."
                         },
                         {
                             "name": "pattern",
-                            "text": "Compound Component — the parts nest in the frame as plain children"
+                            "text": "Compound Component — its parts nest as plain children"
                         }
                     ],
                     "description": "The timer that matters now: its time, its name, how many there are and the line that empties.",
                     "tags": [
                         {
                             "name": "componentKind",
-                            "text": "render"
+                            "text": "orchestration"
                         }
                     ],
                     "detectedBy": "react-docgen-typescript",
@@ -4345,7 +4245,7 @@
                     ],
                     "usesRefApi": [],
                     "booleanPropsSelectingSubtree": [],
-                    "kind": "render"
+                    "kind": "orchestration"
                 }
             ]
         },
@@ -4357,7 +4257,7 @@
             "layer": "feature",
             "dir": "packages/apps/commise/features/cooking/src/home",
             "patterns": [
-                "Compound Component — the parts nest in the frame as plain children"
+                "Compound Component — its parts nest as plain children"
             ],
             "platforms": [
                 "web",
@@ -4370,24 +4270,24 @@
                 {
                     "name": "ResumeContinue",
                     "platform": "web",
-                    "sourcePath": "packages/apps/commise/features/cooking/src/home/ResumeCardParts.tsx",
+                    "sourcePath": "packages/apps/commise/features/cooking/src/home/ResumeContinue.tsx",
                     "dir": "packages/apps/commise/features/cooking/src/home",
-                    "moduleDoc": "home/ResumeCardParts — the web parts of a Home cooking card (`specs/008-cooking-mode`, Home cards). Each draws\none thing; a card is these, nested by its orchestrator.\n\nThe card is a CSS container, so the button and its glyph choose their short form from the card's own width, with no\nmeasuring. The name's link covers the card; the button and the menu stand over it.",
+                    "moduleDoc": "home/ResumeContinue — the card's Continue button.",
                     "moduleTags": [
                         {
                             "name": "module",
-                            "text": "home/ResumeCardParts — the web parts of a Home cooking card (`specs/008-cooking-mode`, Home cards). Each draws"
+                            "text": "home/ResumeContinue — the card's Continue button."
                         },
                         {
                             "name": "pattern",
-                            "text": "Compound Component — the parts nest in the frame as plain children"
+                            "text": "Compound Component — its parts nest as plain children"
                         }
                     ],
                     "description": "\"Continue cooking\", or \"Continue\" on a card too narrow for it. The hidden words are hidden from a screen reader too,\nand the accessible name is the host's.",
                     "tags": [
                         {
                             "name": "componentKind",
-                            "text": "render"
+                            "text": "orchestration"
                         }
                     ],
                     "detectedBy": "react-docgen-typescript",
@@ -4418,7 +4318,7 @@
                             "required": true,
                             "defaultValue": null,
                             "description": "",
-                            "declaredIn": "packages/apps/commise/features/cooking/src/home/ResumeCardParts.tsx"
+                            "declaredIn": "packages/apps/commise/features/cooking/src/home/resumeCardClasses.ts"
                         },
                         {
                             "name": "onPress",
@@ -4427,7 +4327,7 @@
                             "required": true,
                             "defaultValue": null,
                             "description": "",
-                            "declaredIn": "packages/apps/commise/features/cooking/src/home/ResumeCardParts.tsx"
+                            "declaredIn": "packages/apps/commise/features/cooking/src/home/resumeCardClasses.ts"
                         },
                         {
                             "name": "short",
@@ -4441,29 +4341,29 @@
                     ],
                     "usesRefApi": [],
                     "booleanPropsSelectingSubtree": [],
-                    "kind": "render"
+                    "kind": "orchestration"
                 },
                 {
                     "name": "ResumeContinue",
                     "platform": "native",
-                    "sourcePath": "packages/apps/commise/features/cooking/src/home/ResumeCardParts.native.tsx",
+                    "sourcePath": "packages/apps/commise/features/cooking/src/home/ResumeContinue.native.tsx",
                     "dir": "packages/apps/commise/features/cooking/src/home",
-                    "moduleDoc": "home/ResumeCardParts — the native parts of a Home cooking card (`specs/008-cooking-mode`, Home cards), with the\nnames and props of the web ones, so one orchestrator composes both. A native link cannot cover the card, so the photo\nand the name each open the recipe.\n\nStyled with Tamagui (ADR-0080).",
+                    "moduleDoc": "home/ResumeContinue — the card's Continue button.",
                     "moduleTags": [
                         {
                             "name": "module",
-                            "text": "home/ResumeCardParts — the native parts of a Home cooking card (`specs/008-cooking-mode`, Home cards), with the"
+                            "text": "home/ResumeContinue — the card's Continue button."
                         },
                         {
                             "name": "pattern",
-                            "text": "Compound Component — the parts nest in the frame as plain children"
+                            "text": "Compound Component — its parts nest as plain children"
                         }
                     ],
                     "description": "\"Continue cooking\", or \"Continue\" where that does not fit the card.",
                     "tags": [
                         {
                             "name": "componentKind",
-                            "text": "render"
+                            "text": "orchestration"
                         }
                     ],
                     "detectedBy": "react-docgen-typescript",
@@ -4494,7 +4394,7 @@
                             "required": true,
                             "defaultValue": null,
                             "description": "",
-                            "declaredIn": "packages/apps/commise/features/cooking/src/home/ResumeCardParts.native.tsx"
+                            "declaredIn": "packages/apps/commise/features/cooking/src/home/resumeCardStyles.ts"
                         },
                         {
                             "name": "onPress",
@@ -4503,7 +4403,7 @@
                             "required": true,
                             "defaultValue": null,
                             "description": "",
-                            "declaredIn": "packages/apps/commise/features/cooking/src/home/ResumeCardParts.native.tsx"
+                            "declaredIn": "packages/apps/commise/features/cooking/src/home/resumeCardStyles.ts"
                         },
                         {
                             "name": "short",
@@ -4517,7 +4417,7 @@
                     ],
                     "usesRefApi": [],
                     "booleanPropsSelectingSubtree": [],
-                    "kind": "render"
+                    "kind": "orchestration"
                 }
             ]
         },
@@ -4529,7 +4429,7 @@
             "layer": "feature",
             "dir": "packages/apps/commise/features/cooking/src/home",
             "patterns": [
-                "Compound Component — the parts nest in the frame as plain children"
+                "Compound Component — its parts nest as plain children"
             ],
             "platforms": [
                 "web",
@@ -4542,24 +4442,24 @@
                 {
                     "name": "ResumeEnd",
                     "platform": "web",
-                    "sourcePath": "packages/apps/commise/features/cooking/src/home/ResumeCardParts.tsx",
+                    "sourcePath": "packages/apps/commise/features/cooking/src/home/ResumeEnd.tsx",
                     "dir": "packages/apps/commise/features/cooking/src/home",
-                    "moduleDoc": "home/ResumeCardParts — the web parts of a Home cooking card (`specs/008-cooking-mode`, Home cards). Each draws\none thing; a card is these, nested by its orchestrator.\n\nThe card is a CSS container, so the button and its glyph choose their short form from the card's own width, with no\nmeasuring. The name's link covers the card; the button and the menu stand over it.",
+                    "moduleDoc": "home/ResumeEnd — the unavailable card's End button.",
                     "moduleTags": [
                         {
                             "name": "module",
-                            "text": "home/ResumeCardParts — the web parts of a Home cooking card (`specs/008-cooking-mode`, Home cards). Each draws"
+                            "text": "home/ResumeEnd — the unavailable card's End button."
                         },
                         {
                             "name": "pattern",
-                            "text": "Compound Component — the parts nest in the frame as plain children"
+                            "text": "Compound Component — its parts nest as plain children"
                         }
                     ],
                     "description": "\"End this session\", or \"End session\" where that does not fit the card (D213).",
                     "tags": [
                         {
                             "name": "componentKind",
-                            "text": "render"
+                            "text": "orchestration"
                         }
                     ],
                     "detectedBy": "react-docgen-typescript",
@@ -4572,7 +4472,7 @@
                             "required": true,
                             "defaultValue": null,
                             "description": "",
-                            "declaredIn": "packages/apps/commise/features/cooking/src/home/ResumeCardParts.tsx"
+                            "declaredIn": "packages/apps/commise/features/cooking/src/home/resumeCardClasses.ts"
                         },
                         {
                             "name": "full",
@@ -4581,7 +4481,7 @@
                             "required": true,
                             "defaultValue": null,
                             "description": "",
-                            "declaredIn": "packages/apps/commise/features/cooking/src/home/ResumeCardParts.tsx"
+                            "declaredIn": "packages/apps/commise/features/cooking/src/home/resumeCardClasses.ts"
                         },
                         {
                             "name": "lastShort",
@@ -4590,7 +4490,7 @@
                             "required": true,
                             "defaultValue": null,
                             "description": "Only where `short` does not fit (D214).",
-                            "declaredIn": "packages/apps/commise/features/cooking/src/home/ResumeCardParts.tsx"
+                            "declaredIn": "packages/apps/commise/features/cooking/src/home/resumeCardClasses.ts"
                         },
                         {
                             "name": "onFocusRequestHandled",
@@ -4599,7 +4499,7 @@
                             "required": false,
                             "defaultValue": null,
                             "description": "",
-                            "declaredIn": "packages/apps/commise/features/cooking/src/home/ResumeCardParts.tsx"
+                            "declaredIn": "packages/apps/commise/features/cooking/src/home/resumeCardClasses.ts"
                         },
                         {
                             "name": "onPress",
@@ -4608,7 +4508,7 @@
                             "required": true,
                             "defaultValue": null,
                             "description": "",
-                            "declaredIn": "packages/apps/commise/features/cooking/src/home/ResumeCardParts.tsx"
+                            "declaredIn": "packages/apps/commise/features/cooking/src/home/resumeCardClasses.ts"
                         },
                         {
                             "name": "short",
@@ -4617,7 +4517,7 @@
                             "required": true,
                             "defaultValue": null,
                             "description": "",
-                            "declaredIn": "packages/apps/commise/features/cooking/src/home/ResumeCardParts.tsx"
+                            "declaredIn": "packages/apps/commise/features/cooking/src/home/resumeCardClasses.ts"
                         },
                         {
                             "name": "shortSpoken",
@@ -4626,34 +4526,34 @@
                             "required": true,
                             "defaultValue": null,
                             "description": "What a screen reader hears while a short form shows. It holds its words (WCAG 2.5.3).",
-                            "declaredIn": "packages/apps/commise/features/cooking/src/home/ResumeCardParts.tsx"
+                            "declaredIn": "packages/apps/commise/features/cooking/src/home/resumeCardClasses.ts"
                         }
                     ],
                     "usesRefApi": [],
                     "booleanPropsSelectingSubtree": [],
-                    "kind": "render"
+                    "kind": "orchestration"
                 },
                 {
                     "name": "ResumeEnd",
                     "platform": "native",
-                    "sourcePath": "packages/apps/commise/features/cooking/src/home/ResumeCardParts.native.tsx",
+                    "sourcePath": "packages/apps/commise/features/cooking/src/home/ResumeEnd.native.tsx",
                     "dir": "packages/apps/commise/features/cooking/src/home",
-                    "moduleDoc": "home/ResumeCardParts — the native parts of a Home cooking card (`specs/008-cooking-mode`, Home cards), with the\nnames and props of the web ones, so one orchestrator composes both. A native link cannot cover the card, so the photo\nand the name each open the recipe.\n\nStyled with Tamagui (ADR-0080).",
+                    "moduleDoc": "home/ResumeEnd — the unavailable card's End button.",
                     "moduleTags": [
                         {
                             "name": "module",
-                            "text": "home/ResumeCardParts — the native parts of a Home cooking card (`specs/008-cooking-mode`, Home cards), with the"
+                            "text": "home/ResumeEnd — the unavailable card's End button."
                         },
                         {
                             "name": "pattern",
-                            "text": "Compound Component — the parts nest in the frame as plain children"
+                            "text": "Compound Component — its parts nest as plain children"
                         }
                     ],
                     "description": "\"End this session\", or \"End session\" where that does not fit the card (D213).",
                     "tags": [
                         {
                             "name": "componentKind",
-                            "text": "render"
+                            "text": "orchestration"
                         }
                     ],
                     "detectedBy": "react-docgen-typescript",
@@ -4666,7 +4566,7 @@
                             "required": true,
                             "defaultValue": null,
                             "description": "",
-                            "declaredIn": "packages/apps/commise/features/cooking/src/home/ResumeCardParts.native.tsx"
+                            "declaredIn": "packages/apps/commise/features/cooking/src/home/resumeCardStyles.ts"
                         },
                         {
                             "name": "full",
@@ -4675,7 +4575,7 @@
                             "required": true,
                             "defaultValue": null,
                             "description": "",
-                            "declaredIn": "packages/apps/commise/features/cooking/src/home/ResumeCardParts.native.tsx"
+                            "declaredIn": "packages/apps/commise/features/cooking/src/home/resumeCardStyles.ts"
                         },
                         {
                             "name": "lastShort",
@@ -4684,7 +4584,7 @@
                             "required": true,
                             "defaultValue": null,
                             "description": "Only where `short` does not fit (D214).",
-                            "declaredIn": "packages/apps/commise/features/cooking/src/home/ResumeCardParts.native.tsx"
+                            "declaredIn": "packages/apps/commise/features/cooking/src/home/resumeCardStyles.ts"
                         },
                         {
                             "name": "onFocusRequestHandled",
@@ -4693,7 +4593,7 @@
                             "required": false,
                             "defaultValue": null,
                             "description": "",
-                            "declaredIn": "packages/apps/commise/features/cooking/src/home/ResumeCardParts.native.tsx"
+                            "declaredIn": "packages/apps/commise/features/cooking/src/home/resumeCardStyles.ts"
                         },
                         {
                             "name": "onPress",
@@ -4702,7 +4602,7 @@
                             "required": true,
                             "defaultValue": null,
                             "description": "",
-                            "declaredIn": "packages/apps/commise/features/cooking/src/home/ResumeCardParts.native.tsx"
+                            "declaredIn": "packages/apps/commise/features/cooking/src/home/resumeCardStyles.ts"
                         },
                         {
                             "name": "short",
@@ -4711,7 +4611,7 @@
                             "required": true,
                             "defaultValue": null,
                             "description": "",
-                            "declaredIn": "packages/apps/commise/features/cooking/src/home/ResumeCardParts.native.tsx"
+                            "declaredIn": "packages/apps/commise/features/cooking/src/home/resumeCardStyles.ts"
                         },
                         {
                             "name": "shortSpoken",
@@ -4720,12 +4620,12 @@
                             "required": true,
                             "defaultValue": null,
                             "description": "What a screen reader hears while a short form shows. It holds its words (WCAG 2.5.3).",
-                            "declaredIn": "packages/apps/commise/features/cooking/src/home/ResumeCardParts.native.tsx"
+                            "declaredIn": "packages/apps/commise/features/cooking/src/home/resumeCardStyles.ts"
                         }
                     ],
                     "usesRefApi": [],
                     "booleanPropsSelectingSubtree": [],
-                    "kind": "render"
+                    "kind": "orchestration"
                 }
             ]
         },
@@ -4736,33 +4636,22 @@
             "packageName": "@commise/features-cooking",
             "layer": "feature",
             "dir": "packages/apps/commise/features/cooking/src/home",
-            "patterns": [
-                "Compound Component — the strip nests in the frame as a plain child"
-            ],
+            "patterns": [],
             "platforms": [
                 "web",
                 "native"
             ],
             "crossPlatform": true,
             "propsDiverge": false,
-            "documented": true,
+            "documented": false,
             "implementations": [
                 {
                     "name": "ResumeOfflineNote",
                     "platform": "web",
-                    "sourcePath": "packages/apps/commise/features/cooking/src/home/ResumeSectionParts.tsx",
+                    "sourcePath": "packages/apps/commise/features/cooking/src/home/ResumeOfflineNote.tsx",
                     "dir": "packages/apps/commise/features/cooking/src/home",
-                    "moduleDoc": "home/ResumeSectionParts — the web frame of Home's section of open dishes, and its offline note.",
-                    "moduleTags": [
-                        {
-                            "name": "module",
-                            "text": "home/ResumeSectionParts — the web frame of Home's section of open dishes, and its offline note."
-                        },
-                        {
-                            "name": "pattern",
-                            "text": "Compound Component — the strip nests in the frame as a plain child"
-                        }
-                    ],
+                    "moduleDoc": "",
+                    "moduleTags": [],
                     "description": "",
                     "tags": [
                         {
@@ -4790,19 +4679,10 @@
                 {
                     "name": "ResumeOfflineNote",
                     "platform": "native",
-                    "sourcePath": "packages/apps/commise/features/cooking/src/home/ResumeSectionParts.native.tsx",
+                    "sourcePath": "packages/apps/commise/features/cooking/src/home/ResumeOfflineNote.native.tsx",
                     "dir": "packages/apps/commise/features/cooking/src/home",
-                    "moduleDoc": "home/ResumeSectionParts — the native frame of Home's section of open dishes, and its offline note.",
-                    "moduleTags": [
-                        {
-                            "name": "module",
-                            "text": "home/ResumeSectionParts — the native frame of Home's section of open dishes, and its offline note."
-                        },
-                        {
-                            "name": "pattern",
-                            "text": "Compound Component — the strip nests in the frame as a plain child"
-                        }
-                    ],
+                    "moduleDoc": "",
+                    "moduleTags": [],
                     "description": "",
                     "tags": [
                         {
@@ -4900,6 +4780,15 @@
                             "declaredIn": "packages/apps/commise/features/cooking/src/home/ResumeSection.tsx"
                         },
                         {
+                            "name": "online",
+                            "type": "boolean",
+                            "typeDetail": null,
+                            "required": true,
+                            "defaultValue": null,
+                            "description": "Whether the device has a network.",
+                            "declaredIn": "packages/apps/commise/features/cooking/src/home/useResumeSection.ts"
+                        },
+                        {
                             "name": "onOpenRecipe",
                             "type": "(recipeId: string) => void",
                             "typeDetail": null,
@@ -4949,33 +4838,22 @@
             "packageName": "@commise/features-cooking",
             "layer": "feature",
             "dir": "packages/apps/commise/features/cooking/src/home",
-            "patterns": [
-                "Compound Component — the strip nests in the frame as a plain child"
-            ],
+            "patterns": [],
             "platforms": [
                 "web",
                 "native"
             ],
             "crossPlatform": true,
             "propsDiverge": false,
-            "documented": true,
+            "documented": false,
             "implementations": [
                 {
                     "name": "ResumeSectionFrame",
                     "platform": "web",
-                    "sourcePath": "packages/apps/commise/features/cooking/src/home/ResumeSectionParts.tsx",
+                    "sourcePath": "packages/apps/commise/features/cooking/src/home/ResumeSectionFrame.tsx",
                     "dir": "packages/apps/commise/features/cooking/src/home",
-                    "moduleDoc": "home/ResumeSectionParts — the web frame of Home's section of open dishes, and its offline note.",
-                    "moduleTags": [
-                        {
-                            "name": "module",
-                            "text": "home/ResumeSectionParts — the web frame of Home's section of open dishes, and its offline note."
-                        },
-                        {
-                            "name": "pattern",
-                            "text": "Compound Component — the strip nests in the frame as a plain child"
-                        }
-                    ],
+                    "moduleDoc": "",
+                    "moduleTags": [],
                     "description": "",
                     "tags": [
                         {
@@ -5003,19 +4881,10 @@
                 {
                     "name": "ResumeSectionFrame",
                     "platform": "native",
-                    "sourcePath": "packages/apps/commise/features/cooking/src/home/ResumeSectionParts.native.tsx",
+                    "sourcePath": "packages/apps/commise/features/cooking/src/home/ResumeSectionFrame.native.tsx",
                     "dir": "packages/apps/commise/features/cooking/src/home",
-                    "moduleDoc": "home/ResumeSectionParts — the native frame of Home's section of open dishes, and its offline note.",
-                    "moduleTags": [
-                        {
-                            "name": "module",
-                            "text": "home/ResumeSectionParts — the native frame of Home's section of open dishes, and its offline note."
-                        },
-                        {
-                            "name": "pattern",
-                            "text": "Compound Component — the strip nests in the frame as a plain child"
-                        }
-                    ],
+                    "moduleDoc": "",
+                    "moduleTags": [],
                     "description": "",
                     "tags": [
                         {

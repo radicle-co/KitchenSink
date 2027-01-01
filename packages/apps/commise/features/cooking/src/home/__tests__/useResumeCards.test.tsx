@@ -22,12 +22,12 @@ describe('useResumeCards', () => {
             </QueryClientProvider>
         );
         const { result, rerender } = renderHook(
-            (viewer: ResumeViewer) => useResumeCards(SESSIONS, viewer, Date.parse('2027-01-01T12:00:00Z')),
+            (viewer: ResumeViewer) => useResumeCards(SESSIONS, viewer, Date.parse('2027-01-01T12:00:00Z'), true),
             { initialProps: { id: 'usr_1', known: true }, wrapper },
         );
 
         await waitFor(() => {
-            expect(result.current.cards[0]?.card.kind).toBe('unavailable');
+            expect(result.current[0]?.card.kind).toBe('unavailable');
         });
 
         // The sign-out empties the cache, and the next cook's read does not answer yet.
@@ -37,6 +37,6 @@ describe('useResumeCards', () => {
         });
         rerender({ id: 'usr_2', known: true });
 
-        expect(result.current.cards[0]?.card.kind).toBe('loading');
+        expect(result.current[0]?.card.kind).toBe('loading');
     });
 });

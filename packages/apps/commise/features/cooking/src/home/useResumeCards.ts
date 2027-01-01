@@ -11,9 +11,9 @@ import type { RecipeDetail } from '@kitchensink/recipe-core';
 import { useRecipeServiceClient } from '@kitchensink/recipe-service-client/hooks';
 import type { Locale } from '@commise/i18n';
 import { useLocale, useMessages } from '@commise/i18n/react';
-import { onlineManager, useQueries, type UseQueryResult } from '@tanstack/react-query';
+import { useQueries, type UseQueryResult } from '@tanstack/react-query';
 import { dequal } from 'dequal/lite';
-import { useState, useSyncExternalStore } from 'react';
+import { useState } from 'react';
 
 import { cookingReadOf, cookingReadSourceOf } from '../cookingRead.js';
 import { cookingMessages, type CookingMessages } from '../messages.js';
@@ -43,9 +43,11 @@ interface SettledCards {
     readonly cards: Readonly<Record<string, HomeCard>>;
 }
 
-const NONE_SETTLED: SettledCards = { viewerId: undefined, cards: {} };
+/** No prototype: a recipe id is data. */
+const noCards = (from: Readonly<Record<string, HomeCard>> = {}): Record<string, HomeCard> =>
+    Object.assign(Object.create(null) as Record<string, HomeCard>, from);
 
-const isOnline = (): boolean => onlineManager.isOnline();
+const NONE_SETTLED: SettledCards = { viewerId: undefined, cards: noCards() };
 
 interface ResumeCopy {
     readonly cooking: CookingMessages;
@@ -115,19 +117,20 @@ function resumeCardDataOf(
  * @param sessions - The drawn dishes, in order.
  * @param viewer - Who is looking.
  * @param nowMs - Home's clock.
- * @returns Each card's data, and whether the device has a network.
+ * @param online - Whether the device has a network, which the host reads.
+ * @returns Each card's data.
  * @sideEffect Reads each recipe through the shared recipe-detail query.
  */
 export function useResumeCards(
     sessions: readonly HomeSession[],
     viewer: ResumeViewer,
     nowMs: number,
-): { readonly cards: readonly ResumeCardData[]; readonly online: boolean } {
+    online: boolean,
+): readonly ResumeCardData[] {
     const client = useRecipeServiceClient();
     const results = useQueries({
         queries: sessions.map(({ recipeId }) => recipeQueries(client).detail(recipeId)),
     });
-    const online = useSyncExternalStore((notify) => onlineManager.subscribe(notify), isOnline, isOnline);
     const cooking = useMessages(cookingMessages);
     const home = useMessages(homeResumeMessages);
     const locale = useLocale();
@@ -141,7 +144,7 @@ export function useResumeCards(
 
         return result === undefined ? [] : resumeCardDataOf(session, result, context, kept[session.recipeId]);
     });
-    const settled = { ...kept };
+    const settled = noCards(kept);
 
     for (const { recipeId, card } of cards) {
         if (card.kind !== 'loading') {
@@ -154,5 +157,5 @@ export function useResumeCards(
         setHeld({ viewerId: viewer.id, cards: settled });
     }
 
-    return { cards, online };
+    return cards;
 }

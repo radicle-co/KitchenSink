@@ -1,3 +1,8 @@
+/**
+ * @module home/ResumeCardPressablePhoto — the photo of a recipe that can be opened.
+ *
+ * @pattern Compound Component — its parts nest as plain children
+ */
 import { PressScale } from '@commise/ui/press-scale';
 import type { FC, ReactNode } from 'react';
 

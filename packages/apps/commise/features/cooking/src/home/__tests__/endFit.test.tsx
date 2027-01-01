@@ -36,14 +36,20 @@ describe('the words of "End this session" on an unavailable web card (D5, D213)'
     });
 
     // D214: never two lines. A card in the strip is 264 wide and its lone form 288; 12 of it is the card's own padding.
-    it.each([1, 1.5, 1.9, 2].flatMap((scale) => [264, 288].map((card) => ({ scale, card }))))(
-        '"End session" fits wherever it shows (text $scale, card $card)',
-        ({ scale, card }) => {
+    // From a 768 window the button's padding is 20, not 12: a card of a column there is 284 to 298.
+    it.each(
+        [
+            ...[264, 288].map((card) => ({ card, padding: 12 })),
+            ...[284, 298].map((card) => ({ card, padding: 20 })),
+        ].flatMap((size) => [1, 1.5, 1.9, 2].map((scale) => ({ ...size, scale }))),
+    )(
+        '"End session" fits wherever it shows (text $scale, card $card, padding $padding)',
+        ({ scale, card, padding }) => {
             mount('Full', 'Spoken');
             const [, from] = /@\[([\d.]+)rem\]:inline(?:\s|$)/.exec(screen.getByText('Short').className) ?? [];
             const shows = (card - 12) / (16 * scale) >= Number(from);
             // Padding grows with the text; the footer's margins and the outline do not.
-            const room = card - 12 - 20 - 2 - 24 * scale;
+            const room = card - 12 - 20 - 2 - 2 * padding * scale;
 
             expect(Number(from)).toBeGreaterThan(0);
             // At the base text size both cards say "End session", and one limit swaps it with "End": never both.

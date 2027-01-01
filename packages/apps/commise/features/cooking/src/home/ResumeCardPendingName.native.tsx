@@ -1,3 +1,8 @@
+/**
+ * @module home/ResumeCardPendingName — the name's place while the recipe is read.
+ *
+ * @pattern Compound Component — its parts nest as plain children
+ */
 import { PressScale } from '@commise/ui/press-scale';
 import { Text } from '@commise/ui/text';
 import type { FC } from 'react';

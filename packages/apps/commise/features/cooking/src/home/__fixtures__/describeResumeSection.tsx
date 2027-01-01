@@ -12,7 +12,7 @@ import { RecipeServiceProvider } from '@kitchensink/recipe-service-client/hooks'
 import { createFakeRecipeServiceClient } from '@kitchensink/recipe-service-client/testing';
 import { onlineManager, QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { act, cleanup, fireEvent, screen, within } from '@testing-library/react';
-import type { ReactElement } from 'react';
+import { useSyncExternalStore, type ComponentProps, type ReactElement } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { makeKeptSession } from '../../__fixtures__/makeKeptSession.js';
@@ -22,6 +22,17 @@ import { ResumeSection } from '../ResumeSection.js';
 import { ResumeShownContext } from '../resumeShownContext.js';
 
 const MINUTE = 60_000;
+
+/** The host's part: it reads the network and hands it in. */
+const HostedSection = (props: Omit<ComponentProps<typeof ResumeSection>, 'online'>): ReactElement => (
+    <ResumeSection
+        {...props}
+        online={useSyncExternalStore(
+            (notify) => onlineManager.subscribe(notify),
+            () => onlineManager.isOnline(),
+        )}
+    />
+);
 
 /** What differs between the platforms. */
 export interface ResumePlatform {
@@ -113,7 +124,7 @@ export function describeResumeSection({
                         <AlarmSoundContext value={sound}>
                             <SnackbarHost>
                                 <ResumeShownContext value={shown}>
-                                    <ResumeSection visit={0} viewer={{ id: 'usr_1', known: true }} {...calls} />
+                                    <HostedSection visit={0} viewer={{ id: 'usr_1', known: true }} {...calls} />
                                 </ResumeShownContext>
                             </SnackbarHost>
                         </AlarmSoundContext>
@@ -209,6 +220,8 @@ export function describeResumeSection({
 
             expect(card.getByRole('button', { name: /its timer/ })).not.toBeNull();
             expect(card.queryAllByText('End this session and its timer')).toHaveLength(drawsEveryForm ? 1 : 0);
+            // The web draws every form; the jsdom window of the native lane has no width, so it picks the last one.
+            expect(card.queryAllByText('End')).toHaveLength(1);
         });
 
         it('says once that it is offline, and still offers the way back in', async () => {

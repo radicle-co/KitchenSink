@@ -1,3 +1,8 @@
+/**
+ * @module home/ResumeCardTimer — the timer of a card.
+ *
+ * @pattern Compound Component — its parts nest as plain children
+ */
 import { Text } from '@commise/ui/text';
 import type { FC } from 'react';
 import { XStack, YStack } from 'tamagui';

@@ -14,9 +14,9 @@ const FILL = {
  * @componentKind render
  */
 export const TimerLine: FC<TimerLineProps> = ({ fraction, fill }) => (
-    <span aria-hidden className="block h-[5px] w-full overflow-hidden rounded-[3px] bg-progress-track">
+    <span aria-hidden className="block h-[5px] w-full overflow-hidden rounded-full bg-progress-track">
         <span
-            className="block h-full rounded-[3px]"
+            className="block h-full rounded-full"
             style={{ width: `${String(fraction * 100)}%`, backgroundColor: FILL[fill] }}
         />
     </span>

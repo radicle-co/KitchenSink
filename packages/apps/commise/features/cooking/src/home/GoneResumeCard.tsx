@@ -1,5 +1,10 @@
 'use client';
 
+/**
+ * @module home/GoneResumeCard — the unavailable card.
+ *
+ * @pattern Compound Component — its parts nest as plain children
+ */
 import { useMessages } from '@commise/i18n/react';
 import type { FC } from 'react';
 

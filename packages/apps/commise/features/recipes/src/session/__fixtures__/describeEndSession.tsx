@@ -50,6 +50,7 @@ const Holder: FC<HostProps> = ({ onUndoPress, onEnded }) => {
                 </button>
             )}
             <p>{`${shortEndOf('r1').label}|${shortEndOf('r1').accessibilityLabel}`}</p>
+            <p>{`last: ${shortEndOf('r1').lastLabel}`}</p>
             <output>
                 {undone === undefined
                     ? 'nothing undone'
@@ -204,6 +205,7 @@ export function describeEndSession(platform: string, render: (ui: ReactElement) 
                 await mount(makeDoc({ entries: { r1: makeCooking() }, timers }));
 
                 expect(screen.getByText(words)).toBeDefined();
+                expect(screen.getByText('last: End')).toBeDefined();
             },
         );
 

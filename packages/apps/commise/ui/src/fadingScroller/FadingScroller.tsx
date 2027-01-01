@@ -4,7 +4,7 @@
  * @module @commise/ui/fading-scroller — the web vertical scroller: an edge fades while more content lies past it, and
  * no line shows less than half. Both are layers over the content, in the colour of the area under that edge.
  */
-import type { CSSProperties, FC } from 'react';
+import type { FC } from 'react';
 
 import { FOCUS_RING_CLASS } from '../focusRing/focusRingClass.js';
 import { fadeLengthCss } from './edges.js';
@@ -27,11 +27,14 @@ export const FadingScroller: FC<FadingScrollerProps> = ({ children, label }) => 
             <div
                 ref={setScroller}
                 {...(edges.scrolls ? { role: 'region', 'aria-label': label, tabIndex: 0 } : {})}
-                // The padding keeps a control the browser scrolls to clear of the fade. `relative`: text for screen
-                // readers only scrolls with the content.
+                // The padding keeps a control the browser scrolls to clear of the fade, and at the foot clear of a snackbar
+                // too. `relative`: text for screen readers only scrolls with the content.
                 data-snackbar-region
-                style={{ '--fade': fadeLengthCss(0) } as CSSProperties}
-                className="peer relative min-h-0 flex-1 overflow-y-auto scroll-py-[var(--fade)] scroll-pb-[max(var(--fade),var(--snackbar-block,0px))] focus-visible:outline-none"
+                style={{
+                    scrollPaddingTop: fadeLengthCss(0),
+                    scrollPaddingBottom: `max(${fadeLengthCss(0)}, var(--snackbar-block, 0px))`,
+                }}
+                className="peer relative min-h-0 flex-1 overflow-y-auto focus-visible:outline-none"
             >
                 <div ref={setContent} className="flex min-h-full flex-col">
                     {children}

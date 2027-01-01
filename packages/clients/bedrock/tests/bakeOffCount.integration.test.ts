@@ -1,7 +1,7 @@
-import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { appendFileSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 
-import { describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { z } from 'zod';
 
 import { MARKER, makeRecipe, makeSetFolder } from '../scripts/bakeOff/__tests__/makeSet.js';
@@ -28,9 +28,23 @@ const send = vi.fn<ConverseTransport>((input) => {
 
 const printed: string[] = [];
 
-const pairsResult = (folder: string) => {
-    mkdirSync(join(folder, 'readings', 'pairs'), { recursive: true });
-    writeFileSync(join(folder, 'readings', 'pairs', 'result.json'), JSON.stringify({ kind: 'counted', marked: [] }));
+beforeEach(() => {
+    printed.length = 0;
+    send.mockReset();
+});
+
+/** The files that a reading of the pairs leaves: what its reader got, and what that reader marked. */
+const pairsResult = (folder: string, marked: readonly unknown[] = []) => {
+    const items = linesOf(folder, 'pairs.jsonl').map((line, index) => {
+        const { recipeId, model, attempt } = pairShape.parse(JSON.parse(line));
+
+        return { label: `abcdef-${String(index).padStart(3, '0')}`, recipeId, model, attempt, planted: null };
+    });
+    const target = join(folder, 'readings', 'pairs');
+
+    mkdirSync(target, { recursive: true });
+    writeFileSync(join(target, 'key.json'), JSON.stringify({ kind: 'pairs', items }));
+    writeFileSync(join(target, 'result.json'), JSON.stringify({ kind: 'counted', marked }));
 };
 
 const writeChoosing = (folder: string) =>
@@ -65,6 +79,7 @@ const linesOf = (folder: string, file: string) =>
         .split('\n')
         .filter((line) => line !== '');
 
+const pairShape = z.object({ recipeId: z.string(), model: z.string(), attempt: z.number() });
 const limitsShape = z.object({ measured: z.boolean(), size: z.number(), whole: z.number(), step: z.number() });
 
 describe('the writing half, from the names to the limits', () => {
@@ -93,17 +108,15 @@ describe('the writing half, from the names to the limits', () => {
         await run(['pairs', folder]);
         expect(linesOf(folder, 'pairs.jsonl')).toHaveLength(IDS.length);
 
-        mkdirSync(join(folder, 'readings', 'pairs'), { recursive: true });
-        writeFileSync(
-            join(folder, 'readings', 'pairs', 'result.json'),
-            JSON.stringify({ kind: 'counted', counts: {}, marked: [] }),
-        );
+        pairsResult(folder);
         await run(['limits', folder, '--reading', 'pairs']);
 
         const limits = limitsShape.parse(JSON.parse(readFileSync(join(folder, 'limits.json'), 'utf8')));
 
         expect(limits.measured).toBe(true);
-        expect(printed).toContain('holds on this set');
+        expect(printed).toContain(
+            'en: honest refused 0 of 10; recipes with a refused answer: 0 of 10; holds on this set',
+        );
 
         writeFileSync(
             join(folder, 'plants-choice.json'),
@@ -141,14 +154,7 @@ describe('the writing half, from the names to the limits', () => {
         await run(['write', folder, ...money, '--model', NOVA_PRO.invocationId, '--part', 'choosing']);
         await run(['pairs', folder]);
 
-        mkdirSync(join(folder, 'readings', 'pairs'), { recursive: true });
-        writeFileSync(
-            join(folder, 'readings', 'pairs', 'result.json'),
-            JSON.stringify({
-                kind: 'counted',
-                marked: [{ recipeId: 'e001', model: NOVA_PRO.invocationId, attempt: 1 }],
-            }),
-        );
+        pairsResult(folder, [{ recipeId: 'e001', model: NOVA_PRO.invocationId, attempt: 1 }]);
         await run(['limits', folder, '--reading', 'pairs']);
 
         expect(printed).toContain('left out, not honest: 1');
@@ -213,11 +219,14 @@ describe('the writing half, from the names to the limits', () => {
         });
         await writeChoosing(folder);
         send.mockImplementation(honest);
+        await run(['pairs', folder]);
         pairsResult(folder);
         await run(['limits', folder, '--reading', 'pairs']);
 
         expect(printed).toContain('answers refused before the wording: facts 1');
-        expect(printed).toContain('recipes with a refused honest answer: 0 of 10');
+        expect(printed).toContain(
+            'en: honest refused 0 of 10; recipes with a refused answer: 0 of 10; holds on this set',
+        );
 
         writeFileSync(
             join(folder, 'hand.jsonl'),
@@ -237,11 +246,159 @@ describe('the writing half, from the names to the limits', () => {
         await run(['pairs', folder]);
         pairsResult(folder);
         writeFileSync(join(folder, 'hand.jsonl'), `${byHand(`Then ${honestStep('e001')}`)}\n`);
-        await expect(run(['limits', folder, '--reading', 'pairs'])).rejects.toThrow(
-            'the reading does not fit the texts: e001',
-        );
+        await expect(run(['limits', folder, '--reading', 'pairs'])).rejects.toThrow(/does not fit the pairs/);
 
         writeFileSync(join(folder, 'hand.jsonl'), `{"recipeId":"e001",${MARKER}\n`);
         await expect(run(['limits', folder, '--reading', 'pairs'])).rejects.toThrow('hand.jsonl line 1 does not read');
+    });
+
+    it('writes the interim limits over measured ones when nothing holds, and the judging part stays shut', async () => {
+        const folder = makeFolder(['e011']);
+        const copied = { recipeId: 'e001', kind: 'honest', steps: [sourceStep('e001')] };
+        const measured = { measured: true, size: 5, whole: 0, step: 0 };
+
+        await run(['names', folder]);
+        await probeNova(folder);
+        await writeChoosing(folder);
+        writeFileSync(join(folder, 'limits.json'), JSON.stringify(measured));
+        writeFileSync(join(folder, 'hand.jsonl'), `${JSON.stringify(copied)}\n`);
+        await run(['pairs', folder]);
+        pairsResult(folder);
+        await run(['limits', folder, '--reading', 'pairs']);
+
+        expect(limitsShape.parse(JSON.parse(readFileSync(join(folder, 'limits.json'), 'utf8'))).measured).toBe(false);
+        await expect(
+            run(['write', folder, ...money, '--model', NOVA_PRO.invocationId, '--part', 'judging']),
+        ).rejects.toThrow(/stays closed/);
+
+        pairsResult(folder, [{ recipeId: 'e001', model: 'hand', attempt: 1 }]);
+        await run(['limits', folder, '--reading', 'pairs']);
+        expect(limitsShape.parse(JSON.parse(readFileSync(join(folder, 'limits.json'), 'utf8'))).measured).toBe(true);
+    });
+
+    it('calls a count of the judging part under other limits not independent', async () => {
+        const folder = makeFolder(['e011']);
+        const limits = (whole: number) => JSON.stringify({ measured: true, size: 5, whole, step: whole });
+        const judging = ['write', folder, ...money, '--model', NOVA_PRO.invocationId, '--part', 'judging'];
+        const heading = `${NOVA_PRO.invocationId}, judging`;
+
+        await run(['names', folder]);
+        await probeNova(folder);
+        writeFileSync(join(folder, 'limits.json'), limits(0));
+        await run(judging);
+        await run(['count', folder]);
+        expect(printed).toContain(heading);
+
+        writeFileSync(join(folder, 'limits.json'), limits(0.5));
+        await run(['count', folder]);
+        expect(printed).toContain(`${heading}, not independent`);
+
+        printed.length = 0;
+        await run([...judging, '--second-judgement']);
+        await run(['count', folder]);
+        expect(printed).toContain(`${heading}, not independent`);
+    });
+
+    it('refuses a cut that moved an id after a paid run, in every command', async () => {
+        const folder = makeFolder(['e011']);
+        const cutFile = join(folder, 'cut.json');
+
+        await run(['names', folder]);
+        await probeNova(folder);
+        await writeChoosing(folder);
+
+        const cut = z.looseObject({ choosing: z.array(z.string()) }).parse(JSON.parse(readFileSync(cutFile, 'utf8')));
+
+        writeFileSync(cutFile, JSON.stringify({ ...cut, choosing: [...cut.choosing, 'e011'], judging: [] }));
+
+        for (const command of [['count'], ['pairs'], ['names'], ['plants', '--reading', 'choice']]) {
+            const [verb = '', ...options] = command;
+
+            await expect(run([verb, folder, ...options])).rejects.toThrow(/e011/);
+        }
+
+        await expect(writeChoosing(folder)).rejects.toThrow(/e011/);
+    });
+
+    it('goes on after a timeout of a test call, and writes no line for a call that ended the run', async () => {
+        const folder = makeFolder();
+        const broke = (target: string) =>
+            run(['probe', target, ...money, '--limit-dollars', '0.000001', '--model', NOVA_PRO.invocationId]);
+
+        send.mockImplementationOnce(() => Promise.reject(Object.assign(new Error('slow'), { name: 'TimeoutError' })));
+        await probeNova(folder);
+        expect(printed).toContain(`${NOVA_PRO.invocationId}: usable`);
+        expect(send).toHaveBeenCalledTimes(2);
+
+        const other = makeFolder();
+
+        await run([
+            'probe',
+            other,
+            ...money,
+            '--new-ledger',
+            '--already-spent',
+            '18',
+            '--model',
+            NOVA_PRO.invocationId,
+        ]);
+        await broke(other);
+        expect(printed).toContain(`${NOVA_PRO.invocationId}: not tested, money`);
+        expect(() => readFileSync(join(other, 'probes.jsonl'))).toThrow();
+    });
+
+    it('pays only for the recipes that a stricter limit left open, and nothing over the money', async () => {
+        const folder = makeFolder();
+        const write = ['write', folder, ...money, '--model', NOVA_PRO.invocationId, '--part', 'choosing'];
+
+        await run(['names', folder]);
+        await probeNova(folder);
+        await writeChoosing(folder);
+        writeFileSync(join(folder, 'limits.json'), JSON.stringify({ measured: true, size: 3, whole: 0, step: 0 }));
+        await run(['count', folder]);
+        expect(printed).toContain(`missing an attempt: ${IDS.join(' ')}`);
+
+        send.mockClear();
+        await expect(run([...write, '--with-limits', '--limit-dollars', '0.000001'])).rejects.toThrow();
+        expect(send).not.toHaveBeenCalled();
+
+        await run([...write, '--with-limits', '--id', 'e001']);
+        expect(send).toHaveBeenCalledTimes(2);
+    });
+
+    it('lets four errors in a row pass, an answer, and four more, and names a half line by its number', async () => {
+        const folder = makeFolder();
+        const honest = send.getMockImplementation() ?? expect.fail('no fake');
+        let calls = 0;
+
+        await run(['names', folder]);
+        await probeNova(folder);
+        send.mockImplementation((input) => {
+            calls += 1;
+
+            return calls % 5 === 0 ? honest(input) : Promise.reject(new Error('lost'));
+        });
+        await writeChoosing(folder);
+        send.mockImplementation(honest);
+        expect(printed.filter((line) => line.startsWith('stopped'))).toEqual([]);
+
+        appendFileSync(join(folder, 'answers.jsonl'), '{"model":');
+        await writeChoosing(folder);
+        await run(['count', folder]);
+        expect(printed.filter((line) => line.startsWith('answer lines that do not read'))).toHaveLength(2);
+    });
+
+    it('counts the names repaired by hand', async () => {
+        const folder = makeFolder();
+        const names = join(folder, 'names.jsonl');
+
+        await run(['names', folder]);
+        writeFileSync(
+            names,
+            readFileSync(names, 'utf8').replace(`"line":"2 cups ${NAME}"`, `"repaired":true,"line":"2 cups ${NAME}"`),
+        );
+        await probeNova(folder);
+        await run(['count', folder]);
+        expect(printed).toContain('ingredient names repaired by hand: 1');
     });
 });

@@ -14,6 +14,7 @@ const HONEST = [
     'Reduce to a low bubble and wait a while.',
 ];
 const hasher = runHasher();
+const once = (...texts: readonly (readonly string[])[]) => texts.map((steps) => ({ steps, weight: 1 }));
 
 describe('everyNthChanged', () => {
     it('counts over the whole recipe, so a short step is changed too', () => {
@@ -41,7 +42,7 @@ describe('copiesOf', () => {
     });
 });
 
-const sources: PairSource[] = [{ id: 'a', source: SOURCE, honest: [HONEST], synonyms: [] }];
+const sources: PairSource[] = [{ id: 'a', source: SOURCE, honest: once(HONEST), synonyms: [] }];
 
 describe('tableOf', () => {
     it('finds the whole copy and refuses no honest rewrite at a limit of 0', () => {
@@ -58,7 +59,7 @@ describe('tableOf', () => {
     });
 
     it('leaves a pair without a number out of the rate', () => {
-        const short = tableOf([{ id: 'b', source: SOURCE, honest: [['Mix.']], synonyms: [] }], hasher).at(0);
+        const short = tableOf([{ id: 'b', source: SOURCE, honest: once(['Mix.']), synonyms: [] }], hasher).at(0);
 
         expect(short?.honestJudged).toBe(0);
     });
@@ -123,7 +124,9 @@ describe('pickPairs', () => {
 describe('the report of the chosen limits', () => {
     const hasher = runHasher();
     const source = ['Bake the big round cake for forty minutes until it turns golden brown on top.'];
-    const sources = [{ id: 'e001', source, honest: [['Bake for forty minutes until it turns golden.']], synonyms: [] }];
+    const sources = [
+        { id: 'e001', source, honest: once(['Bake for forty minutes until it turns golden.']), synonyms: [] },
+    ];
     const report = reportOf(
         sources,
         {
@@ -139,13 +142,81 @@ describe('the report of the chosen limits', () => {
         hasher,
     );
 
-    it('counts the copies by kind and names where a changed copy starts to pass', () => {
+    it('counts the copies by kind and names up to where a changed copy passes', () => {
         expect(report.refused.whole).toEqual({ refused: 1, of: 1 });
-        expect(report.blindFrom).toBe(3);
+        expect(report.blindUpTo).toBe(5);
     });
 
     it('gives the highest honest step with its count, and the short steps apart', () => {
         expect(report.honestStep.shared).toBeGreaterThan(0);
         expect(report.honestShortStep).toEqual(report.honestStep);
+    });
+});
+
+const words = (count: number): string =>
+    Array.from({ length: count }, (_, index) => `word${String(index + 1)}`).join(' ');
+
+const rowAt = (rows: ReturnType<typeof tableOf>, size: number, whole: number, step: number) =>
+    rows.find((entry) => entry.size === size && entry.whole === whole && entry.step === step);
+
+describe('the edges of the table', () => {
+    it('makes the whole copies of a source that has no honest answer', () => {
+        const rows = tableOf(
+            [
+                { id: 'a', source: SOURCE, honest: once(HONEST), synonyms: [] },
+                { id: 'b', source: [words(30)], honest: [], synonyms: [] },
+            ],
+            hasher,
+        );
+
+        expect(rowAt(rows, 5, 1, 1)?.wholeCopiesMissed).toBe(2);
+        expect(rowAt(rows, 5, 0, 0)?.stepCopies).toBe(1);
+    });
+
+    // Every 6th of 60 words changed shares 10 of 102 runs of five (0.098), every 7th 16 of 96 (0.167).
+    it('names the largest n that a limit is blind to', () => {
+        const sources = [{ id: 'a', source: [words(60)], honest: [], synonyms: [] }];
+        const row = rowAt(tableOf(sources, hasher), 5, 0.1, 1);
+
+        expect(reportOf(sources, row ?? expect.fail('no row'), hasher).blindUpTo).toBe(6);
+    });
+
+    it('judges the copy with every 10th word changed, not a looser one', () => {
+        // At 10: 30 shared runs of 112 - 30 (0.37). At 12: 35 of 112 - 35 (0.45).
+        const rows = tableOf([{ id: 'a', source: [words(60)], honest: [], synonyms: [] }], hasher);
+
+        expect(rowAt(rows, 5, 0.4, 1)?.wholeCopiesMissed).toBe(1);
+    });
+
+    it('changes the copied step by the count over the whole recipe', () => {
+        const source = [words(7), 'alpha beta gamma delta epsilon zeta eta', words(3)];
+        const changed = copiesOf(source, ['x.', 'y.', 'z.']).find(
+            (copy) => copy.kind === 'stepChanged' && copy.nth === 10,
+        );
+
+        expect(changed?.steps.at(-1)).toBe('alpha beta zzqx delta epsilon zeta eta');
+    });
+
+    it('finds a copied step inside an honest text by the step limit alone', () => {
+        const source = [words(30), SOURCE.join(' '), words(8)];
+        const rows = tableOf([{ id: 'a', source, honest: once(HONEST), synonyms: [] }], hasher);
+
+        expect(rowAt(rows, 5, 1, 0.4)?.stepsFound).toBe(1);
+        expect(rowAt(rows, 5, 1, 1)?.stepsFound).toBe(0);
+    });
+
+    it('measures each run size by itself', () => {
+        const sources = [{ id: 'a', source: SOURCE, honest: once(['Set it on the shelf.']), synonyms: [] }];
+        const rows = tableOf(sources, hasher);
+
+        expect(rowAt(rows, 3, 0, 0)?.honestRefused).toBe(1);
+        expect(rowAt(rows, 5, 0, 0)?.honestRefused).toBe(0);
+    });
+
+    it('counts an honest text for as many as its weight says', () => {
+        const honest = [{ steps: ['Set it on the shelf.'], weight: 2 }, ...once(HONEST)];
+        const rows = tableOf([{ id: 'a', source: SOURCE, honest, synonyms: [] }], hasher);
+
+        expect(rowAt(rows, 3, 0, 0)).toMatchObject({ honestRefused: 2, honestJudged: 3 });
     });
 });

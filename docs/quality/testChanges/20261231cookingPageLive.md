@@ -395,7 +395,7 @@ TEST-CHANGE: `packages/tools/repoGuards/__tests__/maestroCookingStepLabel.test.t
 TEST-CHANGE: `packages/tools/repoGuards/__tests__/patternRegister.test.ts` blob=78e7e51cc23a9edbb519104e3a8b4c239e7dff9a
 
 - kind: assertionEdit
-- reason: the entries of deleted files are removed.
+- reason: the entries of deleted files are removed, and `page/CookingEnd` joins `REF_SITES` (its title is a screen-reader focus target).
 - coverage: this file.
 - reviewer: qse
 

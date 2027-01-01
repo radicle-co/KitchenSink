@@ -155,6 +155,9 @@ describe('the screen reader after a move', () => {
 
         await press(/^Next step/u);
         expect(spoken().at(-1)).toContain('Add the butter.');
+        // The focus move says the step: a polite region with the same words would say it twice.
+        const polite = Array.from(document.querySelectorAll('[aria-live="polite"]'), (node) => node.textContent);
+        expect(polite.join(' ')).not.toContain('Add the butter.');
 
         await press(/^Back to step 1/u);
         expect(spoken().at(-1)).toContain('Chop the onion.');

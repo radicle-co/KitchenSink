@@ -54,7 +54,8 @@ function doneHeight({ wordsTop, wordsLines, rangeLines, agoLines }: Row<'done'>,
     const words = isNarrowestPage(width, scale)
         ? 24 * scale * wordsLines + 4 + 20 * scale * agoLines
         : Math.max(48, 24 * scale * wordsLines + 16) - 8;
-    const range = rangeLines === 0 ? 0 : (isNarrowPage(width, scale) ? 4 : 0) + 20 * scale * rangeLines;
+    const gap = isNarrowPage(width, scale) ? 4 : 0;
+    const range = rangeLines === 0 ? 0 : gap + 20 * scale * rangeLines;
 
     return wordsTop + words + range;
 }

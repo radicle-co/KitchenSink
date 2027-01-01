@@ -165,7 +165,9 @@ describe('useCookingSessionScreen: Done', () => {
         const { result } = renderHook(() => useCookingSessionScreen({ recipe: SIX, onLeave: vi.fn(), holding }), {
             wrapper: makeCookingWrapper(store).Wrapper,
         });
-        await act(async () => {});
+        await act(async () => {
+            await Promise.resolve();
+        });
         await settle();
         await forwardTimes(result, 6);
 

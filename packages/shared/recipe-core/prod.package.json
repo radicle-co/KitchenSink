@@ -26,6 +26,10 @@
             "types": "./dist/recipeDatabaseName.d.ts",
             "default": "./dist/recipeDatabaseName.js"
         },
+        "./locales/route-locales": {
+            "types": "./dist/locales/routeLocales.d.ts",
+            "default": "./dist/locales/routeLocales.js"
+        },
         "./public-reader-key": {
             "types": "./dist/publicReaderKey.d.ts",
             "default": "./dist/publicReaderKey.js"

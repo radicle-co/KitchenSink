@@ -19,6 +19,7 @@ import {
     labelValueStacksAt,
     nameCounterOf,
     profileReadOf,
+    spokenRowHint,
 } from '../model.js';
 
 describe('givenNameOf (A17)', () => {
@@ -244,5 +245,18 @@ describe('labelValueStacksAt', () => {
         expect(labelValueStacksAt(560, 2)).toBe(false);
         expect(labelValueStacksAt(279.9, 1)).toBe(true);
         expect(labelValueStacksAt(559, 2)).toBe(true);
+    });
+});
+
+describe('spokenRowHint', () => {
+    it('says the value, the line, then what the press does, with one full stop between them', () => {
+        expect(spokenRowHint(['On', 'An alert when a timer ends.', 'Opens Settings.'])).toBe(
+            'On. An alert when a timer ends. Opens Settings.',
+        );
+    });
+
+    it('skips what a row does not have, and says nothing for nothing', () => {
+        expect(spokenRowHint(['Eliza', undefined, undefined])).toBe('Eliza');
+        expect(spokenRowHint([undefined, undefined])).toBeUndefined();
     });
 });

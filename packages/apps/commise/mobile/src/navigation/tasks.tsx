@@ -17,11 +17,14 @@ import { FoodDetailScreen } from '@commise/features-recipes/food-page/mobile';
 import { useMessages } from '@commise/i18n/react';
 import { useIsOffline } from '@commise/query';
 import { useSnackbar } from '@commise/ui/snackbar';
+import { StackActions } from '@react-navigation/native';
 import type { NativeStackScreenProps, createNativeStackNavigator } from '@react-navigation/native-stack';
 import { useCallback, useEffect, type JSX } from 'react';
 
 import { CookingModeScreen } from '../screens/CookingModeScreen.js';
 import { RecipeEditorScreen } from '../screens/RecipeEditorScreen.js';
+import { routesToEditorOf, routesToTopEditor } from './cookingStack.js';
+import { navigationRef, resetRootStack } from './navigationRef.js';
 import { PreventLeave } from './PreventLeave.js';
 import type { RootStackParamList } from './routes.js';
 
@@ -171,21 +174,55 @@ function FoodDetailRoute({ navigation, route }: TaskProps<'FoodDetail'>): JSX.El
 }
 
 /**
- * Cooking mode. It sits on the root stack above the tabs, so leaving POPS it onto the recipe page it was started from;
- * Edit REPLACES it with the editor and Home pops to the Home tab, so Back from where the cook lands never re-enters it,
+ * Cooking mode. It sits on the root stack above the tabs, so leaving POPS it onto the recipe page it was started from.
+ * Edit goes back to that recipe's editor when one lies under it (an alert's tap can put cooking mode over an editor),
+ * and else REPLACES cooking mode with the editor, and Home pops to the Home tab, so Back from where the cook lands never re-enters it,
  * and a step pushes nothing. The edge-swipe is off on the screen's options. The cooking screen takes Android Back
  * itself, so it leaves like the Back control and says what Exit says.
  */
 function CookingModeRoute({ navigation, route }: TaskProps<'CookingMode'>): JSX.Element {
     const { recipeId } = route.params;
 
+    /** Closes what covers the top editor, this screen too: iOS shows no question from a covered screen. */
+    const uncoverEditor = (): boolean => {
+        const toTop = routesToTopEditor(navigation.getState().routes);
+
+        if (toTop !== undefined) {
+            resetRootStack(toTop);
+        }
+
+        return toTop !== undefined;
+    };
+
+    const edit = (): void => {
+        const routes = routesToEditorOf(navigation.getState().routes, recipeId);
+
+        if (routes === undefined) {
+            navigation.replace('RecipeEdit', { recipeId });
+        } else {
+            uncoverEditor();
+            resetRootStack(routes);
+        }
+    };
+
+    const goHome = (): void => {
+        const home = { screen: 'home', params: { screen: 'HomeRoot', pop: true } } as const;
+
+        if (uncoverEditor()) {
+            // The leave is sent from the root: this screen is gone by then.
+            navigationRef.dispatch(StackActions.popTo('Tabs', home));
+        } else {
+            navigation.popTo('Tabs', home);
+        }
+    };
+
     return (
         <CookingModeScreen
             recipeId={recipeId}
             routeKey={route.key}
             onLeave={() => navigation.goBack()}
-            onEdit={() => navigation.replace('RecipeEdit', { recipeId })}
-            onHome={() => navigation.popTo('Tabs', { screen: 'home', params: { screen: 'HomeRoot', pop: true } })}
+            onEdit={edit}
+            onHome={goHome}
         />
     );
 }

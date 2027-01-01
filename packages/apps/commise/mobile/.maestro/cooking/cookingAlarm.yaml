@@ -1,6 +1,6 @@
 appId: ${APP_ID}
 ---
-# The cooking alarm over an open sheet (S3a U5b, AE14). The signer's cooking recipe step 3 offers "Time 5 min". The timer
+# The cooking alarm over an open sheet (S3a U5b, AE14). The signer's cooking recipe step 3 offers "Start 5 min". The timer
 # starts, the cook opens Ingredients, and when the timer ends the alarm must be on screen ABOVE the sheet: on iOS, React
 # Native cannot present a second Modal over the sheet's, so the sheet steps down while the alarm shows. Stop alarm closes
 # the alarm and the sheet is back, still open. The wait is the timer's real length: the app has no shorter timer.
@@ -9,8 +9,8 @@ appId: ${APP_ID}
 - tapOn: 'Next step, step 2'
 - tapOn: 'Next step, step 3'
 - assertVisible: 'Step.3 of 3'
-- tapOn: 'Time 5 min'
-- assertVisible: 'Pause.*'
+- tapOn: 'Start 5 min'
+- assertVisible: '.*timer started.*'
 - tapOn: 'Ingredients'
 - assertVisible: 'Close ingredients'
 

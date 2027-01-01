@@ -153,7 +153,7 @@ async function openCooking(page: Page, options: OpenOptions = {}): Promise<strin
     );
     // A key press before hydration is lost, and `focus()` does not wait for it: press again until its effect shows.
     // Next step is not idempotent, so a press is made only while the page is still on step 1.
-    const time = page.getByRole('button', { name: pseudo ? /Tímé/u : 'Time 20 min' });
+    const time = page.getByRole('button', { name: pseudo ? /Śtárt/u : 'Start 20 min' });
 
     await expect(async () => {
         if (!(await time.isVisible())) {
@@ -162,7 +162,7 @@ async function openCooking(page: Page, options: OpenOptions = {}): Promise<strin
 
         await expect(time).toBeVisible({ timeout: 1000 });
     }).toPass();
-    await pressWithKey(page, pseudo ? /Tímé/u : 'Time 20 min');
+    await pressWithKey(page, pseudo ? /Śtárt/u : 'Start 20 min');
 
     return viewerId;
 }

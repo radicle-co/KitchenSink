@@ -278,8 +278,8 @@ Every row here is written red first. The acceptance rows AE2 to AE5 live here, i
 
 - [ ] T084 {B2} Add the three source lists as data (the `recipe_source_lists` table: one row per list and value, with the lists `paidSite`, `federalPublisher` and `honouredLicence`) in a migration pair, and inject them into `classifySource` (Phase 3). The paid-site and federal-publisher lists are seeded only after the owner approves them (FR-012b).
 - [x] T182 {B2} Implement `evidence.page.language` in the evidence schema and the admission step.
-- [ ] T432 {B2} Unit test, then implement: the page reader tells the page's language, its payment signals, its opt-outs and its publication date, as the facts that `pasteEvidenceSchema` admits.
-- [ ] T433 {C2} Component test, then implement: C2a sends the page reader's facts as `evidence` on the pasted item, on web and mobile.
+- [ ] T438 {B2} Unit test, then implement: the page reader tells the page's language, its payment signals, its opt-outs and its publication date, as the facts that `pasteEvidenceSchema` admits.
+- [ ] T439 {C2} Component test, then implement: C2a sends the page reader's facts as `evidence` on the pasted item, on web and mobile.
 - [ ] T085 {B3} Extend the import item schema and `RS/recipes/import.schema.ts` with the evidence part, the per-item statement and attestation fields, and the source-page key; run `contract:generate`. Done: the evidence part, the per-item statement and attestation fields, and the contract. Still open: the source-page key.
 - [ ] T086 {B4} Implement the duplicate lookup `GET /api/v1/import/copies` (indexed on the cook and `source_key`) in `RS/import/import.controller.ts`, with the response shape of the contract: `everPublished` from `first_published_at` (never from status), and `total` counting every copy of the page the cook holds, from the same query.
 - [ ] T087 {B4} Implement Replace as a new version of the same recipe through `RecipesService.update` with an `afterWrite` that claims the item inside the version-checked transaction.
@@ -423,7 +423,7 @@ Every row here is written red first. The acceptance rows AE2 to AE5 live here, i
 
 ## Dependencies and order
 
-- Phase 0 gates everything. Phase 1 gates 3, 4 and 5. A1b lands before A1 closes and before P4, because fingerprint format 1 takes its words from it (ADR-0112). B2's `evidence.page.language` lands before P4 reads it; until the page reader tells it (T432, T433) P4 stores no page language, and a text without one is still decided when its language is detected with confidence. B2 therefore lands before Phase 5 and before any public version is made. Phase 2 gates 3 and 4. Phases 3 and 4 can overlap after 1 and 2
+- Phase 0 gates everything. Phase 1 gates 3, 4 and 5. A1b lands before A1 closes and before P4, because fingerprint format 1 takes its words from it (ADR-0112). B2's `evidence.page.language` lands before P4 reads it; until the page reader tells it (T438, T439) P4 stores no page language, and a text without one is still decided when its language is detected with confidence. B2 therefore lands before Phase 5 and before any public version is made. Phase 2 gates 3 and 4. Phases 3 and 4 can overlap after 1 and 2
   (the worker needs the job table and the call site, the service needs the engine).
 - Phase 5 needs Phase 4 and can overlap Phase 6, except B2 (T159, T181, T182, T084, T078), which lands before Phase 5 and builds the import evidence admission itself, because none was on main before it. 003B cannot launch until Phase 5 is done.
 - Phase 6 needs the source-page column from Phases 2 and 3 (the evidence table and attestations are already built) (B2's T084 injects its lists into Phase 3's `classifySource`, T048). B1 (T077, T352) lands before P4, because T054 writes `page_key` with `sourceLinkKey`. Phase 7 needs the contract from Phases 3 and 6.

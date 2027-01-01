@@ -1,4 +1,4 @@
-import { createScrubbers } from '@kitchensink/observability-scrubbers/core';
+import { createScrubbers, type ScrubbableEvent } from '@kitchensink/observability-scrubbers/core';
 
 export { DENYLIST_KEYS, isDeniedKey, looksLikeBearerToken } from '@kitchensink/observability-scrubbers/denylist';
 export type { ScrubbableEvent, ScrubbableLog } from '@kitchensink/observability-scrubbers/core';
@@ -55,8 +55,8 @@ const textAfterValue = (part: string): string => {
     return end === -1 ? '' : part.slice(end + 2);
 };
 
-/** What a report may hold that describes an element: a breadcrumb's message and the page load's trace data. */
-interface DescribingEvent extends Omit<Parameters<typeof scrubbers.scrubEvent>[0], 'breadcrumbs' | 'contexts'> {
+/** What a report may hold that describes an element: breadcrumbs, extra and the page load's trace data. */
+interface DescribingEvent extends ScrubbableEvent {
     breadcrumbs?: Array<{ category?: string; message?: string; data?: Record<string, unknown> }>;
     contexts?: Record<string, unknown> & { trace?: { data?: Record<string, unknown> } };
 }
@@ -76,6 +76,28 @@ export const elementStructureOf = (description: string): string => {
     return head + values.map(textAfterValue).join('');
 };
 
+/** What the SDK writes before an element's description, when it serializes a value that is one. */
+const ELEMENT_MARK = '[HTMLElement: ';
+
+const isRecord = (value: unknown): value is Record<string, unknown> =>
+    typeof value === 'object' && value !== null && !Array.isArray(value);
+
+/** A value with every string that names a serialized element reduced to that element's structure. Pure. */
+const withElementStructure = (value: unknown): unknown => {
+    if (typeof value === 'string') {
+        return value.includes(ELEMENT_MARK) ? elementStructureOf(value) : value;
+    }
+
+    if (Array.isArray(value)) {
+        return value.map(withElementStructure);
+    }
+
+    return isRecord(value) ? withElementStructureIn(value) : value;
+};
+
+const withElementStructureIn = (record: Record<string, unknown>): Record<string, unknown> =>
+    Object.fromEntries(Object.entries(record).map(([key, value]) => [key, withElementStructure(value)]));
+
 /**
  * `beforeSend` and `beforeSendTransaction` hook: scrub user-data-bearing parts of a report, preserving the opaque
  * user id.
@@ -85,9 +107,19 @@ export const elementStructureOf = (description: string): string => {
  */
 export const scrubEvent = <T extends DescribingEvent>(event: T): T => {
     for (const breadcrumb of event.breadcrumbs ?? []) {
-        if (breadcrumb.category?.startsWith('ui.') && breadcrumb.message !== undefined) {
-            breadcrumb.message = elementStructureOf(breadcrumb.message);
+        const { category, message, data } = breadcrumb;
+
+        if (typeof message === 'string' && (category?.startsWith('ui.') || message.includes(ELEMENT_MARK))) {
+            breadcrumb.message = elementStructureOf(message);
         }
+
+        if (data !== undefined) {
+            breadcrumb.data = withElementStructureIn(data);
+        }
+    }
+
+    if (event.extra !== undefined) {
+        event.extra = withElementStructureIn(event.extra);
     }
 
     const data = event.contexts?.trace?.data ?? {};

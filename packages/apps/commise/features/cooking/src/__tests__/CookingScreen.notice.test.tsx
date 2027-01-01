@@ -74,6 +74,10 @@ describe('a notice’s one button', () => {
         const place = screen.getByRole('button', { name: 'Go to Home' }).closest('[data-cooking-foot] > *');
 
         expect(place?.className).toBe(PAGE_CLASS.pair);
+        // It fills that place: a growing column, which stretches the button across it.
+        expect(place?.firstElementChild?.className.split(' ')).toEqual(
+            expect.arrayContaining(['flex', 'grow', 'flex-col']),
+        );
     });
 });
 

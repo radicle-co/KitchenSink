@@ -14,5 +14,7 @@ import { PAGE_CLASS } from './pageLayout.js';
  * @componentKind orchestration
  */
 export const CookingDockSingle: FC<{ readonly children: ReactNode }> = ({ children }) => (
-    <div className={PAGE_CLASS.pair}>{children}</div>
+    <div className={PAGE_CLASS.pair}>
+        <div className="flex grow flex-col">{children}</div>
+    </div>
 );

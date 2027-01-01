@@ -55,7 +55,7 @@ quickstart.md, agentNotes.md) and `specs/027-rewritten-steps/` (agentNotes.md, p
 - [ ] T214 {D0} Owed 004 text change, for the squad that owns `specs/004-recipe-importing` (this feature does not edit it): replace 004-FR-061's interim rule (a paste spends its unit when extraction succeeds) with the rule of 003B FR-016a (a paste spends its unit only when it ends in a saved recipe, charged in the save transaction and guarded by `recipe_import_items.allowance_spent_at`), and align every 004 restatement of it.
 - [ ] T409 {D0} Run `staff-ux-engineer` SPECIFY (opus) to redraw the boards that `docs/design/publicVersion/spec.md` names: M7 with the new `review.body`; the 3-attempt states (`blocked.bodyFinal`, `blocked.bodyFinalBoth` and the failed Final variants); `languageUnsupported` and `languageUncertain` on B2 and M2; and the rewrite-needed state of B8 and M8 as check unavailable, at the sizes the board tables list. Done when the boards are redrawn and the design spec's board tables and §12.2 carry no redraw note.
 - [x] T005 {D0} Confirm with 027 owners that 003B builds the engine first, and make the edits to 027 that the plan lists (FR-045 wording, shingle SETS API, FR-032 no gate, FR-044 one banned-word module, FR-043 no credit key of its own) in `specs/027-rewritten-steps/`.
-- [ ] T006 {A6} Assemble the private evaluation set for the bake-off (200 or more recipes, never committed) outside the repo.
+- [x] T006 {A6} Assemble the private evaluation set for the bake-off (200 or more recipes, never committed) outside the repo.
 
 ## Phase 1: Engine core and fingerprint (027's engine, built once)
 
@@ -250,7 +250,7 @@ Every row here is written red first. The acceptance rows AE2 to AE5 live here, i
 
 **Purpose**: pin the model and set the thresholds from measurements. 003B cannot launch without it.
 
-- [ ] T073 {A6} Write the bake-off script in `packages/clients/bedrock/scripts/` (not in recipe-core), reading the evaluation set from an out-of-repo path.
+- [ ] T073 {A6} Write the bake-off script in `packages/clients/bedrock/scripts/bakeOff/` (not in recipe-core), reading the evaluation set from an out-of-repo path. Three pull requests: the money ledger, the guards and the stores; then the writing and counting; then the reading.
 - [ ] T074 {A6} Run it under a scoped non-root AWS profile (the default profile is root) on non-Anthropic Bedrock models. Record cost per call and the human-audit result of SC-001 (0 of 200 drop or change a fact, and each safety line, `027-FR-041` categories 2 to 7, kept).
 - [ ] T075 {A7} Set the step wording threshold (027 owns it) and the title check's own measure from the same set. Pin the model id and prompt SHA in the engine.
 - [ ] T076 {A7} If the code-built titles read badly, record the decision and add a second pinned title prompt behind the same adapter under its own call site. Otherwise record that none was needed.

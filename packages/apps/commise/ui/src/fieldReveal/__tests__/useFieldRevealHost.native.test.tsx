@@ -589,6 +589,91 @@ describe('useFieldRevealHost — a focus (specSharedSystem.md §16.3)', () => {
         expect(seam.measured).toBe(measured);
     });
 
+    it('an armed re-check waits for the growth: the focus alone measures once and scrolls once', async () => {
+        const rendered = host(300);
+        seam.measures = [
+            { top: 300, height: 47, offset: 0 },
+            null,
+            { top: 300, height: 47, offset: 0 },
+            { top: 350, height: 40, offset: 0 },
+        ];
+
+        await focusWithEnd(rendered);
+        await act(async () => {
+            await Promise.resolve();
+        });
+
+        expect(seam.scrolls).toHaveLength(1);
+        expect(seam.measured).toBe(2);
+    });
+
+    it('an arrival that replaces the focus ends its re-check: a growth then checks nothing', async () => {
+        const rendered = host(300);
+        seam.measures = [{ top: 100, height: 47, offset: 0 }, null];
+        await focusWithEnd(rendered);
+        await act(async () => {
+            rendered.result.current.revealer({ field, kind: 'arrival', above: 100 });
+            await Promise.resolve();
+        });
+
+        await expect(resize(rendered, 416)).resolves.toBeUndefined();
+    });
+
+    it('no re-check runs while a list is open', async () => {
+        const rendered = host(300);
+        seam.measures = [{ top: 400, height: 47, offset: 0 }, null];
+        await focusWithEnd(rendered);
+        await request(rendered);
+        const before = [...seam.scrolls];
+        // The growth first checks the open list (no answer), and would then give a re-check the field and its end.
+        seam.measures = [null, { top: 400, height: 47, offset: 0 }, { top: 450, height: 40, offset: 0 }];
+
+        await resize(rendered, 416);
+
+        expect(seam.scrolls).toEqual(before);
+    });
+
+    it('an ordinary check that finishes first leaves a due re-check running', async () => {
+        const rendered = host(300);
+        seam.measures = [{ top: 100, height: 47, offset: 0 }, null];
+        await focusWithEnd(rendered);
+        let open: () => void = () => undefined;
+        seam.gate = new Promise<void>((resolve) => {
+            open = resolve;
+        });
+        // The growth starts the re-check, and its answer is held.
+        seam.measures = [
+            { top: 400, height: 47, offset: 0 },
+            { top: 450, height: 40, offset: 0 },
+        ];
+        await resize(rendered, 416);
+        seam.gate = null;
+        // A shrink starts an ordinary check that cannot measure the field, and it answers first.
+        seam.measures = [null, null];
+        await resize(rendered, 350);
+        await act(async () => {
+            open();
+            await Promise.resolve();
+            await Promise.resolve();
+        });
+
+        expect(seam.scrolls.at(-1)).toEqual({ y: 148, animated: true });
+    });
+
+    it('a growth with the scroller gone checks nothing', async () => {
+        const ref: { current: RevealScroller | null } = { current: scroller };
+        const rendered = renderHook(() => useFieldRevealHost(ref));
+        await resize(rendered, 300);
+        seam.measures = [{ top: 100, height: 47, offset: 0 }, null];
+        await focusWithEnd(rendered);
+        const measured = seam.measured;
+        ref.current = null;
+
+        await resize(rendered, 416);
+
+        expect(seam.measured).toBe(measured);
+    });
+
     it('the check a growth starts scrolls only when the end reads now: the cook’s own scroll is not undone', async () => {
         const rendered = host(300);
         seam.measures = [{ top: 100, height: 47, offset: 0 }, null];

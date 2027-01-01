@@ -29,11 +29,11 @@ describe('startFit (spec 6 and 18.3)', () => {
         expect(startFit(START, at(200, 2))).toEqual({ words: 'Start 5 min', glyph: undefined });
     });
 
-    // The column of an upright phone is the page less 64.
+    // The column of the narrowest page is the page less 32.
     it('keeps the clock only where the button that draws it fits the column', () => {
         const needed = Math.ceil(snugButtonWidth(1, 'Start 5 min', true));
 
-        expect(startFit(START, at(needed + 64, 1)).glyph).toBe('timer');
-        expect(startFit(START, at(needed + 63, 1)).glyph).toBeUndefined();
+        expect(startFit(START, at(needed + 32, 1)).glyph).toBe('timer');
+        expect(startFit(START, at(needed + 31, 1)).glyph).toBeUndefined();
     });
 });

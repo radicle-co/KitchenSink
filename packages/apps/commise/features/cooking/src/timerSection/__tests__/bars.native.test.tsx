@@ -215,7 +215,7 @@ describe('the closed section', () => {
 
     it.each([
         [390, 844, 1],
-        [1280, 800, 0],
+        [1280, 800, 1],
     ])('draws the grab bar at %s by %s: %s', (width, height, bars) => {
         Object.assign(viewport, { width, height });
         render(<TimerBar {...running()} />);

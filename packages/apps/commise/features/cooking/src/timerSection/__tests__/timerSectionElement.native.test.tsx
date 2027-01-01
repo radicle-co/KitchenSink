@@ -152,6 +152,12 @@ describe('timerSectionElement on native', () => {
 
         expect([resolvedStyle(top, 'height'), resolvedStyle(top, 'paddingTop')]).toEqual([strip, bar]);
         expect(pads('tray-row')).toEqual([start, end]);
+        const heading = screen.queryByRole('heading', { name: '1 timer' });
+
+        // The row, which Close's negative margin may not grow. Narrow sideways, the step draws it beside its buttons.
+        expect(heading === null ? null : resolvedStyle(heading.parentElement!, 'minHeight')).toBe(
+            room.width === 667 ? null : '48px',
+        );
     });
 
     it('closes on a pull down on the strip alone, where the heading stands beside the buttons', () => {

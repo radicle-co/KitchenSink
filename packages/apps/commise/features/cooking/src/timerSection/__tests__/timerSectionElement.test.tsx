@@ -13,6 +13,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { makeCookingWrapper } from '../../__fixtures__/makeCookingWrapper.js';
 import { createTimerStore } from '../../timer/timerStore.js';
 import { makeEndedAway, makeRunning } from '../__fixtures__/makeSectionTimers.js';
+import { PAGE_CLASS } from '../../page/pageLayout.js';
 import { doneRowForm } from '../openLayout.js';
 import { timerSectionElement } from '../timerSectionElement.js';
 import { useTimerSection } from '../useTimerSection.js';
@@ -30,19 +31,19 @@ afterEach(() => {
 const room = { width: 390, height: 844, scale: 1 };
 const focus = createFocusRequestStore();
 
-const Section: FC = () => {
+const Section: FC<{ readonly size?: typeof room }> = ({ size = room }) => {
     const model = useTimerSection({
         recipeId: 'r1',
         recipeOf: () => undefined,
         language: 'en',
         locale: 'en-US',
         press: 'tap',
-        room,
+        room: size,
         focus,
         hint: { wasShown: async () => Promise.resolve(true), markShown: async () => Promise.resolve() },
         step: { stepIndex: 0, lines: ['Boil for 5 min.'], timerSeconds: 300, stepDigest: 'd' },
     });
-    const section: ReactElement | null = timerSectionElement(model, { room });
+    const section: ReactElement | null = timerSectionElement(model, { room: size });
 
     return (
         <>
@@ -83,6 +84,38 @@ describe('timerSectionElement', () => {
         expect(screen.getByRole('button', { name: /^Pause .* timer$/u })).toBeTruthy();
         press('Close');
         expect(screen.queryByRole('heading', { name: '1 timer' })).toBeNull();
+        expect(screen.getByRole('button', { name: /Open\.$/u })).toBeTruthy();
+    });
+
+    it('gives the open section its own strip and sides, and closes on a pull down on the strip alone', () => {
+        const { Wrapper } = makeCookingWrapper(createTimerStore(NO_TIMER));
+        const { container } = render(
+            <Wrapper>
+                <FocusRequestProvider store={focus}>
+                    <Section size={{ width: 667, height: 375, scale: 1 }} />
+                </FocusRequestProvider>
+            </Wrapper>,
+        );
+        press('begin');
+        press(/Open\.$/u);
+        const classed = (classes: string) =>
+            [...container.querySelectorAll('div')].filter((node) => node.className.includes(classes));
+        const [strip] = classed(PAGE_CLASS.openStrip);
+
+        expect(classed(PAGE_CLASS.openSection)).not.toHaveLength(0);
+        expect(screen.queryByRole('heading', { name: '1 timer' })).toBeNull();
+
+        const pointer = (type: string, y: number, at: number): MouseEvent => {
+            const made = new MouseEvent(type, { bubbles: true, clientX: 0, clientY: y });
+            Object.defineProperty(made, 'timeStamp', { value: at });
+            Object.defineProperty(made, 'isPrimary', { value: true });
+
+            return made;
+        };
+
+        fireEvent(strip!, pointer('pointerdown', 0, 1000));
+        fireEvent(strip!, pointer('pointerup', 120, 1400));
+
         expect(screen.getByRole('button', { name: /Open\.$/u })).toBeTruthy();
     });
 

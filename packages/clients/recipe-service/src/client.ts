@@ -64,6 +64,7 @@ import {
     ImportQuotaExceededError,
     InvalidVisibilityError,
     PrivateSlotsFullError,
+    PublicVersionRefusedError,
     ParseJobExpiredError,
     VersionLineUnrestorableError,
     PrivateFoodsOnPublicRecipeError,
@@ -136,6 +137,7 @@ import {
     editParseJobLineRequestSchema,
     withdrawParseJobLinesRequestSchema,
     parseJobResponseSchema,
+    publicVersionRefusalSchema,
     recipeNutritionRequestSchema,
     privateSlotUsageSchema,
     recipeNutritionResponseSchema,
@@ -1694,12 +1696,13 @@ export class RecipeServiceClient {
     /**
      * Map a non-success response to its typed error.
      *
-     * ── TWO LAYERS, AND BOTH ARE LOAD-BEARING ──
+     * ── THE LAYERS, IN ORDER ──
      *
      * 1. **`recipeApiErrorSchema` — the published discriminated union — decides the error, keyed on `code`.**
      *    The `switch` in {@link errorForCode} is EXHAUSTIVE over the published codes, so a code the service adds
      *    is a `typecheck` failure in this file rather than a silent fall-through at runtime.
-     * 2. **`apiErrorSchema` then the STATUS, for anything the union does not recognise.** A body may
+     * 2. **`publicVersionRefusalSchema`**, whose codes are not in the published list until their routes ship.
+     * 3. **`apiErrorSchema` then the STATUS, for anything neither recognises.** A body may
      *    legitimately be an envelope carrying a code this build has never been taught (a deployed service adds
      *    codes ahead of a released mobile binary), or not our envelope at all — the shared internet-facing ALB
      *    serves an HTML page for `502`/`503`/`504` during every deploy (ADR-0003). Both degrade to "map by
@@ -1723,6 +1726,12 @@ export class RecipeServiceClient {
 
         if (known.success) {
             return this.errorForCode(known.data, res);
+        }
+
+        const refusal = publicVersionRefusalSchema.safeParse(res.body);
+
+        if (refusal.success) {
+            return new PublicVersionRefusedError(res.status, refusal.data);
         }
 
         const envelope = apiErrorSchema.safeParse(res.body);

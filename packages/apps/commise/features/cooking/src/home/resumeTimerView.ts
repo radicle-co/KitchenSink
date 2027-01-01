@@ -14,17 +14,21 @@ import type { HomeResumeMessages } from './messages.js';
 
 const MINUTE_MS = 60_000;
 
-export interface ResumeTimerView {
-    /** The figure to see first: "43 min", "1 h 05" or "Done". */
-    readonly time: string;
-    /** The timer's name, or "left" for a running timer without one. */
+export interface ResumeTimerPlace {
     readonly name: string | undefined;
     /** "paused", after the name. */
     readonly note: string | undefined;
+}
+
+export interface ResumeTimerView {
+    /** The figure to see first: "43 min", "1 h 05" or "Done". */
+    readonly time: string;
+    /** The words next to the time: "left", "paused", or the name of a lone timer. */
+    readonly beside: ResumeTimerPlace | undefined;
+    /** The name with its note, on its own line: a named timer with more timers, so the count stays by the time (D222). */
+    readonly below: ResumeTimerPlace | undefined;
     /** "2 timers", when there are more. */
     readonly count: string | undefined;
-    /** The name stands on its own line, so that the count stays beside the time (D222). */
-    readonly nameBelow: boolean;
     /** The whole line as a screen reader says it. */
     readonly spoken: string;
     readonly paused: boolean;
@@ -46,6 +50,21 @@ function shownTime(minutes: number, duration: CookingDurationMessages): string {
               h: Math.floor(minutes / 60),
               m: String(minutes % 60).padStart(2, '0'),
           });
+}
+
+/** Where the words stand: under the time for a named timer with more timers, next to it otherwise. */
+function placedWords(
+    words: ResumeTimerPlace,
+    label: string | undefined,
+    count: string | undefined,
+): Pick<ResumeTimerView, 'beside' | 'below'> {
+    if (words.name === undefined && words.note === undefined) {
+        return { beside: undefined, below: undefined };
+    }
+
+    return count !== undefined && label !== undefined
+        ? { beside: undefined, below: words }
+        : { beside: words, below: undefined };
 }
 
 /** The spoken line of the first timer. */
@@ -76,17 +95,14 @@ function spokenLine(line: HomeTimerLine, { home, duration, locale }: ResumeTimer
 export function resumeTimerViewOf(line: HomeTimerLine, copy: ResumeTimerCopy): ResumeTimerView {
     const { home, duration, locale } = copy;
     const count = line.more === 0 ? undefined : pluralOf(home.timers, line.more + 1, locale);
-    const nameBelow = count !== undefined && line.label !== undefined;
     const first = spokenLine(line, copy);
     const spoken = count === undefined ? first : fillTemplate(home.timerMoreA11y, { line: first, timers: count });
 
     if (line.form === 'done') {
         return {
             time: home.done,
-            name: line.label,
-            note: undefined,
+            ...placedWords({ name: line.label, note: undefined }, line.label, count),
             count,
-            nameBelow,
             spoken,
             paused: false,
             fraction: 1,
@@ -96,12 +112,12 @@ export function resumeTimerViewOf(line: HomeTimerLine, copy: ResumeTimerCopy): R
 
     const paused = line.form === 'paused';
 
+    const words = { name: line.label ?? (paused ? undefined : home.left), note: paused ? home.paused : undefined };
+
     return {
         time: shownTime(line.minutes, duration),
-        name: line.label ?? (paused ? undefined : home.left),
-        note: paused ? home.paused : undefined,
+        ...placedWords(words, line.label, count),
         count,
-        nameBelow,
         spoken,
         paused,
         fraction: line.fraction,

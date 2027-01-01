@@ -4,11 +4,11 @@
         "boolean-prop-selects-subtree": 8,
         "cross-platform-props-diverge": 34,
         "missing-component-doc": 167,
-        "missing-module-doc": 46,
+        "missing-module-doc": 47,
         "platform-singleton": 136,
         "ref-api": 26,
         "undeclared-kind": 175,
-        "undocumented-prop": 287
+        "undocumented-prop": 289
     },
     "findings": [
         {
@@ -7695,6 +7695,34 @@
             "message": "props carry no JSDoc description",
             "evidence": [
                 "title"
+            ]
+        },
+        {
+            "rule": "missing-module-doc",
+            "severity": "gap",
+            "component": "featuresCooking/home/ResumeTimerWords",
+            "sourcePath": "packages/apps/commise/features/cooking/src/home/ResumeTimerWords.tsx",
+            "message": "the file has no module docblock",
+            "evidence": []
+        },
+        {
+            "rule": "undocumented-prop",
+            "severity": "gap",
+            "component": "featuresCooking/home/ResumeTimerWords",
+            "sourcePath": "packages/apps/commise/features/cooking/src/home/ResumeTimerWords.native.tsx",
+            "message": "props carry no JSDoc description",
+            "evidence": [
+                "words"
+            ]
+        },
+        {
+            "rule": "undocumented-prop",
+            "severity": "gap",
+            "component": "featuresCooking/home/ResumeTimerWords",
+            "sourcePath": "packages/apps/commise/features/cooking/src/home/ResumeTimerWords.tsx",
+            "message": "props carry no JSDoc description",
+            "evidence": [
+                "words"
             ]
         },
         {

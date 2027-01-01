@@ -4,17 +4,19 @@ import { afterEach, describe, expect, it } from 'vitest';
 import { ResumeCardTimer } from '../ResumeCardTimer.js';
 import { makeTimerView } from '../__fixtures__/makeTimerView.js';
 
-describe('the order of a web card timer (D222)', () => {
+describe('what stands in the row of a web card timer (D222)', () => {
     afterEach(cleanup);
 
-    it.each([
-        [false, ['Roast', '2 timers']],
-        [true, ['2 timers', 'Roast']],
-    ])('with the name below %s, reads %j', (nameBelow, words) => {
-        render(<ResumeCardTimer timer={makeTimerView({ nameBelow })} />);
-        const text = document.querySelector('[aria-hidden="true"]')?.textContent ?? '';
+    const roast = { name: 'Roast', note: undefined };
 
-        expect(text.indexOf(words[0] ?? '')).toBeLessThan(text.indexOf(words[1] ?? ''));
-        expect(screen.getByText('Roast').className.includes('basis-full')).toBe(nameBelow);
+    it.each([
+        ['beside the time', { beside: roast, below: undefined }, true],
+        ['under the row', { beside: undefined, below: roast }, false],
+    ])('draws a name %s, and the count stays in the row', (_case, words, inRow) => {
+        render(<ResumeCardTimer timer={makeTimerView(words)} />);
+        const row = screen.getByText('43 min').parentElement;
+
+        expect(row?.contains(screen.getByText('2 timers'))).toBe(true);
+        expect(row?.contains(screen.getByText('Roast'))).toBe(inRow);
     });
 });

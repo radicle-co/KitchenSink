@@ -21,10 +21,9 @@ describe('resumeTimerViewOf (plan 0006-r2, D2)', () => {
     it('shows the time first and says that it is what is left', () => {
         expect(resumeTimerViewOf(left(), copy)).toEqual({
             time: '43 min',
-            name: 'Roast',
-            note: undefined,
+            beside: { name: 'Roast', note: undefined },
+            below: undefined,
             count: undefined,
-            nameBelow: false,
             spoken: 'Roast, 43 minutes left',
             paused: false,
             fraction: 0.5,
@@ -43,19 +42,27 @@ describe('resumeTimerViewOf (plan 0006-r2, D2)', () => {
 
     it('says "left" in the place of a name, and counts every timer', () => {
         expect(resumeTimerViewOf(left({ label: undefined, more: 1 }), copy)).toMatchObject({
-            name: 'left',
+            beside: { name: 'left', note: undefined },
             count: '2 timers',
             spoken: 'Timer, 43 minutes left. 2 timers',
         });
     });
 
+    const ROAST = { name: 'Roast', note: undefined };
+
     it.each([
-        ['a named first timer of two', 'Roast', 1, true],
-        ['a named timer alone', 'Roast', 0, false],
-        ['two timers without a name', undefined, 1, false],
-    ])('puts the name on a line of its own: %s (D222)', (_case, label, more, nameBelow) => {
-        expect(resumeTimerViewOf(left({ label, more }), copy).nameBelow).toBe(nameBelow);
-        expect(resumeTimerViewOf({ form: 'done', more, label }, copy).nameBelow).toBe(nameBelow);
+        ['a named first timer of two', 'Roast', 1, undefined, ROAST],
+        ['a named timer alone', 'Roast', 0, ROAST, undefined],
+        ['two done timers without a name', undefined, 1, undefined, undefined],
+    ])('places the words of %s (D222)', (_case, label, more, beside, below) => {
+        expect(resumeTimerViewOf({ form: 'done', more, label }, copy)).toMatchObject({ beside, below });
+    });
+
+    it('puts a named paused timer of two under the time, with its note (D222)', () => {
+        expect(resumeTimerViewOf({ ...left({ more: 1 }), form: 'paused' }, copy)).toMatchObject({
+            beside: undefined,
+            below: { name: 'Roast', note: 'paused' },
+        });
     });
 
     it.each([
@@ -64,7 +71,7 @@ describe('resumeTimerViewOf (plan 0006-r2, D2)', () => {
     ])('marks a paused timer named %s', (label, name, spoken) => {
         const view = resumeTimerViewOf({ ...left({ label }), form: 'paused' }, copy);
 
-        expect(view).toMatchObject({ name, note: 'paused', spoken, paused: true, fill: 'lineControl' });
+        expect(view).toMatchObject({ beside: { name, note: 'paused' }, spoken, paused: true, fill: 'lineControl' });
     });
 
     it.each([
@@ -73,7 +80,7 @@ describe('resumeTimerViewOf (plan 0006-r2, D2)', () => {
     ])('reads done for a timer named %s, with a full amber line', (label, spoken) => {
         expect(resumeTimerViewOf({ form: 'done', more: 0, label }, copy)).toMatchObject({
             time: 'Done',
-            name: label,
+            beside: label === undefined ? undefined : { name: label, note: undefined },
             spoken,
             fraction: 1,
             fill: 'ringing',

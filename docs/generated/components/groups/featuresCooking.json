@@ -4,16 +4,16 @@
     "packageName": "@commise/features-cooking",
     "layer": "feature",
     "coverage": {
-        "components": 47,
-        "implementations": 81,
-        "props": 271,
-        "documentedComponents": 45,
-        "implementationsWithModuleDoc": 59,
-        "implementationsWithComponentDoc": 75,
+        "components": 48,
+        "implementations": 83,
+        "props": 273,
+        "documentedComponents": 46,
+        "implementationsWithModuleDoc": 60,
+        "implementationsWithComponentDoc": 77,
         "documentedProps": 172,
-        "implementationsWithKind": 81,
-        "componentsWithPatternTag": 26,
-        "crossPlatformComponents": 35
+        "implementationsWithKind": 83,
+        "componentsWithPatternTag": 27,
+        "crossPlatformComponents": 36
     },
     "components": [
         {
@@ -4845,6 +4845,97 @@
                     "usesRefApi": [],
                     "booleanPropsSelectingSubtree": [],
                     "kind": "render"
+                }
+            ]
+        },
+        {
+            "id": "featuresCooking/home/ResumeTimerWords",
+            "name": "ResumeTimerWords",
+            "group": "featuresCooking",
+            "packageName": "@commise/features-cooking",
+            "layer": "feature",
+            "dir": "packages/apps/commise/features/cooking/src/home",
+            "patterns": [
+                "Compound Component — one part of the Home card, nested by its orchestrator"
+            ],
+            "platforms": [
+                "web",
+                "native"
+            ],
+            "crossPlatform": true,
+            "propsDiverge": false,
+            "documented": true,
+            "implementations": [
+                {
+                    "name": "ResumeTimerWords",
+                    "platform": "web",
+                    "sourcePath": "packages/apps/commise/features/cooking/src/home/ResumeTimerWords.tsx",
+                    "dir": "packages/apps/commise/features/cooking/src/home",
+                    "moduleDoc": "",
+                    "moduleTags": [],
+                    "description": "A timer's name with its note.",
+                    "tags": [
+                        {
+                            "name": "componentKind",
+                            "text": "render"
+                        }
+                    ],
+                    "detectedBy": "react-docgen-typescript",
+                    "exportKind": "named",
+                    "props": [
+                        {
+                            "name": "words",
+                            "type": "ResumeTimerPlace",
+                            "typeDetail": null,
+                            "required": true,
+                            "defaultValue": null,
+                            "description": "",
+                            "declaredIn": null
+                        }
+                    ],
+                    "usesRefApi": [],
+                    "booleanPropsSelectingSubtree": [],
+                    "kind": "render"
+                },
+                {
+                    "name": "ResumeTimerWords",
+                    "platform": "native",
+                    "sourcePath": "packages/apps/commise/features/cooking/src/home/ResumeTimerWords.native.tsx",
+                    "dir": "packages/apps/commise/features/cooking/src/home",
+                    "moduleDoc": "home/ResumeTimerWords — the words of a card's timer.",
+                    "moduleTags": [
+                        {
+                            "name": "module",
+                            "text": "home/ResumeTimerWords — the words of a card's timer."
+                        },
+                        {
+                            "name": "pattern",
+                            "text": "Compound Component — one part of the Home card, nested by its orchestrator"
+                        }
+                    ],
+                    "description": "A timer's name with its note.",
+                    "tags": [
+                        {
+                            "name": "componentKind",
+                            "text": "orchestration"
+                        }
+                    ],
+                    "detectedBy": "react-docgen-typescript",
+                    "exportKind": "named",
+                    "props": [
+                        {
+                            "name": "words",
+                            "type": "ResumeTimerPlace",
+                            "typeDetail": null,
+                            "required": true,
+                            "defaultValue": null,
+                            "description": "",
+                            "declaredIn": null
+                        }
+                    ],
+                    "usesRefApi": [],
+                    "booleanPropsSelectingSubtree": [],
+                    "kind": "orchestration"
                 }
             ]
         },

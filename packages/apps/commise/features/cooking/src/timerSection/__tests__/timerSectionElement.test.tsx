@@ -10,6 +10,7 @@ import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { type FC, type ReactElement } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
+import { timerPrimaryFocusId } from '../../cookingFocusIds.js';
 import { makeCookingWrapper } from '../../__fixtures__/makeCookingWrapper.js';
 import { createTimerStore } from '../../timer/timerStore.js';
 import { makeEndedAway, makeRunning } from '../__fixtures__/makeSectionTimers.js';
@@ -227,5 +228,47 @@ describe('the open section', () => {
 
         expect(screen.queryByRole('heading')).toBeNull();
         expect(screen.getAllByRole('group')).not.toHaveLength(0);
+    });
+});
+
+describe('two running rows', () => {
+    const drawTwo = () => {
+        const timers = [
+            makeRunning({ id: 'a', endsAt: Date.now() + 60_000 }),
+            makeRunning({ id: 'b', endsAt: Date.now() + 120_000 }),
+        ];
+        const { Wrapper } = makeCookingWrapper(createTimerStore({ timers, undo: [] }));
+        render(
+            <Wrapper>
+                <FocusRequestProvider store={focus}>
+                    <Section />
+                </FocusRequestProvider>
+            </Wrapper>,
+        );
+    };
+
+    it('gives the focus to the second row’s Pause when that row is asked for', () => {
+        drawTwo();
+        press(/Open\.$/u);
+        const pause = screen.getAllByRole('button', { name: /^Pause .* timer$/u })[1]!;
+
+        act(() => {
+            focus.request(timerPrimaryFocusId('b'));
+        });
+
+        expect(document.activeElement).toBe(pause);
+    });
+
+    it('stands in no live region, closed or open', () => {
+        drawTwo();
+        // The time changes each second: a screen reader would speak it each second from inside a live region.
+        const spoken = () =>
+            screen
+                .getAllByText(/\d:\d\d/u)
+                .filter((node) => node.closest('[aria-live]:not([aria-live="off"]), [role="status"], [role="alert"]'));
+
+        expect(spoken()).toEqual([]);
+        press(/Open\.$/u);
+        expect(spoken()).toEqual([]);
     });
 });

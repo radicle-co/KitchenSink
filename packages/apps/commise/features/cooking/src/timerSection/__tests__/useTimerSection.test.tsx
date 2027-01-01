@@ -6,7 +6,7 @@
  */
 import { NO_TIMER, reduceTimer, type TimerState } from '@kitchensink/cooking-core';
 import { makeSectionFocus } from '../__fixtures__/makeSectionFocus.js';
-import { makeEndedAway, makeRunning, makeRinging } from '../__fixtures__/makeSectionTimers.js';
+import { makeEndedAway, makePaused, makeRunning, makeRinging } from '../__fixtures__/makeSectionTimers.js';
 import { act, cleanup, renderHook } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
@@ -768,5 +768,52 @@ describe('closing and the focus', () => {
         expect(drawn.store.getSnapshot().undo).toEqual([]);
         expect(drawn.focus.request).not.toHaveBeenCalled();
         expect(drawn.focusAfterGone).not.toHaveBeenCalled();
+    });
+});
+
+describe('the rows follow the store', () => {
+    const minute = (id: string) => makeRunning({ id, endsAt: Date.now() + 60_000 });
+
+    it('counts a running timer down while another is paused', () => {
+        const drawn = openWith({ timers: [makePaused({ id: 'a' }), minute('b')], undo: [] });
+        const timeOfRunning = () => {
+            const { view } = drawn.hook.result.current;
+
+            return view.kind === 'open' ? view.rows.flatMap((one) => (one.kind === 'running' ? [one.time] : [])) : [];
+        };
+
+        expect(timeOfRunning()).toEqual(['1:00']);
+        act(() => {
+            vi.advanceTimersByTime(1000);
+        });
+        expect(timeOfRunning()).toEqual(['0:59']);
+    });
+
+    it('cancels the row it was pressed on, and the first still runs', () => {
+        const drawn = openWith({ timers: [minute('a'), minute('b')], undo: [] });
+
+        act(() => {
+            drawn.hook.result.current.cancel(row(drawn, 1));
+        });
+
+        expect([row(drawn).kind, row(drawn, 1).kind]).toEqual(['running', 'cancelled']);
+    });
+
+    it('leaves the rows as they are when the store refuses a Cancel', () => {
+        const drawn = openWith({ timers: [minute('a')], undo: [] });
+
+        act(() => {
+            drawn.hook.result.current.cancel({ id: 'a', run: 99 });
+        });
+
+        expect(row(drawn).kind).toBe('running');
+        expect(drawn.store.getSnapshot().undo).toEqual([]);
+    });
+
+    it('rings when the page opens while a timer rings already', () => {
+        const drawn = draw({ state: { timers: [makeRinging({ id: 'a' })], undo: [] } });
+        const { view } = drawn.hook.result.current;
+
+        expect(view).toMatchObject({ kind: 'closed', bar: { kind: 'ringing' } });
     });
 });

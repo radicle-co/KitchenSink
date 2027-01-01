@@ -11,6 +11,7 @@ import { type FC, type ReactElement } from 'react';
 import type { PanResponderCallbacks } from 'react-native';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
+import { timerPrimaryFocusId } from '../../cookingFocusIds.js';
 import { makeCookingWrapper } from '../../__fixtures__/makeCookingWrapper.native.js';
 import { createTimerStore } from '../../timer/timerStore.js';
 import { makeRunning } from '../__fixtures__/makeSectionTimers.js';
@@ -202,5 +203,47 @@ describe('the height of the open rows on native', () => {
         );
 
         expect(limited).toHaveLength(1);
+    });
+});
+
+describe('two running rows', () => {
+    const drawTwo = () => {
+        const timers = [
+            makeRunning({ id: 'a', endsAt: Date.now() + 60_000 }),
+            makeRunning({ id: 'b', endsAt: Date.now() + 120_000 }),
+        ];
+        const { Wrapper } = makeCookingWrapper(createTimerStore({ timers, undo: [] }));
+        render(
+            <Wrapper>
+                <FocusRequestProvider store={focus}>
+                    <Section />
+                </FocusRequestProvider>
+            </Wrapper>,
+        );
+    };
+
+    it('gives the focus to the second row’s Pause when that row is asked for', () => {
+        drawTwo();
+        press(/Open\.$/u);
+        const pause = screen.getAllByRole('button', { name: /^Pause .* timer$/u })[1]!;
+
+        act(() => {
+            focus.request(timerPrimaryFocusId('b'));
+        });
+
+        expect(focused).toHaveBeenLastCalledWith(pause, 'focus');
+    });
+
+    it('stands in no live region, closed or open', () => {
+        drawTwo();
+        // The time changes each second: a screen reader would speak it each second from inside a live region.
+        const spoken = () =>
+            screen
+                .getAllByText(/\d:\d\d/u)
+                .filter((node) => node.closest('[aria-live]:not([aria-live="off"]), [role="status"], [role="alert"]'));
+
+        expect(spoken()).toEqual([]);
+        press(/Open\.$/u);
+        expect(spoken()).toEqual([]);
     });
 });

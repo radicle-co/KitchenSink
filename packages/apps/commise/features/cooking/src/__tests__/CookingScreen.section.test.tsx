@@ -5,6 +5,7 @@
  * Mutation lens: keep the section open over a new step, finish past a running timer, take the focus from the Undo on the
  * end screen, or let Back on the question move a step, and a row fails.
  */
+import { stepDigestsOf } from '@kitchensink/cooking-core';
 import { RecipeStatus } from '@kitchensink/recipe-core';
 import { act, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -20,11 +21,11 @@ const STEPS = [
     { stepNumber: 2, instruction: 'Serve.' },
 ];
 
-async function setup() {
+async function setup(steps = STEPS) {
     const { Wrapper, store } = makeCookingWrapper();
     const read = {
         kind: 'ready' as const,
-        recipe: makeCookingRecipe({ id: 'r1', status: RecipeStatus.PUBLISHED, steps: STEPS }),
+        recipe: makeCookingRecipe({ id: 'r1', status: RecipeStatus.PUBLISHED, steps }),
         viewerIsOwner: true,
     };
 
@@ -67,6 +68,21 @@ describe('the step’s Start', () => {
         expect(store.getSnapshot().timers).toHaveLength(1);
         expect(button('Start 20 min')).toBeNull();
         expect(button(/Open\.$/u)).not.toBeNull();
+        expect(document.activeElement?.textContent).toContain('20 min timer started');
+    });
+});
+
+describe('a step with no words before the timed step', () => {
+    it('gives the timer the digest of the step that was pressed, and that step says started', async () => {
+        const steps = [
+            { stepNumber: 1, instruction: '  ' },
+            { ...STEPS[0]!, stepNumber: 2 },
+        ];
+        const { store } = await setup(steps);
+
+        await press('Start 20 min');
+
+        expect(store.getSnapshot().timers[0]).toMatchObject({ stepIndex: 0, stepDigest: stepDigestsOf(steps)[0] });
         expect(document.activeElement?.textContent).toContain('20 min timer started');
     });
 });

@@ -136,3 +136,11 @@ describe('what a row says', () => {
         ]);
     });
 });
+
+describe('a part of a second', () => {
+    it('rounds up in the figure and in the words alike', () => {
+        const [row] = rows({ state: { timers: [makeRunning({ id: 'a', endsAt: NOW + 1_500 })], undo: [] } });
+
+        expect(row).toMatchObject({ time: '0:02', spoken: expect.stringContaining('2 seconds') });
+    });
+});

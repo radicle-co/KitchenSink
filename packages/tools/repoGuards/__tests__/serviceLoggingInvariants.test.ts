@@ -626,6 +626,41 @@ const VIOLATING_SERVICE: DiscoveredService = {
     ],
 };
 
+/** The services whose logs must get the error itself, so the sink decides what is written of it. */
+const ERROR_LOGGING_SERVICES: readonly string[] = ['food-service', 'identity', 'recipe-service'];
+
+/** Each `.stack` read of a file: the text of a stack holds what the error's message holds. Pure. */
+function stackReads(source: SourceFile): string[] {
+    const reads: string[] = [];
+
+    visit(parse(source), (node) => {
+        if (ts.isPropertyAccessExpression(node) && node.name.text === 'stack') {
+            reads.push(source.file);
+        }
+    });
+
+    return reads;
+}
+
+describe('no service writes a stack itself', () => {
+    const subjects = discoverServices().filter((service) => ERROR_LOGGING_SERVICES.includes(service.name));
+
+    it('L8 reads no `.stack` under src/', () => {
+        const sources = subjects.flatMap((service) =>
+            runtimeSources(service).filter((source) => source.file.includes('/src/')),
+        );
+
+        expect(subjects).toHaveLength(ERROR_LOGGING_SERVICES.length);
+        expect(sources.flatMap((source) => stackReads(source))).toEqual([]);
+    });
+
+    it('L8 reports a read, and not one in a comment', () => {
+        const contents = '// error.stack\nlogger.warn(line, error instanceof Error ? error.stack : String(error));';
+
+        expect(stackReads({ file: 'a.ts', contents })).toEqual(['a.ts']);
+    });
+});
+
 describe('every service that adopted the shared logger actually routes through it', () => {
     const services = discoverServices();
     const adopted = services.filter((service) => hasAdopted(service));

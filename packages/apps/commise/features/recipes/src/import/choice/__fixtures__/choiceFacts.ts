@@ -35,6 +35,7 @@ interface ItemOptions {
 export function makeImportBody(options: ItemOptions = {}): ImportView {
     const { stage = 'matched', recipeId = null, jobState, expectedTotal = 1 } = options;
     const channel = 'channel' in options ? options.channel : 'paste';
+
     return importViewSchema.parse({
         id: IMPORT_ID,
         matchMode: 'keepAsWritten',

@@ -37,6 +37,7 @@ function service() {
         offer: OFFERS.choice as PublicVersionOffer,
         unread: false,
     };
+
     const recipe = (request: RecordedRequest) => {
         const { method, path } = request;
 

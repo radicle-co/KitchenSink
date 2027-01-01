@@ -108,13 +108,19 @@ describe('screenOf — a job', () => {
         expect(kind(screenOf(makeRecipeFacts(jobId, { job }), makeLocal()))).toBe('idle');
     });
 
-    it('goes back to the choice from a ready version, and only from a ready one', () => {
-        const local = makeLocal({ atChoice: true });
-        const ready = makeItemFacts(makeItemRead({ jobState: 'ready' }), { job: makeRead(makeJob('ready')) });
-        const writing = makeItemFacts(makeItemRead({ jobState: 'writing' }), { job: makeRead(makeJob('writing')) });
+    it.each([
+        ['ready', 'choice'],
+        ['checkRefused', 'choice'],
+        ['failed', 'choice'],
+        ['budgetSpent', 'choice'],
+        ['writing', 'writing'],
+        ['published', 'done'],
+    ] as const)('after Back, a %s job shows %s, whether or not this visit started it', (state, page) => {
+        const facts = makeItemFacts(makeItemRead({ jobState: state }), { job: makeRead(makeJob(state)) });
+        const started = { jobId: JOB_ID, path: 'public' } as const;
 
-        expect(kind(screenOf(ready, local))).toBe('choice');
-        expect(kind(screenOf(writing, local))).toBe('writing');
+        expect(kind(screenOf(facts, makeLocal({ atChoice: true })))).toBe(page);
+        expect(kind(screenOf(facts, makeLocal({ atChoice: true, started })))).toBe(page);
     });
 });
 

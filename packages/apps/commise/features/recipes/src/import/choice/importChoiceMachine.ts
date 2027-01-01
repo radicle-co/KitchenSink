@@ -352,6 +352,10 @@ function noticeScreen(local: ImportChoiceLocal, jobId: string | null): ImportCho
 const isUsedUp = (local: ImportChoiceLocal, job: PublicVersionJobResponse | undefined): boolean =>
     local.notice?.kind === 'attemptsUsed' && job?.state !== 'ready';
 
+/** Back from a finished or refused version shows the choice again; a writing under way is left by leaving. Pure. */
+const wentBack = (local: ImportChoiceLocal, job: PublicVersionJobResponse): boolean =>
+    local.atChoice && job.state !== 'pending' && job.state !== 'writing' && job.state !== 'published';
+
 /** The job of this visit, which goes before everything else the item says while it is not `cancelled`. Pure. */
 function startedScreen(facts: ImportChoiceFacts, local: ImportChoiceLocal): ImportChoiceScreen | null {
     if (local.started === null) {
@@ -366,7 +370,7 @@ function startedScreen(facts: ImportChoiceFacts, local: ImportChoiceLocal): Impo
 
     const item = facts.item.data?.item;
 
-    return data.state === 'cancelled'
+    return data.state === 'cancelled' || wentBack(local, data)
         ? null
         : jobScreen(
               { job: data, jobId: local.started.jobId, offer: item?.offer, savedRecipeId: item?.recipeId ?? null },
@@ -399,7 +403,7 @@ function itemJobScreen(
 
     const page = { job: data, jobId: latest.jobId, offer: read.item.offer, savedRecipeId: read.item.recipeId };
 
-    return local.atChoice && data.state === 'ready' ? null : jobScreen(page, local);
+    return wentBack(local, data) ? null : jobScreen(page, local);
 }
 
 function itemScreen(facts: ImportChoiceFacts, local: ImportChoiceLocal): ImportChoiceScreen {

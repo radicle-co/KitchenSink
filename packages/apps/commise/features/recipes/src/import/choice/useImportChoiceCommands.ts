@@ -5,9 +5,9 @@
  * @pattern Command - each press is one TanStack mutation behind one gate
  */
 import type { Dispatch } from 'react';
-import { useMutation, useQueryClient } from '@tanstack/react-query';
+import { useIsMutating, useMutation, useQueryClient } from '@tanstack/react-query';
 
-import { isPublicVersionRefusedError } from '@kitchensink/recipe-service-client';
+import { isInvalidRequestError } from '@kitchensink/recipe-service-client';
 import {
     applyPublicVersionSaved,
     useCancelPublicVersionJob,
@@ -35,7 +35,7 @@ import { reactionTo } from './refusals.js';
 import type { PublicVersionCommandName } from './refusals.js';
 import type { ImportChoiceReads } from './useImportChoiceReads.js';
 
-export interface ImportChoiceCommandContext {
+interface ImportChoiceCommandContext {
     readonly reads: ImportChoiceReads;
     readonly local: ImportChoiceLocal;
     readonly dispatch: Dispatch<ImportChoiceEvent>;
@@ -78,9 +78,13 @@ export function useImportChoiceCommands(context: ImportChoiceCommandContext) {
     const cancel = useCancelPublicVersionJob();
     const remove = useDeleteImport();
 
-    // ONE gate for every command: a second press while one runs sends nothing. The mutation's pending state is set
-    // synchronously, so two presses in one tick count as one.
-    const gateKey = ['recipe-service', 'import-choice', ...Object.values(entry)];
+    // This mutation is the GATE, not a sequence: a second press while a command runs sends nothing. Its pending state
+    // is set synchronously, so two presses in one tick count as one. The key is the item or recipe, never its job.
+    const gateKey = [
+        'recipe-service',
+        'import-choice',
+        ...(entry.kind === 'item' ? [entry.importId, entry.ordinal] : [entry.recipeId]),
+    ];
     const command = useMutation({
         mutationKey: gateKey,
         mutationFn: (run: () => Promise<() => void>) => run(),
@@ -96,9 +100,11 @@ export function useImportChoiceCommands(context: ImportChoiceCommandContext) {
         name: PublicVersionCommandName,
         request?: PublishPublicVersionRequest,
     ): Promise<() => void> => {
+        // A Start on a saved recipe follows "Share", which leaves her with nothing under way.
+        const pageAfter = name === 'start' && entry.kind === 'recipe' ? 'idle' : screen.kind;
         const reaction = reactionTo(error, {
             command: name,
-            version: versionOf(screen) ?? undefined,
+            version: name === 'start' ? undefined : (versionOf(screen) ?? undefined),
             ageAsked: local.ageAsked,
         });
 
@@ -106,14 +112,23 @@ export function useImportChoiceCommands(context: ImportChoiceCommandContext) {
             dispatch({ type: 'discardNotDone' });
         }
 
-        // A publish with no answer may have gone through: read the job before the page says anything.
-        if (name === 'publish' && !isPublicVersionRefusedError(error)) {
-            const { data } = await reads.job.refetch();
+        const kind = reaction.notice?.kind;
+        const lost = !isInvalidRequestError(error) && (kind === 'notSent' || kind === 'publishNoAnswer');
 
-            if (data?.state === 'published') {
-                await applyPublicVersionSaved(queryClient, jobId);
-            } else {
-                dispatch({ type: 'publishUnanswered', jobId });
+        // A command with no answer may have gone through: read again before the page says anything.
+        if (lost) {
+            if (name === 'start') {
+                dispatch({ type: 'startLost' });
+            }
+
+            const job = await reads.readAgain(name === 'start');
+
+            if (name === 'publish') {
+                if (job?.state === 'published') {
+                    await applyPublicVersionSaved(queryClient, jobId);
+                } else {
+                    dispatch({ type: 'publishUnanswered', jobId });
+                }
             }
         }
 
@@ -133,7 +148,11 @@ export function useImportChoiceCommands(context: ImportChoiceCommandContext) {
                 dispatch({ type: 'slotsFull', at: reads.slots.dataUpdatedAt });
                 void reads.slots.refetch();
             } else {
-                dispatch({ type: 'noticed', notice });
+                // Said only while she is still on the page it was about.
+                dispatch({
+                    type: 'noticed',
+                    notice: lost && notice !== null ? { ...notice, on: pageAfter } : notice,
+                });
             }
 
             if (openRecipe !== undefined) {
@@ -218,7 +237,8 @@ export function useImportChoiceCommands(context: ImportChoiceCommandContext) {
                 return () => noticed('laterFailed');
             }
 
-            const offer = shownOfferOf(data?.offer);
+            // The later route knows a choice only.
+            const offer = data?.offer?.kind === 'choice' ? shownOfferOf(data.offer) : undefined;
 
             return offer === undefined ? noop : startFrom('public', offer);
         });
@@ -245,7 +265,7 @@ export function useImportChoiceCommands(context: ImportChoiceCommandContext) {
     };
 
     const publishShown = () => {
-        if (screen.kind !== 'review') {
+        if (screen.kind !== 'review' || !screen.canPublish) {
             return;
         }
 
@@ -254,13 +274,44 @@ export function useImportChoiceCommands(context: ImportChoiceCommandContext) {
         if (shownOffer !== undefined && !rereadIfOfferStale()) {
             const { job: ready, edits } = screen;
 
+            const title = edits?.title ?? ready.output.title;
+
+            if (title.trim() === '') {
+                dispatch({ type: 'noticed', notice: { kind: 'titleRequired' } });
+
+                return;
+            }
+
             publishVersion({
-                title: edits?.title ?? ready.output.title,
+                title,
                 steps: [...(edits?.steps ?? ready.output.steps)].map(({ text }) => ({ text })),
                 shownOffer,
                 shownVersion: ready.shownVersion,
             });
         }
+    };
+
+    /** Stop, "Don't publish" and "Done" leave for her recipe whatever the cancel does: the job ends by itself. */
+    const stopFor = (jobId: string, recipeId: string) => {
+        const leave = () => {
+            dispatch({ type: 'leftFor', recipeId });
+        };
+
+        if (!isOnline()) {
+            leave();
+
+            return;
+        }
+
+        send('cancel', async () => {
+            try {
+                const { state } = await cancel.mutateAsync({ jobId, recipeId });
+
+                return state === 'published' ? noop : leave;
+            } catch {
+                return leave;
+            }
+        });
     };
 
     /** Send a command that may remove the import, and remember what to announce if it does. */
@@ -299,19 +350,23 @@ export function useImportChoiceCommands(context: ImportChoiceCommandContext) {
                 send('save', async () => {
                     await saveRecipe();
 
-                    return noop;
+                    return reads.reread;
                 });
 
                 return;
             case 'cancel':
+                if (exit.landing === 'recipe' && privateRecipeId !== undefined) {
+                    stopFor(commandJob, privateRecipeId);
+
+                    return;
+                }
+
                 sendDiscard(exit, 'cancel', async () => {
                     const { state } = await cancel.mutateAsync({ jobId: commandJob, recipeId: privateRecipeId });
 
                     return () => {
                         if (state === 'published') {
                             dispatch({ type: 'discardNotDone' });
-                        } else if (exit.landing === 'recipe' && privateRecipeId !== undefined) {
-                            dispatch({ type: 'leftFor', recipeId: privateRecipeId });
                         }
                     };
                 });
@@ -326,5 +381,12 @@ export function useImportChoiceCommands(context: ImportChoiceCommandContext) {
         }
     };
 
-    return { startChoice, share, publishShown, publishVersion, sendExit, sending: command.isPending };
+    return {
+        startChoice,
+        share,
+        publishShown,
+        publishVersion,
+        sendExit,
+        sending: useIsMutating({ mutationKey: gateKey }) > 0,
+    };
 }

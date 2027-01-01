@@ -3,10 +3,11 @@
  * the later route's offer. Nothing is copied out of the query cache.
  */
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import type { QueryObserverResult } from '@tanstack/react-query';
+import type { QueryClient, QueryKey, QueryObserverResult } from '@tanstack/react-query';
 
 import { isNotFoundError } from '@kitchensink/recipe-service-client';
 import {
+    publicVersionQueries,
     recipeServiceKeys,
     useImportItem,
     usePrivateSlots,
@@ -30,7 +31,24 @@ function readOf<TData>(
         gone: isNotFoundError(error),
         failed: data === undefined && (isError || fetchStatus === 'paused'),
         fetching: isFetching,
+        lastFailed: isError,
     };
+}
+
+/**
+ * One try at a read, which always ends: a read that waits for a connection would hold the command gate.
+ *
+ * @sideEffect Reads from the service and writes the cache.
+ */
+async function readOnce<TData>(queryClient: QueryClient, queryKey: QueryKey, queryFn: () => Promise<TData>) {
+    // A try that is already waiting would be joined, and it may never end.
+    await queryClient.cancelQueries({ queryKey, exact: true });
+
+    try {
+        return await queryClient.fetchQuery({ queryKey, queryFn, staleTime: 0, retry: false, networkMode: 'always' });
+    } catch {
+        return undefined;
+    }
 }
 
 /**
@@ -55,12 +73,10 @@ export function useImportChoiceReads(entry: ImportChoiceEntry, local: ImportChoi
     const shareOffer = usePublicVersionOffer(recipeId);
     // The later route's offer, once for each version that becomes ready; a new render asks nothing.
     const attempts = job.data?.state === 'ready' ? job.data.attempts : undefined;
-    const versionOfferKey = [...recipeServiceKeys.publicVersionOffer(recipeId), jobId, attempts];
+    const versionOfferQuery = publicVersionQueries(client).versionOffer(recipeId, jobId, attempts);
     const versionOffer = useQuery({
-        queryKey: versionOfferKey,
-        queryFn: () => client.getPublicVersionOffer(recipeId),
+        ...versionOfferQuery,
         enabled: entry.kind === 'recipe' && attempts !== undefined,
-        staleTime: Infinity,
     });
 
     const facts: ImportChoiceFacts = {
@@ -71,6 +87,26 @@ export function useImportChoiceReads(entry: ImportChoiceEntry, local: ImportChoi
         versionOffer: readOf(versionOffer),
     };
 
+    /**
+     * Read the item and the job once, after a command that got no answer. A Start on a saved recipe may have given
+     * the recipe a new job, so its read is marked stale too.
+     *
+     * @sideEffect Reads from the service.
+     */
+    const readAgain = async (afterStart: boolean) => {
+        if (entry.kind === 'item') {
+            await readOnce(queryClient, recipeServiceKeys.importItem(importId, ordinal), () =>
+                client.getImportItem(importId, ordinal),
+            );
+        } else if (afterStart) {
+            void queryClient.invalidateQueries({ queryKey: recipeServiceKeys.recipe(recipeId) });
+        }
+
+        return jobId === ''
+            ? undefined
+            : readOnce(queryClient, recipeServiceKeys.publicVersionJob(jobId), () => client.getPublicVersionJob(jobId));
+    };
+
     /** Read the item and the job again. @sideEffect Invalidates queries. */
     const reread = () => {
         void queryClient.invalidateQueries({ queryKey: recipeServiceKeys.imports });
@@ -78,13 +114,21 @@ export function useImportChoiceReads(entry: ImportChoiceEntry, local: ImportChoi
 
         if (entry.kind === 'recipe') {
             void queryClient.invalidateQueries({ queryKey: recipeServiceKeys.publicVersionOffer(recipeId) });
+
+            // The offer asked at `share` is never read again by itself. The cache says whether it was asked: a
+            // command's closure is older than the press.
+            if (queryClient.getQueryData(publicVersionQueries(client).offer(recipeId).queryKey) !== undefined) {
+                void shareOffer.refetch();
+            }
         }
     };
 
     /** Put a changed offer in the item's read, so the old one is never sent again. @sideEffect Writes the cache. */
     const holdOffer = (offer: PublicVersionOffer) => {
-        if (entry.kind === 'recipe') {
-            queryClient.setQueryData(versionOfferKey, { offer });
+        // The later route never answers "public only" or "dead end".
+        if (entry.kind === 'recipe' && offer.kind !== 'publicOnly' && offer.kind !== 'deadEnd') {
+            queryClient.setQueryData(versionOfferQuery.queryKey, { offer });
+            queryClient.setQueryData(publicVersionQueries(client).offer(recipeId).queryKey, { offer });
         } else if (item.data !== undefined) {
             queryClient.setQueryData(recipeServiceKeys.importItem(importId, ordinal), {
                 ...item.data,
@@ -96,7 +140,7 @@ export function useImportChoiceReads(entry: ImportChoiceEntry, local: ImportChoi
     /** When the offer on the page was read. */
     const offerReadAt = entry.kind === 'item' ? item.dataUpdatedAt : versionOffer.dataUpdatedAt;
 
-    return { facts, jobId, item, job, slots, shareOffer, offerReadAt, reread, holdOffer };
+    return { facts, jobId, item, job, slots, shareOffer, offerReadAt, reread, readAgain, holdOffer };
 }
 
 export type ImportChoiceReads = ReturnType<typeof useImportChoiceReads>;

@@ -41,6 +41,12 @@ export interface UseImportChoiceOptions {
     readonly host: ImportChoiceHost;
 }
 
+/** Whether a private place is free; `undefined` while the places are on their way. Pure. */
+function freePlaceOf({ kind }: ReturnType<typeof slotStandingOf>): boolean | undefined {
+    // On their way: no button changes under her finger. Could not be read: "Keep" stays, and the server decides.
+    return kind === 'loading' ? undefined : kind !== 'full';
+}
+
 /**
  * The machine of one item or recipe's public version.
  *
@@ -55,10 +61,9 @@ export function useImportChoice({ entry, host }: UseImportChoiceOptions) {
 
     const screen = screenOf(facts, local);
     const path = pathOf(entry, local);
-    const standing = slotStandingOf(slots.data);
-    const freeSlot =
-        (standing.kind === 'open' || standing.kind === 'unlimited') &&
-        (local.slotsFullAt === null || slots.dataUpdatedAt > local.slotsFullAt);
+    // A refused save says the places are full until they are read again.
+    const saidFull = local.slotsFullAt !== null && slots.dataUpdatedAt <= local.slotsFullAt;
+    const freeSlot = saidFull ? false : freePlaceOf(slotStandingOf(slots.data, slots.isPending));
     const hasChoice = shownOfferOf(item.data?.item.offer) !== undefined;
     const exits = exitsOf(screen, { path, freeSlot, hasChoice });
     const privateRecipeId = entry.kind === 'recipe' ? entry.recipeId : (item.data?.item.recipeId ?? undefined);
@@ -80,7 +85,8 @@ export function useImportChoice({ entry, host }: UseImportChoiceOptions) {
         } else if (exit.landing === 'recipe' && privateRecipeId !== undefined) {
             host.openRecipe(privateRecipeId);
         } else {
-            if (exit.announce !== null) {
+            // A discard on its way takes the import, so nothing says that her version was kept.
+            if (exit.announce !== null && !(exit.announce === 'leaveSaved' && local.discarding !== null)) {
                 host.announce(exit.announce);
             }
 
@@ -103,6 +109,24 @@ export function useImportChoice({ entry, host }: UseImportChoiceOptions) {
     useEffect(() => {
         settle();
     }, [local.unansweredPublish, jobState]);
+
+    // A cancelled job was kept, discarded or replaced elsewhere: the item says which.
+    const latestJobId = item.data?.item.publicVersionJob?.jobId;
+    const catchUp = useEffectEvent(() => {
+        if (jobState !== 'cancelled') {
+            return;
+        }
+
+        reads.reread();
+
+        if (local.started !== null && latestJobId !== undefined && latestJobId !== local.started.jobId) {
+            dispatch({ type: 'startLost' });
+        }
+    });
+
+    useEffect(() => {
+        catchUp();
+    }, [jobState, latestJobId]);
 
     const press = (button: ExitButton) => {
         const exit = exits[button];
@@ -148,11 +172,12 @@ export function useImportChoice({ entry, host }: UseImportChoiceOptions) {
                 publishVersion(local.ageRequest);
             }
         },
-        ageDismissed: () => dispatch({ type: 'ageAnswered' }),
+        ageDismissed: () => dispatch({ type: 'ageDismissed' }),
         press,
         confirm: () => {
             const exit = local.asking === null ? undefined : exits[local.asking];
-            dispatch({ type: 'editsDropped' });
+            // Edits go when she leaves the page; a command that is refused or not sent keeps them.
+            dispatch({ type: exit?.command === 'none' ? 'editsDropped' : 'unasked' });
 
             if (exit !== undefined) {
                 leaveBy(exit);
@@ -189,6 +214,7 @@ export function useImportChoice({ entry, host }: UseImportChoiceOptions) {
         selected: local.selected,
         leaveOut: local.leaveOut,
         notice: noticeFor(screen, local.notice),
+        standing: noticeFor(screen, local.standing),
         ageQuestion: local.ageRequest !== null,
         allowance: item.data?.allowance,
         busy: sending,

@@ -148,7 +148,7 @@ afterEach(() => {
 });
 
 describe('the public version on the wire (integration)', () => {
-    it('AE1: names the unread lines, then writes, shows and publishes the version she read', async () => {
+    it('names the unread lines, then writes, shows and publishes the version she read', async () => {
         const view = open(ITEM);
         view.world.state.unread = true;
         await pass();
@@ -176,7 +176,7 @@ describe('the public version on the wire (integration)', () => {
         ]);
     });
 
-    it('AE1a: shares a saved recipe with no choice page, and publishes', async () => {
+    it('shares a saved recipe with no choice page, and publishes', async () => {
         const view = open(RECIPE);
         await pass();
 
@@ -190,7 +190,7 @@ describe('the public version on the wire (integration)', () => {
     });
 
     it.each(['public', 'both'] as const)(
-        'AE2 (%s): keeps saying that we write while offline, and shows the version on return',
+        '(%s) keeps saying that we write while offline, and shows the version on return',
         async (choice) => {
             const view = open(ITEM);
             await pass();
@@ -208,7 +208,7 @@ describe('the public version on the wire (integration)', () => {
         },
     );
 
-    it('AE9: shows the page of an unknown state for a state the app does not know', async () => {
+    it('shows the page of an unknown state for a state the app does not know', async () => {
         const world = service();
         world.state.job = 'unrecognised';
         const view = open(ITEM, world);
@@ -218,7 +218,7 @@ describe('the public version on the wire (integration)', () => {
         expect(Object.keys(view.result.current.exits)).toEqual(['back']);
     });
 
-    it('AE10a: lets her keep a ready version when the switch has closed, and publishes nothing', async () => {
+    it('lets her keep a ready version when the switch has closed, and publishes nothing', async () => {
         const world = service();
         world.state.job = 'ready';
         world.state.offer = OFFERS.privateOnly;
@@ -233,7 +233,7 @@ describe('the public version on the wire (integration)', () => {
     });
 
     it.each(['ready', 'failed', 'checkRefused'] as const)(
-        'AE11: offers no new writing of a %s version after three',
+        'offers no new writing of a %s version after three',
         async (state) => {
             const world = service();
             world.state.job = state;

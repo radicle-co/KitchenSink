@@ -23,6 +23,15 @@ import { makeRecipeDetail } from '../__fixtures__/recipes.js';
 // Hoisted, as the web sibling's mocks are, so the profile can be answered without a cast on the real hook's type.
 const { useUserProfileMock } = vi.hoisted(() => ({ useUserProfileMock: vi.fn() }));
 
+// A phone: the renderer has no window size of its own, and the place is written in full where there is room for it.
+vi.mock('react-native', async (importOriginal) => {
+    const actual = await importOriginal<typeof import('react-native')>();
+
+    return {
+        ...actual,
+        useWindowDimensions: () => ({ ...actual.useWindowDimensions(), width: 390, height: 844 }),
+    };
+});
 vi.mock('../../src/hooks/useUserProfile.js', () => ({ useUserProfile: useUserProfileMock }));
 vi.mock('../../src/hooks/useSessionClaims.js', () => ({ useSessionClaims: vi.fn() }));
 
@@ -39,7 +48,7 @@ const settledProfile = { status: 'success', isLoading: false, data: { user: { id
 const stepOf = (current: number, total: number): RegExp => new RegExp(`^Step\\s${current}\\sof\\s${total}$`, 'u');
 const published = () =>
     makeRecipeDetail({ id: 'rec_1', ownerId: OWNER_ID, status: RecipeStatus.PUBLISHED, steps: FOUR });
-const nextStep = () => screen.getByRole('button', { name: /^(Next step|Start step|Finish)/u });
+const nextStep = () => screen.getByRole('button', { name: /^(Next step|Finish)/u });
 
 const onLeave = vi.fn();
 const onEdit = vi.fn();

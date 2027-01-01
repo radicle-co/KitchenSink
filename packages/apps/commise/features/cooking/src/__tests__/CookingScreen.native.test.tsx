@@ -99,7 +99,7 @@ async function setup(read: CookingScreenRead = ready()) {
 
 const nav = () => within(screen.getByRole('navigation'));
 // Controls are found by name, never by position: the names are what a cook hears.
-const forward = () => nav().getByRole('button', { name: /^(Next step, step|Start step|Finish)/u });
+const forward = () => nav().getByRole('button', { name: /^(Next step, step|Finish)/u });
 const back = () => nav().getByRole('button', { name: /^Back to /u });
 /** An element's words without the break marks the native fit adds. */
 const plain = (element: Element): string => element.textContent.replaceAll('\u00ad', '');
@@ -170,7 +170,7 @@ describe('CookingScreen (native): loading', () => {
         expect(screen.getByText('Opening the recipe…')).toBeTruthy();
     });
 
-    it('is busy, with the place muted, Back and Next drawn disabled, and Exit live', async () => {
+    it('is busy, with no step named, Back and Next drawn disabled, and Exit live', async () => {
         const { onLeave } = await setup({ kind: 'pending', retry: vi.fn() });
 
         expect(screen.getByRole('main').getAttribute('aria-busy')).toBe('true');
@@ -471,8 +471,6 @@ describe('CookingScreen (native): a step', () => {
     });
 });
 
-// The screen reads the window once, because a leaf never reads the device; under 360 the place takes its
-// own row and the Back and Next chevrons hide, so the labels keep one line. 360 itself is the wide layout.
 // At the largest text the step scrolls; the place, Exit, Back and Next stay pinned.
 describe('CookingScreen (native): the step scrolls between a pinned header and dock', () => {
     it('puts the step in the scroller, and Exit and the dock outside it', async () => {

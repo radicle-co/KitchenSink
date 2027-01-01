@@ -308,7 +308,7 @@ describe('CookingRoute: a cook on a step is not moved by a later read', () => {
     ];
     const published = () =>
         makeRecipeDetail({ id: 'rec_1', ownerId: OWNER_ID, status: RecipeStatus.PUBLISHED, steps: FOUR });
-    const nextStep = () => screen.getByRole('button', { name: /^(Next step|Start step|Finish)/u });
+    const nextStep = () => screen.getByRole('button', { name: /^(Next step|Finish)/u });
 
     /** Mount on a published recipe and walk to step 3, with the client and cache kept to refetch through. */
     async function cookingOnStepThree() {
@@ -576,7 +576,13 @@ describe('CookingRoute: the offline notice', () => {
                 .getAllByRole('status', { hidden: true })
                 .filter((region) => region.textContent === OFFLINE);
 
+        // A phone: where the ingredients stand beside the step, there is no button to open them.
+        afterEach(() => {
+            vi.unstubAllGlobals();
+        });
+
         async function openIngredients(): Promise<void> {
+            vi.stubGlobal('innerWidth', 390);
             render(<SnackbarHost>{cooking(true)}</SnackbarHost>);
             await userEvent.click(await screen.findByRole('button', { name: 'Ingredients' }));
             await screen.findByRole('dialog');

@@ -239,7 +239,7 @@ test.describe('where a cook link goes', () => {
 
 // D13: the whole screen is reachable and moves focus sensibly from the keyboard alone.
 test.describe('cooking mode from the keyboard (D13)', () => {
-    test('moves focus to the next action after each press, and after Cook again', async ({ page }) => {
+    test('moves focus to the words of the step after each move, and after Cook again', async ({ page }) => {
         await seed(page);
         await page.clock.install();
         await openCooking(page);

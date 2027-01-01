@@ -1,0 +1,199 @@
+/* global document, window */
+'use strict';
+const data = JSON.parse(document.getElementById('data').textContent);
+const app = document.getElementById('app');
+const ANSWERS = ['Fine', 'Something is missing or wrong', 'I would not publish this'];
+const FILE_NAME = 'commise-recipe-answers.json';
+const KEY = `reading:${data.page}`;
+const state = { at: 0, answers: {} };
+let kept = true;
+
+try {
+    Object.assign(state, JSON.parse(window.localStorage.getItem(KEY) ?? '{}'));
+    window.localStorage.setItem(KEY, JSON.stringify(state));
+} catch {
+    kept = false;
+}
+
+const warning = 'This browser cannot keep your answers. Do not close this page until you have saved them.';
+
+function keep() {
+    try {
+        window.localStorage.setItem(KEY, JSON.stringify(state));
+    } catch {
+        if (kept) {
+            kept = false;
+            show();
+        }
+    }
+}
+
+function make(tag, text, attributes = {}) {
+    const element = document.createElement(tag);
+    element.textContent = text;
+    Object.assign(element, attributes);
+
+    return element;
+}
+
+function button(text, onclick, disabled = false) {
+    return make('button', text, { type: 'button', onclick, disabled });
+}
+
+function goTo(at) {
+    state.at = at;
+    keep();
+    show();
+    window.scrollTo?.(0, 0);
+}
+
+function stepList(heading, steps) {
+    const section = make('section', '');
+    const list = make('ol', '');
+
+    for (const segments of steps) {
+        const item = make('li', '');
+
+        for (const { text, mark } of segments) {
+            item.append(mark ? make('mark', text) : text);
+        }
+
+        list.append(item);
+    }
+
+    section.append(make('h3', heading), list);
+
+    return section;
+}
+
+function header(recipe) {
+    const head = make('header', '');
+    const ingredients = make('ul', '');
+    ingredients.append(...recipe.ingredients.map((line) => make('li', line)));
+    head.append(make('h2', recipe.title));
+
+    for (const [label, value] of [
+        ['Servings', recipe.servings],
+        ['Times', recipe.times],
+    ]) {
+        if (value) {
+            head.append(make('p', `${label}: ${value}`));
+        }
+    }
+
+    head.append(make('h3', 'Ingredients'), ingredients);
+
+    return head;
+}
+
+function choices(recipe) {
+    const box = make('fieldset', '');
+    const note = make('div', '');
+    const chosen = () => state.answers[recipe.id] ?? {};
+
+    function showNote() {
+        note.textContent = '';
+
+        if (!chosen().answer || chosen().answer === ANSWERS[0]) {
+            return;
+        }
+
+        const area = make('textarea', '', { id: 'note', rows: 3, value: chosen().note ?? '' });
+
+        area.oninput = () => {
+            state.answers[recipe.id] = { ...chosen(), note: area.value };
+            keep();
+        };
+
+        note.append(make('label', 'What did you see?', { htmlFor: 'note' }), area);
+    }
+
+    box.append(make('legend', 'Your answer'));
+
+    for (const answer of ANSWERS) {
+        const label = make('label', '');
+        const radio = make('input', '', { type: 'radio', name: 'answer', value: answer });
+        radio.checked = chosen().answer === answer;
+
+        radio.onchange = () => {
+            state.answers[recipe.id] = { ...chosen(), answer };
+            keep();
+            showNote();
+        };
+
+        label.append(radio, answer);
+        box.append(label);
+    }
+
+    showNote();
+    box.append(note);
+
+    return box;
+}
+
+function recipePage(recipe) {
+    const pair = make('div', '', { className: 'pair' });
+    pair.append(stepList('Source', recipe.source), stepList('Our version', recipe.version));
+
+    return [
+        make('p', `Recipe ${state.at + 1} of ${data.recipes.length}`),
+        header(recipe),
+        make('p', 'We marked what we found. Please look for what we did not mark.', { className: 'notice' }),
+        pair,
+        choices(recipe),
+    ];
+}
+
+function save() {
+    const answers = data.recipes.map(({ id }) => ({ id, ...state.answers[id] }));
+    const link = make('a', '', { download: FILE_NAME });
+    link.href = `data:application/json,${encodeURIComponent(JSON.stringify({ page: data.page, answers }))}`;
+    link.click();
+    document.getElementById('saved').textContent =
+        `Saved as ${FILE_NAME}. It is in the download folder of your browser.`;
+}
+
+function lastPage() {
+    const open = data.recipes.flatMap((recipe, at) => (state.answers[recipe.id]?.answer ? [] : [{ recipe, at }]));
+    const list = make('ul', '');
+
+    for (const { recipe, at } of open) {
+        const item = make('li', '');
+        const link = make('a', `Recipe ${at + 1}: ${recipe.title}`, { href: '#' });
+
+        link.onclick = (event) => {
+            event.preventDefault();
+            goTo(at);
+        };
+
+        item.append(link);
+        list.append(item);
+    }
+
+    return [
+        make('h2', open.length === 0 ? 'Every recipe has an answer' : 'These recipes have no answer yet'),
+        list,
+        button('Save my answers', save),
+        make('p', '', { id: 'saved', role: 'status' }),
+    ];
+}
+
+function show() {
+    const recipe = data.recipes[state.at];
+    const nav = make('nav', '');
+    nav.append(button('Back', () => goTo(state.at - 1), state.at === 0));
+
+    if (recipe) {
+        nav.append(button('Next', () => goTo(state.at + 1)));
+    }
+
+    app.textContent = '';
+
+    if (!kept) {
+        app.append(make('p', warning, { className: 'warning', role: 'alert' }));
+    }
+
+    app.append(...(recipe ? recipePage(recipe) : lastPage()), nav);
+}
+
+show();

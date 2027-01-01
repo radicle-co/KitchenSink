@@ -1,0 +1,57 @@
+:root {
+    color-scheme: light dark;
+}
+
+body {
+    font:
+        16px/1.5 system-ui,
+        sans-serif;
+    margin: 0 auto;
+    max-width: 70rem;
+    padding: 1rem;
+    overflow-wrap: anywhere;
+}
+
+.pair {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 2rem;
+}
+
+.pair section {
+    flex: 1 1 20rem;
+}
+
+mark {
+    border-bottom: 2px solid;
+    font-weight: 600;
+}
+
+.notice,
+.warning {
+    border: 2px solid;
+    padding: 0.5rem 0.75rem;
+}
+
+label {
+    display: block;
+    padding: 0.5rem 0;
+}
+
+input {
+    margin-right: 0.5rem;
+}
+
+textarea {
+    box-sizing: border-box;
+    display: block;
+    font: inherit;
+    width: 100%;
+}
+
+button {
+    font: inherit;
+    margin: 1rem 1rem 0 0;
+    min-height: 44px;
+    padding: 0 1.25rem;
+}

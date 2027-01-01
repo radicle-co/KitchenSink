@@ -1,5 +1,5 @@
 /**
- * The cooking page's line roles (plan 0019, KTD6): each hyphenates in its own face and at its own size, and keeps its
+ * The cooking page's line roles (`specs/008-cooking-mode/plan.md` section 11): each hyphenates in its own face and at its own size, and keeps its
  * role. Only `readingLarge` ever steps down.
  *
  * Mutation lens: step `stepText` down, measure it with the Regular table, or draw a hyphen beside a digit, and a row

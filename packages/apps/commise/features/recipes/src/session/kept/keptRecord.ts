@@ -27,6 +27,9 @@ export const keptKeyFor = (clerkUserId: string): string => `${KEPT_KEY_PREFIX}${
 /** The name every open tab of one cook holds, so a tab that loads knows it is not alone (KTD9). */
 export const keptPresenceName = (clerkUserId: string): string => `${KEPT_KEY_PREFIX}alive.${clerkUserId}`;
 
+/** The lock every open tab of one cook asks for, so only one of them plays the alarm (KTD9a). */
+export const keptAlarmLockName = (clerkUserId: string): string => `${KEPT_KEY_PREFIX}alarm.${clerkUserId}`;
+
 const isoInstant = z.iso.datetime({ offset: true });
 
 const stepRefSchema = z.strictObject({

@@ -14,7 +14,7 @@ export interface AlarmPage {
     readonly visible: boolean;
     /** A person has touched this page (`navigator.userActivation`). */
     readonly activated: boolean;
-    /** It was in view at least once since this sound was built. */
+    /** It was in view at least once since the watch on it began. */
     readonly seen: boolean;
 }
 
@@ -39,8 +39,13 @@ export interface OneTabAlarmSoundOptions {
     readonly page?: () => AlarmPage;
 }
 
-/** Reads the browser's page, and remembers from now on whether it was ever in view. */
-function watchBrowserPage(): () => AlarmPage {
+/**
+ * Reads the browser's page, and remembers from now on whether it was ever in view.
+ *
+ * @returns The reader. A render must not call this: an app root calls it once and passes the reader as `page`.
+ * @sideEffect Adds a `visibilitychange` listener that stays for the page's life.
+ */
+export function watchBrowserPage(): () => AlarmPage {
     // The server builds the sound too, and it never asks.
     if (typeof document === 'undefined') {
         return () => ({ visible: false, activated: false, seen: false });

@@ -38,4 +38,18 @@ describe('useAlarmSoundOfCook', () => {
         rerender({ cook: 'user_2' });
         expect(result.current).not.toBe(first);
     });
+
+    it('adds no page listener while it renders (mutant: each sound watches the page itself)', () => {
+        vi.stubGlobal('navigator', { locks: { request: vi.fn(() => Promise.resolve()) } });
+        const listen = vi.spyOn(document, 'addEventListener');
+        const { rerender } = renderHook(({ cook }: { cook?: string }) => useAlarmSoundOfCook(cook), {
+            initialProps: { cook: 'user_1' },
+            reactStrictMode: true,
+        });
+
+        rerender({ cook: 'user_2' });
+
+        expect(listen.mock.calls.filter(([type]) => type === 'visibilitychange')).toEqual([]);
+        listen.mockRestore();
+    });
 });

@@ -121,6 +121,7 @@ describe('sentry-scrubbers (web)', () => {
         ['a value that holds a type', 'div[title="zanzibar [type="x"] quince"] > button', 'div > button'],
         ['no attributes', 'div#main > button.btn.primary', 'div#main > button.btn.primary'],
         ['an unknown element', '<unknown>', '<unknown>'],
+        ['a value that never closes', 'a.link[title="zanzibar', 'a.link'],
     ])('keeps the structure of an element description: %s', (_name, description, structure) => {
         expect(elementStructureOf(description)).toBe(structure);
     });
@@ -129,9 +130,10 @@ describe('sentry-scrubbers (web)', () => {
         const long = '[title="'.repeat(200_000);
         const started = performance.now();
 
-        elementStructureOf(long);
+        const structure = elementStructureOf(long);
 
         expect(performance.now() - started).toBeLessThan(1_000);
+        expect(structure).toBe('');
     });
 
     it('normalises the message of UI breadcrumbs only', () => {
@@ -163,6 +165,16 @@ describe('sentry-scrubbers (web)', () => {
             { category: 'console', message: `pressed ${structure}`, data: { arguments: ['pressed', [structure]] } },
             { category: 'console', message: plain, data: { arguments: [plain, 2, null] } },
         ]);
+    });
+
+    it('leaves a breadcrumb without a message and a trace entry that is not text', () => {
+        const out = scrubEvent({
+            breadcrumbs: [{ category: 'ui.click' }],
+            contexts: { trace: { data: { 'lcp.element': 7 } } },
+        });
+
+        expect(out.breadcrumbs).toEqual([{ category: 'ui.click' }]);
+        expect(out.contexts?.trace?.data).toEqual({ 'lcp.element': 7 });
     });
 
     it('normalises the element entries of the trace data only', () => {

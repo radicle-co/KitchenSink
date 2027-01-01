@@ -28,7 +28,7 @@ vi.mock('@sentry/nextjs', async () => {
 const fetchStub = vi.fn<typeof fetch>(() => Promise.resolve(new Response(null, { status: 200 })));
 
 /** The lines of the one sent envelope that carries an item of this type: header, item header, payload. */
-const sentEnvelope = async (type: 'event' | 'span'): Promise<string[]> => {
+const sentEnvelope = async (type: 'event' | 'span' | 'transaction'): Promise<string[]> => {
     await Sentry.flush(2_000);
 
     const envelopes = fetchStub.mock.calls
@@ -41,6 +41,15 @@ const sentEnvelope = async (type: 'event' | 'span'): Promise<string[]> => {
 };
 
 const parsed = (line: string | undefined): unknown => JSON.parse(line ?? 'null');
+
+/** The parts of a sent error or transaction that these tests read. */
+interface SentPayload {
+    breadcrumbs?: Array<{ category?: string; message?: string }>;
+    extra?: { arguments?: Array<{ target?: string }> };
+    contexts?: { trace?: { data?: Record<string, unknown> } };
+}
+
+const sentPayload = (line: string | undefined): SentPayload => JSON.parse(line ?? 'null');
 
 /** Sends a standalone span with no parent, so that the envelope header takes its name from this span. */
 const sendSpan = (name: string, attributes: Record<string, string> = {}): void => {
@@ -107,11 +116,9 @@ describe('instrumentation-client', () => {
         const lines = await sentEnvelope('event');
         const clicks = ['section > button.btn[type=button]', 'body > button.named', 'body > div > img.hero'];
 
-        expect(parsed(lines[2])).toMatchObject({
-            breadcrumbs: expect.arrayContaining(
-                clicks.map((message) => expect.objectContaining({ category: 'ui.click', message })),
-            ),
-        });
+        const pressed = sentPayload(lines[2]).breadcrumbs?.filter(({ category }) => category === 'ui.click');
+
+        expect(pressed?.map(({ message }) => message)).toEqual(clicks);
         expect(lines.join('\n')).not.toMatch(/sloe|yuzu|kiwi|medlar|guava/u);
         expect(lines[2]).toContain('press probe');
     });
@@ -132,11 +139,9 @@ describe('instrumentation-client', () => {
 
         const lines = await sentEnvelope('event');
 
-        expect(parsed(lines[2])).toMatchObject({
-            extra: {
-                arguments: [expect.objectContaining({ target: '[HTMLElement: body > button.key[type=button]]' })],
-            },
-        });
+        expect(sentPayload(lines[2]).extra?.arguments?.[0]?.target).toBe(
+            '[HTMLElement: body > button.key[type=button]]',
+        );
         expect(lines.join('\n')).not.toContain('quenelle');
     });
 
@@ -148,6 +153,20 @@ describe('instrumentation-client', () => {
         expect(parsed(lines[0])).toMatchObject({ trace: { transaction: 'a.link' } });
         expect(parsed(lines[2])).toMatchObject({ description: 'a.link', op: 'ui.interaction.click' });
         expect(lines.join('\n')).not.toContain('medlar');
+    });
+
+    it('sends the structure of an element in the trace data of a transaction', async () => {
+        Sentry.withActiveSpan(null, () => {
+            Sentry.startSpan(
+                { name: 'load page', attributes: { 'lcp.element': 'img.hero[alt="damson"]' } },
+                () => undefined,
+            );
+        });
+
+        const lines = await sentEnvelope('transaction');
+
+        expect(sentPayload(lines[2]).contexts?.trace?.data?.['lcp.element']).toBe('img.hero');
+        expect(lines.join('\n')).not.toContain('damson');
     });
 
     it('leaves the name and source of another span', async () => {

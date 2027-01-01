@@ -8,9 +8,9 @@
         "documentedComponents": 535,
         "implementationsWithModuleDoc": 771,
         "implementationsWithComponentDoc": 634,
-        "documentedProps": 3725,
+        "documentedProps": 3729,
         "implementationsWithKind": 619,
-        "componentsWithPatternTag": 324,
+        "componentsWithPatternTag": 325,
         "crossPlatformComponents": 258
     },
     "groups": [
@@ -27,7 +27,7 @@
                 "documentedComponents": 122,
                 "implementationsWithModuleDoc": 190,
                 "implementationsWithComponentDoc": 176,
-                "documentedProps": 1392,
+                "documentedProps": 1396,
                 "implementationsWithKind": 159,
                 "componentsWithPatternTag": 121,
                 "crossPlatformComponents": 68
@@ -86,7 +86,7 @@
                 "implementationsWithComponentDoc": 58,
                 "documentedProps": 147,
                 "implementationsWithKind": 58,
-                "componentsWithPatternTag": 19,
+                "componentsWithPatternTag": 20,
                 "crossPlatformComponents": 28
             }
         },

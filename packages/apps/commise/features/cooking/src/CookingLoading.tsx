@@ -19,7 +19,9 @@ const SKELETON_LINES = ['h-7 w-11/12', 'h-6 w-4/5', 'h-6 w-3/5'] as const;
 /**
  * The web loading body.
  *
- * @componentKind render
+ * @pattern Policy — `pageLayout` gives the pads the step will have
+ *
+ * @componentKind orchestration
  */
 export const CookingLoading: FC<CookingLoadingProps> = ({ phase, label }) => (
     <div className={`flex min-h-48 flex-col gap-4 py-4 ${PAGE_CLASS.now}`}>

@@ -12,7 +12,7 @@
         "implementationsWithComponentDoc": 58,
         "documentedProps": 147,
         "implementationsWithKind": 58,
-        "componentsWithPatternTag": 19,
+        "componentsWithPatternTag": 20,
         "crossPlatformComponents": 28
     },
     "components": [
@@ -464,7 +464,9 @@
             "packageName": "@commise/features-cooking",
             "layer": "feature",
             "dir": "packages/apps/commise/features/cooking/src",
-            "patterns": [],
+            "patterns": [
+                "Policy — `pageLayout` gives the pads the step will have"
+            ],
             "platforms": [
                 "web",
                 "native"
@@ -488,8 +490,12 @@
                     "description": "The web loading body.",
                     "tags": [
                         {
+                            "name": "pattern",
+                            "text": "Policy — `pageLayout` gives the pads the step will have"
+                        },
+                        {
                             "name": "componentKind",
-                            "text": "render"
+                            "text": "orchestration"
                         }
                     ],
                     "detectedBy": "react-docgen-typescript",
@@ -520,7 +526,7 @@
                     ],
                     "usesRefApi": [],
                     "booleanPropsSelectingSubtree": [],
-                    "kind": "render"
+                    "kind": "orchestration"
                 },
                 {
                     "name": "CookingLoading",
@@ -534,8 +540,12 @@
                             "text": "CookingLoading — the cooking loading body on native: nothing for the"
                         }
                     ],
-                    "description": "The native cooking loading body. It stands where the step will, by the page's own pads.",
+                    "description": "The native cooking loading body. It stands where the step will.",
                     "tags": [
+                        {
+                            "name": "pattern",
+                            "text": "Policy — `pageLayout` gives the pads the step will have"
+                        },
                         {
                             "name": "componentKind",
                             "text": "orchestration"

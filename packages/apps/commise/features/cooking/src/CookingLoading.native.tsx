@@ -18,7 +18,9 @@ import { useCookingRoom } from './room/useCookingRoom.native.js';
 const BLOCK_HEIGHTS = [28, 24, 24] as const;
 
 /**
- * The native cooking loading body. It stands where the step will, by the page's own pads.
+ * The native cooking loading body. It stands where the step will.
+ *
+ * @pattern Policy — `pageLayout` gives the pads the step will have
  *
  * @componentKind orchestration
  */

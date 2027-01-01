@@ -79,3 +79,27 @@ export interface LiveRowLayoutProps extends Pick<LiveTrayRowProps, 'time' | 'nam
     readonly fill: TimerLineFill;
     readonly children: ReactNode;
 }
+
+/** A worded button of a row. */
+export interface RowAction extends RowControl {
+    readonly label: string;
+}
+
+export interface CancelledTrayRowProps {
+    readonly name: string;
+    readonly line: string;
+    readonly spoken: string;
+    /** Why Undo did not bring the timer back. */
+    readonly refusal: string | undefined;
+    readonly undo: RowAction;
+}
+
+export interface DoneTrayRowProps {
+    readonly name: string;
+    readonly line: string;
+    readonly spoken: string;
+    readonly add: RowAction;
+    readonly stop: RowAction;
+    /** The step's words, under the name. */
+    readonly children?: ReactNode;
+}

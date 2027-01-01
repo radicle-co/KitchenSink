@@ -1,9 +1,9 @@
 import { FOCUS_RING_CLASS } from '@commise/ui/focus-ring';
-import { Icon } from '@commise/ui/icon';
 import { Surface } from '@commise/ui/surface-tone';
 import type { FC } from 'react';
 
 import { GrabBar } from './GrabBar.js';
+import { RingingBell } from './RingingBell.js';
 import type { DoneBarProps } from './sectionProps.js';
 import { useBarButton } from './useBarButton.js';
 
@@ -24,9 +24,7 @@ export const DoneBar: FC<DoneBarProps> = ({ name, doneWord, lines, children, spo
         >
             <GrabBar fill="onRinging" />
             <span className="flex w-full items-center gap-[12px]">
-                <span className="flex size-[48px] shrink-0 items-center justify-center rounded-full bg-on-ringing text-on-ringing-fill">
-                    <Icon name="bell" />
-                </span>
+                <RingingBell />
                 <span className="flex min-w-0 grow flex-col">
                     <span className="flex flex-wrap items-baseline gap-x-[8px]">
                         <span className="break-words font-display text-timer-figure">{name}</span>

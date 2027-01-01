@@ -1,4 +1,3 @@
-import { Icon } from '@commise/ui/icon';
 import { PressScale } from '@commise/ui/press-scale';
 import { Surface } from '@commise/ui/surface-tone';
 import { Text } from '@commise/ui/text';
@@ -6,6 +5,7 @@ import type { FC } from 'react';
 import { XStack, YStack } from 'tamagui';
 
 import { GrabBar } from './GrabBar.native.js';
+import { RingingBell } from './RingingBell.native.js';
 import type { DoneBarProps } from './sectionProps.js';
 import { useBarButton } from './useBarButton.native.js';
 
@@ -20,16 +20,7 @@ export const DoneBar: FC<DoneBarProps> = ({ name, doneWord, lines, children, spo
             <YStack gap="$3" padding="$4">
                 <GrabBar fill="onRinging" />
                 <XStack alignItems="center" gap="$3">
-                    <YStack
-                        width={48}
-                        height={48}
-                        borderRadius={24}
-                        alignItems="center"
-                        justifyContent="center"
-                        backgroundColor="$onRinging"
-                    >
-                        <Icon name="bell" tone="onRingingFill" />
-                    </YStack>
+                    <RingingBell />
                     <YStack flex={1}>
                         <XStack flexWrap="wrap" alignItems="baseline" columnGap="$2">
                             <Text typeRole="timerFigure" color="$onRinging">

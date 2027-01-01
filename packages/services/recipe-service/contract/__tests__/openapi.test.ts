@@ -299,7 +299,7 @@ describe('the recipe OpenAPI document', () => {
                 .map((operation) => operation.operationId),
         );
 
-        publicOperations.sort((left, right) => String(left).localeCompare(String(right)));
+        publicOperations.sort((left, right) => left.localeCompare(right));
 
         expect(publicOperations).toEqual([
             'getHealth',

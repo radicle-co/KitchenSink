@@ -9,7 +9,7 @@ TEST-CHANGE: `packages/services/recipe-service/src/__tests__/app.module.test.ts`
 - coverage: The same case. The set is exact, so another exclusion still fails it.
 - reviewer: qse
 
-TEST-CHANGE: `packages/services/recipe-service/contract/__tests__/openapi.test.ts` blob=eef8d289fabcc9528d0369da09e2e82c2ac16fc4
+TEST-CHANGE: `packages/services/recipe-service/contract/__tests__/openapi.test.ts` blob=00807b9d56dd5ed00114803c6f4e1eb51fa381cf
 
 - kind: assertionEdit
 - reason: The two lookups are published without a credential, beside the health probes.

@@ -1514,7 +1514,10 @@ describe('the read of the fingerprint keyring (FR-050a)', () => {
         const name = fingerprintKeyringSecretName(baseStage);
         const template = synthTemplate(stage, baseStage);
         const statements = Object.values(template.findResources('AWS::IAM::Policy'))
-            .flatMap((policy) => policy['Properties']?.['PolicyDocument']?.['Statement'] ?? [])
+            .flatMap(
+                (policy: { Properties?: { PolicyDocument?: { Statement?: unknown[] } } }) =>
+                    policy.Properties?.PolicyDocument?.Statement ?? [],
+            )
             .filter((statement) => JSON.stringify(statement).includes('fingerprint-keyring'));
 
         expect(statements).toEqual([

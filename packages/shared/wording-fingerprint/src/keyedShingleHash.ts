@@ -6,13 +6,8 @@
  */
 import { createHmac } from 'node:crypto';
 
+import type { VersionedKey } from './keyring.js';
 import type { KeyedHasher } from './wordShingles.js';
-
-/** One key of the keyring and its version. */
-interface VersionedKey {
-    readonly keyVersion: number;
-    readonly key: string;
-}
 
 /**
  * The hasher for one key. The version goes in with its key and comes out with its hash, so no caller can pair them

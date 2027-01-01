@@ -154,7 +154,7 @@ export const recipes = pgTable(
         sourceCorrectionHold: boolean('source_correction_hold').notNull().default(false),
         /**
          * The recipe's origin in one column (0103, ADR-0104): the value recipe-service reads and writes. The triple below is kept
-         * in step with it by `recipes_origin_sync` until the contract change drops it; `commiseWritten` has no read mapping yet.
+         * in step with it by `recipes_origin_sync` until the contract change drops it; `commiseWritten` reads as a recipe with no stated source.
          */
         origin: text('origin').$type<OriginValue>().notNull().default('unstated'),
         /** @deprecated Written by `recipes_origin_sync` only (ADR-0104); the contract change drops it. */

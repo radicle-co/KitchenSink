@@ -125,6 +125,8 @@ export const EXPECTED_TABLES = [
     'recipes',
     // The cook's media-folder key (0106): erasure, the sweeper and the reset read it.
     'owner_media_keys',
+    // A recipe's public id (0118): the erasure e2e reads it to show that a kept recipe keeps its own.
+    'recipe_public_ids',
     'test_principals',
     'test_reset_jobs',
     'verification_spend',

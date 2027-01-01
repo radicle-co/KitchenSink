@@ -26,8 +26,9 @@ import { render } from '../../testing/tamaguiTesting.native.js';
 import { DialogBody } from '../DialogBody.native.js';
 import { DialogContent } from '../DialogContent.native.js';
 import { DialogFooter } from '../DialogFooter.native.js';
+import { DialogFooterInBody } from '../DialogFooterInBody.native.js';
+import { DialogFooterPinned } from '../DialogFooterPinned.native.js';
 import { DialogFrame } from '../DialogFrame.native.js';
-import { useDialogFooterScrolls } from '../useDialogFooterScrolls.native.js';
 
 const seam = vi.hoisted(() => ({
     measures: [] as (FieldMeasure | null)[],
@@ -39,6 +40,9 @@ const seam = vi.hoisted(() => ({
     // jsdom.
     onLayout: undefined as
         ((event: { readonly nativeEvent: { readonly layout: { readonly height: number } } }) => void) | undefined,
+    // The body's two events of the cook's own scroll, recorded the same way.
+    onScrollBeginDrag: undefined as (() => void) | undefined,
+    onScrollToTop: undefined as (() => void) | undefined,
 }));
 
 vi.mock('../../fieldReveal/measureField.native.js', async (importOriginal) => ({
@@ -63,10 +67,14 @@ vi.mock('tamagui', async (importOriginal) => {
             props: ComponentProps<typeof Marked> & {
                 readonly onLayout: typeof seam.onLayout;
                 readonly scrollToOverflowEnabled?: boolean;
+                readonly onScrollBeginDrag?: () => void;
+                readonly onScrollToTop?: () => void;
             },
         ) => {
             seam.onLayout = props.onLayout;
             seam.overflow = props.scrollToOverflowEnabled;
+            seam.onScrollBeginDrag = props.onScrollBeginDrag;
+            seam.onScrollToTop = props.onScrollToTop;
 
             return createElement(Marked, props);
         },
@@ -83,6 +91,8 @@ beforeEach(() => {
     seam.scrolls = [];
     seam.onLayout = undefined;
     seam.overflow = undefined;
+    seam.onScrollBeginDrag = undefined;
+    seam.onScrollToTop = undefined;
 });
 
 afterEach(() => {
@@ -217,6 +227,42 @@ describe('DialogBody — the field reveal host', () => {
         expect(seam.scrolls).toEqual([{ y: 328 + REVEAL_GAP_DP - 300, animated: true }]);
     });
 
+    /** Hold the field in a 400 dp body, then scroll by one of the cook's own events. */
+    async function holdThenScroll(event: 'onScrollBeginDrag' | 'onScrollToTop'): Promise<void> {
+        renderBody(true);
+        await layOutBody(400);
+        seam.measures = [{ top: 280, height: 48, offset: 0 }];
+        await focusField();
+        await act(async () => {
+            seam[event]?.();
+            await Promise.resolve();
+        });
+    }
+
+    it.each(['onScrollBeginDrag', 'onScrollToTop'] as const)(
+        'leaves the page where the cook put it after %s, when the body then gets shorter',
+        async (event) => {
+            await holdThenScroll(event);
+            const measuredBefore = seam.measured;
+
+            // The cook scrolled the field away: its bottom (428 dp) is below the 400 dp body.
+            seam.measures = [{ top: 380, height: 48, offset: 0 }];
+            await layOutBody(300);
+
+            expect(seam.measured).toBe(measuredBefore + 1);
+            expect(seam.scrolls).toEqual([]);
+        },
+    );
+
+    it('still brings back a field that a shorter body covers after the cook scrolled', async () => {
+        await holdThenScroll('onScrollBeginDrag');
+
+        seam.measures = [{ top: 280, height: 48, offset: 0 }];
+        await layOutBody(300);
+
+        expect(seam.scrolls).toEqual([{ y: 328 + REVEAL_GAP_DP - 300, animated: true }]);
+    });
+
     it('lets go on blur: a later shorter body measures nothing', async () => {
         renderBody(true);
         await layOutBody(400);
@@ -253,7 +299,6 @@ describe('DialogBody — the field reveal host', () => {
 
 /** A host as a dialog writes it: one footer element, placed by the frame's rule. */
 function MovingHost(): React.JSX.Element {
-    const footerScrolls = useDialogFooterScrolls();
     const footer = (
         <DialogFooter>
             <button type="button">Erase</button>
@@ -266,9 +311,9 @@ function MovingHost(): React.JSX.Element {
                 <DialogContent>
                     <ProbeField />
                 </DialogContent>
-                {footerScrolls ? footer : null}
+                <DialogFooterInBody>{footer}</DialogFooterInBody>
             </DialogBody>
-            {footerScrolls ? null : footer}
+            <DialogFooterPinned>{footer}</DialogFooterPinned>
         </>
     );
 }

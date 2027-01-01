@@ -1,0 +1,129 @@
+/** D-U1.7: what each refusal of a command does. Every refusal is parsed with its published schema. */
+import { describe, expect, it } from 'vitest';
+
+import {
+    ImportQuotaExceededError,
+    PrivateSlotsFullError,
+    PublicVersionRefusedError,
+    ServiceUnreachableError,
+} from '@kitchensink/recipe-service-client';
+import { publicVersionRefusalSchema } from '@kitchensink/schema-recipe';
+
+import { JOB_ID, OFFERS, RECIPE_ID } from '../__fixtures__/choiceFacts.js';
+import { reactionTo } from '../refusals.js';
+
+const version = { jobId: JOB_ID, attempts: 1 };
+const context = { command: 'publish', version, ageAsked: false } as const;
+
+const refused = (body: object) =>
+    new PublicVersionRefusedError(409, publicVersionRefusalSchema.parse({ message: 'no', ...body }));
+
+describe('reactionTo', () => {
+    it.each([
+        [{ code: 'LINES_CHANGED' }, { kind: 'linesChanged', of: version }],
+        [{ code: 'PRIVATE_COPY_CHANGED' }, { kind: 'copyChanged', of: version }],
+        [{ code: 'TOO_SIMILAR' }, { kind: 'tooSimilar', of: version }],
+        [{ code: 'CHECK_UNAVAILABLE' }, { kind: 'checkUnavailable', of: version }],
+        [
+            { code: 'UNSAFE_CHARACTERS', details: { word: 'sa|t', reason: 'mixedScripts', field: { kind: 'title' } } },
+            {
+                kind: 'unsafe',
+                of: version,
+                details: { word: 'sa|t', reason: 'mixedScripts', field: { kind: 'title' } },
+            },
+        ],
+        [
+            { code: 'FACT_FLAGS', details: { flags: [{ kind: 'step', line: 'x' }] } },
+            { kind: 'factFlags', of: version, flags: [{ kind: 'step', line: 'x' }] },
+        ],
+        [
+            { code: 'LINES_UNREAD', details: { lines: [{ place: 2, text: 'a pinch' }] } },
+            { kind: 'unreadLines', lines: [{ place: 2, text: 'a pinch' }] },
+        ],
+        [
+            { code: 'PUBLIC_VERSION_EXISTS', details: { recipeId: null } },
+            { kind: 'publicExists', recipeId: null },
+        ],
+        [{ code: 'ITEM_NOT_READY' }, { kind: 'itemNotReady' }],
+    ])('%o tells the cook', (body, notice) => {
+        expect(reactionTo(refused(body), context).notice).toEqual(notice);
+    });
+
+    it.each([
+        'LINES_CHANGED',
+        'ATTEMPTS_USED',
+        'NOT_RETRYABLE',
+        'NOT_KEEPABLE',
+        'ITEM_NOT_PASTE',
+        'IMPORT_AUTHORED_HAS_NO_CHOICE',
+    ])('%s reads the item and the job again', (code) => {
+        expect(reactionTo(refused({ code }), context).reread).toBe(true);
+    });
+
+    it.each(['ITEM_NOT_READY', 'TOO_SIMILAR', 'CHECK_UNAVAILABLE'])('%s keeps everything as it is', (code) => {
+        expect(reactionTo(refused({ code }), context).reread).toBe(false);
+    });
+
+    it.each(['ITEM_NOT_PASTE', 'IMPORT_AUTHORED_HAS_NO_CHOICE', 'NOT_RETRYABLE', 'NOT_KEEPABLE'])(
+        '%s says nothing',
+        (code) => {
+            expect(reactionTo(refused({ code }), context).notice).toBeNull();
+        },
+    );
+
+    it('says the attempts are used up only after a start', () => {
+        const error = refused({ code: 'ATTEMPTS_USED' });
+
+        expect(reactionTo(error, { ...context, command: 'start' }).notice).toEqual({ kind: 'attemptsUsed' });
+        expect(reactionTo(error, { ...context, command: 'retry' }).notice).toBeNull();
+    });
+
+    it('opens the recipe of a saved item', () => {
+        const error = refused({ code: 'ITEM_SAVED', details: { recipeId: RECIPE_ID } });
+
+        expect(reactionTo(error, context).openRecipe).toBe(RECIPE_ID);
+    });
+
+    it.each([
+        [OFFERS.privateOnly, OFFERS.privateOnly],
+        [{ kind: 'aNewKind' }, undefined],
+    ])('takes the offer %o of a changed offer', (offer, taken) => {
+        const reaction = reactionTo(refused({ code: 'OFFER_CHANGED', details: { offer } }), context);
+
+        expect(reaction.offer).toEqual(taken);
+        expect(reaction.offerChanged).toBe(true);
+        expect(reaction.reread).toBe(true);
+    });
+
+    it('asks the age once, then reads as a check that could not run', () => {
+        const error = refused({ code: 'AGE_CONFIRM_NEEDED' });
+
+        expect(reactionTo(error, context)).toMatchObject({ askAge: true, notice: null });
+        expect(reactionTo(error, { ...context, ageAsked: true })).toMatchObject({
+            askAge: false,
+            notice: { kind: 'checkUnavailable', of: version },
+        });
+    });
+
+    it('says when the allowance opens, and that the private places are full', () => {
+        const resetsAt = '2027-01-02T00:00:00.000Z';
+
+        expect(reactionTo(new ImportQuotaExceededError(resetsAt), context).notice).toEqual({
+            kind: 'allowance',
+            resetsAt,
+        });
+        expect(reactionTo(new PrivateSlotsFullError(3, 3), context).slotsFull).toBe(true);
+    });
+
+    it.each([
+        ['publish', 'publishNoAnswer'],
+        ['start', 'notSent'],
+        ['keepPrivate', 'notSent'],
+        ['cancel', 'notSent'],
+        ['delete', 'notSent'],
+    ] as const)('any other failure of %s is %s, and everything is read again', (command, kind) => {
+        const reaction = reactionTo(new ServiceUnreachableError('down'), { ...context, command });
+
+        expect(reaction).toMatchObject({ reread: true, notice: { kind, of: version } });
+    });
+});

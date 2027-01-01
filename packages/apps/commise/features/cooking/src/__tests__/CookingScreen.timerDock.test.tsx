@@ -143,7 +143,7 @@ describe('CookingScreen: the timer dock', () => {
 
         // The ring opens the alarm dialog, which holds the Stop that takes the timer away (the dock row sits behind it).
         expect(screen.getByRole('alertdialog')).toBeTruthy();
-        expect(screen.getByText('Done')).toBeTruthy();
+        expect(screen.getByRole('alertdialog').textContent).toContain('20 min timer done');
 
         await press(/^Stop alarm/);
 

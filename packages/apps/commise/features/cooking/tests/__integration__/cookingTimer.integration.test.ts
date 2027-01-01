@@ -184,15 +184,17 @@ describe('the timeout and the foreground in the same millisecond', () => {
 });
 
 describe('Undo at limit 1', () => {
-    it('is not held once a new timer starts', () => {
+    // R47: only a new start of the same step's own offer takes an Undo.
+    it('is held beside an added timer, and let go when the same offer starts again', () => {
         const store = storeOf();
+        const offered = { ...STEP, origin: { kind: 'offer', lineIndex: 0 }, durationMs: 5 * MINUTE } as const;
 
-        const first = store.start({ ...STEP, durationMs: 5 * MINUTE });
+        const first = store.start(offered);
         store.command({ kind: 'cancel', id: first ?? '', run: 1 });
 
         expect(store.getSnapshot().undo.map((t) => t.id)).toEqual([first]);
 
-        store.start({ ...STEP, durationMs: 5 * MINUTE });
+        store.start(offered);
 
         expect(store.getSnapshot().undo).toEqual([]);
         expect(store.getSnapshot().timers).toHaveLength(1);

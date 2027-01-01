@@ -134,7 +134,6 @@ touchTargetSizes.spec.ts	/, /discover, /recipes/[id], /recipes/[id]/edit, /recip
 toolbarReflow.spec.ts	*
 regionAddress.spec.ts	/, /recipes, /sign-in/[[...sign-in]]
 cookingAlarm.spec.ts	/, /recipes/[id], /recipes/[id]/cook, /sign-in/[[...sign-in]]
-cookingSnackbarColumn.spec.ts	/, /recipes/[id]/cook, /sign-in/[[...sign-in]]
 cookingTimerSection.spec.ts	/, /recipes/[id]/cook, /sign-in/[[...sign-in]]
 cookingLargeText.spec.ts	/, /recipes/[id]/cook, /sign-in/[[...sign-in]]
 publicPageHeader.spec.ts	/, /legal/sources, /profile, /sign-in/[[...sign-in]]

@@ -5,7 +5,7 @@
  * Mutation lens: close on a scroll, keep the section open over a tap, let Back leave the page, or finish past a running
  * timer, and a row fails.
  */
-import { render } from '@commise/ui/testing/tamagui';
+import { render, resolvedStyle } from '@commise/ui/testing/tamagui';
 import { RecipeStatus } from '@kitchensink/recipe-core';
 import { act, cleanup, createEvent, fireEvent, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
@@ -89,6 +89,14 @@ afterEach(() => {
 });
 
 describe('the open section and the page', () => {
+    it('gives the closed bar its own space at both sides', async () => {
+        await setup();
+        await press('Start 20 min');
+
+        expect(resolvedStyle(screen.getByTestId('bar-body'), 'paddingLeft')).toBe('16px');
+        expect(resolvedStyle(screen.getByTestId('bar-body'), 'paddingRight')).toBe('16px');
+    });
+
     it('stays open after a scroll and closes after a tap', async () => {
         await setup();
         await press('Start 20 min');

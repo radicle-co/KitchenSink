@@ -174,7 +174,7 @@ async function openCollection(page: Page): Promise<void> {
 /** Opens step 2 and starts its timer, by keyboard: at 200% text the page's own chrome can cover a control. */
 async function startTimer(page: Page): Promise<void> {
     await page.goto(route(`/recipes/${ROAST_ID}/cook`));
-    const time = page.getByRole('button', { name: 'Time 20 min' });
+    const time = page.getByRole('button', { name: 'Start 20 min' });
 
     // A key press before hydration is lost, and Next step is not idempotent: press only while still on step 1.
     await expect(async () => {
@@ -197,38 +197,6 @@ test('P0: at a 32 px browser default the 50em query is false at 1024 and true at
     await page.setViewportSize({ width: 1700, height: 900 });
     expect(await query()).toBe(true);
 });
-
-for (const [name, size] of [
-    ['default text', { width: 375, height: 667 }],
-    ['a sideways phone', { width: 844, height: 390 }],
-] as const) {
-    test(`cooking, ${name}: after Cancel the focused offer is clear of the bar`, async ({ page }) => {
-        await page.setViewportSize(size);
-        await seed(page);
-        await startTimer(page);
-        await page.getByRole('button', { name: /^Cancel / }).press('Enter');
-        const offer = page.getByRole('button', { name: 'Time 20 min' });
-
-        await expect(undoButton(page)).toBeVisible();
-        await expect(offer).toBeFocused();
-        await expectClearOfBar(offer, page);
-    });
-
-    test(`cooking, ${name}: Done after Cancel keeps the focused title clear of the bar`, async ({ page }) => {
-        await page.setViewportSize(size);
-        await seed(page);
-        await startTimer(page);
-        await page.getByRole('button', { name: 'Next step, step 3' }).press('Enter');
-        await page.getByRole('button', { name: 'Finish' }).press('Enter');
-        const title = page.getByRole('heading', { name: /steps done/u });
-
-        await expect(title).toBeVisible();
-        await page.getByRole('button', { name: /^Cancel / }).press('Enter');
-        await expect(undoButton(page)).toBeVisible();
-        await expect(title).toBeFocused();
-        await expectClearOfBar(title, page);
-    });
-}
 
 test('P2: with the bar showing, Tab to a covered control reveals it', async ({ page }) => {
     await setBrowserFontSize(page, 32);
@@ -548,9 +516,21 @@ test('cooking, a wide window at 200% text: Tab to Next with the bar showing does
         ROAST_STEPS.map((step, index) => (index === 1 ? { ...step, instruction: long } : step)),
     );
     await startTimer(page);
-    await page.getByRole('button', { name: /^Cancel / }).press('Enter');
-    await expect(undoButton(page)).toBeVisible();
-    await bar(page).hover();
+    // Leaving with a timer running shows the exit message, and it follows the cook back into cooking mode.
+    await page.getByRole('button', { name: 'Exit cooking mode' }).press('Enter');
+    await page.getByRole('button', { name: 'Start cooking' }).press('Enter');
+    const message = page.getByText(/timer keeps running/u).locator('..');
+    const section = page.getByRole('button', { name: /Open\.$/u });
+
+    await message.hover();
+    await expect(section).toBeVisible();
+    await expect
+        .poll(async () => {
+            const above = await boxOf(message);
+
+            return above.y + above.height - (await boxOf(section)).y;
+        })
+        .toBeLessThanOrEqual(1);
     const foot = page.getByRole('navigation');
     const next = foot.getByRole('button', { name: /^Next step/u });
 

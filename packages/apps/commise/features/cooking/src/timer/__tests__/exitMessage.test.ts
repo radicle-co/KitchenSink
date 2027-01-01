@@ -125,7 +125,7 @@ describe('exitMessageOf with several timers (R57)', () => {
     /** `running` timers with time left, then `paused` ones, all of one recipe. */
     function several(running: number, paused: number, recipeId = 'r1'): TimerState {
         const timers = Array.from({ length: running + paused }, (_, index) => {
-            const one = stateOf(index < running ? 'running' : 'paused', { recipeId }).timers[0];
+            const one = stateOf(index < running ? 'running' : 'paused', { recipeId }).timers.at(0);
 
             if (one === undefined) {
                 throw new Error('the case needs a timer');

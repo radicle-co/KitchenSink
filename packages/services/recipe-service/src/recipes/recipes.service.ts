@@ -582,7 +582,8 @@ export interface ImportedCreate {
     readonly lineOrigins: readonly LineOriginDirective[];
     /**
      * Runs INSIDE the recipe's transaction, after the byline read and BEFORE the private-slot lock. The import takes its
-     * own row locks here, so that every writer of an import takes them in one order.
+     * own row locks here, so that every writer of an import takes them in one order. Takes locks only: no write and no
+     * network call. A throw rolls the create back.
      */
     readonly beforeLocks?: (tx: RecipeTx) => Promise<void>;
     /**

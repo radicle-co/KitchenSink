@@ -8,8 +8,8 @@
  * never checks. The old suite refused a private draft at the limit, counted a clone, and had no update (publish) path
  * at all; each of those assertions is replaced below, not edited to pass.
  *
- * Written BEFORE the service change (test-first). It pins what a fake DAL CAN pin: that the per-user lock + count is the
- * first statement of the write's transaction, that the decision is made from the number it returns, that the refusal is
+ * Written BEFORE the service change (test-first). It pins what a fake DAL CAN pin: that the per-user lock + count comes
+ * before the write, in the write's transaction, that the decision is made from the number it returns, that the refusal is
  * the distinct 403 carrying `used` and `limit`, and which requests skip the count. That the lock really excludes a second
  * connection is `tests/e2e/recipes/privateSlots.e2e.test.ts`, against a real database.
  */

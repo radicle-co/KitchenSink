@@ -498,6 +498,23 @@ describe('the bulk import stops at the free private limit (LOCAL e2e, real Postg
 });
 
 /**
+ * Wait until PostgreSQL reports a session blocked BY the backend `pid`. The wait is long because the save plans and asks
+ * food before it reaches its first lock.
+ */
+async function untilBlocking(pool: pg.Pool, pid: number | undefined): Promise<void> {
+    await vi.waitFor(
+        async () => {
+            const blocked = await pool.query(`SELECT 1 FROM pg_stat_activity WHERE $1 = ANY(pg_blocking_pids(pid))`, [
+                pid,
+            ]);
+
+            expect(blocked.rowCount).toBeGreaterThan(0);
+        },
+        { timeout: 15_000 },
+    );
+}
+
+/**
  * B3a: the save shares its locks with two other writers, and neither may end in a deadlock (`40P01`). Each case starts the
  * other writer at the moment the save calls the create path (the advance's earlier statements take the header too, and a
  * writer that held it then would block a save that holds nothing), lets it take its first lock, waits until the database
@@ -598,17 +615,12 @@ describe('the import save and the writers it shares locks with (LOCAL e2e, real 
 
                 await first(tx);
                 release();
-                await vi.waitFor(async () => {
-                    const blocked = await pool.query(
-                        `SELECT 1 FROM pg_stat_activity WHERE $1 = ANY(pg_blocking_pids(pid))`,
-                        [backend.rows.at(0)?.pid],
-                    );
-
-                    expect(blocked.rowCount).toBeGreaterThan(0);
-                });
+                await untilBlocking(pool, backend.rows.at(0)?.pid);
                 await second(tx);
             });
-            writer.catch(() => release());
+            writer.catch(() => {
+                release();
+            });
             await held;
 
             return recipes.create(...args).catch((error: unknown) => {

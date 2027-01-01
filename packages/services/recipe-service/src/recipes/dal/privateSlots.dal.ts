@@ -12,7 +12,7 @@
  *     `domain/privateSlotPolicy.ts` is the in-memory twin of this `WHERE`). A stored counter would be a second copy of a fact `recipes` already holds, kept
  *     in step by every path that creates, deletes, erases, purges, clones or flips a recipe; one missed path and it drifts
  *     for good. The tombstone term is the SAME `activeRecipe()` every read uses, not a restatement of `deleted_at IS NULL`.
- *  2. **The lock is the first statement.** `pg_advisory_xact_lock(class, hashtext(owner_id))` serialises one cook's private
+ *  2. **The lock is taken before the count and the write it gates, in the write's transaction.** `pg_advisory_xact_lock(class, hashtext(owner_id))` serialises one cook's private
  *     writes and nobody else's. Without it two writes racing at 49 both count 49 and both land, and the cook holds 51. It is
  *     a transaction lock, so the commit or rollback of the CALLER's transaction releases it, which is why this takes the
  *     caller's `tx` and never opens its own.

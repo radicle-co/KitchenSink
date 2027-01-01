@@ -8,8 +8,11 @@
  */
 import 'reflect-metadata';
 
+import type { SQL } from 'drizzle-orm';
+import { PgDialect } from 'drizzle-orm/pg-core';
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 
+import { ADVISORY_LOCK_CLASSES } from '@kitchensink/db-schema-guard';
 import { RecipeErrorCode, RecipeVisibility } from '@kitchensink/recipe-core';
 import type { BootedServiceApp } from '@kitchensink/service-test-harness';
 
@@ -97,8 +100,12 @@ const database = {
             },
         }),
     }),
-    execute: () => {
-        taken.push('slot lock');
+    execute: (statement: SQL) => {
+        const { sql: text, params } = new PgDialect().sqlToQuery(statement);
+        const isSlotLock =
+            text.includes('pg_advisory_xact_lock') && params.includes(ADVISORY_LOCK_CLASSES.recipePrivateSlots);
+
+        taken.push(isSlotLock ? 'slot lock' : text);
 
         return Promise.resolve({ rows: [] });
     },
@@ -142,8 +149,8 @@ afterEach(() => {
 });
 
 afterAll(async () => {
-    await booted?.close();
-    await food?.close();
+    await booted.close();
+    await food.close();
 });
 
 /** One advance of an import whose single item is ready to save. */

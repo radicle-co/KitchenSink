@@ -4,28 +4,28 @@ TEST-CHANGE: `packages/apps/commise/features/cooking/src/timer/__tests__/useCook
 
 - kind: delete
 - reason: the old timer dock is deleted and the timer section takes its place (U9).
-- coverage: `useTimerSection.test`, `trayRows.test`, `sectionView.test` and `timerSectionElement` on both platforms, for example "counts a running timer down while another is paused", "cancels the row it was pressed on, and the first still runs", "leaves the rows as they are when the store refuses a Cancel", "rings when the page opens while a timer rings already", "rounds up in the figure and in the words alike", "gives the focus to the second row’s Pause when that row is asked for", "stands in no live region, closed or open".
+- coverage: `useTimerSection.test`, `trayRows.test`, `sectionView.test`, `timerSectionElement` (both platforms). Examples: "counts a running timer down while another is paused". "cancels the row it was pressed on, and the first still runs". "leaves the rows as they are when the store refuses a Cancel". "rings when the page opens while a timer rings already". "rounds up in the figure and in the words alike". "gives the focus to the second row’s Pause when that row is asked for". "stands in no live region, closed or open".
 - reviewer: qse
 
 TEST-CHANGE: `packages/apps/commise/features/cooking/src/timer/__tests__/timerDockView.test.ts` blob=absent
 
 - kind: delete
 - reason: the old timer dock is deleted and the timer section takes its place (U9).
-- coverage: `useTimerSection.test`, `trayRows.test`, `sectionView.test` and `timerSectionElement` on both platforms, for example "counts a running timer down while another is paused", "cancels the row it was pressed on, and the first still runs", "leaves the rows as they are when the store refuses a Cancel", "rings when the page opens while a timer rings already", "rounds up in the figure and in the words alike", "gives the focus to the second row’s Pause when that row is asked for", "stands in no live region, closed or open".
+- coverage: `useTimerSection.test`, `trayRows.test`, `sectionView.test`, `timerSectionElement` (both platforms). Examples: "counts a running timer down while another is paused". "cancels the row it was pressed on, and the first still runs". "leaves the rows as they are when the store refuses a Cancel". "rings when the page opens while a timer rings already". "rounds up in the figure and in the words alike". "gives the focus to the second row’s Pause when that row is asked for". "stands in no live region, closed or open".
 - reviewer: qse
 
 TEST-CHANGE: `packages/apps/commise/features/cooking/src/timer/__tests__/timerDockRows.test.tsx` blob=absent
 
 - kind: delete
 - reason: the old timer dock is deleted and the timer section takes its place (U9).
-- coverage: `useTimerSection.test`, `trayRows.test`, `sectionView.test` and `timerSectionElement` on both platforms, for example "counts a running timer down while another is paused", "cancels the row it was pressed on, and the first still runs", "leaves the rows as they are when the store refuses a Cancel", "rings when the page opens while a timer rings already", "rounds up in the figure and in the words alike", "gives the focus to the second row’s Pause when that row is asked for", "stands in no live region, closed or open".
+- coverage: `useTimerSection.test`, `trayRows.test`, `sectionView.test`, `timerSectionElement` (both platforms). Examples: "counts a running timer down while another is paused". "cancels the row it was pressed on, and the first still runs". "leaves the rows as they are when the store refuses a Cancel". "rings when the page opens while a timer rings already". "rounds up in the figure and in the words alike". "gives the focus to the second row’s Pause when that row is asked for". "stands in no live region, closed or open".
 - reviewer: qse
 
 TEST-CHANGE: `packages/apps/commise/features/cooking/src/timer/__tests__/timerDockRows.native.test.tsx` blob=absent
 
 - kind: delete
 - reason: the old timer dock is deleted and the timer section takes its place (U9).
-- coverage: `useTimerSection.test`, `trayRows.test`, `sectionView.test` and `timerSectionElement` on both platforms, for example "counts a running timer down while another is paused", "cancels the row it was pressed on, and the first still runs", "leaves the rows as they are when the store refuses a Cancel", "rings when the page opens while a timer rings already", "rounds up in the figure and in the words alike", "gives the focus to the second row’s Pause when that row is asked for", "stands in no live region, closed or open".
+- coverage: `useTimerSection.test`, `trayRows.test`, `sectionView.test`, `timerSectionElement` (both platforms). Examples: "counts a running timer down while another is paused". "cancels the row it was pressed on, and the first still runs". "leaves the rows as they are when the store refuses a Cancel". "rings when the page opens while a timer rings already". "rounds up in the figure and in the words alike". "gives the focus to the second row’s Pause when that row is asked for". "stands in no live region, closed or open".
 - reviewer: qse
 
 TEST-CHANGE: `packages/apps/commise/features/cooking/src/timer/__tests__/offerShownWithout.test.ts` blob=absent
@@ -39,7 +39,7 @@ TEST-CHANGE: `packages/apps/commise/features/cooking/src/timer/__tests__/stepOff
 
 - kind: delete
 - reason: only the old dock read the helper, which is deleted with its test.
-- coverage: `startOffer.test`, "is nothing for a step with no stored time" and "is nothing for a stored time of %i s, which no timer can have", and "a step with no words before the timed step" in `CookingScreen.section.test`.
+- coverage: `startOffer.test`: "is nothing for a step with no stored time". Also "is nothing for a stored time of %i s, which no timer can have". Also "a step with no words before the timed step" in `CookingScreen.section.test`.
 - reviewer: qse
 
 TEST-CHANGE: `packages/apps/commise/features/cooking/src/__tests__/CookingTimerOffer.native.test.tsx` blob=absent
@@ -95,14 +95,14 @@ TEST-CHANGE: `packages/apps/commise/features/cooking/tests/__integration__/useCo
 
 - kind: delete
 - reason: the hook is deleted and the screen hook owns its work.
-- coverage: every row lives on in `useCookingSectionScreen.integration.test`: no focus on opening, the step’s words after a move, the title on Done and the step’s words after Cook it again, and one alarm sound across leaving and coming back.
+- coverage: every row lives on in `useCookingSectionScreen.integration.test`: no focus on opening. The step’s words after a move. The title on Done, and the step’s words after Cook it again. One alarm sound across leaving and coming back.
 - reviewer: qse
 
 TEST-CHANGE: `packages/apps/commise/features/cooking/src/__tests__/CookingScreen.dock.yoga.native.test.tsx` blob=8c075879a3fc0ce8ff2aa168533c1214526db942
 
 - kind: fixtureEdit
-- reason: the dock is made by `cookingDockElement`, and a box stands for the bar, which the Yoga helper cannot lay out. One row is added: the open section beside the buttons is no higher than the dock. Two more rows hold the width of the closed bar beside the buttons, and one the edge with no timer.
-- coverage: its three claims stay. The side space of the real bar is held by "gives the closed bar its own space at both sides" in `CookingScreen.section.native.test`, red without `paddingHorizontal` in `TimerBar.native`.
+- reason: the dock is made by `cookingDockElement`. A box stands for the bar, which the Yoga helper cannot lay out. One row is added: the open section beside the buttons is no higher than the dock. Two more rows hold the width of the closed bar beside the buttons. One more holds the edge with no timer.
+- coverage: its three claims stay. The side space of the real bar is held by "gives the closed bar its own space at both sides" in `CookingScreen.section.native.test`. That row is red without `paddingHorizontal` in `TimerBar.native`.
 - reviewer: qse
 
 TEST-CHANGE: `packages/apps/commise/features/cooking/tests/__integration__/useCookingAlarm.integration.test.tsx` blob=f6fa0afdaf840d27a740bd0baa4f49b25b0e1b69
@@ -115,7 +115,7 @@ TEST-CHANGE: `packages/apps/commise/features/cooking/tests/__integration__/useCo
 TEST-CHANGE: `packages/apps/commise/features/cooking/src/__tests__/CookingScreen.timerDock.test.tsx` blob=b1bad7fa77fe321801e5a68b75fd0d9335761d76
 
 - kind: assertionEdit
-- reason: Start focuses the started line (D201), Cancel focuses the row’s Undo, the name comes from the step’s line (KTD12), and the old dock’s words are gone.
+- reason: Start focuses the started line (D201). Cancel focuses the row’s Undo. The name comes from the step’s line (KTD12). The old dock’s words are gone.
 - coverage: every row kept. The ring row also expects "Roast timer" in the dialog.
 - reviewer: qse
 
@@ -178,28 +178,28 @@ TEST-CHANGE: `packages/apps/commise/web/tests/e2e/cookingAlarm.spec.ts` blob=8a6
 TEST-CHANGE: `packages/apps/commise/mobile/.maestro/cooking/cookingAlarm.yaml` blob=1f44ca2bffe3cacd721a9dd904e0bb845ea19f7d
 
 - kind: assertionEdit
-- reason: the button says "Start" (R46), and the phone flow proves the start by the started line. The end title says "All done" where the count needs a second line (D215), so the flow takes either.
+- reason: the button says "Start" (R46), and the phone flow proves the start by the started line. Where the count needs a second line, the end title says "All done" (D215). The flow takes either.
 - coverage: these files, and the exact words per size in `endTitleFit.test`.
 - reviewer: qse
 
 TEST-CHANGE: `packages/apps/commise/mobile/.maestro/cooking/cookingIngredients.yaml` blob=e19c80c2e17eac3aad006b88c26161cb4b80a2de
 
 - kind: assertionEdit
-- reason: the end title says "All done" where the count needs a second line (D215), so the flow takes either.
+- reason: where the count needs a second line, the end title says "All done" (D215). The flow takes either.
 - coverage: the exact words per size in `endTitleFit.test`.
 - reviewer: qse
 
 TEST-CHANGE: `packages/apps/commise/mobile/.maestro/cooking/cookingSystemBack.yaml` blob=d3d33053841c1b502ebc9d3511b62b7b6801d36a
 
 - kind: assertionEdit
-- reason: the end title says "All done" where the count needs a second line (D215), so the flow takes either.
+- reason: where the count needs a second line, the end title says "All done" (D215). The flow takes either.
 - coverage: the exact words per size in `endTitleFit.test`.
 - reviewer: qse
 
 TEST-CHANGE: `packages/apps/commise/mobile/.maestro/cooking/cookingModeFlow.yaml` blob=754fe2e63440f38ad4732abe8b38ce3f9d9611fe
 
 - kind: assertionEdit
-- reason: the end title says "All done" where the count needs a second line (D215), so the flow takes either.
+- reason: where the count needs a second line, the end title says "All done" (D215). The flow takes either.
 - coverage: the exact words per size in `endTitleFit.test`.
 - reviewer: qse
 
@@ -241,28 +241,28 @@ TEST-CHANGE: `packages/apps/commise/ui/src/tokens/__tests__/webTokens.snapshot.t
 TEST-CHANGE: `packages/apps/commise/features/cooking/src/timer/__tests__/timerStore.test.ts` blob=f20f1c67b135b75aed8fa0da74177721a2db31f5
 
 - kind: assertionEdit
-- reason: a cook may hold ten timers, a refused start gives back its Undo and is told, and a start takes only its own offer’s Undo.
+- reason: a cook may hold ten timers. A refused start gives back its Undo and is told. A start takes only its own offer’s Undo.
 - coverage: these files. The limit rows use nine filler timers and expect the eleventh to be refused.
 - reviewer: qse
 
 TEST-CHANGE: `packages/apps/commise/features/cooking/src/timer/__tests__/timerStoreKept.test.ts` blob=45f7f00cbf8b1940b6d87508ef1ca8d1ee31e79b
 
 - kind: assertionEdit
-- reason: a cook may hold ten timers, a refused start gives back its Undo and is told, and a start takes only its own offer’s Undo. A refused start now also says its recipe and its step.
+- reason: a cook may hold ten timers. A refused start gives back its Undo and is told. A start takes only its own offer’s Undo. A refused start now also says its recipe and its step.
 - coverage: these files. The limit rows use nine filler timers and expect the eleventh to be refused.
 - reviewer: qse
 
 TEST-CHANGE: `packages/apps/commise/features/cooking/src/timer/__tests__/timerProviderCases.tsx` blob=9788bc108c2ca28686edec5807749d0184bc8d7a
 
 - kind: assertionEdit
-- reason: a cook may hold ten timers, a refused start gives back its Undo and is told, and a start takes only its own offer’s Undo.
+- reason: a cook may hold ten timers. A refused start gives back its Undo and is told. A start takes only its own offer’s Undo.
 - coverage: these files. The limit rows use nine filler timers and expect the eleventh to be refused.
 - reviewer: qse
 
 TEST-CHANGE: `packages/apps/commise/features/cooking/tests/__integration__/cookingTimer.integration.test.ts` blob=eda4761f4b5482cb1e0f84086e22fea11cfacf5e
 
 - kind: assertionEdit
-- reason: a cook may hold ten timers, a refused start gives back its Undo and is told, and a start takes only its own offer’s Undo.
+- reason: a cook may hold ten timers. A refused start gives back its Undo and is told. A start takes only its own offer’s Undo.
 - coverage: these files. The limit rows use nine filler timers and expect the eleventh to be refused.
 - reviewer: qse
 
@@ -283,20 +283,20 @@ TEST-CHANGE: `packages/apps/commise/features/cooking/src/timer/__tests__/exitMes
 TEST-CHANGE: `packages/apps/commise/features/cooking/src/__tests__/useCookingSessionScreen.test.tsx` blob=760814ab4e6b2d10c7e902f5df5fd48811210af8
 
 - kind: assertionEdit
-- reason: the screen note names the last timer when two or more hold it, and timers follow an edited recipe (R47, R56).
+- reason: the screen note names the last timer when two or more hold it. Timers follow an edited recipe (R47, R56).
 - coverage: these files.
 - reviewer: qse
 
 TEST-CHANGE: `packages/apps/commise/features/cooking/tests/__integration__/useCookingSessionScreen.integration.test.tsx` blob=810b775aba651475e601fc009e7730ea3c9a1b0f
 
 - kind: assertionEdit
-- reason: the screen note names the last timer when two or more hold it, and timers follow an edited recipe (R47, R56).
+- reason: the screen note names the last timer when two or more hold it. Timers follow an edited recipe (R47, R56).
 - coverage: these files.
 - reviewer: qse
 
 TEST-CHANGE: `packages/tools/repoGuards/__tests__/patternRegister.test.ts` blob=7782ea472f9d0cecada8cc9f31b772773dd2653c
 
 - kind: specialCase
-- reason: six parts of the dock are orchestration on a phone, where they read the room, and render on the web, where they only place their children.
+- reason: six parts of the dock are orchestration on a phone, where they read the room. They render on the web, where they only place their children.
 - coverage: the row still compares the list with the catalogue, so a part that joins or leaves turns it red.
 - reviewer: qse

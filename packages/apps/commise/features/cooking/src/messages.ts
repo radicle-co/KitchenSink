@@ -32,30 +32,14 @@ export interface CookingNavMessages {
     readonly nextA11y: string;
     /** Next on the last step. */
     readonly finish: string;
-    /** The filled action once every line is ticked (contains `{n}`). */
-    readonly startStep: string;
-    /** The one-line preview of the next step above the pair (contains `{n}`). */
-    readonly nextPreview: string;
 }
 
 /** A step and its lines. */
 interface CookingStepMessages {
-    /** "Line 1 of 3", shown only when a step has more than one line (contains `{current}` and `{total}`). */
-    readonly lineOf: string;
-    /** The collapsed record of ticked lines (each contains `{count}` or says one). */
-    readonly tickedSummary: PluralText;
-    /** The control that opens the ticked lines. */
-    readonly show: string;
-    /** The polite announcement on a step change, with the focus line (contains `{current}`, `{total}` and `{line}`). */
-    readonly announce: string;
-    /** The same when every line is ticked and there is no focus line to read (contains `{current}` and `{total}`). */
-    readonly announceNoLine: string;
     /**
      * Under the step when the cook scales the recipe (contains `{base}` and `{servings}`). Plain text, no link inside.
      */
     readonly scaleNote: string;
-    /** The quiet button under the scale note that opens the ingredients list. Its name is this label. */
-    readonly scaleNoteOpen: string;
     /** The offer to time a step (contains `{duration}`). */
     readonly timeOffer: string;
 }
@@ -72,12 +56,6 @@ interface CookingIngredientsMessages {
     readonly cleared: string;
 }
 
-/** Next coming: every line of the step is ticked. */
-interface CookingNextMessages {
-    /** The overline above the filled action (contains `{n}`). */
-    readonly upNext: string;
-}
-
 /** Done. */
 interface CookingDoneMessages {
     /** The heading: one form for a one-step recipe, and the other with `{count}` steps. */
@@ -88,8 +66,12 @@ interface CookingDoneMessages {
     readonly screenOff: string;
     /** Said instead while a timer holds the screen on (contains `{label}`). */
     readonly screenOnTimer: string;
+    /** Said when two or more timers hold the screen on. */
+    readonly screenOnTimers: string;
     /** The filled action. */
     readonly backToRecipe: string;
+    /** Where the full words have no room. */
+    readonly backToRecipeShort: string;
     /** The quiet action. */
     readonly cookAgain: string;
 }
@@ -240,14 +222,24 @@ interface CookingAddTimerMessages {
     readonly secondsUnit: string;
 }
 
-/** What cooking mode says on the way out while a timer of this recipe is still counting or paused. */
+/** What cooking mode says on the way out while timers of this recipe are still counting or paused. */
 interface CookingExitMessages {
-    /** A running timer (contains `{label}`). It says where the timer rings, so each platform has its own sentence. */
-    readonly timerRunningWeb: string;
-    /** The same on the phone: the timer rings only while the app is on screen (contains `{label}`). */
-    readonly timerRunningNative: string;
+    /** A running timer (contains `{label}`). It says where the timer rings. */
+    readonly timerRunning: string;
     /** A paused timer (contains `{label}`). */
     readonly timerPaused: string;
+    /** Two or more paused timers and none running (contains `{count}`). */
+    readonly timersPaused: string;
+    /** Two or more running timers and none paused (contains `{running}` and `{rings}`). */
+    readonly onlyRunning: string;
+    /** Running and paused timers together (contains `{running}`, `{paused}` and `{rings}`). */
+    readonly runningAndPaused: string;
+    /** The `{running}` part (contains `{count}`). */
+    readonly runningCount: PluralText;
+    /** The `{paused}` part (contains `{count}`). */
+    readonly pausedCount: PluralText;
+    /** The `{rings}` part: it agrees with the number of running timers. */
+    readonly rings: PluralText;
 }
 
 /** Every string the cooking surface says. */
@@ -256,7 +248,6 @@ export interface CookingMessages {
     readonly nav: CookingNavMessages;
     readonly step: CookingStepMessages;
     readonly ingredients: CookingIngredientsMessages;
-    readonly next: CookingNextMessages;
     readonly done: CookingDoneMessages;
     readonly loading: CookingLoadingMessages;
     readonly error: CookingErrorMessages;
@@ -286,18 +277,10 @@ export const cookingMessages: LocalizedMessages<CookingMessages> = {
             next: 'Next step',
             nextA11y: 'Next step, step {n}',
             finish: 'Finish',
-            startStep: 'Start step\u00a0{n}',
-            nextPreview: 'Next · step\u00a0{n}',
         },
         step: {
-            lineOf: 'Line\u00a0{current} of {total}',
-            tickedSummary: { one: 'You ticked 1 line', other: 'You ticked {count} lines' },
-            show: 'Show',
-            announce: 'Step {current} of {total}. {line}',
-            announceNoLine: 'Step {current} of {total}.',
             scaleNote:
                 'The steps give amounts for {base}. You\u2019re making {servings}, so use the amounts in Ingredients.',
-            scaleNoteOpen: 'Open ingredients',
             timeOffer: 'Time {duration}',
         },
         ingredients: {
@@ -309,15 +292,14 @@ export const cookingMessages: LocalizedMessages<CookingMessages> = {
             clear: 'Clear ticks',
             cleared: 'Ticks cleared',
         },
-        next: {
-            upNext: 'Up next · step\u00a0{n}',
-        },
         done: {
             title: { one: 'All done', other: 'All {count} steps done' },
             enjoy: '{recipe}. Enjoy it.',
             screenOff: 'The screen can turn off again.',
             screenOnTimer: 'The screen stays on until your {label} timer ends.',
+            screenOnTimers: 'The screen stays on until your last timer ends.',
             backToRecipe: 'Back to the recipe',
+            backToRecipeShort: 'Back to recipe',
             cookAgain: 'Cook it again',
         },
         loading: {
@@ -371,9 +353,17 @@ export const cookingMessages: LocalizedMessages<CookingMessages> = {
             cancelled: '{label} timer cancelled',
         },
         exit: {
-            timerRunningWeb: 'Your {label} timer keeps running. It rings only while this tab is open.',
-            timerRunningNative: 'Your {label} timer keeps running. It rings only while Commise is on screen.',
+            timerRunning: 'Your {label} timer keeps running. It rings only in cooking mode.',
             timerPaused: 'Your {label} timer is paused. Open cooking mode to start it again.',
+            timersPaused: 'Your {count} timers are paused. Open cooking mode to start them again.',
+            onlyRunning: '{running}. {rings}',
+            runningAndPaused: '{running}, and {paused}. {rings}',
+            runningCount: { one: '{count} timer keeps running', other: '{count} timers keep running' },
+            pausedCount: { one: '{count} is paused', other: '{count} are paused' },
+            rings: {
+                one: 'It rings only in cooking mode.',
+                other: 'They ring only in cooking mode.',
+            },
         },
         duration: {
             hoursMinutes: '{h} h {m}',

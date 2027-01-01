@@ -1,7 +1,7 @@
 /**
- * @module CookingIngredientsColumn — the cooking ingredients list pinned as the column on the left (L2 and L3).
+ * @module CookingIngredientsColumn — the cooking ingredients list pinned as the column beside the step.
  * It heads the list with the title, which the list does not draw. It has no close and no Done, because it is always
- * open. It sets no width: the two-column layout's slot owns it (`INGREDIENTS_COLUMN`), so the column fills the slot.
+ * open. It sets no width: `CookingAside` owns it, so the column fills the slot.
  */
 import { Text } from '@commise/ui/text';
 import type { FC } from 'react';

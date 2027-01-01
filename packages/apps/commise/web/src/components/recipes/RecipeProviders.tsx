@@ -26,7 +26,7 @@
  *     asks for neither, and the enforced provider order lives in one place rather than in every caller.
  */
 import { useAuth, useClerk } from '@clerk/nextjs';
-import { createAlarmSound, TimerProvider } from '@commise/features-cooking/web';
+import { TimerProvider } from '@commise/features-cooking/web';
 import { useDeviceSessionScope } from '@commise/features-recipes';
 import { RecipeServicesTree, useRecipeServiceClients } from '@commise/features-recipes/session';
 import { createAppQueryClient } from '@commise/query';
@@ -45,16 +45,13 @@ import { useCallback, useMemo, useState } from 'react';
 import type { ReactElement, ReactNode } from 'react';
 
 import { webMessages } from '@/i18n/messages';
-import { withBasePath } from '@/lib/basePath';
 import { webDeviceStore } from '@/components/recipes/deviceSession';
 import { webKeptSessionStore } from '@/components/recipes/keptSessionStore';
+import { useAlarmSoundOfCook } from '@/components/recipes/useAlarmSoundOfCook';
 import { webRecentSearchStore } from '@/lib/recentSearchStore';
 import { FOOD_SERVICE_BASE_URL } from '@/lib/foodServiceConfig';
 import { reportErrorToSentry } from '@/lib/sentryErrorReporter';
 import { RECIPE_SERVICE_BASE_URL } from '@/lib/recipeServiceConfig';
-
-/** The session's one alarm sound. Built here, once, so the instance a tap primes is the one that rings. */
-const alarmSound = createAlarmSound(withBasePath('/sounds/cookingAlarm.wav'), reportErrorToSentry);
 
 /**
  * Provide the recipe query client + service client to the subtree.
@@ -67,6 +64,7 @@ export function RecipeProviders({ children }: { readonly children: ReactNode }):
     const offline = useMessages(offlineNoticeMessages);
     const { chrome } = useMessages(webMessages).home;
     const { getToken, userId } = useAuth();
+    const alarmSound = useAlarmSoundOfCook(userId);
     // The one `IsomorphicClerk` for the provider's life: the token proxy reads its LIVE session on every mint.
     const clerk = useClerk();
 

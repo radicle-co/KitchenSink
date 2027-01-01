@@ -12,17 +12,30 @@ import type { FC } from 'react';
 import { YStack } from 'tamagui';
 
 import type { CookingLoadingProps } from './cookingViewProps.js';
+import { pageEdges } from './page/pageLayout.js';
+import { useCookingRoom } from './room/useCookingRoom.native.js';
 
 const BLOCK_HEIGHTS = [28, 24, 24] as const;
 
 /**
- * The native cooking loading body.
+ * The native cooking loading body. It stands where the step will.
  *
- * @componentKind render
+ * @pattern Policy — `pageLayout` gives the pads the step will have
+ *
+ * @componentKind orchestration
  */
-export const CookingLoading: FC<CookingLoadingProps> = ({ phase, label }) =>
-    phase === 'blank' ? null : (
-        <YStack gap="$4" paddingHorizontal="$4" paddingVertical="$3">
+export const CookingLoading: FC<CookingLoadingProps> = ({ phase, label }) => {
+    const { now, column } = pageEdges(useCookingRoom());
+
+    return phase === 'blank' ? null : (
+        <YStack
+            gap="$4"
+            paddingStart={now.start}
+            paddingEnd={now.end}
+            paddingVertical="$3"
+            width={column}
+            alignSelf={column === undefined ? undefined : 'center'}
+        >
             <YStack testID="cooking-loading-skeleton" aria-hidden gap="$3">
                 {BLOCK_HEIGHTS.map((height, index) => (
                     <YStack key={index} height={height} borderRadius="$sm" backgroundColor="$surfaceMuted" />
@@ -31,3 +44,4 @@ export const CookingLoading: FC<CookingLoadingProps> = ({ phase, label }) =>
             {phase === 'label' ? <LoadingNotice label={label} /> : null}
         </YStack>
     );
+};

@@ -1,11 +1,11 @@
 /**
- * @module useExitMessageWays — the ways out of cooking mode, each one first telling the cook that a timer of this
- * recipe is still going.
+ * @module useExitMessageWays — the ways out of cooking mode, each one first telling the cook that timers of this
+ * recipe are still going.
  *
  * @pattern Decorator — wraps the way out the route handed in and adds the message before it, leaving its contract alone
  */
 import { useSnackbar } from '@commise/ui/snackbar';
-import { useMessages } from '@commise/i18n/react';
+import { useLocale, useMessages } from '@commise/i18n/react';
 
 import type { CookingRecipe, CookingWays } from '../cookingViewProps.js';
 import { cookingMessages } from '../messages.js';
@@ -18,7 +18,6 @@ import { useTimerStore } from './useTimerStore.js';
  * @param ways - Where each way out goes.
  * @param recipeId - The route's recipe id.
  * @param recipe - The recipe once it is read, else `undefined`.
- * @param running - The sentence for a running timer: each platform says where it rings.
  * @returns The same ways. `onLeave` and `onHome` show the exit message first when there is one. `onEdit` is the
  *   caller's own function, since Edit keeps the cook in this recipe's work.
  * @throws {Error} When no `TimerProvider` or no `SnackbarHost` is above.
@@ -28,10 +27,10 @@ export function useExitMessageWays(
     ways: CookingWays,
     recipeId: string,
     recipe: Pick<CookingRecipe, 'id' | 'steps'> | undefined,
-    running: string,
 ): CookingWays {
     const copy = useMessages(cookingMessages);
     const store = useTimerStore();
+    const locale = useLocale();
     const snackbar = useSnackbar();
 
     const leaving = (way: () => void) => (): void => {
@@ -40,7 +39,7 @@ export function useExitMessageWays(
             recipeId,
             recipe,
             copy,
-            running,
+            locale,
             nowMs: Date.now(),
         });
 

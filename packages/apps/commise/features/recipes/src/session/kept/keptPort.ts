@@ -20,5 +20,22 @@ export interface KeptPort {
     subscribeExternal?(onChange: () => void): () => void;
 }
 
+/** This tab's place among the open tabs of one cook. */
+export interface KeptPresence {
+    /** Whether another open tab already held the name when this one joined. */
+    readonly heldElsewhere: boolean;
+    /** Gives the place up. Closing the tab does the same. */
+    readonly leave: () => void;
+}
+
+/** The port the kept session store needs: the key/value store, and who else has the app open. */
+export interface KeptSessionPort extends KeptPort {
+    /**
+     * Joins the open tabs under `name`, asking first who holds it, so a tab never counts itself. Resolves once the
+     * place is held. A platform with one process answers that nobody else is there.
+     */
+    joinPresence(name: string): Promise<KeptPresence>;
+}
+
 /** Runs `work` exclusively for `name`. */
 export type ExclusiveRunner = <T>(name: string, work: () => Promise<T>) => Promise<T>;

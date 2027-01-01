@@ -15,10 +15,12 @@
  * The timeout is a nudge, never the source of truth (KTD5). A phone may run it late or not at all, so the end of a
  * timer is always decided from the clock, and every `ring` is idempotent.
  *
- * @pattern Observer — `subscribe` for React, `onEnded` for the alarm and, later, a phone alert
+ * @pattern Observer — `subscribe` for React, `onEnded` for the alarm and, later, a phone alert, `onRefused` for the
+ *     words of a refused start or Undo
  * @pattern Adapter over TanStack's `focusManager` singleton, which each platform already drives (web from
  *     `visibilitychange`, mobile from `AppState`)
  * @pattern Command — every change is a `TimerCommand` the reducer applies
+ * @pattern Optimistic update with a compensating action — a refused `start` or `restore` is undone by `giveBack`
  */
 import { activeTimerOf, endsCookSession, type KeptSessionStore } from '@commise/features-recipes/session';
 import { focusManager } from '@tanstack/react-query';
@@ -62,18 +64,27 @@ type TimerCall = DistributiveOmit<
     'nowMs' | 'limit'
 >;
 
+/** A start or an Undo that did not take: this list is full, or the record refused it. */
+interface RefusedTimer {
+    readonly kind: 'start' | 'restore';
+    /** The id of the timer that was refused. */
+    readonly id: string;
+}
+
 /** The timer list of one session on this device. */
 export interface TimerStore {
     /** The state now. The same object until something changes, as `useSyncExternalStore` needs. */
     readonly getSnapshot: () => TimerState;
     /** Calls `listener` after every change. Returns the way to stop. */
     readonly subscribe: (listener: () => void) => () => void;
-    /** Starts a timer. Returns its id, or `undefined` when the list is full (nothing changes and nothing shows). */
+    /** Starts a timer. Returns its id, or `undefined` when the list is full: no timer starts, and `onRefused` is told. */
     readonly start: (timer: StartTimer) => string | undefined;
     /** Applies one command at the clock now. */
     readonly command: (call: TimerCall) => void;
     /** Calls `listener` once for each timer run that ends. Returns the way to stop. */
     readonly onEnded: (listener: (event: TimerEvent) => void) => () => void;
+    /** Calls `listener` for each refused start or Undo, after the list shows the result. Returns the way to stop. */
+    readonly onRefused: (listener: (refusal: RefusedTimer) => void) => () => void;
     /** Tells the store who is signed in (Clerk's `userId`): a change of cook ends the session. */
     readonly observeCook: (subject: string | null | undefined) => void;
     /**
@@ -106,6 +117,8 @@ export function createTimerStore(initial: TimerState = NO_TIMER, kept?: KeptSess
     const labels = new Map<string, TimerLabel>();
     /** Each (id, run) already told, or found ringing or ended-away by a reload. */
     const told = new Set<string>();
+    /** Goes up when the cook changes, so a refusal that arrives afterwards gives nothing back to the next one. */
+    let session = 0;
     /** Writes started and not yet answered: the record is not read back while one is. */
     let inFlight = 0;
     /** Whether the first ready record of this cook has been read: that read is the quiet one. */
@@ -115,6 +128,13 @@ export function createTimerStore(initial: TimerState = NO_TIMER, kept?: KeptSess
     let connected = false;
     const changed = new Set<() => void>();
     const ended = new Set<(event: TimerEvent) => void>();
+    const refused = new Set<(refusal: RefusedTimer) => void>();
+
+    function tellRefused(refusal: RefusedTimer): void {
+        for (const listener of refused) {
+            listener(refusal);
+        }
+    }
 
     /** One timeout, at the earlier of a minute and the earliest end. Cleared and set again after every change. */
     function arm(): void {
@@ -157,7 +177,11 @@ export function createTimerStore(initial: TimerState = NO_TIMER, kept?: KeptSess
             }
 
             if (moved && command.kind !== 'discardUndo') {
-                persist(command, undoBefore);
+                // A refused command is not sent, or the record could take what the cook was told it did not. Its ring is.
+                const sent: TimerCommand =
+                    result.refused === undefined ? command : { kind: 'ring', nowMs: command.nowMs };
+
+                persist(sent, undoBefore, result.state.undo);
             }
         }
 
@@ -174,14 +198,15 @@ export function createTimerStore(initial: TimerState = NO_TIMER, kept?: KeptSess
             return undefined;
         }
 
-        return {
-            timers: snapshot.doc.timers.map((timer) => {
-                const active = activeTimerOf(timer);
+        const timers = snapshot.doc.timers.map((timer) => {
+            const active = activeTimerOf(timer);
 
-                return { ...active, label: labels.get(active.id) };
-            }),
-            undo: state.undo,
-        };
+            return { ...active, label: labels.get(active.id) };
+        });
+        // The record wins: a timer it holds, say one that rang before this tab's cancel reached it, is not also held.
+        const ids = new Set(timers.map((timer) => timer.id));
+
+        return { timers, undo: state.undo.filter((held) => !ids.has(held.id)) };
     }
 
     /** Publishes `next` when it differs from what is held, and tells the listeners that the state changed. */
@@ -234,25 +259,59 @@ export function createTimerStore(initial: TimerState = NO_TIMER, kept?: KeptSess
         }
     }
 
+    /**
+     * After a refused start or restore: its timer leaves the list and the Undos it took are back, in one publish.
+     * Two held Undos can then carry one number, until a restore gives one of them a new one.
+     *
+     * @sideEffect Publishes the new state, so the listeners run.
+     */
+    function giveBack(id: string, taken: readonly HeldTimer[]): void {
+        const held = new Set(state.undo.map((timer) => timer.id));
+
+        publish({
+            timers: state.timers.filter((timer) => timer.id !== id),
+            undo: [...state.undo, ...taken.filter((timer) => !held.has(timer.id))],
+        });
+    }
+
     /** Writes one applied command through to the record, then reads the record back once nothing is in flight. */
-    function persist(command: TimerCommand, undo: HeldTimer | undefined): void {
+    function persist(command: TimerCommand, undo: readonly HeldTimer[], after: readonly HeldTimer[]): void {
         if (kept === undefined) {
             return;
         }
 
+        // The Undos the command took, to give back if the record refuses it.
+        const stayed = new Set(after.map((timer) => timer.id));
+        const taken = undo.filter((timer) => !stayed.has(timer.id));
+
         inFlight += 1;
+        const sentIn = session;
 
         void (async (): Promise<void> => {
             try {
                 const outcome = await kept.dispatch({ type: 'timer', command, undo });
 
-                if (outcome.kind === 'refused') {
-                    // The record refused the command (it is full, or the length is past 24 h): this tab's copy was
-                    // stale, so read the record as it is. The cook keeps the Undo, to free a slot and try again.
-                    if (command.kind === 'restore' && state.undo === undefined) {
-                        publish({ ...state, undo });
+                // The record refused the command (it is full, or the length is past 24 h): the cook keeps the Undo, to
+                // free a slot and try again. A timer the cook has since ended or cancelled is not spoken of, and a
+                // restored one then gives nothing back.
+                if (
+                    outcome.kind === 'refused' &&
+                    sentIn === session &&
+                    (command.kind === 'restore' || command.kind === 'start')
+                ) {
+                    const listed = state.timers.some((timer) => timer.id === command.id);
+
+                    if (listed || command.kind === 'start') {
+                        giveBack(command.id, taken);
                     }
 
+                    if (listed) {
+                        tellRefused({ kind: command.kind, id: command.id });
+                    }
+                }
+
+                // Nothing was written, so this tab's copy was stale (another tab got there first): read the record.
+                if (outcome.kind !== 'applied') {
                     await kept.reread();
                 }
             } finally {
@@ -280,11 +339,12 @@ export function createTimerStore(initial: TimerState = NO_TIMER, kept?: KeptSess
             }
         }
 
-        if (state.undo !== undefined) {
-            apply({ kind: 'discardUndo', id: state.undo.id, nowMs }, true);
+        for (const held of state.undo) {
+            apply({ kind: 'discardUndo', id: held.id, nowMs }, true);
         }
 
         // The next cook's record is read as a reload: nothing of this one is told or remembered.
+        session += 1;
         labels.clear();
         told.clear();
         hydrated = false;
@@ -300,14 +360,11 @@ export function createTimerStore(initial: TimerState = NO_TIMER, kept?: KeptSess
         start(timer) {
             const id = mintTimerId();
 
-            // S3a holds one timer, so a held Undo goes when a new timer starts (S6.U1 deletes this line).
-            if (state.undo !== undefined) {
-                apply({ kind: 'discardUndo', id: state.undo.id, nowMs: Date.now() });
-            }
-
             const result = apply({ kind: 'start', id, ...timer, limit: TIMER_LIMIT, nowMs: Date.now() });
 
             if (result.refused !== undefined) {
+                tellRefused({ kind: 'start', id });
+
                 return undefined;
             }
 
@@ -320,12 +377,21 @@ export function createTimerStore(initial: TimerState = NO_TIMER, kept?: KeptSess
         command(call) {
             const nowMs = Date.now();
 
-            apply(call.kind === 'restore' ? { kind: 'restore', limit: TIMER_LIMIT, nowMs } : { ...call, nowMs });
+            const result = apply(call.kind === 'restore' ? { ...call, limit: TIMER_LIMIT, nowMs } : { ...call, nowMs });
+
+            if (call.kind === 'restore' && result.refused !== undefined) {
+                tellRefused({ kind: 'restore', id: call.id });
+            }
         },
         onEnded(listener) {
             ended.add(listener);
 
             return () => ended.delete(listener);
+        },
+        onRefused(listener) {
+            refused.add(listener);
+
+            return () => refused.delete(listener);
         },
         observeCook(subject) {
             if (subject === undefined) {

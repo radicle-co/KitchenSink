@@ -1,9 +1,7 @@
 /**
- * The native cooking screen's ingredients wiring (T-015a): the top bar's Ingredients button, the scale note and the
- * sheet
- * at one column, the column and no button at two. The cook marks, the serving scale and the copy are the real ones;
- * only
- * the window is doubled, because the band is read from its width: 390 is one column, 900 is two (800 and wider).
+ * The native cooking screen's ingredients wiring (T-015a): the header's Ingredients button, the scale note and the sheet
+ * below the desktop edge, the column and no button at it. The cook marks, the serving scale and the copy are the real
+ * ones; only the window is doubled, because the room is read from it: 1024 wide, and 62 times the text.
  * Every control is found by its accessible name, which is what a screen reader reads.
  */
 import { useServingScale } from '@commise/features-recipes/cook';
@@ -11,6 +9,7 @@ import { render } from '@commise/ui/testing/tamagui';
 import { cleanup, fireEvent, renderHook, screen, within } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
+import { settle } from '../__fixtures__/settleKept.js';
 import { makeCookingRecipe } from '../__fixtures__/makeCookingRecipe.js';
 import { makeCookingWrapper } from '../__fixtures__/makeCookingWrapper.native.js';
 import { makeRecipeIngredientView } from '../__fixtures__/makeRecipeIngredientView.js';
@@ -39,7 +38,7 @@ const { Wrapper } = makeCookingWrapper();
 let counter = 0;
 
 /** A recipe with two ingredient lines and two steps, under a fresh id (the serving scale is keyed by recipe id). */
-function open(options: { readonly width: number; readonly servings?: number; readonly lines?: number }) {
+async function open(options: { readonly width: number; readonly servings?: number; readonly lines?: number }) {
     counter += 1;
     const id = `rec_native_screen_${String(counter)}`;
     const lines = options.lines ?? 2;
@@ -63,97 +62,112 @@ function open(options: { readonly width: number; readonly servings?: number; rea
 
     if (options.servings !== undefined) {
         renderHook(() => useServingScale(id, 2), { wrapper: Wrapper }).result.current.setServings(options.servings);
+        await settle();
+        await settle();
     }
 
-    return render(
+    const rendered = render(
         <Wrapper>
             <CookingScreen read={read} recipeId="r1" onLeave={vi.fn()} onEdit={vi.fn()} onHome={vi.fn()} />
         </Wrapper>,
     );
+    await settle();
+    await settle();
+
+    return rendered;
 }
 
 afterEach(() => {
     cleanup();
-    viewport.width = 390;
+    Object.assign(viewport, { width: 390, fontScale: 1 });
     window.sessionStorage.clear();
 });
 
+const column = () => screen.queryByRole('complementary', { name: 'Ingredients' });
+
 describe('CookingScreen (native) ingredients: one column', () => {
-    it('offers Ingredients by its accessible name and draws no column', () => {
-        open({ width: 390 });
+    it('offers Ingredients by its accessible name and draws no column', async () => {
+        await open({ width: 390 });
 
         expect(screen.getByRole('button', { name: 'Ingredients' })).toBeTruthy();
-        expect(screen.queryByTestId('cooking-columns')).toBeNull();
+        expect(column()).toBeNull();
     });
 
-    it('opens the sheet from the top bar and closes it on the same step', () => {
-        open({ width: 390 });
+    it('opens the sheet from the header and closes it on the same step', async () => {
+        await open({ width: 390 });
 
-        fireEvent.click(screen.getByRole('button', { name: 'Ingredients' }));
+        await settle(() => fireEvent.click(screen.getByRole('button', { name: 'Ingredients' })));
         // The native sheet nests more than one dialog, so the open sheet is found by its one × close.
         expect(screen.getByRole('button', { name: 'Close ingredients' })).toBeTruthy();
 
-        fireEvent.click(screen.getByRole('button', { name: 'Close ingredients' }));
+        await settle(() => fireEvent.click(screen.getByRole('button', { name: 'Close ingredients' })));
 
         expect(screen.queryByRole('button', { name: 'Close ingredients' })).toBeNull();
         expect(screen.getByText('Step 1 of 2')).toBeTruthy();
     });
 
-    it('shows the scale note with its open button once the servings differ, and the button opens the sheet', () => {
-        open({ width: 390, servings: 4 });
+    it('shows the scale note once the servings differ, with nothing to press', async () => {
+        await open({ width: 390, servings: 4 });
 
         const note = screen.getByRole('note');
 
         expect(note.textContent).toContain('You’re making 4');
-        fireEvent.click(within(note).getByRole('button', { name: 'Open ingredients' }));
-
-        expect(screen.getByRole('button', { name: 'Close ingredients' })).toBeTruthy();
+        expect(within(note).queryByRole('button')).toBeNull();
     });
 
-    it('shows no scale note at the recipe servings', () => {
-        open({ width: 390 });
+    it('shows no scale note at the recipe servings', async () => {
+        await open({ width: 390 });
 
         expect(screen.queryByRole('note')).toBeNull();
     });
 
-    it('offers nothing to open on a recipe with no ingredients', () => {
-        open({ width: 390, lines: 0 });
+    it('offers nothing to open on a recipe with no ingredients', async () => {
+        await open({ width: 390, lines: 0 });
 
         expect(screen.queryByRole('button', { name: 'Ingredients' })).toBeNull();
     });
 });
 
 describe('CookingScreen (native) ingredients: two columns', () => {
-    it('draws the column beside the step, with no Ingredients button', () => {
-        open({ width: 800 });
+    it('draws the column beside the step from 1024, with no Ingredients button', async () => {
+        await open({ width: 1024 });
 
-        const slot = screen.getByTestId('cooking-ingredients-slot');
+        const slot = screen.getByRole('complementary', { name: 'Ingredients' });
 
         expect(within(slot).getByRole('checkbox', { name: /flour/u })).toBeTruthy();
         expect(screen.queryByRole('button', { name: 'Ingredients' })).toBeNull();
-        expect(within(screen.getByTestId('cooking-step-slot')).getByText('Step 1 of 2')).toBeTruthy();
+        expect(screen.getByText('Step 1 of 2')).toBeTruthy();
     });
 
     // P60: no Clear ticks without its Undo, and the Undo's outlet is not on main yet.
-    it('draws no Clear ticks after a line is ticked', () => {
-        open({ width: 900 });
+    it('draws no Clear ticks after a line is ticked', async () => {
+        await open({ width: 1200 });
 
-        const slot = screen.getByTestId('cooking-ingredients-slot');
+        const slot = screen.getByRole('complementary', { name: 'Ingredients' });
 
-        fireEvent.click(within(slot).getByRole('checkbox', { name: /flour/u }));
+        await settle(() => fireEvent.click(within(slot).getByRole('checkbox', { name: /flour/u })));
 
         expect(within(slot).getByRole('checkbox', { name: /flour/u }).getAttribute('aria-checked')).toBe('true');
         expect(screen.queryByRole('button', { name: 'Clear ticks' })).toBeNull();
     });
 
-    it('is one column at 799', () => {
-        open({ width: 799 });
+    it.each([
+        { width: 1023, fontScale: 1, wide: false },
+        { width: 1279, fontScale: 2, wide: false },
+        // 62 times the text decides at twice its size, up to the cap on what a phone draws.
+        { width: 1984, fontScale: 2, wide: true },
+    ])(
+        'is a column from the edge only, at $width and $fontScale times the text',
+        async ({ width, fontScale, wide }) => {
+            viewport.fontScale = fontScale;
+            await open({ width });
 
-        expect(screen.queryByTestId('cooking-columns')).toBeNull();
-    });
+            expect(column() !== null).toBe(wide);
+        },
+    );
 
-    it('keeps the scale note but draws no open button, because the column is in view', () => {
-        open({ width: 900, servings: 4 });
+    it('keeps the scale note beside the column, with nothing to press', async () => {
+        await open({ width: 1200, servings: 4 });
 
         const note = screen.getByRole('note');
 

@@ -43,7 +43,10 @@ import { useSurfaceTone } from '../surfaceTone/surfaceToneContext.js';
 import { useFocusRequest } from '../focusRequest/useFocusRequest.js';
 import { useFocusTarget } from '../focusRequest/useFocusTarget.js';
 import { Icon } from '../icon/Icon.native.js';
+import { Elevated } from '../elevation/Elevated.native.js';
 import { Spinner } from '../spinner/Spinner.native.js';
+import { FONT_SCALE_CAP } from '../text/fontScaleCap.js';
+import { useTextScale } from '../text/useTextScale.native.js';
 import { touchFloor } from '../layout/touchFloor.native.js';
 import type { Role } from '../tokens/colors.js';
 import { useTheme } from '../theme/useTheme.native.js';
@@ -66,6 +69,8 @@ const GLYPH: Readonly<Record<ButtonSurface, Role>> = {
     secondary: 'ink',
     ghost: 'actionText',
     quiet: 'actionText',
+    soft: 'onActionSoft',
+    raised: 'onActionSoft',
     destructiveInline: 'dangerText',
     destructiveConfirm: 'onAction',
 };
@@ -128,13 +133,18 @@ export const Button: FC<ButtonProps> = (props) => {
     // A busy or refused control is also disabled so an in-flight action cannot be double-fired; a disabled `Pressable`
     // keeps screen-reader focus on device, so native needs no web-style focus guard.
     const inactive = disabled || busy || refused;
-    const height = visualHeightOf(size);
-    const geometry: ViewStyle = { minHeight: height, borderRadius: height / 2 };
+    // The size the text is drawn at: a phone stops growing it here.
+    const height = visualHeightOf(size, Math.min(useTextScale(), FONT_SCALE_CAP));
+    const geometry: ViewStyle = {
+        minHeight: height,
+        borderRadius: height / 2,
+        ...(children === null ? { width: height, paddingHorizontal: 0 } : null),
+    };
 
     const glyph: ReactNode =
-        busy || icon !== undefined ? (
+        busy || (icon !== undefined && icon !== null) ? (
             <View style={styles.glyph} aria-hidden>
-                {busy || icon === undefined ? (
+                {busy || icon === undefined || icon === null ? (
                     <Spinner color={theme.colors[glyphRole]} scaleWith={{ role: BUTTON_LABEL_ROLE }} />
                 ) : (
                     <Icon
@@ -149,7 +159,7 @@ export const Button: FC<ButtonProps> = (props) => {
     const inner: ReactNode = (
         <>
             {iconPlacement === 'start' ? glyph : null}
-            <ButtonLabel surface={surface}>{children}</ButtonLabel>
+            {children === null ? null : <ButtonLabel surface={surface}>{children}</ButtonLabel>}
             {iconPlacement === 'end' ? glyph : null}
         </>
     );
@@ -165,12 +175,29 @@ export const Button: FC<ButtonProps> = (props) => {
                 styles.base,
                 geometry,
                 buttonSurfacePaint(theme, surface, containerTone, pressed && !inactive),
-                inactive ? styles.inactive : null,
+                inactive && surface !== 'raised' ? styles.inactive : null,
             ]}
         >
             {content}
         </View>
     );
+    // Only the raised tier casts a shadow, which is `Elevated`'s to draw: under the pill, with its shape and fill.
+    const lifted = (pressed: boolean): ReactNode =>
+        surface === 'raised' ? (
+            // A disabled button dims as a whole: the fill under the pill has its colour.
+            <Elevated
+                // Kept, so the dim never moves the pill into it (`nativeFlattenFlips.test.ts`).
+                collapsable={false}
+                level="sm"
+                borderRadius="$full"
+                backgroundColor="$backFill"
+                opacity={inactive ? dimmedOpacity : 1}
+            >
+                {pill(pressed)}
+            </Elevated>
+        ) : (
+            pill(pressed)
+        );
 
     return (
         <PressScale
@@ -188,9 +215,9 @@ export const Button: FC<ButtonProps> = (props) => {
             {/* `sm` draws below the touch floor, so a transparent frame carries the hit area around it. */}
             {({ pressed }) =>
                 height < touchFloor() ? (
-                    <View style={[styles.hitFrame, { minHeight: touchFloor() }]}>{pill(pressed)}</View>
+                    <View style={[styles.hitFrame, { minHeight: touchFloor() }]}>{lifted(pressed)}</View>
                 ) : (
-                    pill(pressed)
+                    lifted(pressed)
                 )
             }
         </PressScale>

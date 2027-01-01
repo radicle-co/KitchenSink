@@ -7,13 +7,16 @@ import type { StateNoticeProps } from '@commise/ui/state-notice';
 
 import type { CookingEntry } from './cookingEntry.js';
 import type { CookingRecipe, CookingScreenProps } from './cookingViewProps.js';
-import type { LoadingPhase } from './loadingPhase.js';
+import { framePhase, type LoadingPhase } from './loadingPhase.js';
 import type { CookingMessages } from './messages.js';
+
+/** A notice of cooking mode. Every one has a way out. */
+export type CookingNotice = StateNoticeProps & { readonly secondary: NonNullable<StateNoticeProps['secondary']> };
 
 /** What the read draws. */
 export type CookingEntryView =
     | { readonly kind: 'loading'; readonly phase: Exclude<LoadingPhase, 'slow'> }
-    | { readonly kind: 'notice'; readonly notice: StateNoticeProps }
+    | { readonly kind: 'notice'; readonly notice: CookingNotice }
     | { readonly kind: 'session'; readonly recipe: CookingRecipe };
 
 /** Inputs to {@link cookingEntryViewOf}: the entry rule's answer, the read it came from, the copy and where each action goes. */
@@ -25,7 +28,7 @@ export interface CookingEntryViewInput
 }
 
 /** The back action every load notice carries. */
-type BackAction = NonNullable<StateNoticeProps['secondary']>;
+type BackAction = CookingNotice['secondary'];
 
 /** A pending read that has been slow for 10 s is the load error; a slow draft redirect has no read to retry. */
 function loadingView(
@@ -46,7 +49,7 @@ function loadingView(
         };
     }
 
-    return { kind: 'loading', phase: phase === 'slow' ? 'label' : phase };
+    return { kind: 'loading', phase: framePhase(phase) };
 }
 
 /** A recipe with no steps: its owner is offered the editor, anyone else a plain way back. */

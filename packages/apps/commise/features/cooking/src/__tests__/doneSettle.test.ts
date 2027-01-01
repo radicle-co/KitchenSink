@@ -30,7 +30,7 @@ describe('useDoneSettled', () => {
         expect(result.current).toBe(true);
     });
 
-    it('is settled while the cook has not finished, so a step never waits', () => {
+    it('is settled for a screen that opens on a step, which never waits', () => {
         const { result } = renderHook(() => useDoneSettled(false));
 
         expect(result.current).toBe(true);
@@ -46,7 +46,13 @@ describe('useDoneSettled', () => {
         });
         expect(result.current).toBe(true);
 
+        // Back on step 1 stands where "Cook it again" did, so leaving Done starts the wait too.
         rerender({ finished: false });
+        expect(result.current).toBe(false);
+
+        act(() => {
+            vi.advanceTimersByTime(400);
+        });
         expect(result.current).toBe(true);
 
         rerender({ finished: true });

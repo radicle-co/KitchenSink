@@ -121,7 +121,7 @@ describe('FinishChoice', () => {
         render(<FinishChoice words="2 timers still running">{null}</FinishChoice>);
         const classes = screen.getByRole('heading', { name: '2 timers still running' }).className.split(' ');
 
-        expect(classes).toEqual(expect.arrayContaining(['focus:outline-none', 'focus-visible:ring-2']));
+        expect(classes).toEqual(expect.arrayContaining(['rounded-sm', 'focus:outline-none', 'focus-visible:ring-2']));
     });
 });
 

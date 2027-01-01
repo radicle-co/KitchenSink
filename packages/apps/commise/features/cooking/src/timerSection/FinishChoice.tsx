@@ -14,7 +14,7 @@ export const FinishChoice: FC<FinishChoiceProps> = ({ words, children }) => (
     <div className="flex flex-col gap-[8px]">
         <h2
             tabIndex={-1}
-            className={`rounded-md text-body-strong text-ink focus:outline-none ${FOCUS_RING_CLASS.offset}`}
+            className={`rounded-sm text-body-strong text-ink focus:outline-none ${FOCUS_RING_CLASS.offset}`}
             {...useTimerFocus(TIMER_FINISH_FOCUS_ID)}
         >
             {words}

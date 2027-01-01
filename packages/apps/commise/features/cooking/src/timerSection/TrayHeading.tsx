@@ -16,7 +16,7 @@ export const TrayHeading: FC<TrayHeadingProps> = ({ heading, close, closeBleed }
     <div className="flex min-h-[48px] items-center justify-between gap-[12px]">
         <h2
             tabIndex={-1}
-            className={`rounded-md text-card-title text-ink-soft focus:outline-none ${FOCUS_RING_CLASS.offset}`}
+            className={`rounded-sm text-card-title text-ink-soft focus:outline-none ${FOCUS_RING_CLASS.offset}`}
             {...useTimerFocus(TIMER_TRAY_HEADING_FOCUS_ID)}
         >
             {heading}

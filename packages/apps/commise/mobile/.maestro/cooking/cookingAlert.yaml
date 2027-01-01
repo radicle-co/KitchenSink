@@ -30,7 +30,8 @@ appId: ${APP_ID}
           platform: Android
       commands:
           - assertVisible: 'On(\. An alert.*)?'
-- waitForAnimationToEnd
+# The picture is taken only once the app is back in front, not straight after the launch.
+- assertVisible: 'Food data sources'
 - takeScreenshot: cookingAlert_rowOn
 - tapOn: 'Home'
 

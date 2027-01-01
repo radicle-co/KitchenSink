@@ -237,21 +237,21 @@ describe('create — what copy-forward must not disturb', () => {
         expect(dal.markLinesFailedRetryable).toHaveBeenCalledWith(JOB_ID, [1]);
     });
 
-    it('logs a failed lookup without the values of its statement', async () => {
+    it('hands the logger the error itself when the lookup fails', async () => {
         const warned = vi.spyOn(Logger.prototype, 'warn').mockImplementation(() => undefined);
         const dal = makeDal();
-        dal.findCopyForwardCandidates.mockRejectedValueOnce(
-            new DrizzleQueryError('select 1 from "recipe_parse_lines" where "owner" = $1', ['zanzibar-quince']),
-        );
+        const failed = new DrizzleQueryError('select 1 from "recipe_parse_lines" where "owner" = $1', [
+            'zanzibar-quince',
+        ]);
+        dal.findCopyForwardCandidates.mockRejectedValueOnce(failed);
 
         try {
             await new ParseJobsService(dal, makeQueue()).create(COOK, FLOUR);
 
-            const said = warned.mock.calls.flat().join('\n');
-
-            expect(said).toContain('copy-forward lookup failed');
-            expect(said).toContain('from "recipe_parse_lines"');
-            expect(said).not.toContain('zanzibar-quince');
+            expect(warned.mock.calls).toContainEqual([
+                expect.stringContaining('copy-forward lookup failed'),
+                { error: failed },
+            ]);
         } finally {
             warned.mockRestore();
         }

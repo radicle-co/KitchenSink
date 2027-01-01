@@ -125,7 +125,6 @@ import { RecipeDetailAssembler } from './recipeDetail.assembler.js';
 import { IngredientLinePlanner } from './ingredientLine.planner.js';
 import { ingredientNamesText } from './domain/ingredientNamesText.js';
 import { verificationFoodNameOf } from './domain/lineVerification.js';
-import { reportableStack } from '../database/postgresError.js';
 
 /** Identities by lookup id, as the planner or the identity reader derived them. */
 type LineIdentities = ReadonlyMap<string, IngredientLineIdentity>;
@@ -1157,7 +1156,7 @@ export class RecipesService {
             this.logger.error(
                 `failed to enqueue ${requests.length} verification request(s) for recipe ${recipeId}; ` +
                     'the lines publish unverified, which is the behaviour that predates the gate',
-                reportableStack(error),
+                { error },
             );
         }
     }
@@ -1187,7 +1186,7 @@ export class RecipesService {
             (error) =>
                 this.logger.warn(
                     `recipe ${recipeId}: verdict dedup read failed; asking about all ${String(requests.length)} line(s)`,
-                    reportableStack(error),
+                    { error },
                 ),
         );
     }

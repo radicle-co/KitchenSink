@@ -116,7 +116,6 @@ import { isParseJobExpired } from './domain/parseJobExpiry.js';
 import { RECIPE_LINE_VERIFICATIONS_DAL } from './recipes.tokens.js';
 import { withoutVerdictsOnRecord } from './verdictDedup.js';
 import { VERIFICATION_QUEUE, type VerificationQueuePort } from './verification.queue.js';
-import { reportableStack } from '../database/postgresError.js';
 
 /** DI token for the match store — provided by `RecipesModule` over the shared Drizzle client. */
 export const PARSE_JOB_MATCHES_DAL = 'PARSE_JOB_MATCHES_DAL';
@@ -541,7 +540,7 @@ export class MatchProposalService {
             this.reportUnmade(report);
         } catch (error) {
             // Observability must not become an availability dependency.
-            this.logger.warn(`parse-job ${jobId}: the unmade-proposals report failed`, reportableStack(error));
+            this.logger.warn(`parse-job ${jobId}: the unmade-proposals report failed`, { error });
         }
     }
 
@@ -640,7 +639,7 @@ export class MatchProposalService {
             onTierFailure: (tier, error) =>
                 this.logger.warn(
                     `Proposal tier '${tier}' failed for a paste line; the line is matched on a later call.`,
-                    reportableStack(error),
+                    { error },
                 ),
         });
 
@@ -710,7 +709,7 @@ export class MatchProposalService {
         } catch (error) {
             this.logger.warn(
                 'The lexical shortlist could not be read beside a settled proposal; the line is matched later.',
-                reportableStack(error),
+                { error },
             );
 
             return undefined;
@@ -867,7 +866,7 @@ export class MatchProposalService {
                 (error) =>
                     this.logger.warn(
                         `parse-job ${jobId}: verdict dedup read failed; asking about all ${String(owed.length)} proposal(s)`,
-                        reportableStack(error),
+                        { error },
                     ),
             ),
         );
@@ -925,7 +924,7 @@ export class MatchProposalService {
             this.logger.warn(
                 `parse-job ${jobId}: verification enqueue failed for ${String(lost.length)} of ` +
                     `${String(toSend.length)} proposal(s); their claims are released for the next call`,
-                reportableStack(error),
+                { error },
             );
             await this.releaseWithinCap(jobId, lost);
         }
@@ -946,7 +945,7 @@ export class MatchProposalService {
                 this.logger.warn(
                     `parse-job ${jobId}: releasing ${String(claims.length)} claim(s) failed; they are taken again after ` +
                         'the queue’s delivery bound',
-                    reportableStack(error),
+                    { error },
                 );
             }
         }
@@ -960,7 +959,7 @@ export class MatchProposalService {
             this.logger.warn(
                 `parse-job ${jobId}: releasing ${String(claims.length)} claim(s) failed; they are taken again after ` +
                     'the queue’s delivery bound',
-                reportableStack(error),
+                { error },
             );
         }
     }

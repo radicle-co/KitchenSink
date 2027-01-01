@@ -622,21 +622,19 @@ describe('MatchProposalService.propose — the stored key is the key of the mess
 });
 
 describe('MatchProposalService.propose — an outage is never a stored no-match', () => {
-    it('logs a tier’s failed statement without its values', async () => {
+    it('hands the logger the error itself when a tier fails', async () => {
         const warned = vi.spyOn(Logger.prototype, 'warn').mockImplementation(() => undefined);
         const { service, chain } = setup();
 
-        chain.curated.mockRejectedValueOnce(
-            new DrizzleQueryError('select 1 from "resolution_mappings" where "key" = $1', ['zanzibar-quince']),
-        );
+        const failed = new DrizzleQueryError('select 1 from "resolution_mappings" where "key" = $1', [
+            'zanzibar-quince',
+        ]);
+        chain.curated.mockRejectedValueOnce(failed);
 
         try {
             await service.propose(COOK, CALLER, JOB);
 
-            const said = warned.mock.calls.flat().join('\n');
-
-            expect(said).toContain('from "resolution_mappings"');
-            expect(said).not.toContain('zanzibar-quince');
+            expect(warned.mock.calls.map((call) => call.at(1))).toContainEqual({ error: failed });
         } finally {
             warned.mockRestore();
         }

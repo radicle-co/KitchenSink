@@ -1,4 +1,4 @@
-import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
+import { mkdtempSync, readFileSync, rmSync, statSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 
@@ -6,11 +6,13 @@ import { appendLedger } from '@kitchensink/e2e-plan/appendLedger';
 import { parseLedger, type LedgerEvent } from '@kitchensink/e2e-plan/runLedger';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
+import { makeFakeAdapter } from '../__fixtures__/fakeAdapter.js';
 import type { LanePlatform } from '../laneTypes.js';
 import { LockWaitAbortedError } from '../lockWaitAbortedError.js';
 import { RoomWaitAbortedError } from '../roomWaitAbortedError.js';
 import { createRunRecorder } from '../runRecorder.js';
-import { runTurns, type TurnRun } from '../turnRun.js';
+import { slotPlanOf, type SlotPlan } from '../slotPlan.js';
+import { runTurns, turnDeps, type TurnRun } from '../turnRun.js';
 
 const dirs: string[] = [];
 
@@ -124,5 +126,52 @@ describe('runTurns', () => {
 
         expect(await runTurns(given.input)).toBe(0);
         expect(given.log).toHaveBeenCalledWith('the run report was not printed: git gone');
+    });
+});
+
+describe('turnDeps — what one turn takes from its slot', () => {
+    /** Fakes that keep what each part was handed. */
+    const built = (platforms: readonly LanePlatform[]) => {
+        const root = mkdtempSync(path.join(tmpdir(), 'turnDeps-'));
+        const slots: SlotPlan[] = [];
+        const logs: string[] = [];
+        const deps = turnDeps(root, platforms, {
+            adapterFor: (platform, slot) => {
+                slots.push(slot);
+
+                return makeFakeAdapter([], platform);
+            },
+            startServices: (serviceLog) => {
+                logs.push(serviceLog('parseWorker'));
+
+                return Promise.resolve({ resetLanes: () => Promise.resolve(), stop: () => Promise.resolve() });
+            },
+            admit: (slot) => {
+                slots.push(slot);
+
+                return Promise.resolve({ kind: 'go' });
+            },
+        });
+
+        return { root, slots, logs, deps };
+    };
+
+    it.each([
+        [['android'], 'android', 'localMaestro.s2'],
+        [['ios'], 'ios', 'localMaestro'],
+        [['android', 'ios'], 'ios', 'localMaestro'],
+    ] as const)('hands the turn %j the slot %s everywhere', async (platforms, slot, folder) => {
+        const { root, slots, logs, deps } = built(platforms);
+
+        deps.adapterFor('ios');
+        await deps.startServices();
+        await deps.admit?.();
+
+        expect(deps.stateDir).toBe(path.join(root, folder));
+        expect(slots).toEqual([slotPlanOf(slot), slotPlanOf(slot)]);
+        expect(logs).toEqual([path.join(root, folder, 'service.parseWorker.log')]);
+        // It holds lane fixtures, so it is the owner's only.
+        expect(statSync(deps.stateDir).mode & 0o777).toBe(0o700);
+        rmSync(root, { recursive: true, force: true });
     });
 });

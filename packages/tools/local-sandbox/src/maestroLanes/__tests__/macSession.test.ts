@@ -7,6 +7,7 @@ import ts from 'typescript';
 import { describe, expect, it } from 'vitest';
 
 import { MacSession, macPathsOf, type MacShell } from '../macSession.js';
+import { slotPlanOf, type SlotId } from '../slotPlan.js';
 
 interface Call {
     readonly command: string;
@@ -89,6 +90,7 @@ const make = (
     env: Record<string, string | undefined> = { LOCAL_MAESTRO_IOS_HOST: 'me@mac' },
     sleeps: number[] = [],
     replyMs = 0,
+    slot: SlotId = 'ios',
 ) => {
     let clock = 0;
     const timed: MacShell = {
@@ -103,6 +105,7 @@ const make = (
     return new MacSession({
         shell: timed,
         env,
+        slot: slotPlanOf(slot),
         repoRoot: '/repo',
         now: () => clock,
         sleep: (ms) => {
@@ -407,10 +410,62 @@ describe('MacSession', () => {
     });
 });
 
+describe('MacSession on two slots', () => {
+    /** What one slot's session writes and syncs, after open() and a flow sync. */
+    const opened = async (slot: SlotId) => {
+        const rec = recorder();
+        const session = make(rec.shell, undefined, [], 0, slot);
+        // One run id for both, so only the slot can keep their trees apart.
+        await session.open({ runId: 'localMaestro', stateDir: `/s-${slot}`, repoRoot: '/repo' });
+        await session.syncFlows();
+        const config = rec.files.get(`/s-${slot}/ssh.conf`) ?? '';
+
+        return {
+            controlPath: /ControlPath (.+)/u.exec(config)?.[1] ?? '',
+            synced: rec.calls.find((c) => c.command === 'rsync')?.args.at(-1) ?? '',
+            scripts: rec.calls.filter((c) => c.command === 'scp').map((c) => c.args.at(-1) ?? ''),
+            laneHome: session.shimEnv(1)['KS_MAC_LANE_HOME'],
+        };
+    };
+
+    it('shares no control socket, synced tree, lane script or lane HOME', async () => {
+        const ios = await opened('ios');
+        const android = await opened('android');
+
+        expect(ios.controlPath).toMatch(/ksIosCm-%C/u);
+        expect(android.controlPath).toMatch(/ksIosCm-s2-%C/u);
+        expect(ios.synced).toBe('me@mac:ksIos/run/localMaestro/mobile/.maestro/');
+        expect(android.synced).toBe('me@mac:ksIos/run.s2/localMaestro/mobile/.maestro/');
+        expect(android.scripts).toEqual([
+            'me@mac:ksIos/lane.s2/laneHost.sh',
+            'me@mac:ksIos/lane.s2/androidLaneHost.sh',
+        ]);
+        expect(android.laneHome).toBe('/Users/x/ksIos/lanes.s2/lane1');
+        expect(ios.laneHome).toBe('/Users/x/ksIos/lanes/lane1');
+    });
+
+    it("runs every lane script command from the android slot's own folder", async () => {
+        const rec = recorder({
+            'laneHost.sh facts': 'ncpu 14\nmemsize 100\nloadavg { 1 1 1 }\nSystem-wide memory free percentage: 50%\n',
+        });
+        const session = make(rec.shell, undefined, [], 0, 'android');
+        await session.facts();
+        await session.open(run);
+        await session.laneHost('erase', 'x');
+        await session.androidLaneHost('reap');
+
+        const named = rec.calls.map((c) => c.args.join(' ')).filter((line) => line.includes('ksIos/lane'));
+
+        expect(named.filter((line) => line.includes('LaneHost.sh') || line.includes('laneHost.sh'))).not.toEqual([]);
+        expect(named.filter((line) => /ksIos\/lane\//u.test(line))).toEqual([]);
+        expect(named.every((line) => line.includes('ksIos/lane.s2'))).toBe(true);
+    });
+});
+
 describe('macPathsOf — the one builder of Mac paths', () => {
     /** Rewritten on purpose (CL-MACLOCK): the iOS app moved to ksIos/apps/ios/<key>, a folder no old script writes. */
     it('builds every path under the Mac HOME when it knows it', () => {
-        const paths = macPathsOf('/Users/x');
+        const paths = macPathsOf(slotPlanOf('ios'), '/Users/x');
 
         expect(paths.laneHome(2)).toBe('/Users/x/ksIos/lanes/lane2');
         expect(paths.runTree('r1')).toBe('/Users/x/ksIos/run/r1');
@@ -422,7 +477,7 @@ describe('macPathsOf — the one builder of Mac paths', () => {
 
     /** Rewritten on purpose (CL-MACLOCK): the iOS app moved to ksIos/apps/ios/<key>, a folder no old script writes. */
     it('builds the same paths relative to HOME for a command that runs there', () => {
-        const paths = macPathsOf();
+        const paths = macPathsOf(slotPlanOf('ios'));
 
         expect(paths.iosApp('abc')).toBe('ksIos/apps/ios/abc');
         expect(paths.androidApp('abc')).toBe('ksIos/apps/android/abc');

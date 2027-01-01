@@ -17,10 +17,10 @@ import type { Env } from '@kitchensink/e2e-plan/stampRun';
 
 import { screenReadback, type AndroidAvd, type AndroidDevice } from './androidDevice.js';
 import { createLocalAndroidHost, type AndroidHost } from './androidHost.js';
-import { ANDROID_LANE_SERIALS } from './androidSerials.js';
 import { createAndroidLocaleDriver } from './androidLocale.js';
 import { createAndroidTextSizeDriver } from './androidTextSize.js';
 import type { CommandPort, DeviceAdapter, LaneSpec, RunContext } from './laneTypes.js';
+import { ANDROID_LANE_SERIALS } from './slotPlan.js';
 
 /** What one Android lane costs the host at its peak; the measurement is recorded beside the figure in `laneCosts.ts`. */
 export const ANDROID_LANE_COST: LaneCost = laneCosts.android;

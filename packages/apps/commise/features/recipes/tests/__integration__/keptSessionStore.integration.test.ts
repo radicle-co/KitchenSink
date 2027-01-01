@@ -339,6 +339,45 @@ describe('sign-out during a write (ADR-0094 section 4)', () => {
     });
 });
 
+describe('a write that fails after its cook has gone', () => {
+    it("keeps nothing of that cook for the next one's first write (mutant: pending set for a cook who has gone)", async () => {
+        const fake = makeFakePort({});
+        const door = makeDoor();
+        const write = vi.fn(async (key: string, value: string) => fake.port.write(key, value));
+        write.mockImplementationOnce(async () => {
+            await door.shut;
+
+            return { ok: false, error: new Error('quota') };
+        });
+        const locks = makeFakeLocks();
+        const report = vi.fn();
+        const store = createKeptSessionStore({
+            port: { ...fake.port, write },
+            exclusiveOf: () => locks,
+            now: () => NOW,
+            report,
+            warn: vi.fn(),
+        });
+
+        await store.scope('A');
+        const writing = store.dispatch(tickButter);
+
+        await vi.waitFor(() => {
+            expect(write).toHaveBeenCalled();
+        });
+        const changing = store.scope('B');
+
+        door.open();
+        await Promise.all([writing, changing]);
+        await store.dispatch({ type: 'tickPage', recipeId: 'r2', line: TICK.salt, ticked: true });
+
+        const stored = parseKeptDocument(fake.data.get(keptKeyFor('B')) ?? null);
+
+        expect(stored.kind === 'ok' && Object.keys(stored.doc.entries)).toEqual(['r2']);
+        expect(report).toHaveBeenCalledTimes(1);
+    });
+});
+
 /** A promise a test opens when it wants. */
 function makeDoor(): { readonly shut: Promise<void>; readonly open: () => void } {
     let open = (): void => undefined;

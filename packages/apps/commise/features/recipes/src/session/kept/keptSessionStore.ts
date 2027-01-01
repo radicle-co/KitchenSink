@@ -135,19 +135,17 @@ export function createKeptSessionStore(deps: KeptSessionStoreDeps): KeptSessionS
     };
 
     const persist = async (key: string, doc: KeptDocument, fromRev: number): Promise<void> => {
+        const { generation } = state;
         const raw = serializeKeptDocument(doc);
         const outcome = await port.write(key, raw);
 
-        if (outcome.ok) {
-            pending = undefined;
-            lastRaw = raw;
-
-            return;
+        // What the write held belongs to its cook: after a change of cook it must not become the next one's base.
+        if (state.generation === generation) {
+            pending = outcome.ok ? undefined : { fromRev, doc };
+            lastRaw = outcome.ok ? raw : lastRaw;
         }
 
-        pending = { fromRev, doc };
-
-        if (!reportedWriteFailure) {
+        if (!outcome.ok && !reportedWriteFailure) {
             reportedWriteFailure = true;
             deps.report(outcome.error);
         }

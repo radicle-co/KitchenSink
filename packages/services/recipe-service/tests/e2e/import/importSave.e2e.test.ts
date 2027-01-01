@@ -20,22 +20,26 @@
  *  - the claim commits in the recipe's own transaction: the item is saved with the id of the recipe that was written;
  *  - an item the cook must unblock (no servings) is HELD at the revision the save read, and no recipe exists for it.
  */
-import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { eq, sql } from 'drizzle-orm';
 import pg from 'pg';
+import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 
 import { CallerToken } from '../../../src/auth/CallerToken.js';
 import { ImportAllowanceDal } from '../../../src/common/dal/importAllowance.dal.js';
 import { createRecipeDrizzle, type RecipeDrizzle } from '../../../src/database/client.js';
-import { recipes as recipesTable } from '../../../src/database/schema/index.js';
+import { authorHandles, recipes as recipesTable, recipeImports } from '../../../src/database/schema/index.js';
+import type { Writer } from '../../../src/database/unitOfWork.js';
 import { makePrincipal } from '../../../src/import/__fixtures__/importFixtures.js';
 import { RecipeImportItemsDal } from '../../../src/import/dal/recipeImportItems.dal.js';
 import { RecipeImportLinesDal, type NewImportLine } from '../../../src/import/dal/recipeImportLines.dal.js';
+import { lockImportHeader } from '../../../src/import/dal/importLocks.js';
 import { RecipeImportsDal } from '../../../src/import/dal/recipeImports.dal.js';
 import { DEFAULT_IMPORT_ADVANCE_LIMITS } from '../../../src/import/domain/importLimits.js';
 import { ImportAdvanceService } from '../../../src/import/importAdvance.service.js';
 import { ImportLineView } from '../../../src/import/importLineView.js';
 import { ImportViewBuilder } from '../../../src/import/importView.builder.js';
 import { privateSlotsOf } from '../../../src/import/privateSlots.port.js';
+import { PrivateSlotsDal } from '../../../src/recipes/dal/privateSlots.dal.js';
 import { FREE_PRIVATE_SLOT_LIMIT as LIMIT } from '../../../src/recipes/domain/privateSlotPolicy.js';
 import { FoodLookupsDal } from '../../../src/ingredients/dal/foodLookups.dal.js';
 import { FoodRefsGateway } from '../../../src/ingredients/foodRefs.gateway.js';
@@ -108,7 +112,11 @@ function line(sourceLine: string, name: string, overrides: Partial<NewImportLine
 }
 
 /** The advance service over the real import DALs and the booted app's own collaborators. */
-function composeAdvance(app: BootedRecipeApp['app'], db: RecipeDrizzle): ImportAdvanceService {
+function composeAdvance(
+    app: BootedRecipeApp['app'],
+    db: RecipeDrizzle,
+    create?: RecipesService['create'],
+): ImportAdvanceService {
     const imports = new RecipeImportsDal(db);
     const allowance = new ImportAllowanceDal();
     const items = new RecipeImportItemsDal(db, allowance);
@@ -131,7 +139,7 @@ function composeAdvance(app: BootedRecipeApp['app'], db: RecipeDrizzle): ImportA
             app.get(CURATION_DISAGREEMENT_SINK),
         ),
         app.get(IngredientsService),
-        recipes,
+        create === undefined ? recipes : { create },
         slots,
         new ImportViewBuilder(imports, items, allowance, db, slots),
         DEFAULT_IMPORT_ADVANCE_LIMITS,
@@ -485,5 +493,204 @@ describe('the bulk import stops at the free private limit (LOCAL e2e, real Postg
         expect(saved[THIRD]?.recipe_id).toBeNull();
         expect(held.rowCount).toBe(LIMIT);
         expect(third.rowCount).toBe(0);
+    });
+});
+
+/**
+ * Wait until PostgreSQL reports a session blocked BY the backend `pid`. The wait is long because the save plans and asks
+ * food before it reaches its first lock.
+ */
+async function untilBlocking(pool: pg.Pool, pid: number | undefined): Promise<void> {
+    await vi.waitFor(
+        async () => {
+            const blocked = await pool.query(`SELECT 1 FROM pg_stat_activity WHERE $1 = ANY(pg_blocking_pids(pid))`, [
+                pid,
+            ]);
+
+            expect(blocked.rowCount).toBeGreaterThan(0);
+        },
+        { timeout: 15_000 },
+    );
+}
+
+/**
+ * B3a: the save shares its locks with two other writers, and neither may end in a deadlock (`40P01`). Each case starts the
+ * other writer at the moment the save calls the create path (the advance's earlier statements take the header too, and a
+ * writer that held it then would block a save that holds nothing), lets it take its first lock, waits until the database
+ * reports the save blocked BY it, and only then takes the second. The order is forced by locks, never by time.
+ */
+describe('the import save and the writers it shares locks with (LOCAL e2e, real Postgres)', () => {
+    const PASTE_COOK = '01JIMPORTSAVEE2E00000PASTE';
+    const ERASED_COOK = '01JIMPORTSAVEE2E00000ERASE';
+    const COOKS = [PASTE_COOK, ERASED_COOK];
+
+    let other: pg.Pool;
+
+    beforeAll(async () => {
+        food = await startFoodFake();
+        process.env['FOOD_SERVICE_URL'] = food.origin;
+
+        booted = await bootRecipeApp({ databaseUrl: roleDb.appUrl, devAuthUserId: PASTE_COOK });
+        pool = new pg.Pool({ connectionString: roleDb.appUrl, max: 3 });
+        other = new pg.Pool({ connectionString: roleDb.appUrl, max: 1 });
+    });
+
+    afterAll(async () => {
+        try {
+            for (const cook of COOKS) {
+                await pool.query(`DELETE FROM recipes WHERE owner_id = $1`, [cook]);
+                await pool.query(`DELETE FROM recipe_imports WHERE user_id = $1`, [cook]);
+                await pool.query(`DELETE FROM author_handles WHERE user_id = $1`, [cook]);
+            }
+
+            await deleteBindingsMatching(pool, `${SCOPE}%`);
+        } finally {
+            await other.end();
+            await pool.end();
+            await booted.close();
+            await food.close();
+        }
+    });
+
+    /** One private item of `cook`, parsed and snapshotted: the next advance saves it. */
+    async function readyImport(db: RecipeDrizzle, cook: string): Promise<string> {
+        const itemsDal = new RecipeImportItemsDal(db, new ImportAllowanceDal());
+        const created = await new RecipeImportsDal(db).insertHeader(cook, {
+            id: crypto.randomUUID(),
+            matchMode: 'bindBest',
+            visibility: 'private',
+            expectedTotal: 1,
+        });
+
+        if (created.kind === 'foreign') {
+            throw new Error('unexpected foreign import');
+        }
+
+        const importId = created.header.id;
+        const text = `a pinch of ${SCOPE} mix ${cook}`;
+
+        await itemsDal.upsertItems(importId, [
+            { ordinal: 0, recipe: recipe('locked', [text], 2), statement: { kind: 'authored' } },
+        ]);
+        await pool.query(
+            `UPDATE recipe_import_items SET stage = 'parsing', allowance_spent_at = now() WHERE import_id = $1`,
+            [importId],
+        );
+        await itemsDal.snapshot(importId, 0, [line(text, `${SCOPE} mix ${cook}`, { quantity: null })]);
+
+        return importId;
+    }
+
+    /**
+     * Run ONE advance of `cook`'s import while another transaction takes `first` as the save reaches the create path, and
+     * `second` once the save is blocked by it.
+     *
+     * @returns What the save's create threw, or undefined. The advance swallows that error, so a save that PostgreSQL ended
+     *   shows only here.
+     * @throws Whatever the other transaction's statements threw.
+     */
+    async function saveAgainst(
+        db: RecipeDrizzle,
+        cook: string,
+        importId: string,
+        first: (tx: Writer) => Promise<unknown>,
+        second: (tx: Writer) => Promise<unknown>,
+    ): Promise<unknown> {
+        const otherDb = createRecipeDrizzle(other);
+        const recipes = booted.app.get(RecipesService);
+        let writer: Promise<unknown> = Promise.reject(new Error('the save never reached the create path'));
+        let thrown: unknown;
+
+        writer.catch(() => undefined);
+
+        const advance = composeAdvance(booted.app, db, async (...args) => {
+            let release: () => void = () => undefined;
+            const held = new Promise<void>((resolve) => {
+                release = resolve;
+            });
+
+            writer = otherDb.transaction(async (tx) => {
+                const backend = await tx.execute<{ pid: number }>(sql`SELECT pg_backend_pid() AS pid`);
+
+                await first(tx);
+                release();
+                await untilBlocking(pool, backend.rows.at(0)?.pid);
+                await second(tx);
+            });
+            writer.catch(() => {
+                release();
+            });
+            await held;
+
+            return recipes.create(...args).catch((error: unknown) => {
+                thrown = error;
+                throw error;
+            });
+        });
+
+        await advance.advance(
+            makePrincipal({ userId: cook }),
+            CallerToken.fromAuthorizationHeader(bearerFor(cook)),
+            importId,
+        );
+
+        await writer;
+
+        return thrown;
+    }
+
+    const recipeCount = async (cook: string) =>
+        (await pool.query(`SELECT 1 FROM recipes WHERE owner_id = $1`, [cook])).rowCount;
+
+    it('⛔ saves beside a paste transaction that holds the header and then takes the slot lock', async () => {
+        const db = createRecipeDrizzle(pool);
+        const importId = await readyImport(db, PASTE_COOK);
+
+        await expect(
+            saveAgainst(
+                db,
+                PASTE_COOK,
+                importId,
+                (tx) => lockImportHeader(tx, importId),
+                (tx) => new PrivateSlotsDal().lockAndCount(tx, PASTE_COOK),
+            ),
+        ).resolves.toBeUndefined();
+
+        // The save swallows its own failure, so the row is the witness that it was not the one PostgreSQL ended.
+        const item = await pool.query<{ saved: boolean; save_failures: number }>(
+            `SELECT saved_at IS NOT NULL AS saved, save_failures FROM recipe_import_items WHERE import_id = $1`,
+            [importId],
+        );
+
+        expect(item.rows).toStrictEqual([{ saved: true, save_failures: 0 }]);
+        expect(await recipeCount(PASTE_COOK)).toBe(1);
+    });
+
+    it('⛔ waits for an account erasure at the byline, holding nothing the erasure then needs', async () => {
+        const db = createRecipeDrizzle(pool);
+        const importId = await readyImport(db, ERASED_COOK);
+
+        await db.insert(authorHandles).values({
+            userId: ERASED_COOK,
+            displayName: 'Erased Cook',
+            sourceTimestamp: new Date(),
+        });
+
+        await expect(
+            saveAgainst(
+                db,
+                ERASED_COOK,
+                importId,
+                (tx) =>
+                    tx
+                        .select({ userId: authorHandles.userId })
+                        .from(authorHandles)
+                        .where(eq(authorHandles.userId, ERASED_COOK))
+                        .for('update'),
+                (tx) => tx.delete(recipeImports).where(eq(recipeImports.id, importId)),
+            ),
+        ).resolves.toMatchObject({ cause: { constraint: 'ingredients_import_line_id_fkey' } });
+
+        expect(await recipeCount(ERASED_COOK)).toBe(0);
     });
 });

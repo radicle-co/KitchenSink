@@ -8,6 +8,7 @@ import { comparisonForm } from '@kitchensink/wording-fingerprint/comparison-word
 import { GOLDEN_RUNS, GOLDEN_SET, GOLDEN_TITLES, goldenMismatches } from '@kitchensink/wording-fingerprint/golden-set';
 import { keyedShingleHash } from '@kitchensink/wording-fingerprint/keyed-shingle-hash';
 import { mixedScriptWords } from '@kitchensink/wording-fingerprint/script-mix';
+import { isStandInSign } from '@kitchensink/wording-fingerprint/stand-ins';
 import { fingerprint } from '@kitchensink/wording-fingerprint/word-shingles';
 
 const hasher = keyedShingleHash({ keyVersion: 1, key: 'k'.repeat(43) });
@@ -21,6 +22,7 @@ const failures = [
     ...goldenMismatches(),
     ...(comparisonForm('\u0412ake the pan') === 'bake the pan' ? [] : ['comparisonForm']),
     ...(mixedScriptWords('Th\u0435 pan').length === 1 ? [] : ['mixedScriptWords']),
+    ...(isStandInSign(0x7c) ? [] : ['isStandInSign']),
     ...(fingerprint('Stir well', 2, hasher).hashes.size === 1 ? [] : ['fingerprint']),
 ];
 

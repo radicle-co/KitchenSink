@@ -15,6 +15,7 @@ const PRIVATE_RECIPE_ID = 'b1111111-1111-4111-8111-111111111111';
 
 /** The line the foot shows while the recipe list is still being read. */
 const WAIT_LINE = 'You can erase your data once your recipes have loaded.';
+const WARNING_LINE = 'Your recipes didn’t load. If you erase now, all your private recipes are deleted.';
 
 /** The seen line of a refused erase. A hidden alert region holds the same words, so take the first match. */
 const ERASE_REFUSED = /We couldn’t start erasing your data/;
@@ -238,7 +239,7 @@ test('the recipe choice stays locked, and is sent again, after the account step 
 
 /**
  * The foot's top edge: the error line's top when there is one (its box carries the foot's top padding), else the
- * topmost of the waiting line and the buttons less that 8 px padding.
+ * topmost of the line at the button (the waiting line or the warning) and the buttons, less that 8 px padding.
  */
 async function footTopOf(dialog: Locator): Promise<number> {
     const errorLine = dialog.getByText(ERASE_REFUSED).first();
@@ -248,7 +249,7 @@ async function footTopOf(dialog: Locator): Promise<number> {
     }
 
     const tops: number[] = [];
-    const line = dialog.getByText(WAIT_LINE).first();
+    const line = dialog.getByText(WAIT_LINE).or(dialog.getByText(WARNING_LINE)).first();
     const parts = [
         ...['Erase my data', 'Cancel'].map((name) => dialog.getByRole('button', { name })),
         ...((await line.count()) > 0 ? [line] : []),
@@ -280,15 +281,15 @@ async function expectFieldClearOfFoot(dialog: Locator, phrase: Locator): Promise
 }
 
 /**
- * Scroll the body by the wheel until the field is partly under the foot: the state in which a keyboard focus must
- * scroll it clear. A field wholly out of view is centred by the browser whatever the scroll padding, so only a partly
+ * Scroll the body by the wheel until a field or a row is partly under the foot: the state in which a keyboard focus must
+ * scroll it clear. One wholly out of view is centred by the browser whatever the scroll padding, so only a partly
  * covered one tells a scroller with scroll padding from one without.
  */
-async function scrollFieldPartlyUnderFoot(page: Page, dialog: Locator, phrase: Locator): Promise<void> {
+async function scrollPartlyUnderFoot(page: Page, dialog: Locator, target: Locator): Promise<void> {
     await dialog.hover();
 
     for (let step = 0; step < 100; step += 1) {
-        const field = await phrase.boundingBox();
+        const field = await target.boundingBox();
         const top = await footTopOf(dialog);
 
         if (field !== null && field.y < top && field.y + field.height > top + 2) {
@@ -298,7 +299,7 @@ async function scrollFieldPartlyUnderFoot(page: Page, dialog: Locator, phrase: L
         await page.mouse.wheel(0, 10);
     }
 
-    throw new Error('the field never lay partly under the foot');
+    throw new Error('the target never lay partly under the foot');
 }
 
 /**
@@ -377,9 +378,9 @@ for (const { name, width, height } of ERASE_WINDOWS) {
         await expect(erase).toBeInViewport({ ratio: 1 });
 
         // Back to the field from the buttons by keyboard: the browser scrolls it clear of the pinned foot by the
-        // scroller's scroll padding (SC 2.4.11). Radix opens the dialog with the field focused, so a second `focus()`
-        // on it would do nothing.
-        await scrollFieldPartlyUnderFoot(page, dialog, phrase);
+        // scroller's scroll padding (SC 2.4.11). The dialog opens with its title focused, so the field is reached by
+        // Shift+Tab from the buttons: a keyboard focus, which the scroll padding serves.
+        await scrollPartlyUnderFoot(page, dialog, phrase);
         await cancel.focus();
         await page.keyboard.press('Shift+Tab');
         await expect(phrase).toBeFocused();
@@ -457,15 +458,22 @@ for (const { name, width, height, scale } of LOW_WINDOWS) {
 }
 
 /** The erase dialog opened at 320 px and 200% text while the list is held, so the waiting line stands. */
-async function openWaitingErase(page: Page, height: number): Promise<{ dialog: Locator; phrase: Locator }> {
+async function openWaitingErase(
+    page: Page,
+    height: number,
+): Promise<{ dialog: Locator; phrase: Locator; failList: () => void }> {
     await page.setViewportSize({ width: 320, height });
     await signInWithTicket(page);
     const viewerId = await readViewerAppId(page);
     await mockRecipeApi(page, { viewerId, paidFeatures: 'granted' });
-    // The list is held for the whole test, so the waiting line stands.
+    // The list is held until the test fails it, so the waiting line stands. A 422 is not tried again.
+    const held = Promise.withResolvers<undefined>();
     await page.route(
         (url) => url.pathname.endsWith('/api/v1/recipes'),
-        () => new Promise<void>(() => undefined),
+        async (routeReq) => {
+            await held.promise;
+            await routeReq.fulfill({ status: 422, contentType: 'application/json', body: '{}' });
+        },
     );
 
     await page.goto(route('/profile'));
@@ -474,7 +482,11 @@ async function openWaitingErase(page: Page, height: number): Promise<{ dialog: L
     const dialog = page.getByRole('dialog', { name: 'Erase my data' });
     const phrase = dialog.getByLabel('Confirmation phrase');
 
-    return { dialog, phrase };
+    const failList = (): void => {
+        held.resolve(undefined);
+    };
+
+    return { dialog, phrase, failList };
 }
 
 /** Whether the buttons sit in a `sticky` foot, so a test cannot slide to the other layout unseen. */
@@ -557,4 +569,82 @@ test('the waiting line unpins a foot that would cover the typed phrase field at 
     await phrase.press('Backspace');
     await expect.poll(() => isFootPinned(dialog)).toBe(true);
     await expectFieldClear();
+});
+
+/**
+ * The list fails while the person stands in the field, and the warning takes the waiting line's place. It is longer,
+ * so it is the line that could cover the field.
+ */
+for (const height of [568, 800]) {
+    test(`the warning of a failed list leaves the typed phrase field whole at 320 x ${String(height)} and 200% text`, async ({
+        page,
+    }) => {
+        const { dialog, phrase, failList } = await openWaitingErase(page, height);
+        await phrase.pressSequentially('ERASE MY DATA');
+        await expect(dialog.getByText(WAIT_LINE).first()).toBeVisible();
+
+        failList();
+
+        await expect(dialog.getByText(WARNING_LINE).first()).toBeVisible();
+        await expect(phrase).toBeFocused();
+        // With the warning the line and the buttons are over half of the dialog at both heights.
+        await expect.poll(() => isFootPinned(dialog)).toBe(false);
+        await expect(async () => {
+            await expectFieldClearOfFoot(dialog, phrase);
+            const [field, card] = await Promise.all([phrase.boundingBox(), dialog.boundingBox()]);
+            const edges = `field ${JSON.stringify(field)}, card ${JSON.stringify(card)}`;
+
+            expect((field?.y ?? 0) + (field?.height ?? 0), edges).toBeLessThanOrEqual(
+                (card?.y ?? 0) + (card?.height ?? 0) + 0.5,
+            );
+        }).toPass({ timeout: 5000 });
+    });
+}
+
+/** A low window: the dialog opens at its title, and the first Tab brings the first control whole above the foot. */
+test('the erase dialog starts at its title, and Tab brings the first control into view, at 640 x 360', async ({
+    page,
+}) => {
+    await page.setViewportSize({ width: 640, height: 360 });
+    await signInWithTicket(page);
+    const viewerId = await readViewerAppId(page);
+    await mockRecipeApi(page, {
+        viewerId,
+        paidFeatures: 'granted',
+        recipes: [
+            makeRecipeDetail({
+                id: PRIVATE_RECIPE_ID,
+                ownerId: viewerId,
+                title: 'My Private Recipe',
+                visibility: 'private',
+            }),
+        ],
+    });
+
+    await page.goto(route('/profile'));
+    await page.getByRole('button', { name: 'Erase my data' }).click();
+    const dialog = page.getByRole('dialog', { name: 'Erase my data' });
+    const recipe = dialog.getByRole('checkbox', { name: 'My Private Recipe' });
+    await expect(recipe).toBeAttached();
+    const title = dialog.getByRole('heading', { name: 'Erase my data' });
+    await expect(title).toBeFocused();
+    await expect(title).toBeInViewport({ ratio: 1 });
+    // Partly under the foot, where the browser's own focus scroll leaves a row unless the foot is allowed for.
+    await scrollPartlyUnderFoot(page, dialog, recipe);
+
+    await page.keyboard.press('Tab');
+
+    await expect(recipe).toBeFocused();
+    await expect(async () => {
+        const [box, card] = await Promise.all([recipe.boundingBox(), dialog.boundingBox()]);
+
+        expect((box?.y ?? 0) + (box?.height ?? 0)).toBeLessThanOrEqual((await footTopOf(dialog)) + 0.5);
+        expect(box?.y ?? 0).toBeGreaterThanOrEqual(card?.y ?? 0);
+    }).toPass({ timeout: 5000 });
+
+    // Back from the first control: the title is reached by code only, so it is no stop.
+    await page.keyboard.press('Shift+Tab');
+
+    await expect(recipe).not.toBeFocused();
+    await expect(title).not.toBeFocused();
 });

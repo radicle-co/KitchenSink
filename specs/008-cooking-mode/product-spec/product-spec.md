@@ -89,7 +89,7 @@ Cooking Mode turns recipe content into an execution interface that works when a 
 
 ### Epic A: Guided Step Execution
 
-Deliver a one-step-at-a-time interface with robust forward/back navigation and progress context.
+Deliver an interface in which the current step leads and the coming steps stand below it, with robust forward/back navigation and progress context.
 
 **User stories**: US-001, US-002.
 **FR coverage**: FR-032, FR-033.
@@ -118,13 +118,13 @@ Keep the screen awake in cooking mode and preserve flow through interruptions/co
 
 ### Must Have
 
-| ID     | Story                                                                                                                                                | FR mapping                  | Acceptance Criteria                                                                                                                        |
-| ------ | ---------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------ |
-| US-001 | As a cook, I can enter Cooking Mode and see one instruction step at a time in large readable text so that I can cook from the screen without strain. | [FR-032](../spec.md#fr-032) | 1. Entering mode always opens at first step. 2. Instruction text is large and legible in kitchen context. 3. Step position is visible.     |
-| US-002 | As a cook, I can navigate forward and backward through steps using simple interactions so that I can progress or review without losing position.     | [FR-033](../spec.md#fr-033) | 1. Next/previous navigation works reliably. 2. First/last step boundaries are safe. 3. Current position remains accurate after navigation. |
-| US-003 | As a cook, I can start timers directly from timed steps so that waiting steps are tracked in context.                                                | [FR-034](../spec.md#fr-034) | 1. Timed steps expose timer action. 2. Countdown is visible while active. 3. Multiple timers can run concurrently.                         |
-| US-004 | As a cook, I receive a clear alert when a timer completes so that I do not miss critical cook transitions.                                           | [FR-034](../spec.md#fr-034) | 1. Timer completion triggers audible and visual signal. 2. Alert state is accessible to assistive tech.                                    |
-| US-005 | As a cook, Cooking Mode keeps my device screen awake while active so that I can continue hands-free without re-waking the device.                    | [FR-035](../spec.md#fr-035) | 1. Screen does not auto-sleep during active cooking mode. 2. Wake behavior is released on exit.                                            |
+| ID     | Story                                                                                                                                                                   | FR mapping                  | Acceptance Criteria                                                                                                                        |
+| ------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------ |
+| US-001 | As a cook, I can enter Cooking Mode and see the current step in large readable text, with the coming steps below it, so that I can cook from the screen without strain. | [FR-032](../spec.md#fr-032) | 1. A new session opens at the first step. 2. Instruction text is large and legible in kitchen context. 3. Step position is visible.        |
+| US-002 | As a cook, I can navigate forward and backward through steps using simple interactions so that I can progress or review without losing position.                        | [FR-033](../spec.md#fr-033) | 1. Next/previous navigation works reliably. 2. First/last step boundaries are safe. 3. Current position remains accurate after navigation. |
+| US-003 | As a cook, I can start timers directly from timed steps so that waiting steps are tracked in context.                                                                   | [FR-034](../spec.md#fr-034) | 1. Timed steps expose timer action. 2. Countdown is visible while active. 3. Multiple timers can run concurrently.                         |
+| US-004 | As a cook, I receive a clear alert when a timer completes so that I do not miss critical cook transitions.                                                              | [FR-034](../spec.md#fr-034) | 1. Timer completion triggers audible and visual signal. 2. Alert state is accessible to assistive tech.                                    |
+| US-005 | As a cook, Cooking Mode keeps my device screen awake while active so that I can continue hands-free without re-waking the device.                                       | [FR-035](../spec.md#fr-035) | 1. Screen does not auto-sleep during active cooking mode. 2. Wake behavior is released on exit.                                            |
 
 **Traceability**: 5 Must Have stories / 5 mapped to canonical FRs = 100% coverage.
 
@@ -132,10 +132,10 @@ Keep the screen awake in cooking mode and preserve flow through interruptions/co
 
 ### Should Have
 
-| ID     | Story                                                                                                           | FR mapping                                               | Acceptance Criteria                                                                                                                                |
-| ------ | --------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------- |
-| US-006 | As a cook, I can use voice commands for next/back/timer so that I can operate mode with fully occupied hands.   | [FR-033](../spec.md#fr-033), [FR-034](../spec.md#fr-034) | 1. Voice mode can be toggled on/off. 2. Supported commands execute reliably in controlled kitchen noise. 3. Failures provide clear retry feedback. |
-| US-007 | As a cook, I can recover an in-progress session after short interruption so that I can resume where I left off. | [FR-033](../spec.md#fr-033), [FR-035](../spec.md#fr-035) | 1. Resume prompt appears for recent sessions. 2. Step index and active timers restore correctly.                                                   |
+| ID     | Story                                                                                                           | FR mapping                                               | Acceptance Criteria                                                                                                                                                               |
+| ------ | --------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| US-006 | As a cook, I can use voice commands for next/back/timer so that I can operate mode with fully occupied hands.   | [FR-033](../spec.md#fr-033), [FR-034](../spec.md#fr-034) | 1. Voice mode can be toggled on/off. 2. Supported commands execute reliably in controlled kitchen noise. 3. Failures provide clear retry feedback.                                |
+| US-007 | As a cook, I can recover an in-progress session after short interruption so that I can resume where I left off. | [FR-033](../spec.md#fr-033), [FR-035](../spec.md#fr-035) | 1. Within 4 hours the session reopens at its step with no question; after that, "Carry on from earlier?" comes first (FR-039). 2. Step index and active timers restore correctly. |
 
 ---
 

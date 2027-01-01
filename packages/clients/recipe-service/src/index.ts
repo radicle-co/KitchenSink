@@ -13,8 +13,6 @@ export type { RecipeServiceClientOptions, SetRecipeVisibilityExtras } from './cl
 export type { TokenSource } from '@kitchensink/retry-after/bearer-replay';
 
 // The signed-out reads: no credential, no React.
-export { getPublicRecipeAddress, isPublicRecipeRetired } from './publicRecipes.js';
-export type { PublicReadOptions } from './publicRecipes.js';
 
 // P5 (W9) — the `queryOptions` repository-read-seam factories + the recipe-write invalidation registry.
 // Per the task contract these are exported from the main barrel (not the React-only `./hooks` subpath),

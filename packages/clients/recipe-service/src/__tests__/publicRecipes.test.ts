@@ -1,81 +1,107 @@
 import { describe, expect, it, vi } from 'vitest';
 
-import { RecipeServiceClientError } from '../errors.js';
-import { getPublicRecipeAddress, isPublicRecipeRetired } from '../publicRecipes.js';
+import { RecipeServiceClient } from '../client.js';
+import { FetchUnavailableError, NotFoundError, ServiceUnreachableError } from '../errors.js';
 
 const PUBLIC_ID = '0f0f0f0f-0000-4000-8000-00000000000b';
 
-function answering(status: number, body: unknown) {
-    return vi.fn<typeof fetch>(() => Promise.resolve(new Response(JSON.stringify(body), { status })));
+function answering(status: number, body: string, headers: Record<string, string> = {}) {
+    return vi.fn<typeof fetch>(() =>
+        Promise.resolve(new Response(body, { status, headers: { 'content-type': 'application/json', ...headers } })),
+    );
 }
 
-const { signal: SIGNAL } = new AbortController();
+const clientOf = (fetchDouble: typeof fetch, extra: { token?: () => Promise<string>; timeoutMs?: number } = {}) =>
+    new RecipeServiceClient({ baseUrl: 'https://recipe.test/', fetch: fetchDouble, ...extra });
 
-const options = (fetchDouble: typeof fetch) => ({
-    baseUrl: 'https://recipe.test/',
-    fetch: fetchDouble,
-    signal: SIGNAL,
-});
+const asked = (fetchDouble: ReturnType<typeof answering>): Request => {
+    const [request] = fetchDouble.mock.calls[0] ?? [];
+
+    if (!(request instanceof Request)) {
+        throw new Error('no request was made');
+    }
+
+    return request;
+};
 
 describe('isPublicRecipeRetired', () => {
-    it('asks the route without a credential and gives its answer', async () => {
-        const fetchDouble = answering(200, { retired: true });
+    it('asks the route and gives its answer', async () => {
+        const fetchDouble = answering(200, '{"retired":true}');
 
-        await expect(isPublicRecipeRetired(options(fetchDouble), 'en-US', 'a/b')).resolves.toBe(true);
-        expect(fetchDouble.mock.calls).toEqual([
-            ['https://recipe.test/api/v1/public/en-US/recipes/a%2Fb/retired', { signal: SIGNAL }],
-        ]);
+        await expect(clientOf(fetchDouble).isPublicRecipeRetired('en-US', 'a/b')).resolves.toBe(true);
+        expect(asked(fetchDouble).url).toBe('https://recipe.test/api/v1/public/en-US/recipes/a%2Fb/retired');
+        expect(fetchDouble).toHaveBeenCalledOnce();
     });
 
-    it.each([
-        [404, { code: 'NOT_AVAILABLE' }],
-        [429, { code: 'TOO_MANY_REQUESTS', message: 'slow down' }],
-        [500, 'broken'],
-    ])('throws for a %d, with its status', async (status, body) => {
-        const asked = isPublicRecipeRetired(options(answering(status, body)), 'en-US', PUBLIC_ID);
+    it('sends no credential, also when the client has a token', async () => {
+        const token = vi.fn(() => Promise.resolve('secret'));
+        const fetchDouble = answering(200, '{"retired":false}');
 
-        await expect(asked).rejects.toBeInstanceOf(RecipeServiceClientError);
-        await expect(asked).rejects.toMatchObject({ status });
+        await clientOf(fetchDouble, { token }).isPublicRecipeRetired('en-US', PUBLIC_ID);
+
+        expect(asked(fetchDouble).headers.get('authorization')).toBeNull();
+        expect(token).not.toHaveBeenCalled();
     });
 
-    it('throws for a body of another shape', async () => {
+    it('throws for a 200 of another shape', async () => {
         await expect(
-            isPublicRecipeRetired(options(answering(200, { retired: 'yes' })), 'en-US', PUBLIC_ID),
+            clientOf(answering(200, '{"retired":"yes"}')).isPublicRecipeRetired('en-US', PUBLIC_ID),
         ).rejects.toThrow();
+    });
+
+    it('throws for a 503 with its status', async () => {
+        await expect(clientOf(answering(503, 'down')).isPublicRecipeRetired('en-US', PUBLIC_ID)).rejects.toMatchObject({
+            status: 503,
+        });
     });
 });
 
 describe('getPublicRecipeAddress', () => {
-    it('asks the route without a credential and gives the public id', async () => {
-        const fetchDouble = answering(200, { publicId: PUBLIC_ID });
+    const ask = (fetchDouble: typeof fetch, timeoutMs?: number): Promise<string | undefined> =>
+        clientOf(fetchDouble, timeoutMs === undefined ? {} : { timeoutMs }).getPublicRecipeAddress('en-US', PUBLIC_ID);
 
-        await expect(getPublicRecipeAddress(options(fetchDouble), 'en-US', 'row-id')).resolves.toBe(PUBLIC_ID);
-        expect(fetchDouble.mock.calls).toEqual([
-            ['https://recipe.test/api/v1/public/en-US/recipes/row-id/address', { signal: SIGNAL }],
-        ]);
+    it('gives the public id, and sends no credential', async () => {
+        const token = vi.fn(() => Promise.resolve('secret'));
+        const fetchDouble = answering(200, JSON.stringify({ publicId: PUBLIC_ID }));
+
+        await expect(clientOf(fetchDouble, { token }).getPublicRecipeAddress('en-US', 'row-id')).resolves.toBe(
+            PUBLIC_ID,
+        );
+        expect(asked(fetchDouble).url).toBe('https://recipe.test/api/v1/public/en-US/recipes/row-id/address');
+        expect(asked(fetchDouble).headers.get('authorization')).toBeNull();
+        expect(token).not.toHaveBeenCalled();
     });
 
     it('gives nothing for the not-available answer', async () => {
-        await expect(
-            getPublicRecipeAddress(options(answering(404, { code: 'NOT_AVAILABLE' })), 'en-US', PUBLIC_ID),
-        ).resolves.toBeUndefined();
-    });
-
-    it('throws for a 404 whose body is not JSON, with its status', async () => {
-        const fetchDouble = vi.fn<typeof fetch>(() => Promise.resolve(new Response('<html>', { status: 404 })));
-
-        await expect(getPublicRecipeAddress(options(fetchDouble), 'en-US', PUBLIC_ID)).rejects.toMatchObject({
-            status: 404,
-        });
+        await expect(ask(answering(404, '{"code":"NOT_AVAILABLE"}'))).resolves.toBeUndefined();
     });
 
     it.each([
-        [404, { message: 'no such route' }],
-        [429, { code: 'TOO_MANY_REQUESTS', message: 'slow down' }],
-        [503, 'down'],
-    ])('throws for another %d, with its status', async (status, body) => {
-        const asked = getPublicRecipeAddress(options(answering(status, body)), 'en-US', PUBLIC_ID);
+        ['other JSON', '{"message":"Cannot GET"}', NotFoundError],
+        ['the body with more in it', '{"code":"NOT_AVAILABLE","extra":1}', NotFoundError],
+        ['a page that is not JSON', '<html>', ServiceUnreachableError],
+    ])('throws for a 404 with %s', async (_case, body, error) => {
+        await expect(ask(answering(404, body))).rejects.toBeInstanceOf(error);
+    });
 
-        await expect(asked).rejects.toMatchObject({ status });
+    it('throws for a 429 with the wait the service asks for', async () => {
+        await expect(ask(answering(429, '{}', { 'retry-after': '60' }))).rejects.toMatchObject({
+            status: 429,
+            retryAfterSeconds: 60,
+        });
+    });
+
+    it('throws for a 503 with its status', async () => {
+        await expect(ask(answering(503, 'down'))).rejects.toMatchObject({ status: 503 });
+    });
+
+    it('throws when the service does not answer in time', async () => {
+        const never = vi.fn<typeof fetch>(() => new Promise<Response>(() => undefined));
+
+        await expect(ask(never, 5)).rejects.toBeInstanceOf(FetchUnavailableError);
+    });
+
+    it('throws for a 200 of another shape', async () => {
+        await expect(ask(answering(200, '{"publicId":7}'))).rejects.toThrow();
     });
 });

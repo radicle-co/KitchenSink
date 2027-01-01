@@ -232,6 +232,14 @@ describe('the closed section', () => {
         expect(style('bar-body', 'paddingTop')).toBe('0px');
     });
 
+    it('takes the grab bar out of the flow on a desktop too', () => {
+        Object.assign(viewport, { width: 1280, height: 800 });
+        render(<TimerBar {...running({ edges: { side: 0, above: 0, under: 0, corner: 0 } })} />);
+
+        expect(style('grab-bar', 'position')).toBe('absolute');
+        expect(style('grab-bar', 'top')).toBe('-16px');
+    });
+
     it('keeps the grab bar of an amber one-row dock in sight', () => {
         Object.assign(viewport, { width: 844, height: 390 });
         render(<DoneBar {...done({ edges: { side: 0, above: 0, under: 0, corner: 0 } })} />);

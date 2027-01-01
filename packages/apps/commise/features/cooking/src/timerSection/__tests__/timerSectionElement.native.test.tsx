@@ -126,11 +126,11 @@ describe('timerSectionElement on native', () => {
     });
 
     it.each([
-        ['upright', { width: 390, height: 844 }, ['12px', '8px'], ['16px', '16px']],
-        ['sideways', { width: 844, height: 390 }, ['8px', '8px'], ['24px', '0px']],
-        ['narrow sideways', { width: 667, height: 375 }, ['16px', '6px'], ['24px', '24px']],
-        ['on a desktop', { width: 1280, height: 800 }, ['12px', '8px'], ['32px', '0px']],
-    ])('owns its top and its sides %s', (_, room, [strip, bar], [start, end]) => {
+        ['upright', { width: 390, height: 844 }, ['12px', '8px'], ['16px', '16px'], '48px'],
+        ['sideways', { width: 844, height: 390 }, ['8px', '8px'], ['24px', '0px'], '48px'],
+        ['narrow sideways', { width: 667, height: 375 }, ['16px', '6px'], ['24px', '24px'], null],
+        ['on a desktop', { width: 1280, height: 800 }, ['12px', '8px'], ['32px', '0px'], '48px'],
+    ])('owns its top and its sides %s', (_, room, [strip, bar], [start, end], rowHeight) => {
         const { Wrapper } = makeCookingWrapper(createTimerStore(NO_TIMER));
         render(
             <Wrapper>
@@ -154,10 +154,8 @@ describe('timerSectionElement on native', () => {
         expect(pads('tray-row')).toEqual([start, end]);
         const heading = screen.queryByRole('heading', { name: '1 timer' });
 
-        // The row, which Close's negative margin may not grow. Narrow sideways, the step draws it beside its buttons.
-        expect(heading === null ? null : resolvedStyle(heading.parentElement!, 'minHeight')).toBe(
-            room.width === 667 ? null : '48px',
-        );
+        // The heading's row. Narrow sideways the section draws no heading: the step draws it beside its buttons.
+        expect(heading === null ? null : resolvedStyle(heading.parentElement!, 'minHeight')).toBe(rowHeight);
     });
 
     it('closes on a pull down on the strip alone, where the heading stands beside the buttons', () => {

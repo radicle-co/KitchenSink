@@ -67,6 +67,7 @@ describe('TimerTray', () => {
         const { onPress } = draw();
 
         expect(screen.getByText('A row')).toBeTruthy();
+        expect(heading().parentElement?.className.split(' ')).toContain('min-h-[48px]');
         fireEvent.click(screen.getByRole('button', { name: 'Close' }));
         expect(onPress).toHaveBeenCalledTimes(1);
     });

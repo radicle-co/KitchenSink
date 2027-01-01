@@ -11,15 +11,15 @@ import { z } from 'zod';
 import { languageProfile } from '@kitchensink/recipe-core/step-writing/language-profile';
 
 import { openStore, type AnswerStore } from './answerStore.js';
-import { LIMITS_FILE, storedAttempts, type AskedRecipe, type Asking } from './asked.js';
+import { askingsOf, LIMITS_FILE, storedAttempts, type AskedRecipe, type Asking } from './asked.js';
+import { listOf } from './count.js';
 import { chooseLimits, type TableRow } from './choice.js';
-import { partsOf, usableModels } from './countAnswers.js';
-import { loadSet, recipesFor } from './evaluationSet.js';
+import { partsOf } from './countAnswers.js';
+import { everyLine, loadSet, recipesFor } from './evaluationSet.js';
 import { judgeAnswer } from './judge.js';
 import { lengthRatiosOf, nearnessOf, runHasher, type LengthRatios, type Limits } from './limits.js';
-import { assertPrivateFolder, readJsonLines, requireJson, writeJson, writePrivate } from './privateFolder.js';
+import { assertPrivateFolder, jsonLinesOf, requireJson, writeJson, writePrivate } from './privateFolder.js';
 import { PAIRS_FILE, pairSchema } from './readingFiles.js';
-import { BakeOffRefusal } from './refusal.js';
 import { lengthLimitsOf, padded, pickPairs, tableOf, type PairSource } from './table.js';
 
 const HAND_FILE = 'hand.jsonl';
@@ -94,19 +94,13 @@ async function choosingOf(folder: string): Promise<Choosing> {
     const refusedEarlier: Record<string, number> = {};
     const honest: Honest[] = [];
 
-    for (const { model, settings } of usableModels(folder)) {
-        const asking = { model, settings, digests: { ...set.digests, names: namesDigest } };
-
+    for (const asking of askingsOf(folder, { ...set.digests, names: namesDigest })) {
         for (const entry of recipes) {
             honest.push(...(await answersOf(store, asking, entry, refusedEarlier)));
         }
     }
 
-    const { rows, unread } = readJsonLines(join(folder, HAND_FILE), handSchema);
-
-    if (unread.length > 0) {
-        throw new BakeOffRefusal(`${HAND_FILE} line ${String(unread.at(0))} does not read`);
-    }
+    const rows = everyLine(folder, HAND_FILE, handSchema);
 
     // A hand text for a recipe outside the choosing part, held ones among them, is refused here.
     recipesFor(
@@ -151,17 +145,12 @@ export async function pairs(given: string, print: Print): Promise<void> {
         pairSchema.parse({ recipeId, model, attempt, steps: [...steps] }),
     );
 
-    writePrivate(join(folder, PAIRS_FILE), picked.map((row) => `${JSON.stringify(row)}\n`).join(''));
+    writePrivate(join(folder, PAIRS_FILE), jsonLinesOf(picked));
     print(`${String(picked.length)} pairs of ${String(shared.length)} that share three words`);
 }
 
 const keyOf = ({ recipeId, model, attempt }: { recipeId: string; model: string; attempt: number | null }): string =>
     JSON.stringify([recipeId, model, attempt]);
-
-const listOf = (tally: Readonly<Record<string, number>>): string =>
-    Object.entries(tally)
-        .map(([word, count]) => `${word} ${String(count)}`)
-        .join(', ') || 'none';
 
 /** One line for each value of one limit, the other one wide open: what the choice is made from. */
 function printValues(rows: readonly TableRow[], print: Print): void {
@@ -213,7 +202,6 @@ function printHonest(choosing: Choosing, honest: readonly Honest[], chosen: Tabl
 
 /**
  * @param reading - The name of the reading of the pairs: what its reader did not call honest leaves the count.
- * @returns Nothing: it prints the table and writes the limits file, or says that nothing holds.
  * @sideEffect Reads and writes the folder.
  */
 export async function table(given: string, reading: string, print: Print): Promise<void> {

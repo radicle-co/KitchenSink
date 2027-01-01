@@ -7,13 +7,11 @@ import { join } from 'node:path';
 
 import { parseIngredientLine } from '@kitchensink/recipe-import-core';
 
-import { loadSet, recipesFor, type SetPart } from './evaluationSet.js';
-import { assertPrivateFolder } from './privateFolder.js';
+import { loadSet, recipesFor, SET_PARTS } from './evaluationSet.js';
+import { assertPrivateFolder, jsonLinesOf } from './privateFolder.js';
 import { BakeOffRefusal } from './refusal.js';
 
 const NAMES_FILE = 'names.jsonl';
-/** Every part but the held recipes, which nobody may read. */
-const PARTS: readonly SetPart[] = ['choosing', 'judging', 'planting', 'reserve', 'written'];
 
 /**
  * @throws {BakeOffRefusal} When the file is there: it may hold repairs made by hand.
@@ -23,7 +21,7 @@ export function prepareNames(given: string, print: (line: string) => void): void
     const folder = assertPrivateFolder(given);
     const set = loadSet(folder);
     const unnamed: string[] = [];
-    const recipes = PARTS.flatMap((part) => recipesFor(set, part)).map(({ id, ingredients }) => {
+    const recipes = SET_PARTS.flatMap((part) => recipesFor(set, part)).map(({ id, ingredients }) => {
         const lines = ingredients.map((line) => ({ line, name: parseIngredientLine(line).name || null }));
 
         if (lines.some(({ name }) => name === null)) {
@@ -34,7 +32,7 @@ export function prepareNames(given: string, print: (line: string) => void): void
     });
 
     try {
-        writeFileSync(join(folder, NAMES_FILE), recipes.map((entry) => `${JSON.stringify(entry)}\n`).join(''), {
+        writeFileSync(join(folder, NAMES_FILE), jsonLinesOf(recipes), {
             flag: 'wx',
             mode: 0o600,
         });

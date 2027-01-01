@@ -9,7 +9,6 @@ import { stepsText, type KeyedHasher } from '@kitchensink/wording-fingerprint/wo
 import type { TableRow } from './choice.js';
 import { nearnessOf, RUN_SIZES, type LengthRatios, type Limits, type Nearness } from './limits.js';
 
-/** Every n-th word: from this one to that one. */
 const NTH = Array.from({ length: 10 }, (_, index) => index + 3);
 /** The changed copy that a limit must find. */
 const JUDGED_NTH = 10;

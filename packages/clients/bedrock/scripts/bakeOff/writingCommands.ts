@@ -1,6 +1,6 @@
 /**
- * The commands of the writing half: names, probe, write, count, pairs, limits and plants. `probe` and `write` are the
- * only ones that pay, and they take the profile, the limit of money and the day of the look at the log setting.
+ * The commands of the writing half. Those that pay take the profile, the limit of money and the day of the look at
+ * the log setting.
  *
  * @pattern Command
  */
@@ -9,7 +9,7 @@ import { parseArgs } from 'node:util';
 import { checkPlants } from './checkPlants.js';
 import { countAnswers } from './countAnswers.js';
 import { CANDIDATES } from './candidates.js';
-import type { SetPart } from './evaluationSet.js';
+import { SET_PARTS, type SetPart } from './evaluationSet.js';
 import { pairs, table } from './limitTable.js';
 import { prepareNames } from './prepareNames.js';
 import { BakeOffRefusal } from './refusal.js';
@@ -27,8 +27,6 @@ const OPTIONS = {
     'second-judgement': { type: 'boolean' },
     reading: { type: 'string' },
 } as const;
-
-const PARTS: readonly SetPart[] = ['choosing', 'judging', 'planting', 'reserve', 'written'];
 
 type Values = ReturnType<typeof parseArgs<{ options: typeof OPTIONS }>>['values'];
 
@@ -49,10 +47,10 @@ const paid = (values: Values, folder: string) => ({
 });
 
 function partOf(written: string | undefined): SetPart {
-    const part = PARTS.find((entry) => entry === written);
+    const part = SET_PARTS.find((entry) => entry === written);
 
     if (part === undefined) {
-        throw new BakeOffRefusal(`--part is one of ${PARTS.join(', ')}`);
+        throw new BakeOffRefusal(`--part is one of ${SET_PARTS.join(', ')}`);
     }
 
     return part;

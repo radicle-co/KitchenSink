@@ -126,6 +126,12 @@ function floorsOf(runs: readonly RecipeRun[]): ModelCount['floors'] {
     };
 }
 
+/** @returns A tally as one line of words and counts. Pure. */
+export const listOf = (tally: Tally): string =>
+    Object.entries(tally)
+        .map(([word, count]) => `${word} ${String(count)}`)
+        .join(', ') || 'none';
+
 /** @returns The counts of one model. Pure. */
 export function countModel(runs: readonly RecipeRun[]): ModelCount {
     const attempts = Array.from({ length: ATTEMPTS }, (_, index) => index + 1);

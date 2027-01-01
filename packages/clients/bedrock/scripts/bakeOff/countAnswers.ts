@@ -9,22 +9,21 @@ import type { z } from 'zod';
 import { openStore, type AnswerStore } from './answerStore.js';
 import {
     askedRecipes,
+    askingsOf,
+    OPENINGS_FILE,
     limitsDigest,
     readLimits,
-    readProbes,
-    settingsFor,
     storedAttempts,
     type AskedRecipe,
     type Asking,
 } from './asked.js';
-import { ATTEMPTS, countModel, type ModelCount, type RecipeRun, type Try } from './count.js';
+import { ATTEMPTS, countModel, listOf, type ModelCount, type RecipeRun, type Try } from './count.js';
 import { loadSet, type EvaluationSet, type SetPart } from './evaluationSet.js';
 import { judgeAnswer, type Judged } from './judge.js';
 import { INTERIM_LIMITS, runHasher, type Limits } from './limits.js';
 import { openingSchema } from './opening.js';
-import { assertPrivateFolder, readJsonLines, writePrivate } from './privateFolder.js';
+import { assertPrivateFolder, jsonLinesOf, readJsonLines, writePrivate } from './privateFolder.js';
 import { JUDGED_FILE, judgedSchema } from './readingFiles.js';
-import { OPENINGS_FILE } from './writeAnswers.js';
 
 type Print = (line: string) => void;
 type JudgedRow = z.output<typeof judgedSchema>;
@@ -107,11 +106,6 @@ async function runOf(
     return { run: { recipeId: id, groups, tries, missing: !shown && tries.length < ATTEMPTS }, rows };
 }
 
-const listOf = (tally: Readonly<Record<string, number>>): string =>
-    Object.entries(tally)
-        .map(([word, count]) => `${word} ${String(count)}`)
-        .join(', ') || 'none';
-
 const numberOf = (value: number | undefined): string => (value === undefined ? '-' : value.toFixed(2));
 
 function printCount(count: ModelCount, print: Print): void {
@@ -165,13 +159,6 @@ const notIndependent = (folder: string, part: SetPart): boolean =>
         (mark) => mark.part === part && !mark.independent,
     );
 
-/** @returns The models that have a usable test call. @sideEffect Reads the folder. */
-export function usableModels(folder: string): { model: string; settings: Asking['settings'] }[] {
-    return [...readProbes(folder).values()]
-        .filter((probe) => probe.usable)
-        .map((probe) => ({ model: probe.model, settings: settingsFor(probe) }));
-}
-
 interface PartAsked {
     readonly part: SetPart;
     readonly recipes: readonly AskedRecipe[];
@@ -204,8 +191,8 @@ export async function countAnswers(given: string, print: Print): Promise<void> {
     print(`limits ${limitsDigest(limits)}${limits.measured ? '' : ', not measured'}`);
     print(`ingredient names repaired by hand: ${String(repaired)}`);
 
-    for (const { model, settings } of usableModels(folder)) {
-        const asking = { model, settings, digests: { ...set.digests, names: namesDigest } };
+    for (const asking of askingsOf(folder, { ...set.digests, names: namesDigest })) {
+        const { model } = asking;
 
         for (const { part, recipes } of parts) {
             const counted = await countPart({ store, asking, limits, hasher }, recipes, print);
@@ -218,5 +205,5 @@ export async function countAnswers(given: string, print: Print): Promise<void> {
         }
     }
 
-    writePrivate(join(folder, JUDGED_FILE), rows.map((row) => `${JSON.stringify(row)}\n`).join(''));
+    writePrivate(join(folder, JUDGED_FILE), jsonLinesOf(rows));
 }

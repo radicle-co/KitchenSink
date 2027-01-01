@@ -208,6 +208,10 @@ export function storedAttempt(store: Run['store'], request: PaidRequest): Attemp
     return stored?.answer.kind === 'none' && stored.answer.why === BARE_ERROR ? undefined : stored;
 }
 
+/** Whether a stored answer to this request is there and is asked again. Pure. */
+export const isAskedAgain = (store: Run['store'], request: PaidRequest): boolean =>
+    store.find(attemptKeyOf(request)) !== undefined && storedAttempt(store, request) === undefined;
+
 /** A replay. An input over its bound stays a stop: the bound is wrong, and only a changed one may go on. */
 function replay(request: PaidRequest, attempt: Attempt): CallResult {
     return (attempt.inputTokens ?? 0) > boundOf(request)

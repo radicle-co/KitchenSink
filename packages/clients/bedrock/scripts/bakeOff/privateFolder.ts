@@ -142,6 +142,9 @@ export function writeJson(path: string, value: unknown): void {
     writePrivate(path, JSON.stringify(value, null, 4));
 }
 
+/** @returns The rows as a file of one JSON value a line. Pure. */
+export const jsonLinesOf = (rows: readonly unknown[]): string => rows.map((row) => `${JSON.stringify(row)}\n`).join('');
+
 /**
  * @returns A file that may not be there yet: `undefined` then. Read without asking first, so that no check stands
  *   before a later write.

@@ -19,6 +19,7 @@ import { optionalJson, readJsonLines } from './privateFolder.js';
 import { BakeOffRefusal } from './refusal.js';
 
 export const PROBES_FILE = 'probes.jsonl';
+export const OPENINGS_FILE = 'openings.jsonl';
 export const LIMITS_FILE = 'limits.json';
 
 export const probeSchema = z.strictObject({
@@ -65,6 +66,12 @@ export const readLimits = (folder: string): Limits | undefined =>
 
 /** @returns The digest of the limits, the run size among them. Pure. */
 export const limitsDigest = (limits: Limits): string => sha256Hex(JSON.stringify(limits));
+
+/** @returns What each model with a usable test call is asked with. @sideEffect Reads the folder. */
+export const askingsOf = (folder: string, digests: Attempt['digests']): Asking[] =>
+    [...readProbes(folder).values()]
+        .filter((probe) => probe.usable)
+        .map((probe) => ({ model: probe.model, settings: settingsFor(probe), digests }));
 
 /** One recipe of a part: prepared, or why it cannot be sent. */
 export interface AskedRecipe {

@@ -16,6 +16,9 @@ const GROUPS = ['choosing', 'judging', 'planting', 'reserve'] as const;
 /** A part of the cut, or the invented recipes, which run beside the choosing part and are counted apart. */
 export type SetPart = (typeof GROUPS)[number] | 'written';
 
+/** Every part a run can name; the held recipes are no part. */
+export const SET_PARTS: readonly SetPart[] = [...GROUPS, 'written'];
+
 const writtenSchema = z.strictObject({
     id: z.string().min(1),
     sourceKind: z.string(),

@@ -12,6 +12,7 @@ import type { BedrockTransport, BedrockTransportConfig } from '../../src/Bedrock
 import {
     askedRecipes,
     limitsDigest,
+    OPENINGS_FILE,
     PROBES_FILE,
     probeSchema,
     readLimits,
@@ -29,13 +30,12 @@ import { loadSet, type SetPart } from './evaluationSet.js';
 import { judgeAnswer, prepareRecipe, type PreparedRecipe } from './judge.js';
 import { INTERIM_LIMITS, runHasher, type Limits } from './limits.js';
 import { assertCutGrew, cutSchema, openingOf, openingSchema, type Cut, type Opening } from './opening.js';
-import { attemptKeyOf, paidCall, storedAttempt, worstCaseOf, type PaidRequest } from './paidCall.js';
+import { isAskedAgain, paidCall, worstCaseOf, type PaidRequest } from './paidCall.js';
 import { appendJsonLine, optionalJson, readJsonLines, writeJson } from './privateFolder.js';
 import { BakeOffRefusal } from './refusal.js';
 import { assertAffordable } from './spendLedger.js';
 import { startRun, type Run, type RunOptions } from './startRun.js';
 
-export const OPENINGS_FILE = 'openings.jsonl';
 const FIRST_CUT_FILE = 'cut-first.json';
 /** Calls in a row that ended in an error, before the run ends. */
 const MOST_ERRORS = 5;
@@ -257,7 +257,7 @@ async function writeRecipe(
 ): Promise<string | undefined> {
     for (let attempt = 1; attempt <= ATTEMPTS; attempt += 1) {
         const request = requestOf(asking, id, recipe, attempt);
-        const reAsked = storedAttempt(run.store, request) === undefined && run.store.find(attemptKeyOf(request));
+        const reAsked = isAskedAgain(run.store, request);
         const result = await paidCall(run, request);
 
         if (result.kind !== 'attempt') {

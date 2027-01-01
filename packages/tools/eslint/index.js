@@ -260,6 +260,7 @@ const PACKAGE_INTERNALS_PATTERN = {
         '!@kitchensink/*/golden-set',
         '!@kitchensink/*/word-shingles',
         '!@kitchensink/*/keyed-shingle-hash',
+        '!@kitchensink/*/unicode-version',
         // `difference-check`'s parser for Unicode's confusables file.
         '!@kitchensink/*/parse-confusables',
         // `deadClassSelectors` (board-css): the dead-selector detector the repo guards read.

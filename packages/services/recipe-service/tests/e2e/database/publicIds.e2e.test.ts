@@ -66,6 +66,15 @@ async function renew(pool: pg.Pool, recipeId: string): Promise<void> {
     }
 }
 
+async function publicIdsOf(pool: pg.Pool, recipeId: string): Promise<string[]> {
+    const { rows } = await pool.query<{ public_id: string }>(
+        'SELECT public_id FROM recipe_public_ids WHERE recipe_id = $1',
+        [recipeId],
+    );
+
+    return rows.map((row) => row.public_id);
+}
+
 /** The columns of a recipe whose cook erased their account. */
 const ERASED = { owner_id: `erased_${'a'.repeat(32)}`, author_erased: true } as const;
 
@@ -80,15 +89,6 @@ describe('public ids', () => {
         const row = await insertRow<{ id: string }>(service, 'recipes', { ...RECIPE, ...columns });
 
         return row.id;
-    }
-
-    async function publicIdsOf(recipeId: string): Promise<string[]> {
-        const { rows } = await service.query<{ public_id: string }>(
-            'SELECT public_id FROM recipe_public_ids WHERE recipe_id = $1',
-            [recipeId],
-        );
-
-        return rows.map((row) => row.public_id);
     }
 
     async function wholeRows(ids: string[]): Promise<unknown[]> {
@@ -189,7 +189,7 @@ describe('public ids', () => {
         });
 
         it('gives each recipe its own version 4 id that is no row id, and changes no recipe', async () => {
-            const ids = (await Promise.all(existing.map((id) => publicIdsOf(id)))).flat();
+            const ids = (await Promise.all(existing.map((id) => publicIdsOf(service, id)))).flat();
 
             expect(ids).toHaveLength(existing.length);
             expect(new Set(ids).size).toBe(existing.length);
@@ -246,7 +246,7 @@ describe('public ids', () => {
         it('gets an id from an insert that names neither table', async () => {
             const id = await insertRecipe();
 
-            await expect(publicIdsOf(id)).resolves.toEqual([expect.stringMatching(VERSION_4)]);
+            await expect(publicIdsOf(service, id)).resolves.toEqual([expect.stringMatching(VERSION_4)]);
         });
 
         it('is not there when its id cannot be made', async () => {
@@ -271,22 +271,22 @@ describe('public ids', () => {
     describe('the life of an id', () => {
         it('stays when the recipe is deleted in the app, and goes when its row goes', async () => {
             const id = await insertRecipe();
-            const given = await publicIdsOf(id);
+            const given = await publicIdsOf(service, id);
 
             await service.query('UPDATE recipes SET deleted_at = now() WHERE id = $1', [id]);
-            await expect(publicIdsOf(id)).resolves.toEqual(given);
+            await expect(publicIdsOf(service, id)).resolves.toEqual(given);
 
             await service.query('DELETE FROM recipes WHERE id = $1', [id]);
-            await expect(publicIdsOf(id)).resolves.toEqual([]);
+            await expect(publicIdsOf(service, id)).resolves.toEqual([]);
         });
 
         it('can be renewed in one transaction, which leaves one current id and the old one ended', async () => {
             const id = await insertRecipe();
-            const [old] = await publicIdsOf(id);
+            const [old] = await publicIdsOf(service, id);
 
             await renew(service, id);
 
-            const current = await publicIdsOf(id);
+            const current = await publicIdsOf(service, id);
             expect(current).toHaveLength(1);
             expect(current).not.toContain(old);
         });
@@ -303,11 +303,11 @@ describe('public ids', () => {
         beforeAll(async () => {
             addresses = new RecipeAddressDal(createRecipeDrizzle(service));
             live = await insertRecipe();
-            [endedId = ''] = await publicIdsOf(live);
+            [endedId = ''] = await publicIdsOf(service, live);
             await renew(service, live);
-            [livePublicId = ''] = await publicIdsOf(live);
+            [livePublicId = ''] = await publicIdsOf(service, live);
             erased = await insertRecipe(ERASED);
-            [erasedPublicId = ''] = await publicIdsOf(erased);
+            [erasedPublicId = ''] = await publicIdsOf(service, erased);
         });
 
         it.each<[string, () => string, () => string | undefined]>([
@@ -351,12 +351,9 @@ describe('the in-app read by a public id', () => {
 
     async function recipe(columns: Record<string, unknown>): Promise<{ id: string; publicId: string }> {
         const { id } = await insertRow<{ id: string }>(pool, 'recipes', { ...RECIPE, owner_id: ANA, ...columns });
-        const { rows } = await pool.query<{ public_id: string }>(
-            'SELECT public_id FROM recipe_public_ids WHERE recipe_id = $1',
-            [id],
-        );
+        const [publicId = ''] = await publicIdsOf(pool, id);
 
-        return { id, publicId: rows.at(0)?.public_id ?? '' };
+        return { id, publicId };
     }
 
     async function views(recipeId: string): Promise<number> {

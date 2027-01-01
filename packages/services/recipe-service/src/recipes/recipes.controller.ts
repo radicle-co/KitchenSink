@@ -166,12 +166,6 @@ export class RecipesController {
         // degrades every recipe to nutrition-absent, which is indistinguishable from a food outage.
         @CallerBearerToken() caller: CallerToken | undefined,
     ): Promise<RecipeResponse> {
-        // The impact read rides in parallel with the domain read (the `viewerRating` shape one layer
-        // up): a Promise.all rejection is the domain read's own 404/403, and the counts merge only
-        // onto a response the caller was authorized to receive — so the visibility boundary is
-        // inherited, never re-derived. Composed HERE, not in `RecipesService.getById`, for the same
-        // reason capture is (below): the service method is also reached by non-view routes that must not
-        // pay — or serve — analytics.
         const id = await this.recipeAddress.findRowId(address);
 
         // Refused with the address as asked: naming a row id here would tell a stranger that the recipe is there.
@@ -179,6 +173,12 @@ export class RecipesController {
             throw recipeNotFound(address);
         }
 
+        // The impact read rides in parallel with the domain read (the `viewerRating` shape one layer
+        // up): a Promise.all rejection is the domain read's own 404/403, and the counts merge only
+        // onto a response the caller was authorized to receive — so the visibility boundary is
+        // inherited, never re-derived. Composed HERE, not in `RecipesService.getById`, for the same
+        // reason capture is (below): the service method is also reached by non-view routes that must not
+        // pay — or serve — analytics.
         const ownerId = principal.userId;
         const [response, impact] = await Promise.all([
             // A READ, so the standard food deadline — a slightly slower right answer beats a degraded one.

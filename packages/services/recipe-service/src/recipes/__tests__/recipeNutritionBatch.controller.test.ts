@@ -90,7 +90,6 @@ describe('RecipesController.getNutritionBatch', () => {
             { capture: vi.fn() } as unknown as AnalyticsService,
             // The rebind command is off this route's path.
             {} as unknown as IngredientRebindService,
-            // So is the address lookup.
             {} as unknown as RecipeAddressDal,
         );
         const body = { recipeIds: ['00000000-0000-4000-8000-000000000001'] } as RecipeNutritionRequestDto;

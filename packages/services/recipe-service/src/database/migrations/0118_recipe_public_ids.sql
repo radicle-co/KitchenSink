@@ -4,8 +4,7 @@
 -- an ended id to a recipe.
 --
 -- A trigger and not service code, because the previous release still inserts recipes while this deploys, and there
--- are several insert paths. It has no `EXCEPTION` block: a recipe whose id cannot be made is not saved. It is
--- created before the fill, so no recipe falls between the two.
+-- are several insert paths. It has no `EXCEPTION` block: a recipe whose id cannot be made is not saved.
 --
 -- `LOCK TABLE` comes first. The foreign key and `CREATE TRIGGER` alone let a save's `SELECT ... FOR UPDATE` through;
 -- that save then waits for this file at its `UPDATE` while the fill waits for the save's row, a deadlock. EXCLUSIVE

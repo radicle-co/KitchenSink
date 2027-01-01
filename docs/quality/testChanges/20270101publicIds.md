@@ -16,7 +16,7 @@ TEST-CHANGE: `packages/services/recipe-service/src/recipes/__tests__/privateSlot
 - coverage: Unchanged. No case of this file calls the new dependency.
 - reviewer: qse
 
-TEST-CHANGE: `packages/services/recipe-service/src/recipes/__tests__/recipeNutritionBatch.controller.test.ts` blob=9ae7209b8e31d733f8a057be9092571f84565560
+TEST-CHANGE: `packages/services/recipe-service/src/recipes/__tests__/recipeNutritionBatch.controller.test.ts` blob=4825fdbcd22ac669b22b92a9f6988a6487ae997f
 
 - kind: fixtureEdit
 - reason: The controller takes one more constructor argument.

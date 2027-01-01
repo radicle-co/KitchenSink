@@ -125,7 +125,6 @@ import { CURATION_DISAGREEMENT_SINK, emitCurationDisagreement, ParseJobMatchView
             inject: [DrizzleProvider],
             useFactory: (db: RecipeDrizzle): RecipesDal => new RecipesDal(db),
         },
-        // The in-app read's address lookup: a current public id or a row id, to the row id.
         {
             provide: RecipeAddressDal,
             inject: [DrizzleProvider],

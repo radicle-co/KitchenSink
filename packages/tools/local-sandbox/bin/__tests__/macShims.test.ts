@@ -17,6 +17,7 @@ import { describe, expect, it } from 'vitest';
 
 import { IOS_DEVICES, laneSimulatorName } from '../../src/maestroLanes/iosLane.js';
 import { macPathsOf } from '../../src/maestroLanes/macSession.js';
+import { slotPlanOf } from '../../src/maestroLanes/slotPlan.js';
 
 const MAC_DIR = fileURLToPath(new URL('../mac/', import.meta.url));
 
@@ -454,8 +455,8 @@ describe('laneHost.sh', () => {
 describe('buildIosApp.sh check', () => {
     const KEY = 'abc123';
     const PUBLISHABLE = 'pk_test_FAKEPUBLISHABLE';
-    /** The folder TypeScript states (`macPathsOf().iosApp(key)`): the script builds none. */
-    const APP = macPathsOf().iosApp(KEY);
+    /** The folder TypeScript states (`macPathsOf(slot).iosApp(key)`): the script builds none. */
+    const APP = macPathsOf(slotPlanOf('ios')).iosApp(KEY);
     const sha256 = (text: string): string => createHash('sha256').update(text).digest('hex');
 
     function manifestFor(overrides: Record<string, string> = {}): string {

@@ -759,9 +759,10 @@ is never charged to a cook's uses (FR-081).
 
 ### Measurable Outcomes
 
-- **SC-001**: In a human audit of 200 public versions, 0 drop or change an amount, time, temperature or ingredient
-  from the cook's copy. The audit also counts the safety lines (`027-FR-041` categories 2 to 7) in each version and finds
-  each one kept.
+- **SC-001**: In 200 public versions read by an agent, and never called checked by a person, 0 drop, change or add an
+  amount, time, temperature or ingredient of the cook's copy. The reading also finds each safety line (`027-FR-041`
+  categories 2 to 7) kept. Every result that passes the checks is read, with ten planted faults among them, and a
+  reading that misses one does not count. The owner reads the thirty hardest himself.
 - **SC-002**: 0 public versions are published whose wording check against their source exceeds the threshold, at any
   save (measured from the source records).
 - **SC-003**: 0 public versions exist from an opted-out publisher, paid content

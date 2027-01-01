@@ -1880,6 +1880,120 @@
                     "items": {
                         "additionalProperties": false,
                         "properties": {
+                            "evidence": {
+                                "additionalProperties": false,
+                                "properties": {
+                                    "page": {
+                                        "additionalProperties": false,
+                                        "properties": {
+                                            "address": {
+                                                "maxLength": 2000,
+                                                "type": "string"
+                                            },
+                                            "aiOptOut": {
+                                                "anyOf": [
+                                                    {
+                                                        "const": true,
+                                                        "type": "boolean"
+                                                    },
+                                                    {
+                                                        "type": "null"
+                                                    }
+                                                ]
+                                            },
+                                            "credit": {
+                                                "additionalProperties": false,
+                                                "properties": {
+                                                    "authors": {
+                                                        "items": {
+                                                            "maxLength": 500,
+                                                            "type": "string"
+                                                        },
+                                                        "maxItems": 10,
+                                                        "minItems": 1,
+                                                        "type": "array"
+                                                    },
+                                                    "copyrightHolder": {
+                                                        "maxLength": 500,
+                                                        "type": "string"
+                                                    },
+                                                    "copyrightNotice": {
+                                                        "maxLength": 1000,
+                                                        "type": "string"
+                                                    },
+                                                    "publisher": {
+                                                        "maxLength": 500,
+                                                        "type": "string"
+                                                    }
+                                                },
+                                                "type": "object"
+                                            },
+                                            "language": {
+                                                "pattern": "^[A-Za-z0-9_-]{1,35}$",
+                                                "type": "string"
+                                            },
+                                            "licence": {
+                                                "anyOf": [
+                                                    {
+                                                        "maxLength": 500,
+                                                        "type": "string"
+                                                    },
+                                                    {
+                                                        "type": "null"
+                                                    }
+                                                ]
+                                            },
+                                            "payment": {
+                                                "anyOf": [
+                                                    {
+                                                        "enum": [
+                                                            "free",
+                                                            "paid",
+                                                            "metered"
+                                                        ],
+                                                        "type": "string"
+                                                    },
+                                                    {
+                                                        "type": "null"
+                                                    }
+                                                ]
+                                            },
+                                            "publishedOn": {
+                                                "anyOf": [
+                                                    {
+                                                        "format": "date",
+                                                        "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$",
+                                                        "type": "string"
+                                                    },
+                                                    {
+                                                        "type": "null"
+                                                    }
+                                                ]
+                                            },
+                                            "publisherOptOut": {
+                                                "anyOf": [
+                                                    {
+                                                        "const": true,
+                                                        "type": "boolean"
+                                                    },
+                                                    {
+                                                        "type": "null"
+                                                    }
+                                                ]
+                                            }
+                                        },
+                                        "type": "object"
+                                    },
+                                    "pasteDigest": {
+                                        "pattern": "^[0-9a-f]{64}$",
+                                        "type": "string"
+                                    }
+                                },
+                                "required": [
+                                    "pasteDigest"
+                                ],
+                                "type": "object"
+                            },
                             "ordinal": {
                                 "maximum": 2147483646,
                                 "minimum": 0,
@@ -2005,6 +2119,27 @@
                                             "kind": {
                                                 "const": "authored",
                                                 "type": "string"
+                                            },
+                                            "wording": {
+                                                "additionalProperties": false,
+                                                "properties": {
+                                                    "locale": {
+                                                        "maxLength": 35,
+                                                        "minLength": 2,
+                                                        "type": "string"
+                                                    },
+                                                    "version": {
+                                                        "enum": [
+                                                            "statementAuthored.v1"
+                                                        ],
+                                                        "type": "string"
+                                                    }
+                                                },
+                                                "required": [
+                                                    "version",
+                                                    "locale"
+                                                ],
+                                                "type": "object"
                                             }
                                         },
                                         "required": [
@@ -2018,6 +2153,27 @@
                                             "kind": {
                                                 "const": "fromPerson",
                                                 "type": "string"
+                                            },
+                                            "wording": {
+                                                "additionalProperties": false,
+                                                "properties": {
+                                                    "locale": {
+                                                        "maxLength": 35,
+                                                        "minLength": 2,
+                                                        "type": "string"
+                                                    },
+                                                    "version": {
+                                                        "enum": [
+                                                            "statementFromPerson.v1"
+                                                        ],
+                                                        "type": "string"
+                                                    }
+                                                },
+                                                "required": [
+                                                    "version",
+                                                    "locale"
+                                                ],
+                                                "type": "object"
                                             }
                                         },
                                         "required": [
@@ -2036,6 +2192,27 @@
                                             "kind": {
                                                 "const": "public_web",
                                                 "type": "string"
+                                            },
+                                            "wording": {
+                                                "additionalProperties": false,
+                                                "properties": {
+                                                    "locale": {
+                                                        "maxLength": 35,
+                                                        "minLength": 2,
+                                                        "type": "string"
+                                                    },
+                                                    "version": {
+                                                        "enum": [
+                                                            "statementPublicWeb.v1"
+                                                        ],
+                                                        "type": "string"
+                                                    }
+                                                },
+                                                "required": [
+                                                    "version",
+                                                    "locale"
+                                                ],
+                                                "type": "object"
                                             }
                                         },
                                         "required": [
@@ -2055,6 +2232,27 @@
                                             "kind": {
                                                 "const": "book",
                                                 "type": "string"
+                                            },
+                                            "wording": {
+                                                "additionalProperties": false,
+                                                "properties": {
+                                                    "locale": {
+                                                        "maxLength": 35,
+                                                        "minLength": 2,
+                                                        "type": "string"
+                                                    },
+                                                    "version": {
+                                                        "enum": [
+                                                            "statementBook.v1"
+                                                        ],
+                                                        "type": "string"
+                                                    }
+                                                },
+                                                "required": [
+                                                    "version",
+                                                    "locale"
+                                                ],
+                                                "type": "object"
                                             }
                                         },
                                         "required": [
@@ -2074,6 +2272,27 @@
                                             "kind": {
                                                 "const": "paid_site",
                                                 "type": "string"
+                                            },
+                                            "wording": {
+                                                "additionalProperties": false,
+                                                "properties": {
+                                                    "locale": {
+                                                        "maxLength": 35,
+                                                        "minLength": 2,
+                                                        "type": "string"
+                                                    },
+                                                    "version": {
+                                                        "enum": [
+                                                            "statementPaidSite.v1"
+                                                        ],
+                                                        "type": "string"
+                                                    }
+                                                },
+                                                "required": [
+                                                    "version",
+                                                    "locale"
+                                                ],
+                                                "type": "object"
                                             }
                                         },
                                         "required": [
@@ -3907,6 +4126,120 @@
             "$schema": "https://json-schema.org/draft/2020-12/schema",
             "additionalProperties": false,
             "properties": {
+                "evidence": {
+                    "additionalProperties": false,
+                    "properties": {
+                        "page": {
+                            "additionalProperties": false,
+                            "properties": {
+                                "address": {
+                                    "maxLength": 2000,
+                                    "type": "string"
+                                },
+                                "aiOptOut": {
+                                    "anyOf": [
+                                        {
+                                            "const": true,
+                                            "type": "boolean"
+                                        },
+                                        {
+                                            "type": "null"
+                                        }
+                                    ]
+                                },
+                                "credit": {
+                                    "additionalProperties": false,
+                                    "properties": {
+                                        "authors": {
+                                            "items": {
+                                                "maxLength": 500,
+                                                "type": "string"
+                                            },
+                                            "maxItems": 10,
+                                            "minItems": 1,
+                                            "type": "array"
+                                        },
+                                        "copyrightHolder": {
+                                            "maxLength": 500,
+                                            "type": "string"
+                                        },
+                                        "copyrightNotice": {
+                                            "maxLength": 1000,
+                                            "type": "string"
+                                        },
+                                        "publisher": {
+                                            "maxLength": 500,
+                                            "type": "string"
+                                        }
+                                    },
+                                    "type": "object"
+                                },
+                                "language": {
+                                    "pattern": "^[A-Za-z0-9_-]{1,35}$",
+                                    "type": "string"
+                                },
+                                "licence": {
+                                    "anyOf": [
+                                        {
+                                            "maxLength": 500,
+                                            "type": "string"
+                                        },
+                                        {
+                                            "type": "null"
+                                        }
+                                    ]
+                                },
+                                "payment": {
+                                    "anyOf": [
+                                        {
+                                            "enum": [
+                                                "free",
+                                                "paid",
+                                                "metered"
+                                            ],
+                                            "type": "string"
+                                        },
+                                        {
+                                            "type": "null"
+                                        }
+                                    ]
+                                },
+                                "publishedOn": {
+                                    "anyOf": [
+                                        {
+                                            "format": "date",
+                                            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$",
+                                            "type": "string"
+                                        },
+                                        {
+                                            "type": "null"
+                                        }
+                                    ]
+                                },
+                                "publisherOptOut": {
+                                    "anyOf": [
+                                        {
+                                            "const": true,
+                                            "type": "boolean"
+                                        },
+                                        {
+                                            "type": "null"
+                                        }
+                                    ]
+                                }
+                            },
+                            "type": "object"
+                        },
+                        "pasteDigest": {
+                            "pattern": "^[0-9a-f]{64}$",
+                            "type": "string"
+                        }
+                    },
+                    "required": [
+                        "pasteDigest"
+                    ],
+                    "type": "object"
+                },
                 "ordinal": {
                     "maximum": 2147483646,
                     "minimum": 0,
@@ -4032,6 +4365,27 @@
                                 "kind": {
                                     "const": "authored",
                                     "type": "string"
+                                },
+                                "wording": {
+                                    "additionalProperties": false,
+                                    "properties": {
+                                        "locale": {
+                                            "maxLength": 35,
+                                            "minLength": 2,
+                                            "type": "string"
+                                        },
+                                        "version": {
+                                            "enum": [
+                                                "statementAuthored.v1"
+                                            ],
+                                            "type": "string"
+                                        }
+                                    },
+                                    "required": [
+                                        "version",
+                                        "locale"
+                                    ],
+                                    "type": "object"
                                 }
                             },
                             "required": [
@@ -4045,6 +4399,27 @@
                                 "kind": {
                                     "const": "fromPerson",
                                     "type": "string"
+                                },
+                                "wording": {
+                                    "additionalProperties": false,
+                                    "properties": {
+                                        "locale": {
+                                            "maxLength": 35,
+                                            "minLength": 2,
+                                            "type": "string"
+                                        },
+                                        "version": {
+                                            "enum": [
+                                                "statementFromPerson.v1"
+                                            ],
+                                            "type": "string"
+                                        }
+                                    },
+                                    "required": [
+                                        "version",
+                                        "locale"
+                                    ],
+                                    "type": "object"
                                 }
                             },
                             "required": [
@@ -4063,6 +4438,27 @@
                                 "kind": {
                                     "const": "public_web",
                                     "type": "string"
+                                },
+                                "wording": {
+                                    "additionalProperties": false,
+                                    "properties": {
+                                        "locale": {
+                                            "maxLength": 35,
+                                            "minLength": 2,
+                                            "type": "string"
+                                        },
+                                        "version": {
+                                            "enum": [
+                                                "statementPublicWeb.v1"
+                                            ],
+                                            "type": "string"
+                                        }
+                                    },
+                                    "required": [
+                                        "version",
+                                        "locale"
+                                    ],
+                                    "type": "object"
                                 }
                             },
                             "required": [
@@ -4082,6 +4478,27 @@
                                 "kind": {
                                     "const": "book",
                                     "type": "string"
+                                },
+                                "wording": {
+                                    "additionalProperties": false,
+                                    "properties": {
+                                        "locale": {
+                                            "maxLength": 35,
+                                            "minLength": 2,
+                                            "type": "string"
+                                        },
+                                        "version": {
+                                            "enum": [
+                                                "statementBook.v1"
+                                            ],
+                                            "type": "string"
+                                        }
+                                    },
+                                    "required": [
+                                        "version",
+                                        "locale"
+                                    ],
+                                    "type": "object"
                                 }
                             },
                             "required": [
@@ -4101,6 +4518,27 @@
                                 "kind": {
                                     "const": "paid_site",
                                     "type": "string"
+                                },
+                                "wording": {
+                                    "additionalProperties": false,
+                                    "properties": {
+                                        "locale": {
+                                            "maxLength": 35,
+                                            "minLength": 2,
+                                            "type": "string"
+                                        },
+                                        "version": {
+                                            "enum": [
+                                                "statementPaidSite.v1"
+                                            ],
+                                            "type": "string"
+                                        }
+                                    },
+                                    "required": [
+                                        "version",
+                                        "locale"
+                                    ],
+                                    "type": "object"
                                 }
                             },
                             "required": [
@@ -5576,6 +6014,27 @@
                         "kind": {
                             "const": "authored",
                             "type": "string"
+                        },
+                        "wording": {
+                            "additionalProperties": false,
+                            "properties": {
+                                "locale": {
+                                    "maxLength": 35,
+                                    "minLength": 2,
+                                    "type": "string"
+                                },
+                                "version": {
+                                    "enum": [
+                                        "statementAuthored.v1"
+                                    ],
+                                    "type": "string"
+                                }
+                            },
+                            "required": [
+                                "version",
+                                "locale"
+                            ],
+                            "type": "object"
                         }
                     },
                     "required": [
@@ -5589,6 +6048,27 @@
                         "kind": {
                             "const": "fromPerson",
                             "type": "string"
+                        },
+                        "wording": {
+                            "additionalProperties": false,
+                            "properties": {
+                                "locale": {
+                                    "maxLength": 35,
+                                    "minLength": 2,
+                                    "type": "string"
+                                },
+                                "version": {
+                                    "enum": [
+                                        "statementFromPerson.v1"
+                                    ],
+                                    "type": "string"
+                                }
+                            },
+                            "required": [
+                                "version",
+                                "locale"
+                            ],
+                            "type": "object"
                         }
                     },
                     "required": [
@@ -5607,6 +6087,27 @@
                         "kind": {
                             "const": "public_web",
                             "type": "string"
+                        },
+                        "wording": {
+                            "additionalProperties": false,
+                            "properties": {
+                                "locale": {
+                                    "maxLength": 35,
+                                    "minLength": 2,
+                                    "type": "string"
+                                },
+                                "version": {
+                                    "enum": [
+                                        "statementPublicWeb.v1"
+                                    ],
+                                    "type": "string"
+                                }
+                            },
+                            "required": [
+                                "version",
+                                "locale"
+                            ],
+                            "type": "object"
                         }
                     },
                     "required": [
@@ -5626,6 +6127,27 @@
                         "kind": {
                             "const": "book",
                             "type": "string"
+                        },
+                        "wording": {
+                            "additionalProperties": false,
+                            "properties": {
+                                "locale": {
+                                    "maxLength": 35,
+                                    "minLength": 2,
+                                    "type": "string"
+                                },
+                                "version": {
+                                    "enum": [
+                                        "statementBook.v1"
+                                    ],
+                                    "type": "string"
+                                }
+                            },
+                            "required": [
+                                "version",
+                                "locale"
+                            ],
+                            "type": "object"
                         }
                     },
                     "required": [
@@ -5645,6 +6167,27 @@
                         "kind": {
                             "const": "paid_site",
                             "type": "string"
+                        },
+                        "wording": {
+                            "additionalProperties": false,
+                            "properties": {
+                                "locale": {
+                                    "maxLength": 35,
+                                    "minLength": 2,
+                                    "type": "string"
+                                },
+                                "version": {
+                                    "enum": [
+                                        "statementPaidSite.v1"
+                                    ],
+                                    "type": "string"
+                                }
+                            },
+                            "required": [
+                                "version",
+                                "locale"
+                            ],
+                            "type": "object"
                         }
                     },
                     "required": [
@@ -8715,6 +9258,47 @@
             ],
             "type": "object"
         },
+        "ownWebStatementSchema": {
+            "$schema": "https://json-schema.org/draft/2020-12/schema",
+            "additionalProperties": false,
+            "properties": {
+                "citation": {
+                    "format": "uri",
+                    "maxLength": 2000,
+                    "type": "string"
+                },
+                "kind": {
+                    "const": "public_web",
+                    "type": "string"
+                },
+                "wording": {
+                    "additionalProperties": false,
+                    "properties": {
+                        "locale": {
+                            "maxLength": 35,
+                            "minLength": 2,
+                            "type": "string"
+                        },
+                        "version": {
+                            "enum": [
+                                "statementPublicWeb.v1"
+                            ],
+                            "type": "string"
+                        }
+                    },
+                    "required": [
+                        "version",
+                        "locale"
+                    ],
+                    "type": "object"
+                }
+            },
+            "required": [
+                "kind",
+                "citation"
+            ],
+            "type": "object"
+        },
         "paidSiteStatementSchema": {
             "$schema": "https://json-schema.org/draft/2020-12/schema",
             "additionalProperties": false,
@@ -9960,6 +10544,121 @@
                 "statedMeasure",
                 "foods",
                 "reviewReasons"
+            ],
+            "type": "object"
+        },
+        "pasteEvidenceSchema": {
+            "$schema": "https://json-schema.org/draft/2020-12/schema",
+            "additionalProperties": false,
+            "properties": {
+                "page": {
+                    "additionalProperties": false,
+                    "properties": {
+                        "address": {
+                            "maxLength": 2000,
+                            "type": "string"
+                        },
+                        "aiOptOut": {
+                            "anyOf": [
+                                {
+                                    "const": true,
+                                    "type": "boolean"
+                                },
+                                {
+                                    "type": "null"
+                                }
+                            ]
+                        },
+                        "credit": {
+                            "additionalProperties": false,
+                            "properties": {
+                                "authors": {
+                                    "items": {
+                                        "maxLength": 500,
+                                        "type": "string"
+                                    },
+                                    "maxItems": 10,
+                                    "minItems": 1,
+                                    "type": "array"
+                                },
+                                "copyrightHolder": {
+                                    "maxLength": 500,
+                                    "type": "string"
+                                },
+                                "copyrightNotice": {
+                                    "maxLength": 1000,
+                                    "type": "string"
+                                },
+                                "publisher": {
+                                    "maxLength": 500,
+                                    "type": "string"
+                                }
+                            },
+                            "type": "object"
+                        },
+                        "language": {
+                            "pattern": "^[A-Za-z0-9_-]{1,35}$",
+                            "type": "string"
+                        },
+                        "licence": {
+                            "anyOf": [
+                                {
+                                    "maxLength": 500,
+                                    "type": "string"
+                                },
+                                {
+                                    "type": "null"
+                                }
+                            ]
+                        },
+                        "payment": {
+                            "anyOf": [
+                                {
+                                    "enum": [
+                                        "free",
+                                        "paid",
+                                        "metered"
+                                    ],
+                                    "type": "string"
+                                },
+                                {
+                                    "type": "null"
+                                }
+                            ]
+                        },
+                        "publishedOn": {
+                            "anyOf": [
+                                {
+                                    "format": "date",
+                                    "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$",
+                                    "type": "string"
+                                },
+                                {
+                                    "type": "null"
+                                }
+                            ]
+                        },
+                        "publisherOptOut": {
+                            "anyOf": [
+                                {
+                                    "const": true,
+                                    "type": "boolean"
+                                },
+                                {
+                                    "type": "null"
+                                }
+                            ]
+                        }
+                    },
+                    "type": "object"
+                },
+                "pasteDigest": {
+                    "pattern": "^[0-9a-f]{64}$",
+                    "type": "string"
+                }
+            },
+            "required": [
+                "pasteDigest"
             ],
             "type": "object"
         },
@@ -11732,6 +12431,120 @@
                     "items": {
                         "additionalProperties": false,
                         "properties": {
+                            "evidence": {
+                                "additionalProperties": false,
+                                "properties": {
+                                    "page": {
+                                        "additionalProperties": false,
+                                        "properties": {
+                                            "address": {
+                                                "maxLength": 2000,
+                                                "type": "string"
+                                            },
+                                            "aiOptOut": {
+                                                "anyOf": [
+                                                    {
+                                                        "const": true,
+                                                        "type": "boolean"
+                                                    },
+                                                    {
+                                                        "type": "null"
+                                                    }
+                                                ]
+                                            },
+                                            "credit": {
+                                                "additionalProperties": false,
+                                                "properties": {
+                                                    "authors": {
+                                                        "items": {
+                                                            "maxLength": 500,
+                                                            "type": "string"
+                                                        },
+                                                        "maxItems": 10,
+                                                        "minItems": 1,
+                                                        "type": "array"
+                                                    },
+                                                    "copyrightHolder": {
+                                                        "maxLength": 500,
+                                                        "type": "string"
+                                                    },
+                                                    "copyrightNotice": {
+                                                        "maxLength": 1000,
+                                                        "type": "string"
+                                                    },
+                                                    "publisher": {
+                                                        "maxLength": 500,
+                                                        "type": "string"
+                                                    }
+                                                },
+                                                "type": "object"
+                                            },
+                                            "language": {
+                                                "pattern": "^[A-Za-z0-9_-]{1,35}$",
+                                                "type": "string"
+                                            },
+                                            "licence": {
+                                                "anyOf": [
+                                                    {
+                                                        "maxLength": 500,
+                                                        "type": "string"
+                                                    },
+                                                    {
+                                                        "type": "null"
+                                                    }
+                                                ]
+                                            },
+                                            "payment": {
+                                                "anyOf": [
+                                                    {
+                                                        "enum": [
+                                                            "free",
+                                                            "paid",
+                                                            "metered"
+                                                        ],
+                                                        "type": "string"
+                                                    },
+                                                    {
+                                                        "type": "null"
+                                                    }
+                                                ]
+                                            },
+                                            "publishedOn": {
+                                                "anyOf": [
+                                                    {
+                                                        "format": "date",
+                                                        "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$",
+                                                        "type": "string"
+                                                    },
+                                                    {
+                                                        "type": "null"
+                                                    }
+                                                ]
+                                            },
+                                            "publisherOptOut": {
+                                                "anyOf": [
+                                                    {
+                                                        "const": true,
+                                                        "type": "boolean"
+                                                    },
+                                                    {
+                                                        "type": "null"
+                                                    }
+                                                ]
+                                            }
+                                        },
+                                        "type": "object"
+                                    },
+                                    "pasteDigest": {
+                                        "pattern": "^[0-9a-f]{64}$",
+                                        "type": "string"
+                                    }
+                                },
+                                "required": [
+                                    "pasteDigest"
+                                ],
+                                "type": "object"
+                            },
                             "ordinal": {
                                 "maximum": 2147483646,
                                 "minimum": 0,
@@ -11857,6 +12670,27 @@
                                             "kind": {
                                                 "const": "authored",
                                                 "type": "string"
+                                            },
+                                            "wording": {
+                                                "additionalProperties": false,
+                                                "properties": {
+                                                    "locale": {
+                                                        "maxLength": 35,
+                                                        "minLength": 2,
+                                                        "type": "string"
+                                                    },
+                                                    "version": {
+                                                        "enum": [
+                                                            "statementAuthored.v1"
+                                                        ],
+                                                        "type": "string"
+                                                    }
+                                                },
+                                                "required": [
+                                                    "version",
+                                                    "locale"
+                                                ],
+                                                "type": "object"
                                             }
                                         },
                                         "required": [
@@ -11870,6 +12704,27 @@
                                             "kind": {
                                                 "const": "fromPerson",
                                                 "type": "string"
+                                            },
+                                            "wording": {
+                                                "additionalProperties": false,
+                                                "properties": {
+                                                    "locale": {
+                                                        "maxLength": 35,
+                                                        "minLength": 2,
+                                                        "type": "string"
+                                                    },
+                                                    "version": {
+                                                        "enum": [
+                                                            "statementFromPerson.v1"
+                                                        ],
+                                                        "type": "string"
+                                                    }
+                                                },
+                                                "required": [
+                                                    "version",
+                                                    "locale"
+                                                ],
+                                                "type": "object"
                                             }
                                         },
                                         "required": [
@@ -11888,6 +12743,27 @@
                                             "kind": {
                                                 "const": "public_web",
                                                 "type": "string"
+                                            },
+                                            "wording": {
+                                                "additionalProperties": false,
+                                                "properties": {
+                                                    "locale": {
+                                                        "maxLength": 35,
+                                                        "minLength": 2,
+                                                        "type": "string"
+                                                    },
+                                                    "version": {
+                                                        "enum": [
+                                                            "statementPublicWeb.v1"
+                                                        ],
+                                                        "type": "string"
+                                                    }
+                                                },
+                                                "required": [
+                                                    "version",
+                                                    "locale"
+                                                ],
+                                                "type": "object"
                                             }
                                         },
                                         "required": [
@@ -11907,6 +12783,27 @@
                                             "kind": {
                                                 "const": "book",
                                                 "type": "string"
+                                            },
+                                            "wording": {
+                                                "additionalProperties": false,
+                                                "properties": {
+                                                    "locale": {
+                                                        "maxLength": 35,
+                                                        "minLength": 2,
+                                                        "type": "string"
+                                                    },
+                                                    "version": {
+                                                        "enum": [
+                                                            "statementBook.v1"
+                                                        ],
+                                                        "type": "string"
+                                                    }
+                                                },
+                                                "required": [
+                                                    "version",
+                                                    "locale"
+                                                ],
+                                                "type": "object"
                                             }
                                         },
                                         "required": [
@@ -11926,6 +12823,27 @@
                                             "kind": {
                                                 "const": "paid_site",
                                                 "type": "string"
+                                            },
+                                            "wording": {
+                                                "additionalProperties": false,
+                                                "properties": {
+                                                    "locale": {
+                                                        "maxLength": 35,
+                                                        "minLength": 2,
+                                                        "type": "string"
+                                                    },
+                                                    "version": {
+                                                        "enum": [
+                                                            "statementPaidSite.v1"
+                                                        ],
+                                                        "type": "string"
+                                                    }
+                                                },
+                                                "required": [
+                                                    "version",
+                                                    "locale"
+                                                ],
+                                                "type": "object"
                                             }
                                         },
                                         "required": [
@@ -16381,6 +17299,27 @@
                                             "kind": {
                                                 "const": "authored",
                                                 "type": "string"
+                                            },
+                                            "wording": {
+                                                "additionalProperties": false,
+                                                "properties": {
+                                                    "locale": {
+                                                        "maxLength": 35,
+                                                        "minLength": 2,
+                                                        "type": "string"
+                                                    },
+                                                    "version": {
+                                                        "enum": [
+                                                            "statementAuthored.v1"
+                                                        ],
+                                                        "type": "string"
+                                                    }
+                                                },
+                                                "required": [
+                                                    "version",
+                                                    "locale"
+                                                ],
+                                                "type": "object"
                                             }
                                         },
                                         "required": [
@@ -16394,6 +17333,27 @@
                                             "kind": {
                                                 "const": "fromPerson",
                                                 "type": "string"
+                                            },
+                                            "wording": {
+                                                "additionalProperties": false,
+                                                "properties": {
+                                                    "locale": {
+                                                        "maxLength": 35,
+                                                        "minLength": 2,
+                                                        "type": "string"
+                                                    },
+                                                    "version": {
+                                                        "enum": [
+                                                            "statementFromPerson.v1"
+                                                        ],
+                                                        "type": "string"
+                                                    }
+                                                },
+                                                "required": [
+                                                    "version",
+                                                    "locale"
+                                                ],
+                                                "type": "object"
                                             }
                                         },
                                         "required": [
@@ -16412,6 +17372,27 @@
                                             "kind": {
                                                 "const": "public_web",
                                                 "type": "string"
+                                            },
+                                            "wording": {
+                                                "additionalProperties": false,
+                                                "properties": {
+                                                    "locale": {
+                                                        "maxLength": 35,
+                                                        "minLength": 2,
+                                                        "type": "string"
+                                                    },
+                                                    "version": {
+                                                        "enum": [
+                                                            "statementPublicWeb.v1"
+                                                        ],
+                                                        "type": "string"
+                                                    }
+                                                },
+                                                "required": [
+                                                    "version",
+                                                    "locale"
+                                                ],
+                                                "type": "object"
                                             }
                                         },
                                         "required": [
@@ -16431,6 +17412,27 @@
                                             "kind": {
                                                 "const": "book",
                                                 "type": "string"
+                                            },
+                                            "wording": {
+                                                "additionalProperties": false,
+                                                "properties": {
+                                                    "locale": {
+                                                        "maxLength": 35,
+                                                        "minLength": 2,
+                                                        "type": "string"
+                                                    },
+                                                    "version": {
+                                                        "enum": [
+                                                            "statementBook.v1"
+                                                        ],
+                                                        "type": "string"
+                                                    }
+                                                },
+                                                "required": [
+                                                    "version",
+                                                    "locale"
+                                                ],
+                                                "type": "object"
                                             }
                                         },
                                         "required": [
@@ -16450,6 +17452,27 @@
                                             "kind": {
                                                 "const": "paid_site",
                                                 "type": "string"
+                                            },
+                                            "wording": {
+                                                "additionalProperties": false,
+                                                "properties": {
+                                                    "locale": {
+                                                        "maxLength": 35,
+                                                        "minLength": 2,
+                                                        "type": "string"
+                                                    },
+                                                    "version": {
+                                                        "enum": [
+                                                            "statementPaidSite.v1"
+                                                        ],
+                                                        "type": "string"
+                                                    }
+                                                },
+                                                "required": [
+                                                    "version",
+                                                    "locale"
+                                                ],
+                                                "type": "object"
                                             }
                                         },
                                         "required": [
@@ -16522,6 +17545,27 @@
                                 "kind": {
                                     "const": "authored",
                                     "type": "string"
+                                },
+                                "wording": {
+                                    "additionalProperties": false,
+                                    "properties": {
+                                        "locale": {
+                                            "maxLength": 35,
+                                            "minLength": 2,
+                                            "type": "string"
+                                        },
+                                        "version": {
+                                            "enum": [
+                                                "statementAuthored.v1"
+                                            ],
+                                            "type": "string"
+                                        }
+                                    },
+                                    "required": [
+                                        "version",
+                                        "locale"
+                                    ],
+                                    "type": "object"
                                 }
                             },
                             "required": [
@@ -16535,6 +17579,27 @@
                                 "kind": {
                                     "const": "fromPerson",
                                     "type": "string"
+                                },
+                                "wording": {
+                                    "additionalProperties": false,
+                                    "properties": {
+                                        "locale": {
+                                            "maxLength": 35,
+                                            "minLength": 2,
+                                            "type": "string"
+                                        },
+                                        "version": {
+                                            "enum": [
+                                                "statementFromPerson.v1"
+                                            ],
+                                            "type": "string"
+                                        }
+                                    },
+                                    "required": [
+                                        "version",
+                                        "locale"
+                                    ],
+                                    "type": "object"
                                 }
                             },
                             "required": [
@@ -16553,6 +17618,27 @@
                                 "kind": {
                                     "const": "public_web",
                                     "type": "string"
+                                },
+                                "wording": {
+                                    "additionalProperties": false,
+                                    "properties": {
+                                        "locale": {
+                                            "maxLength": 35,
+                                            "minLength": 2,
+                                            "type": "string"
+                                        },
+                                        "version": {
+                                            "enum": [
+                                                "statementPublicWeb.v1"
+                                            ],
+                                            "type": "string"
+                                        }
+                                    },
+                                    "required": [
+                                        "version",
+                                        "locale"
+                                    ],
+                                    "type": "object"
                                 }
                             },
                             "required": [
@@ -16572,6 +17658,27 @@
                                 "kind": {
                                     "const": "book",
                                     "type": "string"
+                                },
+                                "wording": {
+                                    "additionalProperties": false,
+                                    "properties": {
+                                        "locale": {
+                                            "maxLength": 35,
+                                            "minLength": 2,
+                                            "type": "string"
+                                        },
+                                        "version": {
+                                            "enum": [
+                                                "statementBook.v1"
+                                            ],
+                                            "type": "string"
+                                        }
+                                    },
+                                    "required": [
+                                        "version",
+                                        "locale"
+                                    ],
+                                    "type": "object"
                                 }
                             },
                             "required": [
@@ -16591,6 +17698,27 @@
                                 "kind": {
                                     "const": "paid_site",
                                     "type": "string"
+                                },
+                                "wording": {
+                                    "additionalProperties": false,
+                                    "properties": {
+                                        "locale": {
+                                            "maxLength": 35,
+                                            "minLength": 2,
+                                            "type": "string"
+                                        },
+                                        "version": {
+                                            "enum": [
+                                                "statementPaidSite.v1"
+                                            ],
+                                            "type": "string"
+                                        }
+                                    },
+                                    "required": [
+                                        "version",
+                                        "locale"
+                                    ],
+                                    "type": "object"
                                 }
                             },
                             "required": [

@@ -4,15 +4,15 @@
     "packageName": "@commise/features-recipes",
     "layer": "feature",
     "coverage": {
-        "components": 212,
-        "implementations": 357,
-        "props": 2456,
-        "documentedComponents": 212,
-        "implementationsWithModuleDoc": 357,
-        "implementationsWithComponentDoc": 247,
-        "documentedProps": 1889,
-        "implementationsWithKind": 282,
-        "componentsWithPatternTag": 108,
+        "components": 211,
+        "implementations": 356,
+        "props": 2454,
+        "documentedComponents": 211,
+        "implementationsWithModuleDoc": 356,
+        "implementationsWithComponentDoc": 246,
+        "documentedProps": 1887,
+        "implementationsWithKind": 281,
+        "componentsWithPatternTag": 107,
         "crossPlatformComponents": 145
     },
     "components": [
@@ -6719,74 +6719,6 @@
                             "defaultValue": null,
                             "description": "Whether the viewer owns the recipe (`RecipeDetailViewProps.viewerIsOwner`): only the owner is offered picks.",
                             "declaredIn": "packages/apps/commise/features/recipes/src/detail/AmbiguityReview.tsx"
-                        }
-                    ],
-                    "usesRefApi": [],
-                    "booleanPropsSelectingSubtree": [],
-                    "kind": "orchestration"
-                }
-            ]
-        },
-        {
-            "id": "featuresRecipes/detail/CookMarksProvider",
-            "name": "CookMarksProvider",
-            "group": "featuresRecipes",
-            "packageName": "@commise/features-recipes",
-            "layer": "feature",
-            "dir": "packages/apps/commise/features/recipes/src/detail",
-            "patterns": [
-                "Ports & Adapters — the composition root that picks the platform's backend for the store's port"
-            ],
-            "platforms": [
-                "web"
-            ],
-            "crossPlatform": false,
-            "propsDiverge": false,
-            "documented": true,
-            "implementations": [
-                {
-                    "name": "CookMarksProvider",
-                    "platform": "web",
-                    "sourcePath": "packages/apps/commise/features/recipes/src/detail/CookMarksProvider.tsx",
-                    "dir": "packages/apps/commise/features/recipes/src/detail",
-                    "moduleDoc": "@commise/features-recipes — `CookMarksProvider`, an orchestration component: the session's cook-marks store, mounted once in each app's\ncomposition root beside `useQuerySessionScope` (ADR-0054), and given the signed-in cook.\n\nIt builds ONE store over the platform's backend (`sessionStorage` on web, memory on native) and applies the session\nscope whenever the cook changes: marks are kept for the cook who made them and removed at the end of their session.",
-                    "moduleTags": [
-                        {
-                            "name": "module",
-                            "text": "@commise/features-recipes — `CookMarksProvider`, an orchestration component: the session's cook-marks store, mounted once in each app's"
-                        },
-                        {
-                            "name": "pattern",
-                            "text": "Ports & Adapters — the composition root that picks the platform's backend for the store's port"
-                        }
-                    ],
-                    "description": "The session's cook-marks store, scoped to the signed-in cook.",
-                    "tags": [
-                        {
-                            "name": "componentKind",
-                            "text": "orchestration"
-                        }
-                    ],
-                    "detectedBy": "react-docgen-typescript",
-                    "exportKind": "named",
-                    "props": [
-                        {
-                            "name": "backend",
-                            "type": "CookMarksBackend",
-                            "typeDetail": null,
-                            "required": false,
-                            "defaultValue": null,
-                            "description": "Where marks are kept; the platform's default when absent. A test seam.",
-                            "declaredIn": "packages/apps/commise/features/recipes/src/detail/CookMarksProvider.tsx"
-                        },
-                        {
-                            "name": "subject",
-                            "type": "string | undefined",
-                            "typeDetail": null,
-                            "required": true,
-                            "defaultValue": null,
-                            "description": "The signed-in cook's id (Clerk `userId`), or `undefined` while nobody is signed in or the session is loading.",
-                            "declaredIn": "packages/apps/commise/features/recipes/src/detail/CookMarksProvider.tsx"
                         }
                     ],
                     "usesRefApi": [],
@@ -35607,7 +35539,7 @@
                             "text": "Composition root (Facade) over the recipe subtree's providers, with the outbox as an injected Port"
                         }
                     ],
-                    "description": "The recipe, food and cook-marks providers, with the outbox's recipe answers recorded in the cook's drafts.",
+                    "description": "The recipe, food and kept-session providers, with the outbox's recipe answers recorded in the cook's drafts.",
                     "tags": [
                         {
                             "name": "componentKind",

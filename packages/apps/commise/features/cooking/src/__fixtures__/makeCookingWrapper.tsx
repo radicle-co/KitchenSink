@@ -1,5 +1,4 @@
-import { CookMarksProvider } from '@commise/features-recipes/cook';
-import { KeptSessionContext } from '@commise/features-recipes/session';
+import { KeptSessionContext, type KeptSessionStore } from '@commise/features-recipes/session';
 import { SnackbarHost } from '@commise/ui/snackbar';
 import { useState, type FC, type ReactNode } from 'react';
 
@@ -17,16 +16,24 @@ export interface CookingWrapper {
 }
 
 /**
- * The providers the cooking screen needs above it, as the app mounts them: the cook marks, the session's timer store
+ * The providers the cooking screen needs above it, as the app mounts them: the kept session, the session's timer store
  * and the one snackbar host. A test names the store only when it starts a timer.
  *
  * @param store - The timer store the screen reads. A new, empty one by default.
+ * @param keptStore - A kept store that the test also writes to from outside the screen. A new one per mount by default.
  * @returns The store and the wrapper that provides it. Pure.
  */
-export function makeCookingWrapper(store: TimerStore = createTimerStore()): CookingWrapper {
+export function makeCookingWrapper(
+    store: TimerStore = createTimerStore(),
+    keptStore?: KeptSessionStore,
+): CookingWrapper {
     // A store per mount: one shared by every render of a test file would hand the next test this one's kept step.
     const Wrapper: CookingWrapper['Wrapper'] = ({ children }) => {
         const [kept] = useState(() => {
+            if (keptStore !== undefined) {
+                return keptStore;
+            }
+
             const { kept: store } = makeKeptStore();
             void store.scope('user_test');
 
@@ -35,11 +42,9 @@ export function makeCookingWrapper(store: TimerStore = createTimerStore()): Cook
 
         return (
             <KeptSessionContext value={kept}>
-                <CookMarksProvider subject="user_test">
-                    <TimerStoreContext value={store}>
-                        <SnackbarHost>{children}</SnackbarHost>
-                    </TimerStoreContext>
-                </CookMarksProvider>
+                <TimerStoreContext value={store}>
+                    <SnackbarHost>{children}</SnackbarHost>
+                </TimerStoreContext>
             </KeptSessionContext>
         );
     };

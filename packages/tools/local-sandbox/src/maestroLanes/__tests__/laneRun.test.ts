@@ -19,10 +19,11 @@ import { setImmediate } from 'node:timers/promises';
 
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
+import { fakeShots, fakeTextSize, makeFakeAdapter, type FakeSizes } from '../__fixtures__/fakeAdapter.js';
 import { makeUnusedLocaleDriver } from '../__fixtures__/unusedLocaleDriver.js';
-import { NEVER_LOST, type DeviceAdapter, type LanePlatform, type LaneSpec, type ShotLister } from '../laneTypes.js';
-import type { TextSizeDriver, TextSizeLaneRecord } from '../textSizeGuard.js';
-import { textSizeValue, type TextSize } from '../textSizeValues.js';
+import { NEVER_LOST, type DeviceAdapter, type LanePlatform, type LaneSpec } from '../laneTypes.js';
+import type { TextSizeLaneRecord } from '../textSizeGuard.js';
+import type { TextSize } from '../textSizeValues.js';
 import type { HostLock } from '../hostLock.js';
 import {
     ADMIT_REFUSED_EXIT,
@@ -69,74 +70,6 @@ function stubRunner(dir: string): string {
     chmodSync(file, 0o755);
 
     return file;
-}
-
-/** What each fake device shows, by device name. An unset Android device is `null`; an unset iOS one is `large`. */
-type FakeSizes = Map<string, string | null>;
-
-/** A text-size driver over `sizes`. Every call is an event whose text starts with `log`, so the order tests see it. */
-function fakeTextSize(events: string[], platform: LanePlatform, sizes: FakeSizes): TextSizeDriver {
-    return {
-        platform,
-        deviceIdOf: (lane) => lane.device,
-        read: (target) => {
-            events.push(`log textsize read ${target.id}`);
-
-            return Promise.resolve(sizes.get(target.id) ?? (platform === 'android' ? null : 'large'));
-        },
-        write: (target, size: TextSize) => {
-            events.push(`log textsize write ${target.id} ${size}`);
-            sizes.set(target.id, textSizeValue(platform, size));
-
-            return Promise.resolve();
-        },
-    };
-}
-
-/** A host whose clock is fixed and whose flows wrote one shot named for its platform, so a mix-up shows. */
-const fakeShots = (platform: LanePlatform): ShotLister => ({
-    nowMs: () => Promise.resolve(0),
-    between: () => Promise.resolve([`${platform}.png`]),
-});
-
-function fakeAdapter(
-    events: string[],
-    platform: LanePlatform = 'android',
-    lost: Promise<Error> = NEVER_LOST,
-    sizes: FakeSizes = new Map(),
-): DeviceAdapter {
-    return {
-        platform,
-        textSize: fakeTextSize(events, platform, sizes),
-        locale: makeUnusedLocaleDriver(platform),
-        shots: fakeShots(platform),
-        lost: () => lost,
-        laneCost: { cpus: 1, memBytes: 1 },
-        maxLanes: 8,
-        hostFacts: () => Promise.resolve({ cpus: 64, load1: 0, memAvailable: 1024 }),
-        prepareHost: () => {
-            events.push(`prepareHost ${platform}`);
-
-            return Promise.resolve();
-        },
-        deviceFor: (index) => (platform === 'android' ? `emulator-${5554 + 2 * index}` : `ks-maestro-lane-${index}`),
-        startDevice: (lane) => {
-            events.push(`startDevice ${lane.platform}-${lane.index}`);
-
-            return Promise.resolve();
-        },
-        laneEnv: (lane) => ({ ANDROID_SERIAL: lane.device, MAESTRO_SKIP_INSTALL: '1' }),
-        stopDevice: (lane) => {
-            events.push(`stopDevice ${lane.platform}-${lane.index}`);
-
-            return Promise.resolve();
-        },
-        teardownHost: () => {
-            events.push(`teardownHost ${platform}`);
-
-            return Promise.resolve();
-        },
-    };
 }
 
 /** The adapter with a preflight that records itself and fails with `failure` when one is given. */
@@ -209,7 +142,7 @@ function harness(overrides: Partial<LaneRunDeps> = {}, env: Readonly<Record<stri
     /** The flows the run asked `pack` to place, per platform: the run's own plan, whichever `pack` a test brings. */
     const planned = new Map<string, readonly string[]>();
     const given: LaneRunDeps = {
-        adapterFor: (platform) => fakeAdapter(events, platform, NEVER_LOST, sizes),
+        adapterFor: (platform) => makeFakeAdapter(events, platform, NEVER_LOST, sizes),
         aborted: () => false,
         recordLocale: () => undefined,
         recordTextSize: (lane, record) => {
@@ -1128,7 +1061,7 @@ describe('runLaneRun — a lost tunnel', () => {
         const run = runLaneRun(
             {
                 ...deps,
-                adapterFor: (platform) => fakeAdapter(events, platform, lost),
+                adapterFor: (platform) => makeFakeAdapter(events, platform, lost),
                 // A lane that runs until it is stopped, as a real flow run does.
                 spawnLane: (lane) => {
                     return fakeLaneChild({
@@ -1162,7 +1095,7 @@ describe('runLaneRun — a lost tunnel', () => {
         const run = runLaneRun(
             {
                 ...deps,
-                adapterFor: (platform) => fakeAdapter(events, platform, lost),
+                adapterFor: (platform) => makeFakeAdapter(events, platform, lost),
                 spawnLane: () => {
                     return fakeLaneChild({
                         onStart: () => {
@@ -1194,7 +1127,7 @@ describe('runLaneRun — a lost tunnel', () => {
         const run = runLaneRun(
             {
                 ...deps,
-                adapterFor: (platform) => fakeAdapter(events, platform, lost),
+                adapterFor: (platform) => makeFakeAdapter(events, platform, lost),
                 spawnLane: (lane) => {
                     events.push(`spawnLane ${lane.platform}-${lane.index}`);
 
@@ -1229,7 +1162,7 @@ describe('runLaneRun — a lost tunnel', () => {
             const run = runLaneRun(
                 {
                     ...deps,
-                    adapterFor: (platform) => ({ ...fakeAdapter(events, platform), lost }),
+                    adapterFor: (platform) => ({ ...makeFakeAdapter(events, platform), lost }),
                     spawnLane: (lane) => {
                         events.push(`spawnLane ${lane.platform}-${lane.index}`);
 
@@ -1258,7 +1191,7 @@ describe('runLaneRun — a lost tunnel', () => {
             const run = runLaneRun(
                 {
                     ...deps,
-                    adapterFor: (platform) => fakeAdapter(events, platform, lost),
+                    adapterFor: (platform) => makeFakeAdapter(events, platform, lost),
                     spawnLane: (lane) => {
                         events.push(`spawnLane ${lane.platform}-${lane.index}`);
 
@@ -1291,7 +1224,7 @@ describe('runLaneRun — a lost tunnel', () => {
                 {
                     ...deps,
                     stopGraceMs: 30,
-                    adapterFor: (platform) => fakeAdapter(events, platform, lost),
+                    adapterFor: (platform) => makeFakeAdapter(events, platform, lost),
                     spawnLane: (lane) => {
                         return fakeLaneChild({
                             // SIGTERM is ignored, as a runner stuck in a child process would.
@@ -1327,7 +1260,7 @@ describe('runLaneRun — a lost tunnel', () => {
                 {
                     ...deps,
                     stopGraceMs: 30,
-                    adapterFor: (platform) => fakeAdapter(events, platform, lost),
+                    adapterFor: (platform) => makeFakeAdapter(events, platform, lost),
                     spawnLane: (lane) => {
                         let groupAlive = true;
 
@@ -1369,7 +1302,7 @@ describe('runLaneRun — a lost tunnel', () => {
                 {
                     ...deps,
                     stopGraceMs: 30,
-                    adapterFor: (platform) => fakeAdapter(events, platform, lost),
+                    adapterFor: (platform) => makeFakeAdapter(events, platform, lost),
                     spawnLane: (lane) => {
                         let groupAlive = lane.index === 2;
 
@@ -1415,7 +1348,7 @@ describe('runLaneRun — a lost tunnel', () => {
                     ...deps,
                     stopGraceMs: 20,
                     stopKillWaitMs: 40,
-                    adapterFor: (platform) => fakeAdapter(events, platform, lost),
+                    adapterFor: (platform) => makeFakeAdapter(events, platform, lost),
                     // A process in uninterruptible sleep: no signal ends it.
                     spawnLane: (lane) =>
                         fakeLaneChild({
@@ -1445,7 +1378,7 @@ describe('runLaneRun — a lost tunnel', () => {
                 {
                     ...deps,
                     stopGraceMs: 500,
-                    adapterFor: (platform) => fakeAdapter(events, platform, lost),
+                    adapterFor: (platform) => makeFakeAdapter(events, platform, lost),
                     spawnLane: () => {
                         return fakeLaneChild({
                             onStop: (signal, finish) => {
@@ -1584,7 +1517,7 @@ describe('runLaneRun: the preflight of each adapter', () => {
         const { events } = made;
         const deps: LaneRunDeps = {
             ...made.deps,
-            adapterFor: (platform) => withPreflight(events, fakeAdapter(events, platform)),
+            adapterFor: (platform) => withPreflight(events, makeFakeAdapter(events, platform)),
         };
 
         await runLaneRun(deps, { platforms: ['android', 'ios'], selection: { android: 'all', ios: 'all' } });
@@ -1609,7 +1542,7 @@ describe('runLaneRun: the preflight of each adapter', () => {
             adapterFor: (platform) =>
                 withPreflight(
                     events,
-                    fakeAdapter(events, platform),
+                    makeFakeAdapter(events, platform),
                     platform === 'ios' ? new Error('no iOS app for key abc') : undefined,
                 ),
         };
@@ -1632,7 +1565,7 @@ describe('runLaneRun: the preflight of each adapter', () => {
             adapterFor: (platform) =>
                 withPreflight(
                     events,
-                    fakeAdapter(events, platform),
+                    makeFakeAdapter(events, platform),
                     platform === 'ios' ? new Error('no iOS app for key abc') : undefined,
                 ),
             selectFlows: (platform) =>
@@ -1657,7 +1590,7 @@ describe('runLaneRun: the preflight of each adapter', () => {
             ...made.deps,
             spawnLane: spawned,
             adapterFor: (platform) => ({
-                ...fakeAdapter(events, platform),
+                ...makeFakeAdapter(events, platform),
                 prepareHost: () => Promise.reject(new Error('the Mac port 13000 answered 000 on /health')),
             }),
         };
@@ -1823,7 +1756,7 @@ describe('runLaneRun: the rerun limit', () => {
         const preflight = vi.fn();
 
         await runLaneRun(
-            { ...deps, adapterFor: (platform) => ({ ...fakeAdapter(events, platform), preflight }) },
+            { ...deps, adapterFor: (platform) => ({ ...makeFakeAdapter(events, platform), preflight }) },
             { platforms: ['android'], requested: 1, selection: 'all' },
         );
 
@@ -1917,7 +1850,7 @@ describe('runLaneRun: the rerun limit', () => {
         const run = runLaneRun(
             {
                 ...deps,
-                adapterFor: (platform) => fakeAdapter(events, platform, lost),
+                adapterFor: (platform) => makeFakeAdapter(events, platform, lost),
                 spawnLane: () =>
                     fakeLaneChild({
                         onStart: () => {
@@ -1995,7 +1928,7 @@ describe('runLaneRun: the rerun limit', () => {
         const run = runLaneRun(
             {
                 ...deps,
-                adapterFor: (platform) => fakeAdapter(events, platform, lost),
+                adapterFor: (platform) => makeFakeAdapter(events, platform, lost),
                 spawnLane: () => {
                     stopped = true;
 
@@ -2410,7 +2343,7 @@ describe('runLaneRun — the text size option (#578)', () => {
             });
 
             const adapterFor = (platform: LanePlatform): DeviceAdapter => {
-                const base = fakeAdapter(events, platform, lost, sizes);
+                const base = makeFakeAdapter(events, platform, lost, sizes);
 
                 return {
                     ...base,

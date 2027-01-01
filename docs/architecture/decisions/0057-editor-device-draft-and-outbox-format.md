@@ -316,6 +316,7 @@ subject)` (`@commise/features-recipes`, both apps bind it to their store) clears
   they drain after that cook signs in again. A write the expiry caught parks as `401`, never as an unknown outcome,
   because a failed token mint sent nothing. A cook who never returns leaves their keys on the phone until its data is
   cleared (ADR-0054 §4).
+  Since 2026-12-31 (0003 T2b) the cook's marks are in the kept cooking session, which this end clears (ADR-0094).
 - **The editor owns the CAS token across consecutive updates.** Each `update` carries an `expectedVersion`, and an
   update sent while an earlier one is on the wire would name the version the earlier one started from and meet a 409
   against the cook's own write. So the editor keeps ONE server write per recipe in flight (`editor/writeLane.ts`): a

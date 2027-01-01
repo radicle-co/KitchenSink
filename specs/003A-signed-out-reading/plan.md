@@ -129,7 +129,7 @@ the removal of).
 - **Visitor**: an exhaustive switch over `form` on web and native. An unknown `form` renders not available.
 - **Adapter**: `publicDetailModel` turns a `PublicRecipeView` into the props of the existing detail sections, so the
   render leaves are reused, not forked.
-- **Intent already satisfied, add nothing**: `memoryCookMarksBackend()` already exists for the cook-marks port. The CDN's
+- **Intent already satisfied, add nothing**: a kept session store with no lock runner keeps marks in memory and writes nothing (ADR-0094). Without a reader it keeps nothing, so this feature gives the signed-out page a store with a stand-in reader id and no lock runner. The CDN's
   `Vercel-CDN-Cache-Control` is the cache-aside (no ISR, owner 2026-11-20). TanStack Query caches the native fetch. `PASSTHROUGH_PATH_PATTERNS` stays the one authority for the
   edge's global passthrough. Food's existing request and response schemas serve the internal twins.
 - **Intercepting Filter**: `middleware.ts` is the one place the locale redirects (FR-015, FR-015b) and the query strip run, in front of Clerk.

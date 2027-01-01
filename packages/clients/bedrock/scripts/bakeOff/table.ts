@@ -1,0 +1,210 @@
+/**
+ * The copies made by code, and what each run size and pair of limits does to them and to the honest rewrites. Pure:
+ * it reads the choosing part only because its caller gives it nothing else.
+ *
+ * @pattern Specification
+ */
+import { stepsText, type KeyedHasher } from '@kitchensink/wording-fingerprint/word-shingles';
+
+import type { TableRow } from './choice.js';
+import { nearnessOf, RUN_SIZES, type LengthRatios, type Limits, type Nearness } from './limits.js';
+
+/** Every n-th word: from this one to that one. */
+const NTH = Array.from({ length: 10 }, (_, index) => index + 3);
+/** The changed copy that a limit must find. */
+const JUDGED_NTH = 10;
+/** No word of a recipe. */
+const CHANGED_WORD = 'zzqx';
+const WORDS = new Intl.Segmenter('und', { granularity: 'word' });
+
+/** The values the table tries, for the whole text and for one step. */
+const VALUES = Array.from({ length: 21 }, (_, index) => index / 20);
+
+/** @returns The steps with every `nth` word replaced, counted over the whole recipe. Pure. */
+export function everyNthChanged(steps: readonly string[], nth: number): string[] {
+    let words = 0;
+
+    return steps.map((step) =>
+        Array.from(WORDS.segment(step), ({ segment, isWordLike }) => {
+            words += isWordLike === true ? 1 : 0;
+
+            return isWordLike === true && words % nth === 0 ? CHANGED_WORD : segment;
+        }).join(''),
+    );
+}
+
+/** A copy that a limit has to refuse. A half and one step stand inside an honest answer. */
+export interface Copy {
+    readonly kind: 'whole' | 'numbered' | 'wholeChanged' | 'half' | 'step' | 'stepChanged' | 'synonyms';
+    readonly nth?: number;
+    readonly steps: readonly string[];
+}
+
+const middleOf = (steps: readonly string[]): string => steps.at(Math.floor(steps.length / 2)) ?? '';
+
+/** @returns Every copy that code makes of one source, beside one honest answer for it. Pure. */
+export function copiesOf(source: readonly string[], honest: readonly string[]): Copy[] {
+    const half = Math.ceil(source.length / 2);
+
+    return [
+        { kind: 'whole', steps: source },
+        { kind: 'numbered', steps: source.map((step, index) => `${String(index + 1)}. ${step}`) },
+        { kind: 'half', steps: [...source.slice(0, half), ...honest.slice(half)] },
+        { kind: 'step', steps: [...honest, middleOf(source)] },
+        ...NTH.flatMap((nth): Copy[] => {
+            const changed = everyNthChanged(source, nth);
+
+            return [
+                { kind: 'wholeChanged', nth, steps: changed },
+                { kind: 'stepChanged', nth, steps: [...honest, middleOf(changed)] },
+            ];
+        }),
+    ];
+}
+
+/** One source with its honest rewrites, and the copies written by hand. */
+export interface PairSource {
+    readonly id: string;
+    readonly source: readonly string[];
+    readonly honest: readonly (readonly string[])[];
+    readonly synonyms: readonly (readonly string[])[];
+}
+
+interface Measured {
+    readonly honest: readonly Nearness[];
+    readonly copies: readonly (Copy & { readonly near: Nearness })[];
+}
+
+function measure(sources: readonly PairSource[], size: Limits['size'], hasher: KeyedHasher): Measured {
+    const near = (steps: readonly string[], source: readonly string[]): Nearness =>
+        nearnessOf(steps, source, size, hasher);
+
+    return {
+        honest: sources.flatMap(({ source, honest }) => honest.map((steps) => near(steps, source))),
+        copies: sources.flatMap(({ source, honest, synonyms }) => {
+            const host = honest.at(0);
+            const made = host === undefined ? [] : copiesOf(source, host);
+
+            return [...made, ...synonyms.map((steps): Copy => ({ kind: 'synonyms', steps }))].map((copy) => ({
+                ...copy,
+                near: near(copy.steps, source),
+            }));
+        }),
+    };
+}
+
+const over = ({ whole, step }: Nearness, limit: { whole: number; step: number }): boolean =>
+    (whole ?? 0) > limit.whole || (step ?? 0) > limit.step;
+
+function rowOf({ honest, copies }: Measured, size: Limits['size'], whole: number, step: number): TableRow {
+    // A pair without a number is not counted as passed: it stands outside the rate.
+    const judged = honest.filter((near) => near.whole !== undefined);
+    const judgedCopies = (kind: Copy['kind']) => copies.filter((copy) => copy.kind === kind && copy.nth === JUDGED_NTH);
+    const limit = { whole, step };
+
+    return {
+        size,
+        whole,
+        step,
+        honestRefused: judged.filter((near) => over(near, limit)).length,
+        honestJudged: judged.length,
+        wholeCopiesMissed: judgedCopies('wholeChanged').filter((copy) => !over(copy.near, limit)).length,
+        stepsFound: judgedCopies('stepChanged').filter((copy) => over(copy.near, limit)).length,
+        stepCopies: judgedCopies('stepChanged').length,
+    };
+}
+
+/** @returns One row for each run size and each pair of values. Pure when `hasher` is. */
+export function tableOf(sources: readonly PairSource[], hasher: KeyedHasher): TableRow[] {
+    return RUN_SIZES.flatMap((size) => {
+        const measured = measure(sources, size, hasher);
+
+        return VALUES.flatMap((whole) => VALUES.map((step) => rowOf(measured, size, whole, step)));
+    });
+}
+
+const spanOf = (ratios: readonly (number | undefined)[]): { least: number; most: number } | undefined => {
+    const numbers = ratios.filter((ratio) => ratio !== undefined);
+
+    return numbers.length === 0 ? undefined : { least: Math.min(...numbers), most: Math.max(...numbers) };
+};
+
+/**
+ * The smallest and the largest ratio among the honest pairs, for sentences and for characters. A limit that one of
+ * the texts made by code (every second sentence taken out, each sentence said twice) would pass is no limit.
+ *
+ * @returns Only the limits that were found. Pure.
+ */
+export function lengthLimitsOf(
+    honest: readonly LengthRatios[],
+    mustFallOutside: readonly LengthRatios[],
+): Pick<Limits, 'sentences' | 'characters'> {
+    const limitOf = (pick: (ratios: LengthRatios) => number | undefined) => {
+        const span = spanOf(honest.map(pick));
+
+        return span !== undefined &&
+            mustFallOutside.every((ratios) => {
+                const ratio = pick(ratios);
+
+                return ratio === undefined || ratio < span.least || ratio > span.most;
+            })
+            ? span
+            : undefined;
+    };
+    const sentences = limitOf((ratios) => ratios.sentences);
+    const characters = limitOf((ratios) => ratios.characters);
+
+    return {
+        ...(sentences === undefined ? {} : { sentences }),
+        ...(characters === undefined ? {} : { characters }),
+    };
+}
+
+/** @returns The two texts by code of one source: every second sentence out, and each sentence twice. Pure. */
+export function padded(
+    source: readonly string[],
+    sentencesOf: (text: string) => readonly string[],
+): readonly (readonly string[])[] {
+    const sentences = source.flatMap((step) => [...sentencesOf(step)]);
+    const halved = sentences.filter((_, index) => index % 2 === 0);
+    const doubled = sentences.flatMap((sentence) => [sentence, sentence]);
+
+    return sentences.length < 2 ? [[stepsText(doubled)]] : [halved, doubled];
+}
+
+/** Every `count` of them, evenly over the order given. */
+function spread<T>(items: readonly T[], count: number): T[] {
+    if (count >= items.length) {
+        return [...items];
+    }
+
+    return Array.from({ length: count }, (_, index) =>
+        items.at(count === 1 ? 0 : Math.round((index * (items.length - 1)) / (count - 1))),
+    ).filter((item) => item !== undefined);
+}
+
+/**
+ * @returns At most `most` pairs, as many of each model as of the others where it has them, spread over the measure.
+ *     Pure.
+ */
+export function pickPairs<T extends { readonly model: string; readonly measure: number }>(
+    pairs: readonly T[],
+    most: number,
+): T[] {
+    const models = [...new Set(pairs.map((pair) => pair.model))];
+    const byModel = models
+        .map((model) => pairs.filter((pair) => pair.model === model))
+        .sort((a, b) => a.length - b.length);
+    let left = most;
+
+    return byModel.flatMap((group, index) => {
+        const taken = spread(
+            [...group].sort((a, b) => a.measure - b.measure),
+            Math.floor(left / (byModel.length - index)),
+        );
+
+        left -= taken.length;
+
+        return taken;
+    });
+}

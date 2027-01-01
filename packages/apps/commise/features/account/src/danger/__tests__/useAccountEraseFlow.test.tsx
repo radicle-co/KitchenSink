@@ -180,6 +180,26 @@ describe('useAccountEraseFlow', () => {
         });
     });
 
+    it('sends no ticked recipe that the service now says cannot stay public, and does not offer it', async () => {
+        const { result, reads, steps } = setup();
+
+        act(() => {
+            result.current.choice.onToggleRecipe('a');
+        });
+        act(() => {
+            result.current.onPhraseChange(PHRASE);
+        });
+        reads(complete([{ ...recipe('a'), notKeepableReason: 'source' }]));
+        expect(result.current.choice.election).toMatchObject({ offered: [], noneKeepable: true });
+        act(() => {
+            result.current.confirm.onPress();
+        });
+
+        await waitFor(() => {
+            expect(steps.eraseRecipes).toHaveBeenCalledWith({ confirmationPhrase: PHRASE, publishRecipeIds: [] });
+        });
+    });
+
     const WARNING = 'Your recipes didn’t load. If you erase now, all your private recipes are deleted.';
 
     it.each(['complete', 'failed'] as const)('tells the cook once that a waited-for read ended %s', (end) => {

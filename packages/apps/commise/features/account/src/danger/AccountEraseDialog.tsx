@@ -94,9 +94,9 @@ export const AccountEraseDialog: FC<AccountEraseDialogProps> = ({
     // Two things can take the focused field out of view. The line at the button or the error line makes the foot grow
     // and can cover it, and a foot that pins again when a line goes can too. A list that fails with the whole phrase
     // typed grows the body above the field and pushes it down, also while the foot is not pinned; with only part of the
-    // phrase typed, the next key brings the field back. The trigger is the measured height, not the line: the scroll
-    // padding that keeps the field clear is that height, measured after the draw. The first measurement at opening
-    // must not scroll past the title, so only a focused field moves.
+    // phrase typed, the next key brings the field back. The triggers are the lines and the measured height: a line
+    // can change and leave the height, and the scroll padding that keeps the field clear is that height, measured after
+    // the draw. The first measurement at opening must not scroll past the title, so only a focused field moves.
     useEffect(() => {
         const scroller = foot?.parentElement;
         const focused = document.activeElement;

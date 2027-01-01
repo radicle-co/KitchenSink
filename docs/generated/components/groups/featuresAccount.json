@@ -4,16 +4,16 @@
     "packageName": "@commise/features-account",
     "layer": "feature",
     "coverage": {
-        "components": 19,
-        "implementations": 36,
+        "components": 20,
+        "implementations": 38,
         "props": 116,
-        "documentedComponents": 19,
-        "implementationsWithModuleDoc": 36,
-        "implementationsWithComponentDoc": 36,
+        "documentedComponents": 20,
+        "implementationsWithModuleDoc": 38,
+        "implementationsWithComponentDoc": 38,
         "documentedProps": 81,
-        "implementationsWithKind": 31,
+        "implementationsWithKind": 33,
         "componentsWithPatternTag": 4,
-        "crossPlatformComponents": 17
+        "crossPlatformComponents": 18
     },
     "components": [
         {
@@ -673,7 +673,7 @@
                     "props": [
                         {
                             "name": "groups",
-                            "type": "readonly { readonly reason: \"hidden\" | \"privateFood\"; readonly recipes: readonly DonatableRecipe[]; }[]",
+                            "type": "readonly ErasureGroup<DonatableRecipe>[]",
                             "typeDetail": null,
                             "required": true,
                             "defaultValue": null,
@@ -709,7 +709,7 @@
                     "props": [
                         {
                             "name": "groups",
-                            "type": "readonly { readonly reason: \"hidden\" | \"privateFood\"; readonly recipes: readonly DonatableRecipe[]; }[]",
+                            "type": "readonly ErasureGroup<DonatableRecipe>[]",
                             "typeDetail": null,
                             "required": true,
                             "defaultValue": null,
@@ -1021,6 +1021,76 @@
                             "declaredIn": null
                         }
                     ],
+                    "usesRefApi": [],
+                    "booleanPropsSelectingSubtree": [],
+                    "kind": "render"
+                }
+            ]
+        },
+        {
+            "id": "featuresAccount/danger/EraseNoneKeepable",
+            "name": "EraseNoneKeepable",
+            "group": "featuresAccount",
+            "packageName": "@commise/features-account",
+            "layer": "feature",
+            "dir": "packages/apps/commise/features/account/src/danger",
+            "patterns": [],
+            "platforms": [
+                "web",
+                "native"
+            ],
+            "crossPlatform": true,
+            "propsDiverge": false,
+            "documented": true,
+            "implementations": [
+                {
+                    "name": "EraseNoneKeepable",
+                    "platform": "web",
+                    "sourcePath": "packages/apps/commise/features/account/src/danger/EraseNoneKeepable.tsx",
+                    "dir": "packages/apps/commise/features/account/src/danger",
+                    "moduleDoc": "@commise/features-account/danger — `EraseNoneKeepable` (web): the line that stands where the recipes\nwould, when none of the private ones can be kept.",
+                    "moduleTags": [
+                        {
+                            "name": "module",
+                            "text": "@commise/features-account/danger — `EraseNoneKeepable` (web): the line that stands where the recipes"
+                        }
+                    ],
+                    "description": "The line.",
+                    "tags": [
+                        {
+                            "name": "componentKind",
+                            "text": "render"
+                        }
+                    ],
+                    "detectedBy": "react-docgen-typescript",
+                    "exportKind": "named",
+                    "props": [],
+                    "usesRefApi": [],
+                    "booleanPropsSelectingSubtree": [],
+                    "kind": "render"
+                },
+                {
+                    "name": "EraseNoneKeepable",
+                    "platform": "native",
+                    "sourcePath": "packages/apps/commise/features/account/src/danger/EraseNoneKeepable.native.tsx",
+                    "dir": "packages/apps/commise/features/account/src/danger",
+                    "moduleDoc": "@commise/features-account/danger — `EraseNoneKeepable` (native): the line that stands where the recipes\nwould, when none of the private ones can be kept.",
+                    "moduleTags": [
+                        {
+                            "name": "module",
+                            "text": "@commise/features-account/danger — `EraseNoneKeepable` (native): the line that stands where the recipes"
+                        }
+                    ],
+                    "description": "The line.",
+                    "tags": [
+                        {
+                            "name": "componentKind",
+                            "text": "render"
+                        }
+                    ],
+                    "detectedBy": "react-docgen-typescript",
+                    "exportKind": "named",
+                    "props": [],
                     "usesRefApi": [],
                     "booleanPropsSelectingSubtree": [],
                     "kind": "render"

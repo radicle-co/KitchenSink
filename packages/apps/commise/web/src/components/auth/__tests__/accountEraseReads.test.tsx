@@ -212,6 +212,39 @@ describe('the erase dialog — the first read', () => {
         expect(await screen.findByText(FAILED)).toBeTruthy();
     });
 
+    it('says at the button that every private recipe goes, once a failed list meets the whole phrase', async () => {
+        const { list } = setup();
+        list.mockImplementation(refused);
+        open();
+        await screen.findByText(FAILED);
+
+        typePhrase();
+
+        expect(
+            screen.getAllByText('Your recipes didn’t load. If you erase now, all your private recipes are deleted.'),
+        ).not.toHaveLength(0);
+    });
+
+    it('draws the service’s reason over a recipe, with no box for it', async () => {
+        const { list } = setup();
+        list.mockResolvedValue(pageOf([owned('SRC', { notKeepableReason: 'source' }), X]));
+        open();
+
+        await screen.findByText('It was saved with a source, such as a web page or a book, so it can’t be public.');
+        expect(screen.getByText('Recipe SRC')).toBeTruthy();
+        expect(box('SRC')).toBeNull();
+        expect(box('X')).not.toBeNull();
+    });
+
+    it('says none of the private recipes can be kept when each one has a reason', async () => {
+        const { list } = setup();
+        list.mockResolvedValue(pageOf([owned('SRC', { notKeepableReason: 'source' })]));
+        open();
+
+        await screen.findByText('None of your private recipes can be kept as they are.');
+        expect(screen.queryByText('You have no private recipes to publish. Everything will be deleted.')).toBeNull();
+    });
+
     it('AE3: a failed first page says so, and the press sends no recipe', async () => {
         const { list, erase } = setup();
         list.mockImplementation(refused);

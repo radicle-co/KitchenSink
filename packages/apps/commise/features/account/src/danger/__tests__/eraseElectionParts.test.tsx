@@ -14,6 +14,15 @@ import { EraseChoicePanel } from '../EraseChoicePanel.js';
 import { accountDangerMessages } from '../messages.js';
 import type { EraseElection } from '../model.js';
 import { makeDonatableRecipe } from '../__fixtures__/index.js';
+import {
+    FIXABLE_ONE,
+    GROUP_SENTENCES,
+    NONE_KEEPABLE,
+    UNSAID_MANY,
+    makeBlockedElection,
+    makeDeletedRecipes,
+    makeLockableElection,
+} from '../__fixtures__/notKeepable.js';
 
 afterEach(cleanup);
 
@@ -87,6 +96,51 @@ describe('eraseElectionParts (web)', () => {
         rerender(<Parts election={complete} />);
 
         expect(screen.getByRole('heading', { name: erase.donateHeading })).toBe(heading);
+    });
+});
+
+describe('eraseElectionParts (web) — why a recipe cannot be kept', () => {
+    it.each(GROUP_SENTENCES)('says the %s sentence for one and for two', (reason, one, many) => {
+        render(<Parts election={makeBlockedElection([{ reason, recipes: makeDeletedRecipes(1) }])} />);
+        expect(screen.getByText(one)).toBeTruthy();
+        cleanup();
+
+        render(<Parts election={makeBlockedElection([{ reason, recipes: makeDeletedRecipes(2) }])} />);
+        expect(screen.getByText(many)).toBeTruthy();
+    });
+
+    it('says none of the private recipes can be kept, and not that there are none', () => {
+        const deleted = [{ reason: 'unsaidFixable' as const, recipes: makeDeletedRecipes(1) }];
+        render(<Parts election={makeBlockedElection(deleted, true)} />);
+
+        expect(screen.getByText(NONE_KEEPABLE)).toBeTruthy();
+        expect(screen.queryByText(erase.donateEmpty)).toBeNull();
+        expect(screen.getByText('Recipe 0')).toBeTruthy();
+    });
+
+    it('keeps today’s line when no private recipe is among the deleted ones', () => {
+        const deleted = [{ reason: 'hidden' as const, recipes: makeDeletedRecipes(1) }];
+        render(<Parts election={makeBlockedElection(deleted)} />);
+
+        expect(screen.getByText(erase.donateEmpty)).toBeTruthy();
+        expect(screen.queryByText(NONE_KEEPABLE)).toBeNull();
+    });
+
+    it('drops the promise into one group while the choice is locked, and gives it back after', () => {
+        const election = makeLockableElection();
+        const view = render(<Parts election={election} />);
+        expect(screen.getByText(FIXABLE_ONE)).toBeTruthy();
+
+        view.rerender(<Parts election={election} disabled />);
+        expect(screen.queryByText(FIXABLE_ONE)).toBeNull();
+        expect(screen.getAllByText(UNSAID_MANY)).toHaveLength(1);
+        expect(screen.getByText('Recipe 0')).toBeTruthy();
+        expect(screen.getByText('Draft')).toBeTruthy();
+        expect(screen.getByText('3 recipes can’t be kept as they are.')).toBeTruthy();
+
+        view.rerender(<Parts election={election} />);
+        expect(screen.getByText(FIXABLE_ONE)).toBeTruthy();
+        expect(screen.queryByText(UNSAID_MANY)).toBeNull();
     });
 });
 

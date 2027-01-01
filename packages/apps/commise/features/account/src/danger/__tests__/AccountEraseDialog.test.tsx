@@ -29,6 +29,7 @@ import { accountDangerMessages } from '../messages.js';
 import { said, seenLine } from '../__fixtures__/alerts.js';
 import { AccountEraseDialog } from '../AccountEraseDialog.js';
 import { EraseDeletedRecipes } from '../EraseDeletedRecipes.js';
+import { eraseElectionParts } from '../eraseElectionParts.js';
 import { EraseDonateList } from '../EraseDonateList.js';
 import { EraseDonateSection } from '../EraseDonateSection.js';
 import { EraseRecipesFailed } from '../EraseRecipesFailed.js';
@@ -363,24 +364,29 @@ describe('AccountEraseDialog (web) — recipes that hold a private food (private
         expect(screen.getByRole('checkbox', { name: 'Soup' })).toBeTruthy();
     });
 
-    it('with every private recipe blocked, the existing "everything will be deleted" line stands and the block lists them', () => {
+    it('with every private recipe blocked, says none can be kept and lists them', () => {
         renderDialog({
-            children: (
-                <>
-                    {donate([])}
-                    <EraseDeletedRecipes
-                        groups={[
-                            {
-                                reason: 'privateFood',
-                                recipes: [makeDonatableRecipe({ id: 'b', title: 'My oat bake' })],
-                            },
-                        ]}
-                    />
-                </>
-            ),
+            children: eraseElectionParts({
+                election: {
+                    state: 'complete',
+                    offered: [],
+                    deleted: [
+                        {
+                            reason: 'privateFood',
+                            recipes: [makeDonatableRecipe({ id: 'b', title: 'My oat bake' })],
+                        },
+                    ],
+                    noneKeepable: true,
+                },
+                selectedRecipeIds: [],
+                onToggleRecipe: () => undefined,
+                disabled: false,
+                lockedLine: null,
+            }),
         });
 
-        expect(screen.getByText('You have no private recipes to publish. Everything will be deleted.')).toBeTruthy();
+        expect(screen.getByText('None of your private recipes can be kept as they are.')).toBeTruthy();
+        expect(screen.queryByText('You have no private recipes to publish. Everything will be deleted.')).toBeNull();
         expect(screen.getByText('My oat bake')).toBeTruthy();
         expect(screen.queryByRole('checkbox')).toBeNull();
     });

@@ -23,6 +23,7 @@ import { recipeDb } from '../../support/roleDb.js';
 
 const roleDb = recipeDb();
 const OWNER = '01JNOTKEEPABLEOWNER000001';
+const OTHER_COOK = '01JNOTKEEPABLEOTHER000001';
 const TOKEN = 'zznotkeepable';
 const FOOD_ID_PREFIX = '01JNKEEP';
 /** A seeded catalog ingredient (Flour) from the baseline global setup. */
@@ -266,7 +267,7 @@ describe('notKeepableReason: the owner is told on their own list, and nowhere el
     afterEach(async () => {
         await pool.query('DELETE FROM collections WHERE owner_id = $1', [OWNER]);
         await pool.query('DELETE FROM recipes WHERE owner_id = $1 AND cloned_from_id IS NOT NULL', [OWNER]);
-        await pool.query('DELETE FROM recipes WHERE owner_id = $1', [OWNER]);
+        await pool.query('DELETE FROM recipes WHERE owner_id = ANY($1)', [[OWNER, OTHER_COOK]]);
         await deleteBindingsMatching(pool, `${FOOD_ID_PREFIX}%`);
     });
 
@@ -276,11 +277,16 @@ describe('notKeepableReason: the owner is told on their own list, and nowhere el
         await food.close();
     });
 
-    async function send(method: string, path: string, body?: unknown): Promise<{ status: number; text: string }> {
-        const response = await asPrincipal(OWNER, () =>
+    async function send(
+        method: string,
+        path: string,
+        body?: unknown,
+        cook = OWNER,
+    ): Promise<{ status: number; text: string }> {
+        const response = await asPrincipal(cook, () =>
             fetch(`${booted.baseUrl}${path}`, {
                 method,
-                headers: { authorization: bearerFor(OWNER), 'content-type': 'application/json' },
+                headers: { authorization: bearerFor(cook), 'content-type': 'application/json' },
                 ...(body === undefined ? {} : { body: JSON.stringify(body) }),
             }),
         );
@@ -325,8 +331,8 @@ describe('notKeepableReason: the owner is told on their own list, and nowhere el
         return row.id;
     }
 
-    // No `tooClose` row: only a Commise-written version can carry the wording hold, and this release's list cannot read one.
-    // The worker's LOCAL e2e (`heldErasure.e2e.test.ts`) proves that word against the database.
+    // No `tooClose` row: only a Commise-written version can carry the wording hold. The worker's LOCAL e2e
+    // (`heldErasure.e2e.test.ts`) proves that word against the database.
     it('lists each recipe with the word the database gives for it, and none where it gives none (AE11)', async () => {
         const privateFood = await seed();
         await insertIngredientLine(pool, {
@@ -431,6 +437,18 @@ describe('notKeepableReason: the owner is told on their own list, and nowhere el
                 expect(text, route).toContain(TOKEN);
             }
         }
+    });
+
+    it('another cook’s list holds their own recipe and no word about the owner’s (AE12)', async () => {
+        const probe = await createPasted();
+        const theirs = await seed({ owner_id: OTHER_COOK });
+
+        const { status, text } = await send('GET', '/api/v1/recipes', undefined, OTHER_COOK);
+
+        expect(status, text).toBe(200);
+        expect(text).toContain(theirs);
+        expect(text).not.toContain(probe.id);
+        expect(text).not.toContain('notKeepableReason');
     });
 
     it('ships the function as STABLE, not parallel safe, with a pinned search_path (migration 0114)', async () => {

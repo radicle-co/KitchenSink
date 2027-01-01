@@ -4,11 +4,12 @@
  * exact-match, adversarially) and each recipe's one place in the erasure.
  */
 import { describe, expect, it } from 'vitest';
-import { RecipeStatus, RecipeVisibility } from '@kitchensink/recipe-core';
+import { RecipeStatus, RecipeVisibility, recipeSchema } from '@kitchensink/recipe-core';
 
 import {
     ACCOUNT_ERASURE_CONFIRMATION_PHRASE,
     confirmsErasurePhrase,
+    erasureGroupsShown,
     erasureListsOf,
     erasurePlaceOf,
 } from '../erasure.js';
@@ -90,6 +91,145 @@ describe('erasurePlaceOf: the one place of each recipe in the erasure', () => {
         ],
     ])('%s', (_name, recipe, place) => {
         expect(erasurePlaceOf(recipe)).toEqual(place);
+    });
+});
+
+describe('erasurePlaceOf: the service says why a recipe cannot stay public', () => {
+    const { PRIVATE, PUBLIC } = RecipeVisibility;
+    const { DRAFT, PUBLISHED } = RecipeStatus;
+    const owned = { visibility: PRIVATE, status: PUBLISHED };
+    const deleted = (reason: string) => ({ kind: 'deleted', reason });
+
+    it.each([
+        [
+            'a word beside the private-food flag',
+            { visibility: PRIVATE, status: DRAFT, holdsPrivateFood: true, notKeepableReason: 'statementMissing' },
+            deleted('unsaid'),
+        ],
+        ['another person', { ...owned, notKeepableReason: 'fromPerson' }, deleted('fromPerson')],
+        ['a source', { ...owned, notKeepableReason: 'source' }, deleted('source')],
+        ['a private food', { ...owned, notKeepableReason: 'privateFood' }, deleted('privateFood')],
+        ['held for its wording', { ...owned, notKeepableReason: 'tooClose' }, deleted('other')],
+        ['a word this app does not know', { ...owned, notKeepableReason: 'futureWord' }, deleted('other')],
+        ['a word that is a name of every object', { ...owned, notKeepableReason: 'constructor' }, deleted('other')],
+        [
+            'no statement, private and published',
+            { ...owned, notKeepableReason: 'statementMissing' },
+            deleted('unsaidFixable'),
+        ],
+        [
+            'no statement, private draft',
+            { visibility: PRIVATE, status: DRAFT, notKeepableReason: 'statementMissing' },
+            deleted('unsaid'),
+        ],
+        [
+            'no statement, public draft',
+            { visibility: PUBLIC, status: DRAFT, notKeepableReason: 'statementMissing' },
+            deleted('unsaid'),
+        ],
+        [
+            'a word on a public, published recipe',
+            { visibility: PUBLIC, status: PUBLISHED, notKeepableReason: 'source' },
+            deleted('source'),
+        ],
+        [
+            'Hidden is asked before the word',
+            { ...owned, hiddenReason: 'source', notKeepableReason: 'fromPerson' },
+            deleted('hidden'),
+        ],
+        [
+            'no word, and a private food (an older service)',
+            { ...owned, holdsPrivateFood: true },
+            deleted('privateFood'),
+        ],
+    ])('%s', (_name, recipe, place) => {
+        expect(erasurePlaceOf(recipe)).toEqual(place);
+    });
+
+    it('keeps an unknown word through the schema the client reads with', () => {
+        const read = recipeSchema.shape.notKeepableReason.parse('futureWord');
+
+        expect(erasurePlaceOf({ ...owned, ...(read === undefined ? {} : { notKeepableReason: read }) })).toEqual(
+            deleted('other'),
+        );
+    });
+});
+
+describe('erasureListsOf: nothing of the private recipes can be kept', () => {
+    const owned = { visibility: RecipeVisibility.PRIVATE, status: RecipeStatus.PUBLISHED };
+    const hiddenPublic = {
+        visibility: RecipeVisibility.PUBLIC,
+        status: RecipeStatus.PUBLISHED,
+        hiddenReason: 'source',
+    };
+
+    it('says so when nothing is offered and a private recipe is deleted', () => {
+        expect(erasureListsOf([{ ...owned, notKeepableReason: 'source' }]).noneKeepable).toBe(true);
+    });
+
+    it.each([RecipeVisibility.PUBLIC, RecipeVisibility.PRIVATE])(
+        'says so when the only recipe is a draft stored as %s',
+        (visibility) => {
+            const draft = { visibility, status: RecipeStatus.DRAFT, notKeepableReason: 'statementMissing' };
+
+            expect(erasureListsOf([draft]).noneKeepable).toBe(true);
+        },
+    );
+
+    it('does not say so when only a public, published recipe is deleted', () => {
+        expect(erasureListsOf([hiddenPublic]).noneKeepable).toBeUndefined();
+    });
+
+    it('does not say so when a recipe is offered', () => {
+        expect(erasureListsOf([{ ...owned, notKeepableReason: 'source' }, owned]).noneKeepable).toBeUndefined();
+    });
+
+    it('lists the groups in the dialog’s order', () => {
+        const words = ['privateFood', 'tooClose', 'fromPerson', 'source'].map((notKeepableReason) => ({
+            ...owned,
+            notKeepableReason,
+        }));
+        const rows = [
+            ...words,
+            hiddenPublic,
+            { visibility: RecipeVisibility.PRIVATE, status: RecipeStatus.DRAFT, notKeepableReason: 'statementMissing' },
+            { ...owned, notKeepableReason: 'statementMissing' },
+        ];
+
+        expect(erasureListsOf(rows).deleted.map((group) => group.reason)).toEqual([
+            'unsaidFixable',
+            'unsaid',
+            'source',
+            'fromPerson',
+            'hidden',
+            'privateFood',
+            'other',
+        ]);
+    });
+});
+
+describe('erasureGroupsShown: the promise goes once the choice is locked', () => {
+    const groups = [
+        { reason: 'unsaidFixable', recipes: ['a'] },
+        { reason: 'unsaid', recipes: ['b'] },
+        { reason: 'source', recipes: ['c'] },
+    ] as const;
+
+    it('shows the groups as they are while the choice is open', () => {
+        expect(erasureGroupsShown(groups, false)).toEqual(groups);
+    });
+
+    it('moves the fixable recipes into the group with no way to keep them', () => {
+        expect(erasureGroupsShown(groups, true)).toEqual([
+            { reason: 'unsaid', recipes: ['a', 'b'] },
+            { reason: 'source', recipes: ['c'] },
+        ]);
+    });
+
+    it('makes that group when only fixable recipes are there', () => {
+        expect(erasureGroupsShown([{ reason: 'unsaidFixable', recipes: ['a'] }], true)).toEqual([
+            { reason: 'unsaid', recipes: ['a'] },
+        ]);
     });
 });
 

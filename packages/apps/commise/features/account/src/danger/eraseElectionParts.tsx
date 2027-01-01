@@ -9,12 +9,14 @@
  */
 import type { ReactElement } from 'react';
 
+import { erasureGroupsShown } from '../erasure.js';
 import { EraseChoiceBox } from './EraseChoiceBox.js';
 import { EraseChoicePanel } from './EraseChoicePanel.js';
 import { EraseDeletedRecipes } from './EraseDeletedRecipes.js';
 import { EraseDonateList } from './EraseDonateList.js';
 import { EraseDonateSection } from './EraseDonateSection.js';
 import { EraseLockedLine } from './EraseLockedLine.js';
+import { EraseNoneKeepable } from './EraseNoneKeepable.js';
 import { EraseRecipesFailed } from './EraseRecipesFailed.js';
 import { EraseRecipesWait } from './EraseRecipesWait.js';
 import type { EraseElectionPartsInput } from './model.js';
@@ -37,7 +39,9 @@ function donateBodyOf({
         case 'failed':
             return <EraseRecipesFailed />;
         case 'complete':
-            return (
+            return election.noneKeepable === true ? (
+                <EraseNoneKeepable />
+            ) : (
                 <EraseDonateList
                     recipes={election.offered}
                     selectedRecipeIds={selectedRecipeIds}
@@ -73,7 +77,9 @@ export function eraseElectionParts(input: EraseElectionPartsInput): ReactElement
                     <EraseChoiceBox surface={surface}>{donateBodyOf(input)}</EraseChoiceBox>
                 </EraseChoicePanel>
             </EraseDonateSection>
-            {election.state === 'complete' ? <EraseDeletedRecipes groups={election.deleted} /> : null}
+            {election.state === 'complete' ? (
+                <EraseDeletedRecipes groups={erasureGroupsShown(election.deleted, input.disabled)} />
+            ) : null}
         </>
     );
 }

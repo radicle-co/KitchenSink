@@ -47,12 +47,13 @@ function electionOf(read: EraseFlowRecipes): EraseElection {
         return read;
     }
 
-    const { offered, deleted } = erasureListsOf(read.recipes);
+    const { offered, deleted, noneKeepable } = erasureListsOf(read.recipes);
 
     return {
         state: 'complete',
         offered: listed(offered),
         deleted: deleted.map((group) => ({ reason: group.reason, recipes: listed(group.recipes) })),
+        ...(noneKeepable === undefined ? {} : { noneKeepable }),
     };
 }
 

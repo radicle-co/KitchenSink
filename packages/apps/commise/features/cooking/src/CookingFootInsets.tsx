@@ -8,7 +8,7 @@
  * band the bar fills over the step column (`stepColumnBandOf`); where one pane draws (Done, a step with no ingredients,
  * or the band under which the ingredients slot is hidden) it states the whole viewport, so the bar sits as it does on a
  * route that states none. Two panes are read from the layout actually drawn: the ingredients slot has width.
- * The foot's and the slot's nodes reach the provider through callback refs held as state, so a node the frame remounts
+ * The foot's and the slot's nodes reach the provider through callback refs held as state, so a node the page remounts
  * is followed.
  *
  * A change of the root font size while a bar shows is not watched: the bar is re-placed at the next `place()`.
@@ -24,7 +24,7 @@ import { createContext, useCallback, useContext, useMemo, useState, type FC, typ
 import { SlotRefContext } from './useSlotRef.js';
 import { stepColumnBandOf } from './stepColumnBand.js';
 
-/** The id of the foot the frame draws: the Back / forward row, with the timer dock above it while a timer runs. */
+/** The id of the dock: Back and the forward button, with the timer section above them while a timer runs. */
 export const COOKING_FOOT_ID = 'cooking-foot';
 
 /**
@@ -47,8 +47,8 @@ export function footInsetsOf({
 const FootRefContext = createContext<(node: HTMLElement | null) => void>(() => undefined);
 
 /**
- * The callback ref for the foot's node. The frame sets it on the foot, so the host follows the foot when the frame
- * remounts it; outside a `CookingFootInsets` (the loading frame) it does nothing, and that foot is unwatched on purpose.
+ * The callback ref for the dock's node. The dock sets it, so the host follows the dock when the page
+ * remounts it; outside a `CookingFootInsets` (the loading page) it does nothing, and that foot is unwatched on purpose.
  *
  * @returns A stable callback ref.
  */
@@ -62,7 +62,7 @@ export function useFootRef(): (node: HTMLElement | null) => void {
  * @componentKind orchestration
  */
 export const CookingFootInsets: FC<{ readonly children: ReactNode }> = ({ children }) => {
-    // The foot's node, held as state, so a remounted foot (the step to Done swaps the frame's tree) changes the reader and
+    // The foot's node, held as state, so a remounted foot (the step to Done swaps the page's tree) changes the reader and
     // the watch, and the provider registers them again.
     const [foot, setFoot] = useState<HTMLElement | null>(null);
     const reader = useCallback(

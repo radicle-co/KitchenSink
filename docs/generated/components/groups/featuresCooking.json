@@ -426,7 +426,7 @@
                     "platform": "web",
                     "sourcePath": "packages/apps/commise/features/cooking/src/CookingFootInsets.tsx",
                     "dir": "packages/apps/commise/features/cooking/src",
-                    "moduleDoc": "CookingFootInsets — tells the app's one snackbar host where the cooking foot starts, so a snackbar (the\ntimer's Undo) draws above the dock and Back / Next instead of over them.\n\nThe cooking route has no AppShell, and it draws its own column, so it states that column: where two panes draw, the\nband the bar fills over the step column (`stepColumnBandOf`); where one pane draws (Done, a step with no ingredients,\nor the band under which the ingredients slot is hidden) it states the whole viewport, so the bar sits as it does on a\nroute that states none. Two panes are read from the layout actually drawn: the ingredients slot has width.\nThe foot's and the slot's nodes reach the provider through callback refs held as state, so a node the frame remounts\nis followed.\n\nA change of the root font size while a bar shows is not watched: the bar is re-placed at the next `place()`.\n\nIt holds the foot's and the slot's nodes and wraps the provider.",
+                    "moduleDoc": "CookingFootInsets — tells the app's one snackbar host where the cooking foot starts, so a snackbar (the\ntimer's Undo) draws above the dock and Back / Next instead of over them.\n\nThe cooking route has no AppShell, and it draws its own column, so it states that column: where two panes draw, the\nband the bar fills over the step column (`stepColumnBandOf`); where one pane draws (Done, a step with no ingredients,\nor the band under which the ingredients slot is hidden) it states the whole viewport, so the bar sits as it does on a\nroute that states none. Two panes are read from the layout actually drawn: the ingredients slot has width.\nThe foot's and the slot's nodes reach the provider through callback refs held as state, so a node the page remounts\nis followed.\n\nA change of the root font size while a bar shows is not watched: the bar is re-placed at the next `place()`.\n\nIt holds the foot's and the slot's nodes and wraps the provider.",
                     "moduleTags": [
                         {
                             "name": "module",
@@ -1295,11 +1295,11 @@
                     "platform": "web",
                     "sourcePath": "packages/apps/commise/features/cooking/src/ingredients/CookingIngredientsColumn.tsx",
                     "dir": "packages/apps/commise/features/cooking/src/ingredients",
-                    "moduleDoc": "CookingIngredientsColumn — the cooking ingredients list pinned as a column on the left (L2 and L3). It heads\nthe list with the title, which the list does not draw. It has no close and no Done, because it is always open. It\nfills the slot the two-column layout gives it, so the one width lives in the layout.",
+                    "moduleDoc": "CookingIngredientsColumn — the cooking ingredients list pinned as a column beside the step. It heads\nthe list with the title, which the list does not draw. It has no close and no Done, because it is always open. It\nfills the slot `CookingAside` gives it, so the one width lives there.",
                     "moduleTags": [
                         {
                             "name": "module",
-                            "text": "CookingIngredientsColumn — the cooking ingredients list pinned as a column on the left (L2 and L3). It heads"
+                            "text": "CookingIngredientsColumn — the cooking ingredients list pinned as a column beside the step. It heads"
                         }
                     ],
                     "description": "The web ingredients column.",
@@ -1367,11 +1367,11 @@
                     "platform": "native",
                     "sourcePath": "packages/apps/commise/features/cooking/src/ingredients/CookingIngredientsColumn.native.tsx",
                     "dir": "packages/apps/commise/features/cooking/src/ingredients",
-                    "moduleDoc": "CookingIngredientsColumn — the cooking ingredients list pinned as the column on the left (L2 and L3).\nIt heads the list with the title, which the list does not draw. It has no close and no Done, because it is always\nopen. It sets no width: the two-column layout's slot owns it (`INGREDIENTS_COLUMN`), so the column fills the slot.",
+                    "moduleDoc": "CookingIngredientsColumn — the cooking ingredients list pinned as the column beside the step.\nIt heads the list with the title, which the list does not draw. It has no close and no Done, because it is always\nopen. It sets no width: `CookingAside` owns it, so the column fills the slot.",
                     "moduleTags": [
                         {
                             "name": "module",
-                            "text": "CookingIngredientsColumn — the cooking ingredients list pinned as the column on the left (L2 and L3)."
+                            "text": "CookingIngredientsColumn — the cooking ingredients list pinned as the column beside the step."
                         }
                     ],
                     "description": "The native ingredients column.",

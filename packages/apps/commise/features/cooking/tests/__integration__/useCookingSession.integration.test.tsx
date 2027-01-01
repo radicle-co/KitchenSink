@@ -96,8 +96,8 @@ describe('useCookingSession — walking the steps', () => {
         expect(result.current.place).toEqual({ position: 1, total: 3, previous: null, next: 2 });
         expect(result.current.step.lines).toEqual(['Heat the oil.', 'Add the onion.']);
         expect(result.current.focusLine).toBe(0);
-        expect(result.current.tickedCount).toBe(0);
-        expect(result.current.everyLineTicked).toBe(false);
+        expect(result.current.isTicked(0)).toBe(false);
+        expect(result.current.isTicked(1)).toBe(false);
     });
 
     it('goes forward and back, and Back on step 1 stays put (the shell leaves to the recipe)', async () => {
@@ -165,8 +165,8 @@ describe('useCookingSession — walking the steps', () => {
         });
         expect(result.current.status).toBe('cooking');
         expect(result.current.place.position).toBe(1);
-        expect(result.current.tickedCount).toBe(0);
         expect(result.current.isTicked(0)).toBe(false);
+        expect(result.current.isTicked(1)).toBe(false);
     });
 });
 
@@ -223,14 +223,13 @@ describe('useCookingSession — a command is valid only for the step it was draw
             ]);
         });
         expect(result.current.place.position).toBe(2);
-        expect(result.current.tickedCount).toBe(0);
+        expect(result.current.isTicked(0)).toBe(false);
 
         await press(() => {
             result.current.back();
         });
         expect(result.current.isTicked(0)).toBe(false);
         expect(result.current.isTicked(1)).toBe(true);
-        expect(result.current.tickedCount).toBe(1);
     });
 
     it('writes no tick for a line its step has not got, and does not throw', async () => {
@@ -245,27 +244,26 @@ describe('useCookingSession — a command is valid only for the step it was draw
         });
 
         expect(data.get(KEY)).toBe(stored);
-        expect(result.current.tickedCount).toBe(0);
+        expect(result.current.isTicked(1)).toBe(false);
     });
 });
 
 describe('useCookingSession — ticking lines', () => {
-    it('moves the focus to the next unticked line, and shows next coming when every line is ticked', async () => {
+    it('moves the focus to the next unticked line, and has none when every line is ticked', async () => {
         const { result } = await mount();
 
         await press(() => {
             result.current.tick(0);
         });
         expect(result.current.focusLine).toBe(1);
-        expect(result.current.tickedCount).toBe(1);
         expect(result.current.isTicked(0)).toBe(true);
-        expect(result.current.everyLineTicked).toBe(false);
+        expect(result.current.isTicked(1)).toBe(false);
 
         await press(() => {
             result.current.tick(1);
         });
         expect(result.current.focusLine).toBeNull();
-        expect(result.current.everyLineTicked).toBe(true);
+        expect(result.current.isTicked(1)).toBe(true);
     });
 
     it('makes an unticked line above the focus the focus again', async () => {

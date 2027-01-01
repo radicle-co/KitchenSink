@@ -13,19 +13,15 @@
  * @pattern Headless hook — state and commands for two thin screens
  */
 import {
-    allLinesTicked,
     cookingStepsOf,
     focusLineIndex,
     InvalidTotalStepsError,
     isLineTicked,
-    linePlace,
     matchStep,
     matchStepStrict,
     stepDigestsOf,
     stepPlace,
-    tickedLineCount,
     type CookingStep,
-    type LinePlace,
     type LineTicks,
     type SessionStatus,
     type StepPlace,
@@ -56,16 +52,8 @@ export interface UseCookingSessionResult {
     readonly place: StepPlace;
     /** `complete` once Next was pressed on the last step: the Done screen. */
     readonly status: SessionStatus;
-    /** How many lines the current step has. */
-    readonly lineCount: number;
     /** The focus line (the first unticked), or `null` when every line is ticked. */
     readonly focusLine: number | null;
-    /** "Line n of m" for the focus line, or `null` when it is not shown. */
-    readonly focusPlace: LinePlace | null;
-    /** How many lines of the current step are ticked. */
-    readonly tickedCount: number;
-    /** Whether every line of the current step is ticked (next coming). */
-    readonly everyLineTicked: boolean;
     /** Whether one line of the current step is ticked. */
     readonly isTicked: (lineIndex: number) => boolean;
     /** Tick a line of the current step. */
@@ -225,11 +213,7 @@ export function useCookingSession(input: UseCookingSessionInput): UseCookingSess
         step,
         place: stepPlace(stepIndex, steps),
         status,
-        lineCount,
         focusLine,
-        focusPlace: focusLine === null ? null : linePlace(focusLine, step),
-        tickedCount: tickedLineCount(ticks, stepIndex),
-        everyLineTicked: allLinesTicked(ticks, stepIndex, steps),
         isTicked,
         tick,
         untick,

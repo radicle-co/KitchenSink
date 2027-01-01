@@ -87,6 +87,7 @@ describe('the focus after a move', () => {
         if (document.activeElement instanceof HTMLElement) {
             document.activeElement.blur();
         }
+
         await settle(() => {
             fireEvent.keyDown(document.body, { key: 'ArrowRight' });
         });
@@ -121,9 +122,11 @@ describe('the focus the cook did not move', () => {
         await settle(() => {
             fireEvent.click(screen.getByRole('checkbox', { name: 'Baste it.' }));
         });
+
         if (document.activeElement instanceof HTMLElement) {
             document.activeElement.blur();
         }
+
         await reopen();
 
         expect(screen.getByRole('checkbox', { name: 'Baste it.' }).getAttribute('aria-checked')).toBe('true');

@@ -19,7 +19,6 @@ import type { CookingDockActionsProps } from './page/dockProps.js';
 import { pageMessages } from './page/pageMessages.js';
 import type { CookingAction, CookingDoneProps, CookingRecipe } from './cookingViewProps.js';
 import { cookingMessages, type CookingMessages } from './messages.js';
-import { cookingSessionStateOf } from './screenState.js';
 import { timerNameOf } from './timer/timerCopy.js';
 import { timerStepOf } from './timer/timerStep.js';
 import { useCookingKeepAwake } from './useCookingKeepAwake.js';
@@ -83,9 +82,7 @@ export function useCookingSessionScreen({
         fillTemplate(pageCopy.placeShort, values),
         ...(where.total < 10 ? [] : [fillTemplate(pageCopy.placeSlash, values)]),
     ];
-    const finished =
-        cookingSessionStateOf({ sessionStatus: session.status, everyLineTicked: session.everyLineTicked }).kind ===
-        'done';
+    const finished = session.status === 'complete';
     // A move is a change of the step shown (or into Done), because the kept record answers after the press, and a tick
     // is not a move. State replaced during render when the step changes is the documented way to keep a value from the
     // render it changed in. Done is one place: the step stored under it may change while Cook it again is being written.
@@ -112,12 +109,15 @@ export function useCookingSessionScreen({
 
         session.back();
     };
+
     const pageNav = navOf({ place: where, copy: copy.nav });
+
     const leaveSettled = (): void => {
         if (settled) {
             onLeave();
         }
     };
+
     // Starting over lands on step 1 like a Next does, so it counts as a move.
     const cookAgainSettled = (): void => {
         if (settled) {

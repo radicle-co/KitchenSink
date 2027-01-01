@@ -171,6 +171,7 @@ export const CookingSessionScreen: FC<CookingSessionScreenProps> = ({ recipe, on
     }
 
     const { now, coming, previous, lastWords } = view;
+
     const toggleOf = (index: number) => () => {
         if (session.isTicked(index)) {
             session.untick(index);
@@ -178,6 +179,7 @@ export const CookingSessionScreen: FC<CookingSessionScreenProps> = ({ recipe, on
             session.tick(index);
         }
     };
+
     const onlyLine = now.lines.length === 1 ? now.lines[0] : undefined;
     const comingSteps = (
         <ScrollerArea ground="paperCalm">

@@ -95,7 +95,7 @@ function publicExits(screen: ImportChoiceScreen, freeSlot: boolean): Exits {
                 return { saveCopy: exit('save', 'stay') };
             }
 
-            return { discard: exit('deleteImport', 'myRecipes', 'discardDone') };
+            return { discard: exit(screen.jobId === null ? 'deleteImport' : 'cancel', 'myRecipes', 'discardDone') };
         case 'deadEnd':
             return { close: exit('deleteImport', 'myRecipes', 'deadEndClosed') };
         default:

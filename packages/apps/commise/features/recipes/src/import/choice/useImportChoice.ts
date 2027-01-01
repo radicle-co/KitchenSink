@@ -5,6 +5,9 @@
  * @pattern State over Command - `screenOf` derives the page; `useImportChoiceCommands` sends
  */
 import { useEffect, useEffectEvent, useReducer } from 'react';
+import { useQueryClient } from '@tanstack/react-query';
+
+import { applyPublicVersionSaved } from '@kitchensink/recipe-service-client/hooks';
 
 import { slotStandingOf } from '../../actions/recipePrivateGate.js';
 import { asksFirst, exitsOf } from './exits.js';
@@ -83,6 +86,20 @@ export function useImportChoice({ entry, host }: UseImportChoiceOptions) {
     };
 
     const leaveBy = (exit: Exit) => (exit.command === 'none' ? walkBy(exit) : sendExit(exit));
+
+    // A Publish that got no answer is found by a later read: the lists and private places are then out of date.
+    const queryClient = useQueryClient();
+    const jobState = reads.job.data?.state;
+    const settle = useEffectEvent(() => {
+        if (local.unansweredPublish !== null && jobState === 'published') {
+            dispatch({ type: 'publishSettled' });
+            void applyPublicVersionSaved(queryClient, local.unansweredPublish);
+        }
+    });
+
+    useEffect(() => {
+        settle();
+    }, [local.unansweredPublish, jobState]);
 
     const press = (button: ExitButton) => {
         const exit = exits[button];

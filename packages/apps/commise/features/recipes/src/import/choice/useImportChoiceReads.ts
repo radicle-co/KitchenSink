@@ -74,11 +74,17 @@ export function useImportChoiceReads(entry: ImportChoiceEntry, local: ImportChoi
     const reread = () => {
         void queryClient.invalidateQueries({ queryKey: recipeServiceKeys.imports });
         void queryClient.invalidateQueries({ queryKey: recipeServiceKeys.publicVersionJob(jobId) });
+
+        if (entry.kind === 'recipe') {
+            void queryClient.invalidateQueries({ queryKey: recipeServiceKeys.publicVersionOffer(recipeId) });
+        }
     };
 
     /** Put a changed offer in the item's read, so the old one is never sent again. @sideEffect Writes the cache. */
-    const holdOffer = (offer: PublicVersionOffer | undefined) => {
-        if (entry.kind === 'item' && item.data !== undefined) {
+    const holdOffer = (offer: PublicVersionOffer) => {
+        if (entry.kind === 'recipe') {
+            queryClient.setQueryData([...recipeServiceKeys.publicVersionOffer(recipeId), jobId, attempts], { offer });
+        } else if (item.data !== undefined) {
             queryClient.setQueryData(recipeServiceKeys.importItem(importId, ordinal), {
                 ...item.data,
                 item: { ...item.data.item, offer },
@@ -86,7 +92,10 @@ export function useImportChoiceReads(entry: ImportChoiceEntry, local: ImportChoi
         }
     };
 
-    return { facts, jobId, item, job, slots, shareOffer, reread, holdOffer };
+    /** When the offer on the page was read. */
+    const offerReadAt = entry.kind === 'item' ? item.dataUpdatedAt : versionOffer.dataUpdatedAt;
+
+    return { facts, jobId, item, job, slots, shareOffer, offerReadAt, reread, holdOffer };
 }
 
 export type ImportChoiceReads = ReturnType<typeof useImportChoiceReads>;

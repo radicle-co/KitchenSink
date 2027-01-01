@@ -88,6 +88,10 @@ export function reactionTo(error: unknown, context: RefusalContext): Reaction {
         return say({ kind: 'allowance', resetsAt: error.resetsAt });
     }
 
+    if (context.command === 'save') {
+        return say({ kind: 'saveFailed' }, true);
+    }
+
     const kind = context.command === 'publish' ? 'publishNoAnswer' : 'notSent';
 
     return say({ kind, ...(context.version !== undefined && { of: context.version }) }, true);

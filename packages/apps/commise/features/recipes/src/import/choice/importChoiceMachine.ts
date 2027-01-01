@@ -109,6 +109,10 @@ export interface ImportChoiceLocal {
     readonly leftFor: string | null;
     /** What to announce once a discard she pressed has removed the import. */
     readonly discarding: 'discardDone' | 'deadEndClosed' | null;
+    /** The job of a Publish that got no answer, until a read shows it published. */
+    readonly unansweredPublish: string | null;
+    /** When the offer on the page was read, if the server has since called it changed without saying to what. */
+    readonly offerStaleAt: number | null;
     /** The server said that the import is deleted. */
     readonly discarded: boolean;
     /** The button that waits for her to confirm that her edits go. */
@@ -130,6 +134,8 @@ export const INITIAL_IMPORT_CHOICE: ImportChoiceLocal = {
     published: null,
     leftFor: null,
     discarding: null,
+    unansweredPublish: null,
+    offerStaleAt: null,
     discarded: false,
     asking: null,
     slotsFullAt: null,
@@ -152,7 +158,11 @@ export type ImportChoiceEvent =
     | { readonly type: 'publishing'; readonly jobId: string; readonly path: ImportChoicePath }
     | { readonly type: 'discarding'; readonly announce: 'discardDone' | 'deadEndClosed' }
     | { readonly type: 'discarded' }
-    | { readonly type: 'offerChanged' }
+    /** A discard got no answer, or found the version published: nothing is announced. */
+    | { readonly type: 'discardNotDone' }
+    | { readonly type: 'publishUnanswered'; readonly jobId: string }
+    | { readonly type: 'publishSettled' }
+    | { readonly type: 'offerChanged'; readonly staleAt?: number }
     | { readonly type: 'wentToChoice' }
     | { readonly type: 'shared' }
     | { readonly type: 'ageNeeded'; readonly request: PublishPublicVersionRequest }
@@ -206,12 +216,23 @@ export function importChoiceReducer(state: ImportChoiceLocal, event: ImportChoic
             return { ...state, published: { recipeId: event.recipeId, replayed: event.replayed }, edits: null };
         case 'leftFor':
             return { ...state, leftFor: event.recipeId, edits: null };
+        case 'discardNotDone':
+            return { ...state, discarding: null };
+        case 'publishUnanswered':
+            return { ...state, unansweredPublish: event.jobId };
+        case 'publishSettled':
+            return { ...state, unansweredPublish: null };
         case 'discarding':
             return { ...state, discarding: event.announce };
         case 'discarded':
             return { ...state, discarded: true, edits: null };
         case 'offerChanged':
-            return { ...state, selected: null, notice: { kind: 'offerChanged' } };
+            return {
+                ...state,
+                selected: null,
+                notice: { kind: 'offerChanged' },
+                offerStaleAt: event.staleAt ?? null,
+            };
         case 'wentToChoice':
             return { ...state, atChoice: true, notice: null };
         case 'shared':

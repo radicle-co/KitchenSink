@@ -98,19 +98,27 @@ export function useImportChoiceCommands(context: ImportChoiceCommandContext) {
     ): Promise<() => void> => {
         const reaction = reactionTo(error, { command: name, version: versionOf(screen), ageAsked: local.ageAsked });
 
+        if (name === 'cancel' || name === 'delete') {
+            dispatch({ type: 'discardNotDone' });
+        }
+
         // A publish with no answer may have gone through: read the job before the page says anything.
         if (name === 'publish' && !isPublicVersionRefusedError(error)) {
             const { data } = await reads.job.refetch();
 
             if (data?.state === 'published') {
                 await applyPublicVersionSaved(queryClient, jobId);
+            } else {
+                dispatch({ type: 'publishUnanswered', jobId });
             }
         }
 
         return () => {
             const { offerChanged, offer, askAge, slotsFull, notice, openRecipe } = reaction;
 
-            if (offerChanged === true) {
+            if (offerChanged === true && offer === undefined) {
+                dispatch({ type: 'offerChanged', staleAt: reads.offerReadAt });
+            } else if (offerChanged === true && offer !== undefined) {
                 reads.holdOffer(offer);
                 dispatch({ type: 'offerChanged' });
             } else if (askAge === true && request !== undefined) {
@@ -137,15 +145,15 @@ export function useImportChoiceCommands(context: ImportChoiceCommandContext) {
         name: PublicVersionCommandName,
         run: () => Promise<() => void>,
         request?: PublishPublicVersionRequest,
-    ): void => {
+    ): boolean => {
         if (queryClient.isMutating({ mutationKey: gateKey }) > 0) {
-            return;
+            return false;
         }
 
         if (!onlineManager.isOnline()) {
             noticed('offline');
 
-            return;
+            return false;
         }
 
         command.mutate(
@@ -153,6 +161,19 @@ export function useImportChoiceCommands(context: ImportChoiceCommandContext) {
             // Not called once she has left the page.
             { onSuccess: (apply) => apply() },
         );
+
+        return true;
+    };
+
+    /** Whether the offer on the page is one the server called changed; it is read again first. */
+    const isOfferStale = (): boolean => {
+        const stale = local.offerStaleAt !== null && reads.offerReadAt <= local.offerStaleAt;
+
+        if (stale) {
+            reads.reread();
+        }
+
+        return stale;
     };
 
     const startFrom = async (choice: 'public' | 'both', offer: ShownPublicVersionOffer): Promise<() => void> => {
@@ -178,13 +199,13 @@ export function useImportChoiceCommands(context: ImportChoiceCommandContext) {
     const startChoice = (choice: 'public' | 'both') => {
         const offer = shownOfferOf(reads.item.data?.item.offer);
 
-        if (offer !== undefined) {
+        if (offer !== undefined && !isOfferStale()) {
             send('start', () => startFrom(choice, offer));
         }
     };
 
     const share = () => {
-        send('start', async () => {
+        const sent = send('start', async () => {
             const { data, isError } = await reads.shareOffer.refetch();
 
             if (isError) {
@@ -195,12 +216,14 @@ export function useImportChoiceCommands(context: ImportChoiceCommandContext) {
 
             return offer === undefined ? noop : startFrom('public', offer);
         });
-        dispatch({ type: 'shared' });
+
+        if (sent) {
+            dispatch({ type: 'shared' });
+        }
     };
 
     const publishVersion = (request: PublishPublicVersionRequest) => {
-        dispatch({ type: 'publishing', jobId, path });
-        send(
+        const sent = send(
             'publish',
             async () => {
                 const published = await publish.mutateAsync({ jobId, request });
@@ -209,6 +232,10 @@ export function useImportChoiceCommands(context: ImportChoiceCommandContext) {
             },
             request,
         );
+
+        if (sent) {
+            dispatch({ type: 'publishing', jobId, path });
+        }
     };
 
     const publishShown = () => {
@@ -218,7 +245,7 @@ export function useImportChoiceCommands(context: ImportChoiceCommandContext) {
 
         const shownOffer = shownOfferOf(screen.offer);
 
-        if (shownOffer !== undefined) {
+        if (shownOffer !== undefined && !isOfferStale()) {
             const { job: ready, edits } = screen;
 
             publishVersion({
@@ -227,6 +254,15 @@ export function useImportChoiceCommands(context: ImportChoiceCommandContext) {
                 shownOffer,
                 shownVersion: ready.shownVersion,
             });
+        }
+    };
+
+    /** Send a command that may remove the import, and remember what to announce if it does. */
+    const sendDiscard = (exit: Exit, name: PublicVersionCommandName, run: () => Promise<() => void>) => {
+        const { announce } = exit;
+
+        if (send(name, run) && (announce === 'discardDone' || announce === 'deadEndClosed')) {
+            dispatch({ type: 'discarding', announce });
         }
     };
 
@@ -262,14 +298,14 @@ export function useImportChoiceCommands(context: ImportChoiceCommandContext) {
 
                 return;
             case 'cancel':
-                if (exit.announce === 'discardDone') {
-                    dispatch({ type: 'discarding', announce: exit.announce });
-                }
-
-                send('cancel', async () => {
+                sendDiscard(exit, 'cancel', async () => {
                     const { state } = await cancel.mutateAsync({ jobId: commandJob, recipeId: privateRecipeId });
 
                     return () => {
+                        if (state === 'published') {
+                            dispatch({ type: 'discardNotDone' });
+                        }
+
                         if (state !== 'published' && exit.landing === 'recipe' && privateRecipeId !== undefined) {
                             dispatch({ type: 'leftFor', recipeId: privateRecipeId });
                         }
@@ -278,11 +314,7 @@ export function useImportChoiceCommands(context: ImportChoiceCommandContext) {
 
                 return;
             case 'deleteImport':
-                if (exit.announce === 'discardDone' || exit.announce === 'deadEndClosed') {
-                    dispatch({ type: 'discarding', announce: exit.announce });
-                }
-
-                send('delete', async () => {
+                sendDiscard(exit, 'delete', async () => {
                     await remove.mutateAsync(entry.kind === 'item' ? entry.importId : '');
 
                     return () => dispatch({ type: 'discarded' });

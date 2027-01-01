@@ -30,7 +30,7 @@ import { StepRule } from './page/StepRule.native.js';
 import { exitOf } from './cookingCopy.js';
 import { cookingMessages, type CookingMessages } from './messages.js';
 import { useCookingEntry } from './cookingEntry.js';
-import { loadingFrame } from './cookingLoadingFrame.native.js';
+import { loadingFrame } from './cookingLoadingFrame.js';
 import { cookingEntryViewOf, type CookingNotice } from './cookingEntryView.js';
 import { useExitMessageWays } from './timer/useExitMessageWays.js';
 

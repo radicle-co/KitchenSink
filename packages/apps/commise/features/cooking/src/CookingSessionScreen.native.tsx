@@ -26,7 +26,7 @@ import { CookingIngredientsColumn } from './ingredients/CookingIngredientsColumn
 import { CookingIngredientsSheet } from './ingredients/CookingIngredientsSheet.js';
 import { panelForBand, useCookingIngredientsPanel } from './ingredients/useCookingIngredientsPanel.js';
 import { cookingMessages } from './messages.js';
-import { loadingFrame } from './cookingLoadingFrame.native.js';
+import { loadingFrame } from './cookingLoadingFrame.js';
 import { framePhase, useLoadingPhase } from './loadingPhase.js';
 import { ComingBelow } from './page/ComingBelow.native.js';
 import { ComingBeside } from './page/ComingBeside.native.js';

@@ -6,27 +6,12 @@ import { describe, expect, it, vi } from 'vitest';
 import { createBedrockConverseClient, type ConverseTransport } from '../../../src/BedrockConverseClient.js';
 import { converseResponseWith } from '../../../src/__fixtures__/converseResponse.js';
 import { openStore } from '../answerStore.js';
-import { CALL_SETTINGS } from '../callSettings.js';
 import { CANDIDATES } from '../candidates.js';
+import { ANSWER_MICROS, makePaidRequest, NOVA_PRO } from '../__fixtures__/makePaidRequest.js';
 import { paidCall, worstCaseOf, type PaidRequest } from '../paidCall.js';
 import { assertAffordable, openLedger } from '../spendLedger.js';
 import { makeFolder } from './testFolder.js';
 
-const NOVA_PRO = CANDIDATES.at(1) ?? expect.fail('no second candidate');
-/** 660 input tokens at 0.80 and 42 output tokens at 3.20 dollars a million. */
-const ANSWER_MICROS = 528 + 135;
-
-const request = (over: Partial<PaidRequest> = {}): PaidRequest => ({
-    candidate: NOVA_PRO,
-    systemPrompt: 'Rewrite the steps.'.repeat(60),
-    userMessage: 'Boil the water.',
-    templateDigest: 'template',
-    recipeId: 'e001',
-    attempt: 1,
-    settings: CALL_SETTINGS,
-    digests: { set: 's', written: 'w', cut: 'c', names: 'n' },
-    ...over,
-});
 /**
  * The bound is 18 × 60 + 15 bytes, 32 for the request and 16 for each of the two turns: 1,159 tokens. That is 928
  * micro-dollars and 2 for rounding, and 4,096 tokens out at 3.20 dollars a million are 13,108.
@@ -52,7 +37,7 @@ function setUp(send: ConverseTransport, { limitMicros = 25_000_000, folder = mak
         folder,
         run,
         clock,
-        call: (over: Partial<PaidRequest> = {}) => paidCall(run, request(over), clock),
+        call: (over: Partial<PaidRequest> = {}) => paidCall(run, makePaidRequest(over), clock),
         spent: () => run.ledger.spentMicros(0),
     };
 }
@@ -92,7 +77,7 @@ describe('paidCall', () => {
     });
 
     it('reserves for both turns at the last token', () => {
-        expect(worstCaseOf(request())).toBe(WORST);
+        expect(worstCaseOf(makePaidRequest())).toBe(WORST);
     });
 
     it.each([

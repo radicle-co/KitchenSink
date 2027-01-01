@@ -7,7 +7,7 @@
  */
 import { createPrivateKey, createPublicKey, generateKeyPairSync, type KeyObject } from 'node:crypto';
 
-import type { SigningKeyKind } from './signingKeyProvisioner.js';
+import type { SigningKeyKind } from '../signingKey/signingKeyProvisioner.js';
 
 /** The key size CloudFront accepts for a trusted key group's public key. */
 const CLOUDFRONT_RSA_MODULUS_BITS = 2_048;

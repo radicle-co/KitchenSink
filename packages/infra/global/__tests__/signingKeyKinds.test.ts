@@ -15,7 +15,7 @@ import {
     provisionSigningKey,
     type SigningKeyKind,
     type SigningKeyStore,
-} from '../src/remoteSearchSigningKey/signingKeyProvisioner.js';
+} from '../src/signingKey/signingKeyProvisioner.js';
 
 const SECRET_ARN = 'arn:aws:secretsmanager:us-east-1:123456789012:secret:Key1Secret-AbCdEf';
 

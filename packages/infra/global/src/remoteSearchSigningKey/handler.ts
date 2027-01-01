@@ -4,6 +4,6 @@
  * @module
  */
 import { rsa2048PemKind } from './rsa2048PemKind.js';
-import { signingKeyHandler } from './signingKeyHandler.js';
+import { signingKeyHandler } from '../signingKey/signingKeyHandler.js';
 
 export const handler = signingKeyHandler(rsa2048PemKind, 'remote search signing key provisioned');

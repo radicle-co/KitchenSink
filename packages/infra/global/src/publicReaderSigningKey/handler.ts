@@ -3,7 +3,7 @@
  *
  * @module
  */
-import { signingKeyHandler } from '../remoteSearchSigningKey/signingKeyHandler.js';
+import { signingKeyHandler } from '../signingKey/signingKeyHandler.js';
 import { ed25519JwkKind } from './ed25519JwkKind.js';
 
 export const handler = signingKeyHandler(ed25519JwkKind, 'public reader signing key provisioned');

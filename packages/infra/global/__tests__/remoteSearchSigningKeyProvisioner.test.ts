@@ -4,7 +4,7 @@
  * refuses a secret that lost it, rather than swap the key food signs with behind a green deploy; on Delete it touches
  * nothing. The private key is never in what it answers.
  *
- * The store is a double; the real Secrets Manager wire is `tests/remoteSearchSigningKey.integration.test.ts`.
+ * The store is a double; the real Secrets Manager wire is `tests/signingKeyProvisioners.integration.test.ts`.
  */
 import { createPrivateKey, createPublicKey, createSign, createVerify, generateKeyPairSync } from 'node:crypto';
 
@@ -21,7 +21,7 @@ import {
     type ProvisionedSigningKey,
     type SigningKeyResult,
     type SigningKeyStore,
-} from '../src/remoteSearchSigningKey/signingKeyProvisioner.js';
+} from '../src/signingKey/signingKeyProvisioner.js';
 
 const SECRET_ARN = 'arn:aws:secretsmanager:us-east-1:123456789012:secret:SigningKey1Secret-AbCdEf';
 

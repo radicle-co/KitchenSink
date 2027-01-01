@@ -15,7 +15,7 @@ import { calculateJwkThumbprint } from 'jose';
 
 import { PUBLIC_READER_TOKEN_ALG, publicReaderPrivateJwkSchema } from '@kitchensink/recipe-core/public-reader-key';
 
-import type { SigningKeyKind } from '../remoteSearchSigningKey/signingKeyProvisioner.js';
+import type { SigningKeyKind } from '../signingKey/signingKeyProvisioner.js';
 
 /** The attribute the stack reads: one entry of the JWK Set, as JSON text. */
 type Ed25519KeyData = { readonly PublicJwk: string };

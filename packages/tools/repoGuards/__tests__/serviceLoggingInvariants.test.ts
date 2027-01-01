@@ -661,6 +661,77 @@ describe('no service writes a stack itself', () => {
     });
 });
 
+/** Whether the node is, or holds, a use of the name. Pure. */
+function usesName(root: ts.Node, name: string): boolean {
+    let used = false;
+
+    visit(root, (node) => {
+        used ||= ts.isIdentifier(node) && node.text === name;
+    });
+
+    return used;
+}
+
+/** The name of the error that a node starts to handle: a `catch`, or a function that takes `error`. Pure. */
+function errorHandledBy(node: ts.Node, file: ts.SourceFile): string | undefined {
+    if (ts.isCatchClause(node)) {
+        return node.variableDeclaration?.name.getText(file);
+    }
+
+    return ts.isArrowFunction(node) && node.parameters.some(({ name }) => name.getText(file) === 'error')
+        ? 'error'
+        : undefined;
+}
+
+/** Each line that an error handler logs without naming its error. Pure. */
+function linesWithoutTheirError(source: SourceFile): string[] {
+    const file = parse(source);
+    const lost: string[] = [];
+
+    const walk = (node: ts.Node, outer: string | undefined): void => {
+        const handled = errorHandledBy(node, file) ?? outer;
+
+        if (
+            handled !== undefined &&
+            ts.isCallExpression(node) &&
+            /logger\.(?:warn|error)$/iu.test(node.expression.getText(file)) &&
+            !node.arguments.some((argument) => usesName(argument, handled))
+        ) {
+            lost.push(node.arguments[0]?.getText(file) ?? '');
+        }
+
+        ts.forEachChild(node, (child) => {
+            walk(child, handled);
+        });
+    };
+
+    walk(file, undefined);
+
+    return lost;
+}
+
+describe('no error handler of recipe-service logs a line without its error', () => {
+    it('L9 names every line that does, and why', () => {
+        const sources = discoverServices()
+            .filter((service) => service.name === 'recipe-service')
+            .flatMap((service) => runtimeSources(service).filter((source) => source.file.includes('/src/')));
+
+        // The one line: the deadline is the reason, and the line says so.
+        expect(sources.flatMap((source) => linesWithoutTheirError(source))).toEqual([
+            expect.stringContaining('the request deadline passed in a database call'),
+        ]);
+    });
+
+    it('L9 reports a lost error, in a catch and in a callback', () => {
+        const contents = [
+            "try { f(); } catch (e) { this.logger.warn('a', {}); this.logger.warn('named', { e }); }",
+            "g({ h: (t, error) => { logger.error('b', {}); } });",
+        ].join('\n');
+
+        expect(linesWithoutTheirError({ file: 'a.ts', contents })).toEqual(["'a'", "'b'"]);
+    });
+});
+
 describe('every service that adopted the shared logger actually routes through it', () => {
     const services = discoverServices();
     const adopted = services.filter((service) => hasAdopted(service));

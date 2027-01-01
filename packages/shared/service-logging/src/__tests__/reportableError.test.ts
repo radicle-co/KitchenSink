@@ -60,6 +60,13 @@ describe('reportableError', () => {
         expect(everyWordOf(report)).not.toContain(MARKER);
     });
 
+    it('names the code and the place of a bare refusal', () => {
+        expect(reportableError(checkViolation())).toMatchObject({
+            message:
+                'Database statement failed (code 23514, table recipes, column title, constraint recipes_title_check)',
+        });
+    });
+
     it.each([
         ['a bare driver error', checkViolation()],
         ['one behind two causes', new Error(MARKER, { cause: new Error(MARKER, { cause: checkViolation() }) })],
@@ -110,6 +117,10 @@ describe('reportableError', () => {
             'a severity and a longer code',
             Object.assign(new Error('too long'), { severity: 'ERROR', code: 'E_TOO_LONG' }),
         ],
+        ['a severity that is no text', Object.assign(new Error('broken pipe'), { severity: 40, code: 'EPIPE' })],
+        ['a code that is no text', Object.assign(new Error('odd'), { severity: 'ERROR', code: 12345 })],
+        ['params that are no list', Object.assign(new Error('bad address'), { query: 'page=2', params: 'v' })],
+        ['a query that is no text', Object.assign(new Error('bad address'), { query: { page: 2 }, params: [] })],
         ['a text', 'boom'],
     ])('hands back %s as it is', (_case, thrown) => {
         expect(reportableError(thrown)).toBe(thrown);

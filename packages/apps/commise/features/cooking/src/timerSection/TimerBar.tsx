@@ -30,7 +30,9 @@ export const TimerBar: FC<TimerBarProps> = ({ time, timeInk, fill, fraction, chi
             className="flex min-h-[max(48px,1.5rem+16px)] w-full flex-wrap content-center items-baseline"
             style={{ columnGap: gapCss('between', 'timerFigure') }}
         >
-            <span className={`font-display text-timer-figure ${TIME_INK[timeInk]}`}>{time}</span>
+            <span className={`font-display text-timer-figure tabular-nums lining-nums ${TIME_INK[timeInk]}`}>
+                {time}
+            </span>
             {children}
         </span>
         <TimerLine fraction={fraction} fill={fill} />

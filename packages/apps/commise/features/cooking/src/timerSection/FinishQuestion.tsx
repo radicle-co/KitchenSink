@@ -20,10 +20,13 @@ export const FinishQuestion: FC<FinishQuestionProps> = ({ words, back, stop, kee
             {words}
         </h2>
         <div className="flex flex-wrap gap-[8px]">
-            <Button variant="soft" size="lgSnug" onPress={back.onPress}>
-                {back.label}
-            </Button>
-            <div data-testid="finish-answers" className="flex flex-wrap gap-[8px]">
+            {/* It takes next to nothing of a shared row, and all of its own (D190). */}
+            <div data-testid="finish-back" className="flex grow flex-col">
+                <Button variant="soft" size="lgSnug" onPress={back.onPress}>
+                    {back.label}
+                </Button>
+            </div>
+            <div data-testid="finish-answers" className="flex grow-[999] flex-wrap justify-end gap-[8px]">
                 <Button variant="soft" size="lgSnug" onPress={stop.onPress}>
                     {stop.label}
                 </Button>

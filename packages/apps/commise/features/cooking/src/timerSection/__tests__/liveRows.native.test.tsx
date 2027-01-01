@@ -98,3 +98,18 @@ describe('the time of a row', () => {
         expect(resolvedStyle(screen.getByText('min'), 'fontSize')).toBe(size);
     });
 });
+
+describe('the small unit and the place line', () => {
+    it('writes the small unit in the step label’s face', () => {
+        viewport.width = 150;
+        render(<RunningTrayRow {...props()} time="19 min" />);
+
+        expect(resolvedStyle(screen.getByText('min'), 'fontFamily')).toMatch(/Manrope/);
+    });
+
+    it('gives the place no line when there is none to say', () => {
+        render(<RunningTrayRow {...props()} line={undefined} />);
+
+        expect(screen.getByLabelText('Water, 3 minutes 12 seconds left, step 3').childElementCount).toBe(1);
+    });
+});

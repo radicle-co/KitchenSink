@@ -27,7 +27,7 @@ export const LiveRowLayout: FC<LiveRowLayoutProps> = ({
             {/* The row's spoken name says the time. */}
             <span
                 aria-hidden
-                className={`min-w-[6.25rem] shrink-0 whitespace-nowrap font-display text-timer-figure [@media(max-width:15rem)]:grow ${TIME_INK[timeInk]}`}
+                className={`min-w-[6.25rem] shrink-0 whitespace-nowrap font-display text-timer-figure tabular-nums lining-nums [@media(max-width:15rem)]:grow ${TIME_INK[timeInk]}`}
             >
                 {timeParts(time).map((part, index) => (
                     <span key={index} className={part.unit ? '[@media(max-width:11rem)]:text-label' : undefined}>
@@ -41,7 +41,7 @@ export const LiveRowLayout: FC<LiveRowLayoutProps> = ({
                 className="flex min-w-0 flex-1 flex-col [@media(max-width:15rem)]:order-first [@media(max-width:15rem)]:basis-full [@media(max-width:15rem)]:flex-row [@media(max-width:15rem)]:flex-wrap [@media(max-width:15rem)]:items-baseline [@media(max-width:15rem)]:gap-x-[max(16px,0.75rem)]"
             >
                 <span className="break-words text-body-strong text-ink">{name}</span>
-                <span className="break-words text-meta text-ink-muted">{line}</span>
+                {line === undefined ? null : <span className="break-words text-meta text-ink-muted">{line}</span>}
             </div>
             {children}
         </div>

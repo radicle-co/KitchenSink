@@ -35,7 +35,7 @@ const Pair: FC<DoneRowButtonsProps> = ({ add, stop }) => (
  * @componentKind render
  */
 export const DoneButtonsBeside: FC<DoneRowButtonsProps> = (props) => (
-    <div className="flex gap-[8px]">
+    <div className="ms-[4px] flex gap-[12px]">
         <Pair {...props} />
     </div>
 );

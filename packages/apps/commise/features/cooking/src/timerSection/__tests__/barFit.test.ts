@@ -117,7 +117,7 @@ const small = (text: string, size = 16) => labelWidth(text, 'interSemibold', siz
 const nameAt = (text: string, size = 18) => labelWidth(text, 'manropeSemibold', size);
 const gap = gapFor('between', 36);
 const countWords = small('2 timers', 14);
-const countClock = 14 + 8 + small('2', 14);
+const countClock = 16 + 8 + small('2', 14);
 const HAIR = 0.01;
 
 describe('barFit on the boundary of each form, counting', () => {

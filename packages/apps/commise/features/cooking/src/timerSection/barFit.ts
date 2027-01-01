@@ -17,11 +17,13 @@ import type { SectionBar } from './sectionView.js';
 const LARGE_TEXT_SCALE = 1.5;
 
 /** The roles the bar is set in. */
-type BarRole = 'timerFigure' | 'timerName' | 'timerNameNarrow' | 'caption' | 'body' | 'bodyStrong';
+type BarRole = 'timerFigure' | 'timerName' | 'timerNameNarrow' | 'caption' | 'bodyStrong';
 
 /** The bell of a done bar, and the gap after it (spec 7). */
 const BELL_PX = 48;
 const BELL_GAP_PX = 12;
+/** The clock of the count, as `BarCountClock` draws it. */
+export const BAR_CLOCK_PX = 16;
 /** Between the clock and its number. */
 const CLOCK_GAP_PX = 8;
 
@@ -88,7 +90,7 @@ function countForms(bar: SectionBar, scale: number): readonly { form: 'words' | 
         return [];
     }
 
-    const clock = typeRole.caption.size * scale + CLOCK_GAP_PX;
+    const clock = BAR_CLOCK_PX * scale + CLOCK_GAP_PX;
 
     return [
         { form: 'words', width: widthOf(bar.count.words, 'interSemibold', 'caption', scale) },
@@ -103,7 +105,7 @@ function countingForm(bar: Extract<SectionBar, { kind: 'counting' }>, space: Bar
     const gap = lineGap('timerFigure', scale);
     const time =
         widthOf(bar.time, 'manropeSemibold', 'timerFigure', scale) +
-        (bar.pausedWord === undefined ? 0 : gap + widthOf(bar.pausedWord, 'interSemibold', 'body', scale));
+        (bar.pausedWord === undefined ? 0 : gap + widthOf(bar.pausedWord, 'interSemibold', 'bodyStrong', scale));
     const nameWidth = (label: string): number => widthOf(label, 'manropeSemibold', nameRole, scale);
     const [name] = bar.name;
     const short = bar.name.at(1);

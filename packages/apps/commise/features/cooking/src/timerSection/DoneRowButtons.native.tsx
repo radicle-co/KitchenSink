@@ -36,7 +36,7 @@ const Pair: FC<DoneRowButtonsProps> = ({ add, stop }) => (
  * @componentKind render
  */
 export const DoneButtonsBeside: FC<DoneRowButtonsProps> = (props) => (
-    <XStack testID="done-row-buttons" gap="$2">
+    <XStack testID="done-row-buttons" gap={12} marginStart={4}>
         <Pair {...props} />
     </XStack>
 );

@@ -240,3 +240,13 @@ describe('the closed section', () => {
         expect(style('bar-body', 'paddingBottom')).toBe('0px');
     });
 });
+
+describe('"paused" in the closed bar', () => {
+    it('is said at the weight the fit measured, in the soft ink', () => {
+        render(<BarPaused words="paused" />);
+        const word = screen.getByText('paused');
+
+        expect(resolvedStyle(word, 'fontFamily')).toMatch(/SemiBold|600/);
+        expect(resolvedStyle(word, 'color')).toBe(role.inkSoft);
+    });
+});

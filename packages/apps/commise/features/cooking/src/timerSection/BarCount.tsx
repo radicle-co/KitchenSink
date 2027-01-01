@@ -5,6 +5,7 @@
 import { Icon } from '@commise/ui/icon';
 import type { FC } from 'react';
 
+import { BAR_CLOCK_PX } from './barFit.js';
 import type { BarCountClockProps, BarCountWordsProps } from './sectionProps.js';
 
 const INK = { inkMuted: 'text-ink-muted', onRinging: 'text-on-ringing' } as const;
@@ -25,7 +26,7 @@ export const BarCountWords: FC<BarCountWordsProps> = ({ text, ink }) => (
  */
 export const BarCountClock: FC<BarCountClockProps> = ({ n, ink }) => (
     <span className={`ms-auto flex shrink-0 items-center gap-[8px] text-caption font-semibold ${INK[ink]}`}>
-        <Icon name="timer" size={16} scaleWith={{ role: 'caption' }} />
+        <Icon name="timer" size={BAR_CLOCK_PX} scaleWith={{ role: 'caption' }} />
         {String(n)}
     </span>
 );

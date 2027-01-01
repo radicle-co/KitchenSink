@@ -53,3 +53,19 @@ describe.each([
         expect(row.cancel.onPress).toHaveBeenCalledTimes(1);
     });
 });
+
+describe('the words and figures of a live row', () => {
+    it('draws the time in figures of one width', () => {
+        render(<RunningTrayRow {...props()} />);
+
+        expect(screen.getByText('3:12').parentElement?.className.split(' ')).toEqual(
+            expect.arrayContaining(['tabular-nums', 'lining-nums']),
+        );
+    });
+
+    it('gives the place no line when there is none to say', () => {
+        render(<RunningTrayRow {...props()} line={undefined} />);
+
+        expect(screen.getByRole('group').childElementCount).toBe(1);
+    });
+});

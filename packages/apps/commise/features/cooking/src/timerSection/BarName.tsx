@@ -35,4 +35,6 @@ export const BarNameOwnRow: FC<BarNameProps> = ({ name, nameRole }) => (
  *
  * @componentKind render
  */
-export const BarPaused: FC<TimerWordsProps> = ({ words }) => <span className="text-body text-ink-muted">{words}</span>;
+export const BarPaused: FC<TimerWordsProps> = ({ words }) => (
+    <span className="text-body-strong text-ink-soft">{words}</span>
+);

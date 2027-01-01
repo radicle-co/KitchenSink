@@ -110,3 +110,13 @@ describe('DoneTrayRow', () => {
         expect(resolvedStyle(holder, 'flexBasis')).toBe(ownRow ? '100%' : 'auto');
     });
 });
+
+describe('the gaps of a done row’s buttons beside the name', () => {
+    it('keeps 12 between them and 4 more after the name', () => {
+        render(<DoneButtonsBeside add={control('+ 5 min')} stop={{ ...control('Stop'), focusId: 'stop' }} />);
+        const holder = screen.getByTestId('done-row-buttons');
+
+        expect(resolvedStyle(holder, 'gap')).toBe('12px');
+        expect(resolvedStyle(holder, 'marginInlineStart')).toBe('4px');
+    });
+});

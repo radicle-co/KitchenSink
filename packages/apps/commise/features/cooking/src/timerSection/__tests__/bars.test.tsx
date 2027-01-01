@@ -164,3 +164,19 @@ describe('DoneBar', () => {
         expect(document.activeElement).toBe(bar());
     });
 });
+
+describe('the words of a closed bar', () => {
+    it('draws the time in figures of one width', () => {
+        render(<TimerBar {...running()} />);
+
+        expect(screen.getByText('3:12').className.split(' ')).toEqual(
+            expect.arrayContaining(['tabular-nums', 'lining-nums']),
+        );
+    });
+
+    it('says "paused" at the weight the fit measured, in the soft ink', () => {
+        render(<BarPaused words="paused" />);
+
+        expect(screen.getByText('paused').className.split(' ')).toEqual(['text-body-strong', 'text-ink-soft']);
+    });
+});

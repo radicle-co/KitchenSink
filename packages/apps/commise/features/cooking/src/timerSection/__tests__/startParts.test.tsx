@@ -100,6 +100,15 @@ describe('FinishQuestion', () => {
         expect(pair?.contains(screen.getByRole('button', { name: 'Back' }))).toBe(false);
     });
 
+    it('lets Back fill a row of its own, and keeps the pair at the end of its row (D190)', () => {
+        render(<FinishQuestion {...props()} />);
+
+        expect(screen.getByTestId('finish-back').className.split(' ')).toContain('grow');
+        expect(screen.getByTestId('finish-answers').className.split(' ')).toEqual(
+            expect.arrayContaining(['grow-[999]', 'justify-end']),
+        );
+    });
+
     it('presses each button into its own handler', () => {
         const question = props();
         render(<FinishQuestion {...question} />);

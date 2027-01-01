@@ -79,8 +79,8 @@ interface RowControl {
 export interface LiveTrayRowProps {
     readonly time: string;
     readonly name: string;
-    /** Where the timer is: its step, or its recipe. */
-    readonly line: string;
+    /** Where the timer is: its step, or its recipe. None when the name says it already. */
+    readonly line: string | undefined;
     /** The name of the row. */
     readonly spoken: string;
     readonly fraction: number;

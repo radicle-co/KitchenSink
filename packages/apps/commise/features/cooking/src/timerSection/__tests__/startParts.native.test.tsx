@@ -3,13 +3,14 @@
  *
  * Mutation lens: drop a press, cross the question's three buttons, lose its focus, or hide a refusal, and a row fails.
  */
-import { render } from '@commise/ui/testing/tamagui';
+import { render, resolvedStyle } from '@commise/ui/testing/tamagui';
 import { createFocusRequestStore, FocusRequestProvider } from '@commise/ui/focus-request';
 import { act, cleanup, fireEvent, screen } from '@testing-library/react';
 import { AccessibilityInfo } from 'react-native';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { FinishQuestion } from '../FinishQuestion.native.js';
+import { htmlElementOf } from '../../__fixtures__/htmlElementOf.js';
 import { FirstTimerHint } from '../FirstTimerHint.native.js';
 import { StartButton } from '../StartButton.native.js';
 import { StartedLine } from '../StartedLine.native.js';
@@ -116,6 +117,16 @@ describe('FinishQuestion', () => {
 
         expect(pair?.contains(screen.getByRole('button', { name: 'Stop all' }))).toBe(true);
         expect(pair?.contains(screen.getByRole('button', { name: 'Back' }))).toBe(false);
+    });
+
+    it('lets Back fill a row of its own, and keeps the pair at the end of its row (D190)', () => {
+        render(<FinishQuestion {...props()} />);
+        const back = htmlElementOf(screen.getByTestId('finish-back'));
+        const pair = htmlElementOf(screen.getByTestId('finish-answers'));
+
+        expect(resolvedStyle(back, 'flexGrow')).toBe('1');
+        expect(resolvedStyle(pair, 'flexGrow')).toBe('999');
+        expect(resolvedStyle(pair, 'justifyContent')).toBe('flex-end');
     });
 
     it('presses each button into its own handler', () => {

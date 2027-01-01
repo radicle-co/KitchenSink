@@ -30,7 +30,7 @@ export const LiveRowLayout: FC<LiveRowLayoutProps> = ({
     const { width } = useWindowDimensions();
     const scale = useTextScale();
     const narrow = isNarrowPage(width, scale);
-    const unitRole = isNarrowestPage(width, scale) ? 'label' : 'timerFigure';
+    const unitRole = isNarrowestPage(width, scale) ? 'stepLabel' : 'timerFigure';
     const ink = timeInk === 'ink' ? '$ink' : '$inkSoft';
     // The row's spoken name says the time.
     const figure = (
@@ -65,9 +65,11 @@ export const LiveRowLayout: FC<LiveRowLayoutProps> = ({
             <Text typeRole="bodyStrong" color="$ink">
                 {name}
             </Text>
-            <Text typeRole="meta" color="$inkMuted">
-                {line}
-            </Text>
+            {line === undefined ? null : (
+                <Text typeRole="meta" color="$inkMuted">
+                    {line}
+                </Text>
+            )}
         </XStack>
     );
 

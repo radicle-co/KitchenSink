@@ -40,7 +40,7 @@ export const BarNameOwnRow: FC<BarNameProps> = ({ name, nameRole }) => (
  * @componentKind render
  */
 export const BarPaused: FC<TimerWordsProps> = ({ words }) => (
-    <Text typeRole="body" color="$inkMuted">
+    <Text typeRole="bodyStrong" color="$inkSoft">
         {words}
     </Text>
 );

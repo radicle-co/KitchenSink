@@ -24,10 +24,13 @@ export const FinishQuestion: FC<FinishQuestionProps> = ({ words, back, stop, kee
                 </Text>
             </View>
             <XStack flexWrap="wrap" gap="$2">
-                <Button variant="soft" size="lgSnug" onPress={back.onPress}>
-                    {back.label}
-                </Button>
-                <XStack testID="finish-answers" flexWrap="wrap" gap="$2">
+                {/* It takes next to nothing of a shared row, and all of its own (D190). */}
+                <YStack testID="finish-back" flexGrow={1}>
+                    <Button variant="soft" size="lgSnug" onPress={back.onPress}>
+                        {back.label}
+                    </Button>
+                </YStack>
+                <XStack testID="finish-answers" flexGrow={999} flexWrap="wrap" justifyContent="flex-end" gap="$2">
                     <Button variant="soft" size="lgSnug" onPress={stop.onPress}>
                         {stop.label}
                     </Button>

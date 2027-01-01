@@ -106,7 +106,7 @@ function rowElement(
     const { tray } = copy.section;
     const { dock, alarm } = copy.cooking;
     const label = { label: row.name };
-    const line = row.place.label ?? '';
+    const line = row.place.label;
 
     switch (row.kind) {
         case 'running':

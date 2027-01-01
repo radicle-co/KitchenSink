@@ -7,6 +7,7 @@ import { Text } from '@commise/ui/text';
 import type { FC } from 'react';
 import { XStack } from 'tamagui';
 
+import { BAR_CLOCK_PX } from './barFit.js';
 import type { BarCountClockProps, BarCountWordsProps } from './sectionProps.js';
 
 const INK = { inkMuted: '$inkMuted', onRinging: '$onRinging' } as const;
@@ -29,7 +30,7 @@ export const BarCountWords: FC<BarCountWordsProps> = ({ text, ink }) => (
  */
 export const BarCountClock: FC<BarCountClockProps> = ({ n, ink }) => (
     <XStack alignItems="center" gap={8} marginStart="auto">
-        <Icon name="timer" size={16} scaleWith={{ role: 'label' }} tone={ink} />
+        <Icon name="timer" size={BAR_CLOCK_PX} scaleWith={{ role: 'label' }} tone={ink} />
         <Text typeRole="label" color={INK[ink]}>
             {String(n)}
         </Text>

@@ -186,6 +186,7 @@ export const items = {
     holdItem: vi.fn(),
     claimSave: vi.fn(),
     countSaveFailure: vi.fn(),
+    lockForSave: vi.fn(),
 };
 export const lines = {
     findForItem: vi.fn(),

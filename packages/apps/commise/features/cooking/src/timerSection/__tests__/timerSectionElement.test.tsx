@@ -39,6 +39,7 @@ const Section: FC = () => {
         scale: 1,
         width: 358,
         focus,
+        hint: { wasShown: async () => Promise.resolve(true), markShown: async () => Promise.resolve() },
         step: { stepIndex: 0, lines: ['Boil for 5 min.'], timerSeconds: 300, stepDigest: 'd' },
     });
     const section: ReactElement | null = timerSectionElement(model, { room, width: 358 });

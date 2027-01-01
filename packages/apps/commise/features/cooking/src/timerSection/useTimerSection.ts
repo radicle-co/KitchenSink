@@ -16,6 +16,7 @@ import { useAlarmSound } from '../timer/alarmSound.js';
 import { shownDuration } from '../timer/timerCopy.js';
 import { useSecondTick } from '../timer/useSecondTick.js';
 import { useTimerStore } from '../timer/useTimerStore.js';
+import type { CookingHintRecord } from './hintRecord.js';
 import { finishQuestionOf, type FinishQuestionView } from './finishQuestion.js';
 import { sectionView, type TimerSectionView } from './sectionView.js';
 import { startOffer, type StartOffer } from './startOffer.js';
@@ -25,6 +26,9 @@ import { trayRows, type TimerRecipe, type TrayRow, type TrayRowsInput } from './
 
 /** "+ 5 min". */
 const ADD_MS = 5 * 60 * 1000;
+
+/** At this text size a phone shows no hint, and does not use it up. */
+const NO_HINT_SCALE = 2;
 
 /** What the section needs from the page: plain values, and the one focus command. */
 export interface TimerSectionInput {
@@ -38,6 +42,8 @@ export interface TimerSectionInput {
     /** The width of the section's content. */
     readonly width: number;
     readonly focus: Pick<FocusRequestStore, 'request'>;
+    /** Whether this device has shown the first timer's hint. */
+    readonly hint: CookingHintRecord;
     /** The step on screen, for Start. */
     readonly step: {
         readonly stepIndex: number;
@@ -57,6 +63,8 @@ export interface TimerSectionModel {
     readonly copy: { readonly section: TimerSectionMessages; readonly cooking: CookingMessages };
     readonly offer: StartOffer;
     readonly finish: FinishQuestionView | undefined;
+    /** The one hint of the first timer. It goes when the section opens or the step changes. */
+    readonly hint: string | undefined;
     /** Said once, politely, after a Start: a higher `occurrence` says it again. */
     readonly announcement: { readonly text: string; readonly occurrence: number };
     open(): void;
@@ -94,6 +102,7 @@ export function useTimerSection(input: TimerSectionInput): TimerSectionModel {
     const [order, setOrder] = useState<readonly string[] | undefined>(undefined);
     const [refusedUndo, setRefusedUndo] = useState<ReadonlySet<string>>(new Set<string>());
     const [refusedStep, setRefusedStep] = useState<number | undefined>(undefined);
+    const [hintStep, setHintStep] = useState<number | undefined>(undefined);
     const [announcement, setAnnouncement] = useState({ text: '', occurrence: 0 });
     const open = order !== undefined;
 
@@ -110,6 +119,11 @@ export function useTimerSection(input: TimerSectionInput): TimerSectionModel {
         space: { width, scale },
         language,
     };
+
+    // The hint belongs to the step it was shown on.
+    if (hintStep !== undefined && hintStep !== step.stepIndex) {
+        setHintStep(undefined);
+    }
 
     // A timer that appears while the section is open takes the last place, and keeps it.
     if (order !== undefined) {
@@ -137,7 +151,9 @@ export function useTimerSection(input: TimerSectionInput): TimerSectionModel {
         offer,
         finish: finishQuestionOf(state.timers, recipeId, copy, locale),
         announcement,
+        hint: hintStep !== undefined && !open ? copy.hint[press] : undefined,
         open: () => {
+            setHintStep(undefined);
             setOrder(trayRows({ ...viewInput, order: undefined }).map(({ id }) => id));
             focus.request(TIMER_TRAY_HEADING_FOCUS_ID);
         },
@@ -166,6 +182,16 @@ export function useTimerSection(input: TimerSectionInput): TimerSectionModel {
                 durationMs: offer.seconds * 1000,
             });
             setRefusedStep(id === undefined ? step.stepIndex : undefined);
+
+            if (id !== undefined && !(press === 'tap' && scale >= NO_HINT_SCALE)) {
+                // The record answers "shown" on a failed read, and reports a failed write itself.
+                void input.hint.wasShown().then(async (shown) => {
+                    if (!shown) {
+                        setHintStep(step.stepIndex);
+                        await input.hint.markShown();
+                    }
+                });
+            }
 
             if (id !== undefined) {
                 const duration = shownDuration(offer.seconds * 1000, cooking.duration);

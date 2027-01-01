@@ -79,6 +79,11 @@ export interface TimerSectionMessages {
         /** The spoken "+ 5 min" (contains `{label}`). */
         readonly addA11y: string;
     };
+    /** The one hint of the first timer. */
+    readonly hint: {
+        readonly tap: string;
+        readonly click: string;
+    };
     /** Start and the line that takes its place. */
     readonly start: {
         /** Contains `{duration}`. */
@@ -147,6 +152,10 @@ export const timerSectionMessages: LocalizedMessages<TimerSectionMessages> = {
             undoA11y: 'Undo, {label} timer',
             stop: 'Stop',
             addA11y: '+ 5 min, {label} timer',
+        },
+        hint: {
+            tap: 'Tap it below to pause or cancel.',
+            click: 'Click it below to pause or cancel.',
         },
         start: {
             start: 'Start {duration}',

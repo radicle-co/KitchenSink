@@ -155,7 +155,7 @@ for (const { width, height, scale } of [
             const paragraphs = page
                 .getByRole('main')
                 .getByRole('paragraph')
-                .filter({ hasNotText: /^Step \d/u, visible: true });
+                .filter({ hasNotText: /^Step\s\d/u, visible: true });
 
             await expect(paragraphs.filter({ hasText: /^Then step/u })).toBeVisible();
 

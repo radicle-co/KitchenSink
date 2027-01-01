@@ -511,7 +511,7 @@ export const CREATION_ROWS: readonly CreationDocRow[] = [
         creation: '`CLONE` of a public version',
         actor: 'another cook',
         lifecycleAudience: 'private draft (003B FR-062a)',
-        origin: 'as `CLONE`',
+        origin: "`ORIGIN_UNSTATED` (never the source's `ORIGIN_COMMISE_WRITTEN`)",
         confirmation: 'as `CLONE`',
         holds: 'as `CLONE`',
         evidence: 'keeps `source_record_id` and `public_credit`',

@@ -138,7 +138,7 @@ export const CookingSessionScreen: FC<CookingSessionScreenProps> = ({ recipe, on
                         <CookingBody>
                             <CookingEndReading label={recipe.title}>
                                 <ScrollerArea ground="readingGround">
-                                    <CookingEnd title={done.title} enjoy={done.enjoy} screenNote={done.screenNote} />
+                                    <CookingEnd title={done.title} words={done.enjoy} screenNote={done.screenNote} />
                                     <StepRule />
                                 </ScrollerArea>
                                 <ScrollerArea ground="paperCalm">{null}</ScrollerArea>

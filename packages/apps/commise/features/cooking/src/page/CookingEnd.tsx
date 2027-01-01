@@ -18,7 +18,7 @@ import { PAGE_CLASS } from './pageLayout.js';
  *
  * @componentKind orchestration
  */
-export const CookingEnd: FC<CookingEndProps> = ({ title, enjoy, screenNote }) => {
+export const CookingEnd: FC<CookingEndProps> = ({ title, words, screenNote }) => {
     // The title is a focus target: the store asks for it when a Cancel or Stop takes the last timer off this view.
     const focusHandlers = useFocusTarget(COOKING_DONE_TITLE_FOCUS_ID, () => {
         const heading = document.getElementById(COOKING_DONE_TITLE_FOCUS_ID);
@@ -39,7 +39,7 @@ export const CookingEnd: FC<CookingEndProps> = ({ title, enjoy, screenNote }) =>
             >
                 {title}
             </h1>
-            <p className="text-body text-ink-soft">{enjoy}</p>
+            {words === undefined ? null : <p className="text-body text-ink-soft">{words}</p>}
             {screenNote === undefined ? null : <p className="text-meta text-ink-muted">{screenNote}</p>}
         </section>
     );

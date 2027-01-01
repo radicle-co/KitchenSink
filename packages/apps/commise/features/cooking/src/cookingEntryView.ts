@@ -3,15 +3,18 @@
  * the notices (load error, recipe gone, no steps) with its copy and actions, or the session. A screen renders these three
  * cases and owns nothing else about the read.
  */
-import type { StateNoticeProps } from '@commise/ui/state-notice';
-
 import type { CookingEntry } from './cookingEntry.js';
-import type { CookingRecipe, CookingScreenProps } from './cookingViewProps.js';
+import type { CookingAction, CookingRecipe, CookingScreenProps } from './cookingViewProps.js';
 import { framePhase, type LoadingPhase } from './loadingPhase.js';
 import type { CookingMessages } from './messages.js';
 
 /** A notice of cooking mode. Every one has a way out. */
-export type CookingNotice = StateNoticeProps & { readonly secondary: NonNullable<StateNoticeProps['secondary']> };
+export interface CookingNotice {
+    readonly title: string;
+    readonly body?: string;
+    readonly primary?: CookingAction;
+    readonly secondary: CookingAction;
+}
 
 /** What the read draws. */
 export type CookingEntryView =
@@ -43,7 +46,7 @@ function loadingView(
             notice: {
                 title: copy.error.title,
                 body: copy.error.body,
-                primary: { label: copy.error.retry, icon: 'refreshCw', onPress: read.retry },
+                primary: { label: copy.error.retry, onPress: read.retry },
                 secondary: back,
             },
         };
@@ -66,8 +69,8 @@ function noStepsView(
         notice: {
             title: copy.empty.title,
             body: owner ? copy.empty.body : copy.empty.bodyOther,
-            ...(owner ? { primary: { label: copy.empty.edit, icon: 'pencilLine', onPress: onEdit } } : {}),
-            secondary: { label: copy.empty.back, icon: 'chevronLeft', onPress: onLeave },
+            ...(owner ? { primary: { label: copy.empty.edit, onPress: onEdit } } : {}),
+            secondary: { label: copy.empty.back, onPress: onLeave },
         },
     };
 }
@@ -89,7 +92,7 @@ export function cookingEntryViewOf({
     onEdit,
     onHome,
 }: CookingEntryViewInput): CookingEntryView {
-    const back = { label: copy.error.back, icon: 'chevronLeft', onPress: onLeave } as const;
+    const back = { label: copy.error.back, onPress: onLeave } as const;
 
     switch (state.kind) {
         case 'loading':
@@ -100,9 +103,7 @@ export function cookingEntryViewOf({
                 notice: {
                     title: copy.error.title,
                     body: state.offline ? copy.error.offlineBody : copy.error.body,
-                    ...(read.kind === 'failed'
-                        ? { primary: { label: copy.error.retry, icon: 'refreshCw', onPress: read.retry } }
-                        : {}),
+                    ...(read.kind === 'failed' ? { primary: { label: copy.error.retry, onPress: read.retry } } : {}),
                     secondary: back,
                 },
             };
@@ -111,7 +112,7 @@ export function cookingEntryViewOf({
                 kind: 'notice',
                 notice: {
                     title: unavailable,
-                    secondary: { label: copy.gone.home, icon: 'house', onPress: onHome },
+                    secondary: { label: copy.gone.home, onPress: onHome },
                 },
             };
 

@@ -87,7 +87,7 @@ describe('the end page', () => {
     });
 
     it('takes no top pad of its own', () => {
-        provided(<CookingEnd title="All done" enjoy="Enjoy it." />);
+        provided(<CookingEnd title="All done" words="Enjoy it." />);
         const region = screen.getByRole('region', { name: 'All done' });
 
         expect(resolvedStyle(region, 'paddingBottom')).not.toBe('');

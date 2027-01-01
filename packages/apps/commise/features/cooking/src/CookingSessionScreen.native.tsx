@@ -80,7 +80,7 @@ const doneFrame = ({ recipeTitle, exit, done, timers }: DoneFrameInput) => (
         <CookingBody>
             <CookingEndReading label={recipeTitle}>
                 <ScrollerArea ground="readingGround">
-                    <CookingEnd title={done.title} enjoy={done.enjoy} screenNote={done.screenNote} />
+                    <CookingEnd title={done.title} words={done.enjoy} screenNote={done.screenNote} />
                     <StepRule />
                 </ScrollerArea>
                 <ScrollerArea ground="paperCalm">{null}</ScrollerArea>

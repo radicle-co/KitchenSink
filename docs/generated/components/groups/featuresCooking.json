@@ -4,15 +4,15 @@
     "packageName": "@commise/features-cooking",
     "layer": "feature",
     "coverage": {
-        "components": 32,
-        "implementations": 60,
-        "props": 165,
-        "documentedComponents": 32,
-        "implementationsWithModuleDoc": 60,
-        "implementationsWithComponentDoc": 60,
-        "documentedProps": 151,
-        "implementationsWithKind": 60,
-        "componentsWithPatternTag": 21,
+        "components": 33,
+        "implementations": 61,
+        "props": 162,
+        "documentedComponents": 33,
+        "implementationsWithModuleDoc": 61,
+        "implementationsWithComponentDoc": 61,
+        "documentedProps": 143,
+        "implementationsWithKind": 61,
+        "componentsWithPatternTag": 23,
         "crossPlatformComponents": 29
     },
     "components": [
@@ -967,7 +967,9 @@
             "packageName": "@commise/features-cooking",
             "layer": "feature",
             "dir": "packages/apps/commise/features/cooking/src",
-            "patterns": [],
+            "patterns": [
+                "Decorator — the alert role around the end page's words"
+            ],
             "platforms": [
                 "web",
                 "native"
@@ -981,18 +983,22 @@
                     "platform": "web",
                     "sourcePath": "packages/apps/commise/features/cooking/src/CookingStateNotice.tsx",
                     "dir": "packages/apps/commise/features/cooking/src",
-                    "moduleDoc": "CookingStateNotice — the web cooking notices: the load error, no steps and recipe gone. The house `StateNotice`, centred at a max width of 480 in every band.",
+                    "moduleDoc": "CookingStateNotice — the web cooking notices: the load error, no steps and recipe gone, drawn as the end page\ndraws its words (D203), and said as an alert. The ways out stand in the dock (R33).",
                     "moduleTags": [
                         {
                             "name": "module",
-                            "text": "CookingStateNotice — the web cooking notices: the load error, no steps and recipe gone. The house `StateNotice`, centred at a max width of 480 in every band."
+                            "text": "CookingStateNotice — the web cooking notices: the load error, no steps and recipe gone, drawn as the end page"
+                        },
+                        {
+                            "name": "pattern",
+                            "text": "Decorator — the alert role around the end page's words"
                         }
                     ],
                     "description": "The web cooking notice.",
                     "tags": [
                         {
                             "name": "componentKind",
-                            "text": "render"
+                            "text": "orchestration"
                         }
                     ],
                     "detectedBy": "react-docgen-typescript",
@@ -1004,26 +1010,8 @@
                             "typeDetail": null,
                             "required": false,
                             "defaultValue": null,
-                            "description": "Why, or what to try. Omitted when the title says it all.",
-                            "declaredIn": "packages/apps/commise/ui/src/stateNotice/props.ts"
-                        },
-                        {
-                            "name": "primary",
-                            "type": "StateNoticeAction",
-                            "typeDetail": null,
-                            "required": false,
-                            "defaultValue": null,
-                            "description": "The action the cook most likely wants (Try again).",
-                            "declaredIn": "packages/apps/commise/ui/src/stateNotice/props.ts"
-                        },
-                        {
-                            "name": "secondary",
-                            "type": "StateNoticeAction",
-                            "typeDetail": null,
-                            "required": false,
-                            "defaultValue": null,
-                            "description": "The way out when that fails (Back, Back to Home).",
-                            "declaredIn": "packages/apps/commise/ui/src/stateNotice/props.ts"
+                            "description": "",
+                            "declaredIn": "packages/apps/commise/features/cooking/src/page/dockProps.ts"
                         },
                         {
                             "name": "title",
@@ -1031,31 +1019,31 @@
                             "typeDetail": null,
                             "required": true,
                             "defaultValue": null,
-                            "description": "What happened, in one sentence. Announced assertively: the notice interrupts what the cook was doing.",
-                            "declaredIn": "packages/apps/commise/ui/src/stateNotice/props.ts"
+                            "description": "",
+                            "declaredIn": "packages/apps/commise/features/cooking/src/page/dockProps.ts"
                         }
                     ],
                     "usesRefApi": [],
                     "booleanPropsSelectingSubtree": [],
-                    "kind": "render"
+                    "kind": "orchestration"
                 },
                 {
                     "name": "CookingStateNotice",
                     "platform": "native",
                     "sourcePath": "packages/apps/commise/features/cooking/src/CookingStateNotice.native.tsx",
                     "dir": "packages/apps/commise/features/cooking/src",
-                    "moduleDoc": "CookingStateNotice — the native cooking notices: the load error, no steps and recipe gone. The house `StateNotice`, centred in a column at most 480 wide in every band.",
+                    "moduleDoc": "CookingStateNotice — the native cooking notices: the load error, no steps and recipe gone, drawn as the end\npage draws its words (D203). The title is the alert. The ways out stand in the dock (R33).",
                     "moduleTags": [
                         {
                             "name": "module",
-                            "text": "CookingStateNotice — the native cooking notices: the load error, no steps and recipe gone. The house `StateNotice`, centred in a column at most 480 wide in every band."
+                            "text": "CookingStateNotice — the native cooking notices: the load error, no steps and recipe gone, drawn as the end"
                         }
                     ],
                     "description": "The native cooking notice.",
                     "tags": [
                         {
                             "name": "componentKind",
-                            "text": "render"
+                            "text": "orchestration"
                         }
                     ],
                     "detectedBy": "react-docgen-typescript",
@@ -1067,26 +1055,8 @@
                             "typeDetail": null,
                             "required": false,
                             "defaultValue": null,
-                            "description": "Why, or what to try. Omitted when the title says it all.",
-                            "declaredIn": "packages/apps/commise/ui/src/stateNotice/props.ts"
-                        },
-                        {
-                            "name": "primary",
-                            "type": "StateNoticeAction",
-                            "typeDetail": null,
-                            "required": false,
-                            "defaultValue": null,
-                            "description": "The action the cook most likely wants (Try again).",
-                            "declaredIn": "packages/apps/commise/ui/src/stateNotice/props.ts"
-                        },
-                        {
-                            "name": "secondary",
-                            "type": "StateNoticeAction",
-                            "typeDetail": null,
-                            "required": false,
-                            "defaultValue": null,
-                            "description": "The way out when that fails (Back, Back to Home).",
-                            "declaredIn": "packages/apps/commise/ui/src/stateNotice/props.ts"
+                            "description": "",
+                            "declaredIn": "packages/apps/commise/features/cooking/src/page/dockProps.ts"
                         },
                         {
                             "name": "title",
@@ -1094,13 +1064,13 @@
                             "typeDetail": null,
                             "required": true,
                             "defaultValue": null,
-                            "description": "What happened, in one sentence. Announced assertively: the notice interrupts what the cook was doing.",
-                            "declaredIn": "packages/apps/commise/ui/src/stateNotice/props.ts"
+                            "description": "",
+                            "declaredIn": "packages/apps/commise/features/cooking/src/page/dockProps.ts"
                         }
                     ],
                     "usesRefApi": [],
                     "booleanPropsSelectingSubtree": [],
-                    "kind": "render"
+                    "kind": "orchestration"
                 }
             ]
         },
@@ -2523,15 +2493,6 @@
                     "exportKind": "named",
                     "props": [
                         {
-                            "name": "enjoy",
-                            "type": "string",
-                            "typeDetail": null,
-                            "required": true,
-                            "defaultValue": null,
-                            "description": "\"{recipe}. Enjoy it.\"",
-                            "declaredIn": "packages/apps/commise/features/cooking/src/cookingViewProps.ts"
-                        },
-                        {
                             "name": "screenNote",
                             "type": "string",
                             "typeDetail": null,
@@ -2548,6 +2509,15 @@
                             "defaultValue": null,
                             "description": "\"All 6 steps done\": the page's h1.",
                             "declaredIn": "packages/apps/commise/features/cooking/src/cookingViewProps.ts"
+                        },
+                        {
+                            "name": "words",
+                            "type": "string",
+                            "typeDetail": null,
+                            "required": false,
+                            "defaultValue": null,
+                            "description": "The sentence under the title.",
+                            "declaredIn": "packages/apps/commise/features/cooking/src/page/dockProps.ts"
                         }
                     ],
                     "usesRefApi": [],
@@ -2581,15 +2551,6 @@
                     "exportKind": "named",
                     "props": [
                         {
-                            "name": "enjoy",
-                            "type": "string",
-                            "typeDetail": null,
-                            "required": true,
-                            "defaultValue": null,
-                            "description": "\"{recipe}. Enjoy it.\"",
-                            "declaredIn": "packages/apps/commise/features/cooking/src/cookingViewProps.ts"
-                        },
-                        {
                             "name": "screenNote",
                             "type": "string",
                             "typeDetail": null,
@@ -2606,11 +2567,79 @@
                             "defaultValue": null,
                             "description": "\"All 6 steps done\": the page's h1.",
                             "declaredIn": "packages/apps/commise/features/cooking/src/cookingViewProps.ts"
+                        },
+                        {
+                            "name": "words",
+                            "type": "string",
+                            "typeDetail": null,
+                            "required": false,
+                            "defaultValue": null,
+                            "description": "The sentence under the title.",
+                            "declaredIn": "packages/apps/commise/features/cooking/src/page/dockProps.ts"
                         }
                     ],
                     "usesRefApi": [
                         "useRef"
                     ],
+                    "booleanPropsSelectingSubtree": [],
+                    "kind": "orchestration"
+                }
+            ]
+        },
+        {
+            "id": "featuresCooking/page/CookingEndFrame",
+            "name": "CookingEndFrame",
+            "group": "featuresCooking",
+            "packageName": "@commise/features-cooking",
+            "layer": "feature",
+            "dir": "packages/apps/commise/features/cooking/src/page",
+            "patterns": [
+                "Template — a padded region around the host's children"
+            ],
+            "platforms": [
+                "native"
+            ],
+            "crossPlatform": false,
+            "propsDiverge": false,
+            "documented": true,
+            "implementations": [
+                {
+                    "name": "CookingEndFrame",
+                    "platform": "native",
+                    "sourcePath": "packages/apps/commise/features/cooking/src/page/CookingEndFrame.native.tsx",
+                    "dir": "packages/apps/commise/features/cooking/src/page",
+                    "moduleDoc": "page/CookingEndFrame — the region and the pads of the end page's words (native): Done's and a notice's.",
+                    "moduleTags": [
+                        {
+                            "name": "module",
+                            "text": "page/CookingEndFrame — the region and the pads of the end page's words (native): Done's and a notice's."
+                        },
+                        {
+                            "name": "pattern",
+                            "text": "Template — a padded region around the host's children"
+                        }
+                    ],
+                    "description": "The end page's words.",
+                    "tags": [
+                        {
+                            "name": "componentKind",
+                            "text": "orchestration"
+                        }
+                    ],
+                    "detectedBy": "react-docgen-typescript",
+                    "exportKind": "named",
+                    "props": [
+                        {
+                            "name": "label",
+                            "type": "string",
+                            "typeDetail": null,
+                            "required": true,
+                            "defaultValue": null,
+                            "description": "",
+                            "declaredIn": null
+                        }
+                    ],
+                    "usesRefApi": [],
                     "booleanPropsSelectingSubtree": [],
                     "kind": "orchestration"
                 }
@@ -2639,11 +2668,11 @@
                     "platform": "web",
                     "sourcePath": "packages/apps/commise/features/cooking/src/page/CookingEndReading.tsx",
                     "dir": "packages/apps/commise/features/cooking/src/page",
-                    "moduleDoc": "page/CookingEndReading — the end page's column and its scroller (web). Nothing stands beside it, so on a\ndesktop its line and ground take the whole width (D202).",
+                    "moduleDoc": "page/CookingEndReading — the end page's column and its scroller (web). Nothing stands beside it, so its\nline and ground take the whole width (D203).",
                     "moduleTags": [
                         {
                             "name": "module",
-                            "text": "page/CookingEndReading — the end page's column and its scroller (web). Nothing stands beside it, so on a"
+                            "text": "page/CookingEndReading — the end page's column and its scroller (web). Nothing stands beside it, so its"
                         },
                         {
                             "name": "pattern",
@@ -2679,11 +2708,11 @@
                     "platform": "native",
                     "sourcePath": "packages/apps/commise/features/cooking/src/page/CookingEndReading.native.tsx",
                     "dir": "packages/apps/commise/features/cooking/src/page",
-                    "moduleDoc": "page/CookingEndReading (native) — the end page's column and its scroller. Nothing stands beside it, so on a\ndesktop its line and ground take the whole width (D202).",
+                    "moduleDoc": "page/CookingEndReading (native) — the end page's column and its scroller. Nothing stands beside it, so its\nline and ground take the whole width (D203).",
                     "moduleTags": [
                         {
                             "name": "module",
-                            "text": "page/CookingEndReading (native) — the end page's column and its scroller. Nothing stands beside it, so on a"
+                            "text": "page/CookingEndReading (native) — the end page's column and its scroller. Nothing stands beside it, so its"
                         },
                         {
                             "name": "pattern",

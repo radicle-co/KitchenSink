@@ -44,7 +44,7 @@ describe('the focus rings', () => {
 
     it.each([
         ['the words of a one-line step', () => <NowStepText stepCount={6} line={LINE} />, 'p'],
-        ['the title of the end page', () => <CookingEnd title="All done" enjoy="Enjoy it." />, 'h1'],
+        ['the title of the end page', () => <CookingEnd title="All done" words="Enjoy it." />, 'h1'],
     ])('shows on %s', (_name, part, tag) => {
         const { container } = provided(part());
         const target = container.querySelector(tag);

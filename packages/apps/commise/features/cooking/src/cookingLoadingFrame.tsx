@@ -13,9 +13,10 @@ import type { CookingMessages } from './messages.js';
 import { CookingBody } from './page/CookingBody.js';
 import { CookingDock } from './page/CookingDock.js';
 import { CookingDockActions } from './page/CookingDockActions.js';
+import { CookingEndReading } from './page/CookingEndReading.js';
 import { CookingHeading } from './page/CookingHeading.js';
 import { CookingPage } from './page/CookingPage.js';
-import { CookingReading } from './page/CookingReading.js';
+import { StepRule } from './page/StepRule.js';
 
 /** The disabled pair's handler while loading: a disabled control is never pressed. */
 const noop = (): void => undefined;
@@ -32,13 +33,15 @@ export const loadingFrame = ({ copy, phase, onLeave }: LoadingFrameInput) => (
     <CookingPage busy>
         <CookingHeading exit={exitOf(copy.top, onLeave)} place={[copy.loading.place]} />
         <CookingBody>
-            <CookingReading label={copy.loading.label}>
+            <CookingEndReading label={copy.loading.label}>
                 <ScrollerArea ground="readingGround">
                     <CookingLoading phase={phase} label={copy.loading.label} />
+                    <StepRule />
                 </ScrollerArea>
-            </CookingReading>
+                <ScrollerArea ground="paperCalm">{null}</ScrollerArea>
+            </CookingEndReading>
         </CookingBody>
-        <CookingDock ground="paperRaised">
+        <CookingDock ground="paperRaised" beyond="paperCalm">
             <CookingDockActions
                 disabled
                 quiet={{ label: copy.nav.back, icon: 'chevronLeft', onPress: noop }}

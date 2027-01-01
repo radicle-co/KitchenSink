@@ -408,9 +408,30 @@ TEST-CHANGE: `packages/apps/commise/features/cooking/src/__tests__/CookingLineTe
 
 TEST-CHANGE: `packages/apps/commise/features/cooking/src/__tests__/cookingLayout.test.ts` blob=362f14d8ee72c6ed854ce9877b73cd81ed916d96
 
+- kind: delete
+- reason: its one row held the 480 notice column, which the notices no longer have (D203).
+- coverage: none: the constant is deleted; the notices stand in the end page's column, held by `packages/apps/commise/features/cooking/src/__tests__/CookingScreen.notice.test.tsx`.
+- reviewer: qse
+
+TEST-CHANGE: `packages/apps/commise/features/cooking/src/__tests__/CookingStateNotice.test.tsx` blob=6c11205dd4ff3ef31b8d9e291405298ec95482d9
+
 - kind: assertionEdit
-- reason: the layout constants only the old screen read are deleted.
-- coverage: `packages/apps/commise/features/cooking/src/page/__tests__/pageLayout.test.ts` holds the page's sizes; this file keeps the notice column.
+- reason: the notice is the end page's words said as an alert (R33, D203): its rows on buttons inside it and on 480 go.
+- coverage: this file, and the two `CookingScreen.notice` files for Exit, the look and the focus.
+- reviewer: qse
+
+TEST-CHANGE: `packages/apps/commise/features/cooking/src/__tests__/CookingStateNotice.native.test.tsx` blob=69d0b1c4703f7390bb12849e503b24e01e77643d
+
+- kind: assertionEdit
+- reason: the notice is the end page's words said as an alert (R33, D203): its rows on buttons inside it and on 480 go.
+- coverage: this file, and the two `CookingScreen.notice` files for Exit, the look and the focus.
+- reviewer: qse
+
+TEST-CHANGE: `packages/apps/commise/features/cooking/src/__tests__/cookingEntryView.test.ts` blob=82b05ab86b863da59001b171df0e83d395efc930
+
+- kind: assertionEdit
+- reason: the notice actions carry no glyph (D203).
+- coverage: this file: the whole `toEqual` stays.
 - reviewer: qse
 
 TEST-CHANGE: `packages/apps/commise/features/cooking/src/__tests__/screenState.test.ts` blob=69a74678155a9558bc00efd545ec8ac9cca1a31a
@@ -539,7 +560,7 @@ TEST-CHANGE: `packages/apps/commise/ui/src/button/__tests__/shortButtonLabels.te
 - coverage: this file, which measures the label.
 - reviewer: qse
 
-TEST-CHANGE: `packages/apps/commise/features/cooking/src/page/__tests__/pageLayout.test.ts` blob=fd3a891b08d0ddee8d994950db4dc1ba0099ae98
+TEST-CHANGE: `packages/apps/commise/features/cooking/src/page/__tests__/pageLayout.test.ts` blob=04913fda0ce335400ad3254e371afcb40208565c
 
 - kind: assertionEdit
 - reason: new rows for the ground behind the dock (D202).

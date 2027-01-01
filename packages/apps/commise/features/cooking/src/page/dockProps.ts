@@ -35,4 +35,14 @@ export interface CookingDockProps {
     readonly children: ReactNode;
 }
 
-export type CookingEndProps = CookingDoneProps;
+/** A notice's words, as `CookingStateNotice` says them. */
+export interface CookingStateNoticeProps {
+    readonly title: string;
+    readonly body?: string;
+}
+
+/** The words of the end page's parts: Done's, and a notice's. */
+export interface CookingEndProps extends Pick<CookingDoneProps, 'title' | 'screenNote'> {
+    /** The sentence under the title. */
+    readonly words?: string;
+}

@@ -22,32 +22,41 @@ import type { CookingScreenProps } from './cookingViewProps.js';
 import { CookingBody } from './page/CookingBody.native.js';
 import { CookingDock } from './page/CookingDock.native.js';
 import { CookingDockActions } from './page/CookingDockActions.native.js';
+import { CookingEndReading } from './page/CookingEndReading.native.js';
+import { CookingHeading } from './page/CookingHeading.native.js';
 import { CookingPage } from './page/CookingPage.native.js';
-import { CookingReading } from './page/CookingReading.native.js';
-import { cookingMessages } from './messages.js';
+import { StepRule } from './page/StepRule.native.js';
+import { exitOf } from './cookingCopy.js';
+import { cookingMessages, type CookingMessages } from './messages.js';
 import { useCookingEntry } from './cookingEntry.js';
 import { loadingFrame } from './cookingLoadingFrame.native.js';
 import { cookingEntryViewOf, type CookingNotice } from './cookingEntryView.js';
 import { useExitMessageWays } from './timer/useExitMessageWays.js';
 
-/** A full-screen notice: its words where the step stands, its ways out where Back and Next step stand (R33). */
-const noticeFrame = ({ title, body, primary, secondary }: CookingNotice) => (
+/** A full-screen notice, drawn as the end page (D203): its ways out stand where Back and Next step stand (R33). */
+const noticeFrame = ({ title, body, primary, secondary }: CookingNotice, copy: CookingMessages) => (
     <CookingPage>
+        {/* Exit goes where the quiet way out goes: a recipe that is gone has no page to return to. */}
+        <CookingHeading exit={exitOf(copy.top, secondary.onPress)} />
         <CookingBody>
-            <CookingReading label={title}>
+            <CookingEndReading label={title}>
                 <ScrollerArea ground="readingGround">
                     <CookingStateNotice title={title} {...(body === undefined ? {} : { body })} />
+                    <StepRule />
                 </ScrollerArea>
-            </CookingReading>
+                <ScrollerArea ground="paperCalm">{null}</ScrollerArea>
+            </CookingEndReading>
         </CookingBody>
-        <CookingDock ground="paperRaised">{noticeActions({ title, body, primary, secondary })}</CookingDock>
+        <CookingDock ground="paperRaised" beyond="paperCalm">
+            {noticeActions({ title, body, primary, secondary })}
+        </CookingDock>
     </CookingPage>
 );
 
 /** The dock's buttons for a notice: the pair, its first action described by the body, or the one way out alone. */
 const noticeActions = ({ body, primary, secondary }: CookingNotice) =>
     primary === undefined ? (
-        <Button size="lgSnug" width="fill" icon={secondary.icon} onPress={secondary.onPress}>
+        <Button size="lgSnug" width="fill" icon={null} onPress={secondary.onPress}>
             {secondary.label}
         </Button>
     ) : (
@@ -87,7 +96,7 @@ export const CookingScreen: FC<CookingScreenProps> = ({ read, recipeId, ...route
         case 'loading':
             return loadingFrame({ copy, phase: view.phase, onLeave });
         case 'notice':
-            return noticeFrame(view.notice);
+            return noticeFrame(view.notice, copy);
         case 'session':
             return <CookingSessionScreen key={view.recipe.id} recipe={view.recipe} onLeave={onLeave} width={width} />;
     }

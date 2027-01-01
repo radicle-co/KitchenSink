@@ -1,9 +1,12 @@
+import { KeptSessionContext } from '@commise/features-recipes/session';
 import { act, fireEvent, render, screen, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { commonMessages } from '@commise/features-core/common';
 
 import { RecipeStatus } from '@kitchensink/recipe-core';
 
+import { makeKeptStore } from '../__fixtures__/makeKeptStore.js';
+import { makeKeptTicks } from '../__fixtures__/makeKeptTicks.js';
 import { settle } from '../__fixtures__/settleKept.js';
 import { makeCookingWrapper } from '../__fixtures__/makeCookingWrapper.js';
 import { htmlElementOf } from '../__fixtures__/htmlElementOf.js';
@@ -1039,5 +1042,64 @@ describe('CookingScreen: leaving with a timer', () => {
 
         expect(screen.queryByText(/timer/u)).toBeNull();
         expect(ways.onLeave).toHaveBeenCalledTimes(1);
+    });
+});
+
+describe('CookingScreen: keys during the loading frame', () => {
+    it('ignores \u2192 while the kept session has not answered', async () => {
+        let open: (() => void) | undefined;
+        const held = new Promise<void>((resolve) => {
+            open = resolve;
+        });
+        const { kept, data } = makeKeptStore(new Map(), { gate: () => held });
+        await kept.scope('user_test');
+        render(
+            <KeptSessionContext value={kept}>
+                <CookingScreen read={ready()} recipeId="r1" onLeave={vi.fn()} onEdit={vi.fn()} onHome={vi.fn()} />
+            </KeptSessionContext>,
+            { wrapper: Marks },
+        );
+        await settle();
+        expect(screen.queryByText('Step 1 of 6')).toBeNull();
+
+        await settle(() => {
+            fireEvent.keyDown(document, { key: 'ArrowRight' });
+        });
+        await settle(() => {
+            open?.();
+        });
+        await settle();
+
+        expect(screen.getByText('Step 1 of 6')).toBeTruthy();
+        expect(JSON.parse(data.get('cook.v2.user_test') ?? '{}')).toMatchObject({
+            entries: { r1: { step: { index: 0 } } },
+        });
+    });
+});
+
+/** One step of three lines, so a tick after the opening still has a next line to go to. */
+const KEPT_STEPS = [{ stepNumber: 1, instruction: 'Chop the onion. Heat the oil. Stir well.' }];
+
+/** Open the screen over a kept session with these lines ticked; the record is read only after the screen mounted. */
+const openOverTicks = async (lines: readonly number[]) => {
+    const kept = await makeKeptTicks(KEPT_STEPS, lines);
+    const recipe = makeCookingRecipe({ id: 'r1', title: TITLE, status: RecipeStatus.PUBLISHED, steps: KEPT_STEPS });
+    render(
+        <KeptSessionContext value={kept}>
+            <CookingScreen read={ready({ recipe })} recipeId="r1" onLeave={vi.fn()} onEdit={vi.fn()} onHome={vi.fn()} />
+        </KeptSessionContext>,
+        { wrapper: Marks },
+    );
+    await settle();
+    await settle(() => kept.scope('user_test'));
+    await settle();
+};
+
+describe('CookingScreen: opening over kept ticks (web)', () => {
+    it('leaves the focus on the page', async () => {
+        await openOverTicks([0]);
+
+        expect(screen.getByRole('checkbox', { name: 'Chop the onion.' }).getAttribute('aria-checked')).toBe('true');
+        expect(document.activeElement).toBe(document.body);
     });
 });

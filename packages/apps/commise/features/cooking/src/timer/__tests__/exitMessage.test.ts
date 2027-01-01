@@ -98,13 +98,13 @@ describe('exitMessageOf', () => {
             throw new Error('the case needs a ringing timer');
         }
 
-        const state: TimerState = { timers: [{ ...ringing, kind: 'endedAway' }], undo: undefined };
+        const state: TimerState = { timers: [{ ...ringing, kind: 'endedAway' }], undo: [] };
 
         expect(message(state)).toBeUndefined();
     });
 
     it('says nothing with no timer', () => {
-        expect(message({ timers: [], undo: undefined })).toBeUndefined();
+        expect(message({ timers: [], undo: [] })).toBeUndefined();
     });
 
     it('says nothing for a running timer with no time left, which rings now (mutant: no time-left check)', () => {

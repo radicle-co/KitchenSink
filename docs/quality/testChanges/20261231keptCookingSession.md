@@ -49,21 +49,21 @@ TEST-CHANGE: `packages/apps/commise/features/cooking/src/timer/__tests__/timerSt
 - coverage: this file, with a second case that is still a guess and gets no lines.
 - reviewer: qse
 
-TEST-CHANGE: `packages/apps/commise/features/cooking/src/__tests__/allSteps.test.ts` blob=ab448e2469f2f478d2da1124961d795bd4a33ccf
+TEST-CHANGE: `packages/apps/commise/features/cooking/src/__tests__/allSteps.test.ts` blob=08f8fa85e9c11971e93e5624df3317f13b10cc2e
 
 - kind: assertionEdit
 - reason: the ticks are written as literals; no expectation changed.
 - coverage: this file, with every row kept.
 - reviewer: qse
 
-TEST-CHANGE: `packages/apps/commise/features/cooking/tests/__integration__/useCookingSession.integration.test.tsx` blob=54dd072d9504c1e1237b9df31df620fe0118525b
+TEST-CHANGE: `packages/apps/commise/features/cooking/tests/__integration__/useCookingSession.integration.test.tsx` blob=423d91cd6858e99ea658999a8480cd3c0d66afd5
 
 - kind: assertionEdit
 - reason: the hook reads the kept record, so results arrive later. A tick queued before Next now stays on the step it was drawn on; Back on Done keeps Done; `idle` is now `cooking`.
 - coverage: this file. Planted defects shown red: the prune dispatch deleted, `loading` always false, and a tick that takes its step from the record at write time.
 - reviewer: qse
 
-TEST-CHANGE: `packages/apps/commise/features/recipes/src/session/kept/__tests__/keptTimerCommands.test.ts` blob=ec16110abddfbcb50def4e1033e428c38a8f734f
+TEST-CHANGE: `packages/apps/commise/features/recipes/src/session/kept/__tests__/keptTimerCommands.test.ts` blob=fecf06dd70a4c2538b251303646dfede7706296e
 
 - kind: assertionEdit
 - reason: a timer action of the cook now counts as a touch of that recipe's session (S4a R5).

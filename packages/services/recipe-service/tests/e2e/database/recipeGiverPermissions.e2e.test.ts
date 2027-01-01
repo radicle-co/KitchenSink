@@ -31,6 +31,7 @@ describe('recipe_giver_permissions (migration 0122)', () => {
         await pool.query(`DELETE FROM recipes WHERE id::text LIKE $1`, [`${ID_PREFIX}%`]);
         await pool.query(`DELETE FROM account_erasure_jobs WHERE owner_id = ANY($1)`, [[ANA, BEN, STAFF]]);
         await pool.query(`DELETE FROM author_handles WHERE user_id = ANY($1)`, [[ANA, BEN, STAFF]]);
+        await pool.query(`DELETE FROM test_reset_jobs WHERE user_id = ANY($1)`, [[ANA, BEN, STAFF]]);
     });
 
     afterAll(async () => {
@@ -353,6 +354,37 @@ describe('recipe_giver_permissions (migration 0122)', () => {
             await expect(act(pool, id, 'namingWithdrawn')).rejects.toThrow('account is being erased');
             await act(pool, id, 'revoked');
             await act(pool, id, 'namingWithdrawn', { actor: STAFF });
+        });
+
+        it.each(['queued', 'running'])('refuses every act by an actor whose test reset is %s', async (status) => {
+            const id = await recipe();
+
+            await act(pool, id, 'granted');
+            await pool.query('INSERT INTO test_reset_jobs (user_id, status) VALUES ($1, $2)', [STAFF, status]);
+
+            await expect(act(pool, id, 'revoked')).rejects.toThrow('account is being erased');
+        });
+
+        it('refuses an act that names no recipe', async () => {
+            const id = await recipe();
+
+            await expect(act(pool, id, 'granted', { extra: { recipe_id: null } })).rejects.toThrow(
+                'an act names its recipe',
+            );
+        });
+
+        it('records the time of the insert, whatever the statement sends', async () => {
+            const id = await recipe();
+
+            await act(pool, id, 'granted', { extra: { recorded_at: '2000-01-01T00:00:00Z' } });
+
+            const { rows } = await pool.query<{ recent: boolean }>(
+                `SELECT recorded_at > now() - interval '1 minute' AS recent FROM recipe_giver_permissions
+                  WHERE recipe_ref = $1`,
+                [id],
+            );
+
+            expect(rows).toStrictEqual([{ recent: true }]);
         });
 
         it('needs a grant before a withdrawal, and one of each act per recipe', async () => {

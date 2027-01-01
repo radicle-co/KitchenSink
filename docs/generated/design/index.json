@@ -129,7 +129,7 @@
         {
             "id": "native.type",
             "source": "packages/apps/commise/ui/src/tokens/native.ts",
-            "tokenCount": 20,
+            "tokenCount": 19,
             "kinds": [
                 "object"
             ]

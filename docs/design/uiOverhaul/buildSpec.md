@@ -299,7 +299,6 @@ yet. The table below is generated from `typeRole`. A size is one of 14, 16, 18 o
 | `caption`         | Inter   | 14               | 500    | 20               |                 |
 | `figureInline`    | Inter   | size of its line | 600    | size of its line | tabular, lining |
 | `figureStat`      | Inter   | 18               | 600    | 24               | tabular, lining |
-| `figureLarge`     | Inter   | 28               | 600    | 32               | tabular, lining |
 | `stepText`        | Manrope | 28               | 600    | 36               |                 |
 | `timerFigure`     | Manrope | 28               | 600    | 36               | tabular, lining |
 | `timerName`       | Manrope | 18               | 600    | 24               |                 |

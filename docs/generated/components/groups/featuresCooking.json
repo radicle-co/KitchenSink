@@ -4,16 +4,16 @@
     "packageName": "@commise/features-cooking",
     "layer": "feature",
     "coverage": {
-        "components": 66,
-        "implementations": 128,
-        "props": 362,
-        "documentedComponents": 66,
-        "implementationsWithModuleDoc": 76,
-        "implementationsWithComponentDoc": 128,
-        "documentedProps": 222,
-        "implementationsWithKind": 128,
+        "components": 64,
+        "implementations": 124,
+        "props": 358,
+        "documentedComponents": 64,
+        "implementationsWithModuleDoc": 72,
+        "implementationsWithComponentDoc": 124,
+        "documentedProps": 220,
+        "implementationsWithKind": 124,
         "componentsWithPatternTag": 22,
-        "crossPlatformComponents": 63
+        "crossPlatformComponents": 61
     },
     "components": [
         {
@@ -1096,186 +1096,6 @@
                             "defaultValue": null,
                             "description": "What happened, in one sentence. Announced assertively: the notice interrupts what the cook was doing.",
                             "declaredIn": "packages/apps/commise/ui/src/stateNotice/props.ts"
-                        }
-                    ],
-                    "usesRefApi": [],
-                    "booleanPropsSelectingSubtree": [],
-                    "kind": "render"
-                }
-            ]
-        },
-        {
-            "id": "featuresCooking/CookingTimerDock",
-            "name": "CookingTimerDock",
-            "group": "featuresCooking",
-            "packageName": "@commise/features-cooking",
-            "layer": "feature",
-            "dir": "packages/apps/commise/features/cooking/src",
-            "patterns": [],
-            "platforms": [
-                "web",
-                "native"
-            ],
-            "crossPlatform": true,
-            "propsDiverge": false,
-            "documented": true,
-            "implementations": [
-                {
-                    "name": "CookingTimerDock",
-                    "platform": "web",
-                    "sourcePath": "packages/apps/commise/features/cooking/src/CookingTimerDock.tsx",
-                    "dir": "packages/apps/commise/features/cooking/src",
-                    "moduleDoc": "CookingTimerDock — the web timer dock: the frame that holds one row for each timer of this recipe, in the\n    page's dock above the actions. The dock gives the side gutter.\n\nProps → JSX.",
-                    "moduleTags": [
-                        {
-                            "name": "module",
-                            "text": "CookingTimerDock — the web timer dock: the frame that holds one row for each timer of this recipe, in the"
-                        }
-                    ],
-                    "description": "The web timer dock.",
-                    "tags": [
-                        {
-                            "name": "componentKind",
-                            "text": "render"
-                        }
-                    ],
-                    "detectedBy": "react-docgen-typescript",
-                    "exportKind": "named",
-                    "props": [
-                        {
-                            "name": "children",
-                            "type": "ReactNode",
-                            "typeDetail": null,
-                            "required": true,
-                            "defaultValue": null,
-                            "description": "The rows, chosen by the screen.",
-                            "declaredIn": "packages/apps/commise/features/cooking/src/CookingTimerDock.tsx"
-                        }
-                    ],
-                    "usesRefApi": [],
-                    "booleanPropsSelectingSubtree": [],
-                    "kind": "render"
-                },
-                {
-                    "name": "CookingTimerDock",
-                    "platform": "native",
-                    "sourcePath": "packages/apps/commise/features/cooking/src/CookingTimerDock.native.tsx",
-                    "dir": "packages/apps/commise/features/cooking/src",
-                    "moduleDoc": "CookingTimerDock — the native timer dock: the frame that holds one row for each timer of this recipe, pinned\n    in the foot.\n\nProps → JSX.",
-                    "moduleTags": [
-                        {
-                            "name": "module",
-                            "text": "CookingTimerDock — the native timer dock: the frame that holds one row for each timer of this recipe, pinned"
-                        }
-                    ],
-                    "description": "The native timer dock.",
-                    "tags": [
-                        {
-                            "name": "componentKind",
-                            "text": "render"
-                        }
-                    ],
-                    "detectedBy": "react-docgen-typescript",
-                    "exportKind": "named",
-                    "props": [
-                        {
-                            "name": "children",
-                            "type": "ReactNode",
-                            "typeDetail": null,
-                            "required": true,
-                            "defaultValue": null,
-                            "description": "The rows, chosen by the screen.",
-                            "declaredIn": "packages/apps/commise/features/cooking/src/CookingTimerDock.tsx"
-                        }
-                    ],
-                    "usesRefApi": [],
-                    "booleanPropsSelectingSubtree": [],
-                    "kind": "render"
-                }
-            ]
-        },
-        {
-            "id": "featuresCooking/CookingTimerOffer",
-            "name": "CookingTimerOffer",
-            "group": "featuresCooking",
-            "packageName": "@commise/features-cooking",
-            "layer": "feature",
-            "dir": "packages/apps/commise/features/cooking/src",
-            "patterns": [],
-            "platforms": [
-                "web",
-                "native"
-            ],
-            "crossPlatform": true,
-            "propsDiverge": false,
-            "documented": true,
-            "implementations": [
-                {
-                    "name": "CookingTimerOffer",
-                    "platform": "web",
-                    "sourcePath": "packages/apps/commise/features/cooking/src/CookingTimerOffer.tsx",
-                    "dir": "packages/apps/commise/features/cooking/src",
-                    "moduleDoc": "CookingTimerOffer — the \"Time 20 min\" offer under a step: one house button.\n\nProps → JSX.",
-                    "moduleTags": [
-                        {
-                            "name": "module",
-                            "text": "CookingTimerOffer — the \"Time 20 min\" offer under a step: one house button."
-                        }
-                    ],
-                    "description": "The web offer.",
-                    "tags": [
-                        {
-                            "name": "componentKind",
-                            "text": "render"
-                        }
-                    ],
-                    "detectedBy": "react-docgen-typescript",
-                    "exportKind": "named",
-                    "props": [
-                        {
-                            "name": "offer",
-                            "type": "TimerRowAction",
-                            "typeDetail": null,
-                            "required": true,
-                            "defaultValue": null,
-                            "description": "",
-                            "declaredIn": "packages/apps/commise/features/cooking/src/CookingTimerOffer.tsx"
-                        }
-                    ],
-                    "usesRefApi": [],
-                    "booleanPropsSelectingSubtree": [],
-                    "kind": "render"
-                },
-                {
-                    "name": "CookingTimerOffer",
-                    "platform": "native",
-                    "sourcePath": "packages/apps/commise/features/cooking/src/CookingTimerOffer.native.tsx",
-                    "dir": "packages/apps/commise/features/cooking/src",
-                    "moduleDoc": "CookingTimerOffer — the \"Time 20 min\" offer under a step: one house button.\n\nProps → JSX.",
-                    "moduleTags": [
-                        {
-                            "name": "module",
-                            "text": "CookingTimerOffer — the \"Time 20 min\" offer under a step: one house button."
-                        }
-                    ],
-                    "description": "The native offer.",
-                    "tags": [
-                        {
-                            "name": "componentKind",
-                            "text": "render"
-                        }
-                    ],
-                    "detectedBy": "react-docgen-typescript",
-                    "exportKind": "named",
-                    "props": [
-                        {
-                            "name": "offer",
-                            "type": "TimerRowAction",
-                            "typeDetail": null,
-                            "required": true,
-                            "defaultValue": null,
-                            "description": "",
-                            "declaredIn": "packages/apps/commise/features/cooking/src/CookingTimerOffer.tsx"
                         }
                     ],
                     "usesRefApi": [],

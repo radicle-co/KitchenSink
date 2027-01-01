@@ -5,10 +5,10 @@
         "cross-platform-props-diverge": 29,
         "missing-component-doc": 161,
         "missing-module-doc": 76,
-        "platform-singleton": 126,
+        "platform-singleton": 125,
         "ref-api": 26,
         "undeclared-kind": 176,
-        "undocumented-prop": 313
+        "undocumented-prop": 305
     },
     "findings": [
         {
@@ -277,80 +277,6 @@
             "message": "Add `@componentKind render` or `@componentKind orchestration` as the last tag of the JSDoc directly above `ConfirmDialog` in packages/apps/commise/ui/src/confirmDialog/ConfirmDialog.tsx (docs/CODING_STANDARDS.md §11.2)",
             "evidence": [
                 "packages/apps/commise/ui/src/confirmDialog/ConfirmDialog.tsx#ConfirmDialog"
-            ]
-        },
-        {
-            "rule": "undocumented-prop",
-            "severity": "gap",
-            "component": "designSystem/cookingTimerRow/DoneTimerRow",
-            "sourcePath": "packages/apps/commise/ui/src/cookingTimerRow/DoneTimerRow.native.tsx",
-            "message": "props carry no JSDoc description",
-            "evidence": [
-                "stop"
-            ]
-        },
-        {
-            "rule": "undocumented-prop",
-            "severity": "gap",
-            "component": "designSystem/cookingTimerRow/DoneTimerRow",
-            "sourcePath": "packages/apps/commise/ui/src/cookingTimerRow/DoneTimerRow.tsx",
-            "message": "props carry no JSDoc description",
-            "evidence": [
-                "stop"
-            ]
-        },
-        {
-            "rule": "undocumented-prop",
-            "severity": "gap",
-            "component": "designSystem/cookingTimerRow/PausedTimerRow",
-            "sourcePath": "packages/apps/commise/ui/src/cookingTimerRow/PausedTimerRow.native.tsx",
-            "message": "props carry no JSDoc description",
-            "evidence": [
-                "cancel",
-                "resume"
-            ]
-        },
-        {
-            "rule": "undocumented-prop",
-            "severity": "gap",
-            "component": "designSystem/cookingTimerRow/PausedTimerRow",
-            "sourcePath": "packages/apps/commise/ui/src/cookingTimerRow/PausedTimerRow.tsx",
-            "message": "props carry no JSDoc description",
-            "evidence": [
-                "cancel",
-                "resume"
-            ]
-        },
-        {
-            "rule": "undocumented-prop",
-            "severity": "gap",
-            "component": "designSystem/cookingTimerRow/RunningTimerRow",
-            "sourcePath": "packages/apps/commise/ui/src/cookingTimerRow/RunningTimerRow.native.tsx",
-            "message": "props carry no JSDoc description",
-            "evidence": [
-                "cancel",
-                "pause"
-            ]
-        },
-        {
-            "rule": "undocumented-prop",
-            "severity": "gap",
-            "component": "designSystem/cookingTimerRow/RunningTimerRow",
-            "sourcePath": "packages/apps/commise/ui/src/cookingTimerRow/RunningTimerRow.tsx",
-            "message": "props carry no JSDoc description",
-            "evidence": [
-                "cancel",
-                "pause"
-            ]
-        },
-        {
-            "rule": "platform-singleton",
-            "severity": "review",
-            "component": "designSystem/cookingTimerRow/TimerRowFrame",
-            "sourcePath": "packages/apps/commise/ui/src/cookingTimerRow/TimerRowFrame.native.tsx",
-            "message": "a package that ships to both platforms has only one leaf of this component",
-            "evidence": [
-                "native"
             ]
         },
         {
@@ -6936,26 +6862,6 @@
             "evidence": [
                 "web: onLeave recipe",
                 "native: onLeave recipe width"
-            ]
-        },
-        {
-            "rule": "undocumented-prop",
-            "severity": "gap",
-            "component": "featuresCooking/CookingTimerOffer",
-            "sourcePath": "packages/apps/commise/features/cooking/src/CookingTimerOffer.native.tsx",
-            "message": "props carry no JSDoc description",
-            "evidence": [
-                "offer"
-            ]
-        },
-        {
-            "rule": "undocumented-prop",
-            "severity": "gap",
-            "component": "featuresCooking/CookingTimerOffer",
-            "sourcePath": "packages/apps/commise/features/cooking/src/CookingTimerOffer.tsx",
-            "message": "props carry no JSDoc description",
-            "evidence": [
-                "offer"
             ]
         },
         {

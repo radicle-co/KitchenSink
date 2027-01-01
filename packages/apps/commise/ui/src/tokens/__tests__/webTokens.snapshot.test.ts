@@ -326,9 +326,6 @@ describe('web tokens — generated theme.css artifact', () => {
               --text-figure-stat: 1.125rem;
               --text-figure-stat--line-height: calc(24 / 18);
               --text-figure-stat--font-weight: 600;
-              --text-figure-large: 1.75rem;
-              --text-figure-large--line-height: calc(32 / 28);
-              --text-figure-large--font-weight: 600;
               --text-step-text: 1.75rem;
               --text-step-text--line-height: calc(36 / 28);
               --text-step-text--font-weight: 600;

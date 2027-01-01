@@ -91,15 +91,6 @@ describe('webTypeRoles — the --text-{role} projection', () => {
         });
     });
 
-    // The timer row's time: 28 / 32, semibold, tabular. It never wraps, which the row's summary enforces.
-    it('emits the figure-large role at 28 px (1.75rem), leading 32 px, weight 600', () => {
-        expect(webTypeRoles['figure-large']).toEqual({
-            size: '1.75rem',
-            lineHeight: 'calc(32 / 28)',
-            fontWeight: '600',
-        });
-    });
-
     // The regular-weight reading role at the largest size, for the cooking focus line. It is not a heading.
     it('emits the reading-large role at 28 px (1.75rem), leading 36 px, weight 400', () => {
         expect(webTypeRoles['reading-large']).toEqual({
@@ -155,7 +146,6 @@ describe('webTypeRoles — the --text-{role} projection', () => {
                 'label',
                 'caption',
                 'figure-stat',
-                'figure-large',
                 'step-text',
                 'timer-figure',
                 'timer-name',

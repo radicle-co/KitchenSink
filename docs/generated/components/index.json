@@ -2,16 +2,16 @@
     "schemaVersion": 2,
     "generatedBy": "@kitchensink/docgen-components",
     "totals": {
-        "components": 573,
-        "implementations": 865,
-        "props": 4992,
-        "documentedComponents": 570,
-        "implementationsWithModuleDoc": 789,
-        "implementationsWithComponentDoc": 704,
-        "documentedProps": 3804,
-        "implementationsWithKind": 689,
-        "componentsWithPatternTag": 327,
-        "crossPlatformComponents": 293
+        "components": 566,
+        "implementations": 852,
+        "props": 4970,
+        "documentedComponents": 563,
+        "implementationsWithModuleDoc": 776,
+        "implementationsWithComponentDoc": 691,
+        "documentedProps": 3794,
+        "implementationsWithKind": 676,
+        "componentsWithPatternTag": 323,
+        "crossPlatformComponents": 287
     },
     "groups": [
         {
@@ -21,16 +21,16 @@
             "layer": "design-system",
             "catalogue": "docs/generated/components/groups/designSystem.json",
             "coverage": {
-                "components": 122,
-                "implementations": 190,
-                "props": 1790,
-                "documentedComponents": 122,
-                "implementationsWithModuleDoc": 190,
-                "implementationsWithComponentDoc": 176,
-                "documentedProps": 1396,
-                "implementationsWithKind": 159,
-                "componentsWithPatternTag": 121,
-                "crossPlatformComponents": 68
+                "components": 117,
+                "implementations": 181,
+                "props": 1772,
+                "documentedComponents": 117,
+                "implementationsWithModuleDoc": 181,
+                "implementationsWithComponentDoc": 167,
+                "documentedProps": 1388,
+                "implementationsWithKind": 150,
+                "componentsWithPatternTag": 117,
+                "crossPlatformComponents": 64
             }
         },
         {
@@ -78,16 +78,16 @@
             "layer": "feature",
             "catalogue": "docs/generated/components/groups/featuresCooking.json",
             "coverage": {
-                "components": 66,
-                "implementations": 128,
-                "props": 362,
-                "documentedComponents": 66,
-                "implementationsWithModuleDoc": 76,
-                "implementationsWithComponentDoc": 128,
-                "documentedProps": 222,
-                "implementationsWithKind": 128,
+                "components": 64,
+                "implementations": 124,
+                "props": 358,
+                "documentedComponents": 64,
+                "implementationsWithModuleDoc": 72,
+                "implementationsWithComponentDoc": 124,
+                "documentedProps": 220,
+                "implementationsWithKind": 124,
                 "componentsWithPatternTag": 22,
-                "crossPlatformComponents": 63
+                "crossPlatformComponents": 61
             }
         },
         {

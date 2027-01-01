@@ -284,54 +284,58 @@ yet. The table below is generated from `typeRole`. A size is one of 14, 16, 18 o
 
 <!-- BEGIN generated:typeRoles. Do not edit by hand: run `npm run docs:generate --workspace=packages/tools/docgen-components`. -->
 
-| Role           | Face    | Size (px)        | Weight | Leading (px)     | Digits          |
-| -------------- | ------- | ---------------- | ------ | ---------------- | --------------- |
-| `largeTitle`   | Manrope | 28               | 600    | 32               |                 |
-| `barTitle`     | Inter   | 16               | 600    | 20               |                 |
-| `sectionTitle` | Inter   | 18               | 600    | 24               |                 |
-| `cardTitle`    | Inter   | 16               | 600    | 20               |                 |
-| `body`         | Inter   | 16               | 400    | 24               |                 |
-| `readingBody`  | Inter   | 18               | 400    | 28               |                 |
-| `readingLarge` | Inter   | 28               | 400    | 36               |                 |
-| `meta`         | Inter   | 14               | 400    | 20               |                 |
-| `list`         | Inter   | 14               | 400    | 20               |                 |
-| `label`        | Inter   | 14               | 600    | 20               |                 |
-| `caption`      | Inter   | 14               | 500    | 20               |                 |
-| `figureInline` | Inter   | size of its line | 600    | size of its line | tabular, lining |
-| `figureStat`   | Inter   | 18               | 600    | 24               | tabular, lining |
-| `figureLarge`  | Inter   | 28               | 600    | 32               | tabular, lining |
-| `stepText`     | Manrope | 28               | 600    | 36               |                 |
-| `timerFigure`  | Manrope | 28               | 600    | 36               | tabular, lining |
-| `timerName`    | Manrope | 18               | 600    | 24               |                 |
-| `stepLabel`    | Manrope | 14               | 600    | 20               |                 |
+| Role              | Face    | Size (px)        | Weight | Leading (px)     | Digits          |
+| ----------------- | ------- | ---------------- | ------ | ---------------- | --------------- |
+| `largeTitle`      | Manrope | 28               | 600    | 32               |                 |
+| `barTitle`        | Inter   | 16               | 600    | 20               |                 |
+| `sectionTitle`    | Inter   | 18               | 600    | 24               |                 |
+| `cardTitle`       | Inter   | 16               | 600    | 20               |                 |
+| `body`            | Inter   | 16               | 400    | 24               |                 |
+| `readingBody`     | Inter   | 18               | 400    | 28               |                 |
+| `readingLarge`    | Inter   | 28               | 400    | 36               |                 |
+| `meta`            | Inter   | 14               | 400    | 20               |                 |
+| `list`            | Inter   | 14               | 400    | 20               |                 |
+| `label`           | Inter   | 14               | 600    | 20               |                 |
+| `caption`         | Inter   | 14               | 500    | 20               |                 |
+| `figureInline`    | Inter   | size of its line | 600    | size of its line | tabular, lining |
+| `figureStat`      | Inter   | 18               | 600    | 24               | tabular, lining |
+| `figureLarge`     | Inter   | 28               | 600    | 32               | tabular, lining |
+| `stepText`        | Manrope | 28               | 600    | 36               |                 |
+| `timerFigure`     | Manrope | 28               | 600    | 36               | tabular, lining |
+| `timerName`       | Manrope | 18               | 600    | 24               |                 |
+| `stepLabel`       | Manrope | 14               | 600    | 20               |                 |
+| `timerNameNarrow` | Manrope | 16               | 600    | 24               |                 |
+| `bodyStrong`      | Inter   | 16               | 600    | 24               |                 |
 
 <!-- END generated:typeRoles -->
 
 The default rule of each role:
 
-| Role           | Default rule                                                      |
-| -------------- | ----------------------------------------------------------------- |
-| `largeTitle`   | wrap:2 on top-level pages. wrap:3 on recipe and collection titles |
-| `barTitle`     | truncate:1                                                        |
-| `sectionTitle` | wrap:2                                                            |
-| `cardTitle`    | truncate:2                                                        |
-| `body`         | wrap                                                              |
-| `readingBody`  | wrap, measure 62ch                                                |
-| `readingLarge` | wrap. Never on a screen that also shows `largeTitle`              |
-| `meta`         | per element                                                       |
-| `list`         | wrap                                                              |
-| `label`        | `room`                                                            |
-| `caption`      | truncate:1                                                        |
-| `figureInline` | never wraps                                                       |
-| `figureStat`   | never wraps                                                       |
-| `figureLarge`  | never wraps                                                       |
-| `stepText`     | wrap. The step never shrinks, it scrolls                          |
-| `timerFigure`  | never wraps                                                       |
-| `timerName`    | per element                                                       |
-| `stepLabel`    | per element                                                       |
+| Role              | Default rule                                                      |
+| ----------------- | ----------------------------------------------------------------- |
+| `largeTitle`      | wrap:2 on top-level pages. wrap:3 on recipe and collection titles |
+| `barTitle`        | truncate:1                                                        |
+| `sectionTitle`    | wrap:2                                                            |
+| `cardTitle`       | truncate:2                                                        |
+| `body`            | wrap                                                              |
+| `readingBody`     | wrap, measure 62ch                                                |
+| `readingLarge`    | wrap. Never on a screen that also shows `largeTitle`              |
+| `meta`            | per element                                                       |
+| `list`            | wrap                                                              |
+| `label`           | `room`                                                            |
+| `caption`         | truncate:1                                                        |
+| `figureInline`    | never wraps                                                       |
+| `figureStat`      | never wraps                                                       |
+| `figureLarge`     | never wraps                                                       |
+| `stepText`        | wrap. The step never shrinks, it scrolls                          |
+| `timerFigure`     | never wraps                                                       |
+| `timerName`       | per element                                                       |
+| `stepLabel`       | per element                                                       |
+| `timerNameNarrow` | per element                                                       |
+| `bodyStrong`      | wrap                                                              |
 
 - **Manrope sets names only:** the greeting, large titles, the recipe title, a collection name, the monogram cover,
-  the wordmark, and the cooking page's `stepText`, `timerName` and `stepLabel`. **It never sets a number**, except
+  the wordmark, and the cooking page's `stepText`, `timerName`, `timerNameNarrow` and `stepLabel`. **It never sets a number**, except
   `timerFigure`, the cooking countdown (D172). Every amount, time, count, kcal and serving uses a figure role.
 - Inputs never go below 16 px, so iOS Safari does not zoom.
 - A native role selects a **face per weight** from `displayFontFace` or `bodyFontFace` (`scale.ts`), never

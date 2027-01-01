@@ -34,6 +34,8 @@ const ROLE_NAMES = [
     'timerFigure',
     'timerName',
     'stepLabel',
+    'timerNameNarrow',
+    'bodyStrong',
 ];
 
 const roles = Object.entries(typeRole as Record<string, TypeRoleSpec>);

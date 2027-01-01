@@ -62,3 +62,38 @@ TEST-CHANGE: `packages/apps/commise/features/cooking/src/page/__tests__/pageLayo
 - reason: the frame also gives the side pads of the timer section, as a typed number in each row.
 - coverage: this file, and the row of `timerSectionElement.native.test.tsx` that reads the pad of a tray row at 390 upright and sideways. Red when `section` equals `dock.side` in every room.
 - reviewer: qse
+
+TEST-CHANGE: `packages/apps/commise/ui/src/text/__tests__/Text.native.test.tsx` blob=0f5e43aa4c12cb23ea5059b26c0bcf108c1c03f0
+
+- kind: assertionEdit
+- reason: staff C11 adds the type roles `timerNameNarrow` and `bodyStrong`.
+- coverage: this file. Red when a new role is not set in its token face.
+- reviewer: qse
+
+TEST-CHANGE: `packages/apps/commise/ui/src/text/__tests__/scaledType.test.ts` blob=ac96b53ad717e1ae384af4e690f8793f315316be
+
+- kind: assertionEdit
+- reason: staff C11, the two new roles grow to the reading ceiling.
+- coverage: this file, each new role at every system scale.
+- reviewer: qse
+
+TEST-CHANGE: `packages/apps/commise/ui/src/tokens/__tests__/typeRoles.test.ts` blob=72f1e3796c8530874220aec59a802ae5994af897
+
+- kind: assertionEdit
+- reason: staff C11, the two new roles and their web names.
+- coverage: this file. Red when a role's face, size, weight or leading differs.
+- reviewer: qse
+
+TEST-CHANGE: `packages/apps/commise/ui/src/tokens/__tests__/typeScale.test.ts` blob=68c492c46834d77f0102985d4406166743ac0a94
+
+- kind: assertionEdit
+- reason: staff C11, the scale rules also hold for the two new roles.
+- coverage: this file.
+- reviewer: qse
+
+TEST-CHANGE: `packages/apps/commise/ui/src/tokens/__tests__/webTokens.snapshot.test.ts` blob=458e9b3b374c4bd6ad01152a6eb7965b9e7699db
+
+- kind: assertionEdit
+- reason: staff C11, the generated theme.css holds the six lines of the two new roles.
+- coverage: this file, the inline snapshot.
+- reviewer: qse

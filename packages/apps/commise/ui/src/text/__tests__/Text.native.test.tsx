@@ -86,7 +86,7 @@ describe('Text (native)', () => {
     it('sets the cooking page roles in their token face, and only the countdown in tabular figures', () => {
         const typeRole = new Map(Object.entries(Text.staticConfig.variants?.['typeRole'] ?? {}));
 
-        for (const name of ['stepText', 'timerName', 'stepLabel'] as const) {
+        for (const name of ['stepText', 'timerName', 'stepLabel', 'timerNameNarrow', 'bodyStrong'] as const) {
             expect(typeRole.get(name)).toEqual({ fontFamily: nativeTokens.type[name].fontFamily });
         }
 

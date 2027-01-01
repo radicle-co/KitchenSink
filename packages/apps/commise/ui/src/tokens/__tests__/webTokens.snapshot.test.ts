@@ -341,6 +341,12 @@ describe('web tokens — generated theme.css artifact', () => {
               --text-step-label: 0.875rem;
               --text-step-label--line-height: calc(20 / 14);
               --text-step-label--font-weight: 600;
+              --text-timer-name-narrow: 1rem;
+              --text-timer-name-narrow--line-height: calc(24 / 16);
+              --text-timer-name-narrow--font-weight: 600;
+              --text-body-strong: 1rem;
+              --text-body-strong--line-height: calc(24 / 16);
+              --text-body-strong--font-weight: 600;
               --breakpoint-medium: 37.5rem;
               --breakpoint-nav: 52.5rem;
               --container-regular: 37.5rem;

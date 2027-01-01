@@ -217,7 +217,7 @@ TEST-CHANGE: `packages/apps/commise/features/cooking/src/__tests__/CookingScreen
 - coverage: this file and `packages/apps/commise/features/cooking/src/__tests__/CookingScreen.page.native.test.tsx`. Left out: "still moves focus to the new focus line on a tick after that opening", because no tick moves focus.
 - reviewer: qse
 
-TEST-CHANGE: `packages/apps/commise/features/cooking/src/__tests__/CookingScreen.ingredients.test.tsx` blob=29273263177498065a1fbf88bfc7e3c12fae1116
+TEST-CHANGE: `packages/apps/commise/features/cooking/src/__tests__/CookingScreen.ingredients.test.tsx` blob=ce5f9c0f3c119e787cfaa5db3634bb6a6ef0afad
 
 - kind: assertionEdit
 - reason: the column starts at 1024 and 62rem; the note has no button.

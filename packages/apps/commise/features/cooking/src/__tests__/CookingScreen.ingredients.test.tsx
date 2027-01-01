@@ -1,8 +1,8 @@
 /**
- * The web cooking screen's ingredients wiring (T-015a): the top bar's Ingredients button, the scale note and the sheet
- * at one column, the column and no button at two. The cook marks and the serving scale are the real ones the recipe
- * page
- * reads, the copy is the real catalogue, and the band comes from a `matchMedia` that answers the real 50 em query.
+ * The web cooking screen's ingredients wiring (T-015a): the header's Ingredients button, the scale note and the sheet
+ * below the desktop edge, the column and no button at it. The cook marks and the serving scale are the real ones the
+ * recipe page reads, the copy is the real catalogue, and the room comes from the window's size (1024 wide, and 62
+ * times the text).
  */
 import { useServingScale } from '@commise/features-recipes/cook';
 import { act, cleanup, fireEvent, render, renderHook, screen, within } from '@testing-library/react';
@@ -16,12 +16,6 @@ import { makeRecipeIngredientView } from '../__fixtures__/makeRecipeIngredientVi
 import { CookingScreen } from '../CookingScreen.js';
 import type { CookingScreenRead } from '../cookingViewProps.js';
 
-/**
- * The web cooking screen's ingredients wiring (T-015a): the header's Ingredients button, the scale note and the sheet
- * below the desktop edge, the column and no button at it. The cook marks and the serving scale are the real ones the
- * recipe page reads, the copy is the real catalogue, and the room comes from the window's size (1024 wide, and 62
- * times the text).
- */
 /** Gives the window a width, and tells the page, as a resize does. */
 const sizeWindow = (width: number): void => {
     vi.stubGlobal('innerWidth', width);

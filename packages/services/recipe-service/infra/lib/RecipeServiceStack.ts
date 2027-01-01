@@ -45,6 +45,7 @@ import {
 import { recipeDatabaseNameParameter } from '@radicle-co/infra-shared/database';
 import { RECIPE_QUEUE_KINDS, recipeQueueArn, recipeQueueUrl } from '@kitchensink/recipe-core/queue-names';
 import { DATABASE_ROLES } from '@kitchensink/db-schema-guard';
+import { fingerprintKeyringSecretName } from '@kitchensink/recipe-core/public-version/fingerprint-keyring-name';
 import { stageDimensions } from '@kitchensink/metric-dimensions';
 import {
     SOURCE_CORRECTED_METRIC,
@@ -53,7 +54,6 @@ import {
     SOURCE_HOLD_CLEARED_METRIC,
 } from '@kitchensink/recipe-core/source-event-names';
 import { importAlarmRelayArn, relayAlarmTransitions } from './alarmRelaySubscription.js';
-import { fingerprintKeyringSecretName } from './RecipeSchemaStack.js';
 
 /**
  * Resolve the recipe service's DNS label for a stage. prod → `recipe`; every other stage → `recipe-{stage}`
@@ -360,7 +360,7 @@ export class RecipeServiceStack extends Stack {
             // not a shared one), and there is no service token to inject — recipe forwards the CALLER's own
             // Clerk bearer (see `src/ingredients/FoodServiceClients.factory.ts`).
             FOOD_SERVICE_URL: foodServiceUrl,
-            // The keyring the schema stack of the base stage owns; the service reads it at run time, by name.
+            // The keyring the base stage's data stack owns; the service reads it at run time, by name.
             FINGERPRINT_KEYRING_SECRET: fingerprintKeyringSecretName(baseStage),
         };
 

@@ -2,6 +2,7 @@
  * The parse of the keyring: a JSON object from a key version to that version's key (ADR-0115, rule 6). No error here
  * holds a part of the text it was given, and none carries the parser's own error, whose message can quote it.
  */
+
 /** One key of the keyring and its version. */
 export interface VersionedKey {
     readonly keyVersion: number;

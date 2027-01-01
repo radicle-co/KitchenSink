@@ -220,7 +220,8 @@
         },
         {
             "actions": [
-                "ecs:DescribeServices"
+                "ecs:DescribeServices",
+                "ecs:ListServices"
             ],
             "resources": [
                 "arn:aws:ecs:us-east-1:123456789012:service/kitchensink-*/*"
@@ -245,7 +246,6 @@
         },
         {
             "actions": [
-                "ecs:ListServices",
                 "ecs:ListTasks"
             ],
             "resources": [
@@ -478,6 +478,14 @@
         },
         {
             "actions": [
+                "ssm:GetParameter"
+            ],
+            "resources": [
+                "arn:aws:ssm:us-east-1:123456789012:parameter/kitchensink/global/sentry/log-drain-dsn"
+            ]
+        },
+        {
+            "actions": [
                 "states:DescribeStateMachine",
                 "states:ListExecutions"
             ],
@@ -490,9 +498,6 @@
                 "sts:AssumeRole"
             ],
             "resources": [
-                "arn:aws:iam::123456789012:role/cdk-hnb659fds-deploy-role-123456789012-us-east-1",
-                "arn:aws:iam::123456789012:role/cdk-hnb659fds-file-publishing-role-123456789012-us-east-1",
-                "arn:aws:iam::123456789012:role/cdk-hnb659fds-lookup-role-123456789012-us-east-1",
                 "arn:aws:iam::123456789012:role/cdk-ksaccount-deploy-role-123456789012-us-east-1",
                 "arn:aws:iam::123456789012:role/cdk-ksaccount-file-publishing-role-123456789012-us-east-1",
                 "arn:aws:iam::123456789012:role/cdk-ksaccount-lookup-role-123456789012-us-east-1",
@@ -506,9 +511,6 @@
                 "sts:AssumeRole"
             ],
             "resources": [
-                "arn:aws:iam::123456789012:role/cdk-hnb659fds-deploy-role-123456789012-us-east-1",
-                "arn:aws:iam::123456789012:role/cdk-hnb659fds-file-publishing-role-123456789012-us-east-1",
-                "arn:aws:iam::123456789012:role/cdk-hnb659fds-lookup-role-123456789012-us-east-1",
                 "arn:aws:iam::123456789012:role/cdk-ksnonprod-deploy-role-123456789012-us-east-1",
                 "arn:aws:iam::123456789012:role/cdk-ksnonprod-file-publishing-role-123456789012-us-east-1",
                 "arn:aws:iam::123456789012:role/cdk-ksnonprod-lookup-role-123456789012-us-east-1"
@@ -519,7 +521,6 @@
                 "sts:AssumeRole"
             ],
             "resources": [
-                "arn:aws:iam::123456789012:role/cdk-hnb659fds-lookup-role-123456789012-us-east-1",
                 "arn:aws:iam::123456789012:role/cdk-ksprod-lookup-role-123456789012-us-east-1"
             ]
         },

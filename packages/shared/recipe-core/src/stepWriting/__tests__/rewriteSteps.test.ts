@@ -2,8 +2,10 @@
 import { describe, expect, it, vi } from 'vitest';
 
 import { makeFactsSheet } from '../__fixtures__/makeFactsSheet.js';
+import { makeOutputLanguage } from '../__fixtures__/makeOutputLanguage.js';
 import { digitTimesOf } from '../digitTimes.js';
 import type { FactsSheet, TimeReader } from '../factsSheet.js';
+import { MIN_MARGIN, type LanguageDetector } from '../languageVote.js';
 import { rewriteSteps, type RewriteOutcome } from '../rewriteSteps.js';
 import { isStepPromptTooLargeError, StepPromptTooLargeError, type StepPrompt } from '../stepPrompt.js';
 
@@ -17,21 +19,39 @@ const answerOf = (...texts: readonly string[]): string =>
 const oneStepAnswer = (text: string, sources = SOURCE.length): string =>
     JSON.stringify({ steps: [{ text, covers: Array.from({ length: sources }, (_, index) => index) }] });
 
+/** A stand-in detector: a Cyrillic sentence is Serbian, one with `la`, `el` or `con` Spanish, any other English. */
+const standIn = (margin = MIN_MARGIN) => ({
+    languages: new Set(['en', 'es', 'sr'].map(makeOutputLanguage)),
+    read: vi.fn<LanguageDetector['read']>((text) => {
+        const latin = /(?<!\p{L})(?:la|el|con)(?!\p{L})/u.test(text) ? 'es' : 'en';
+
+        return { language: makeOutputLanguage(/\p{Script=Cyrillic}/u.test(text) ? 'sr' : latin), margin };
+    }),
+});
+
 interface Doubles {
     readonly answer: string;
     readonly steps?: readonly string[];
     readonly sheet?: FactsSheet;
     readonly verdict?: 'passes' | 'tooSimilar';
+    readonly detector?: ReturnType<typeof standIn>;
 }
 
-const call = ({ answer, steps = SOURCE, sheet = makeFactsSheet(steps, NAMES), verdict = 'passes' }: Doubles) => {
+const call = ({
+    answer,
+    steps = SOURCE,
+    sheet = makeFactsSheet(steps, NAMES),
+    verdict = 'passes',
+    detector = standIn(),
+}: Doubles) => {
     const writer = vi.fn<(prompt: StepPrompt) => Promise<string>>(() => Promise.resolve(answer));
     const wording = vi.fn<(resultSteps: readonly string[]) => 'passes' | 'tooSimilar'>(() => verdict);
 
     return {
         writer,
         wording,
-        outcome: rewriteSteps({ sheet, sourceSteps: steps, readTimes: digitTimesOf, writer, wording }),
+        detector,
+        outcome: rewriteSteps({ sheet, sourceSteps: steps, readTimes: digitTimesOf, writer, wording, detector }),
     };
 };
 
@@ -227,6 +247,7 @@ describe('rewriteSteps, what a function of the caller throws', () => {
         readTimes: digitTimesOf,
         writer: () => Promise.resolve(answerOf(...GOOD)),
         wording: () => 'passes' as const,
+        detector: standIn(),
     };
 
     it.each<{ name: string; part: Partial<Parameters<typeof rewriteSteps>[0]> }>([
@@ -234,7 +255,89 @@ describe('rewriteSteps, what a function of the caller throws', () => {
         { name: 'the writer throws at once', part: { writer: fail } },
         { name: 'the wording check', part: { wording: fail } },
         { name: 'the time reader', part: { readTimes: fail satisfies TimeReader } },
+        { name: 'the detector', part: { detector: { languages: standIn().languages, read: fail } } },
     ])('comes out as the same object: $name', async ({ part }) => {
         await expect(rewriteSteps({ ...input, ...part })).rejects.toBe(thrown);
+    });
+});
+
+// A language that the detector does not list would refuse each honest answer, after the writer was paid.
+describe('rewriteSteps, a sheet in a language that the detector does not list', () => {
+    it.each(['nb', 'gl'])('throws for %s and calls neither the writer nor the detector', async (tag) => {
+        const sheet = makeFactsSheet(SOURCE, NAMES, tag);
+        const { writer, detector, outcome } = call({ answer: answerOf(...GOOD), sheet });
+
+        await expect(outcome).rejects.toThrow(new RangeError('the detector does not know the language of the sheet'));
+        expect(writer).not.toHaveBeenCalled();
+        expect(detector.read).not.toHaveBeenCalled();
+    });
+});
+
+describe('rewriteSteps, the language of the answer', () => {
+    const steps = [
+        'Tamiza 250 g harina con la mano.',
+        'Hornea el pastel a 180 °C durante 25 min.',
+        'Decora con azúcar.',
+    ];
+    const sheet = makeFactsSheet(steps, ['harina', 'azúcar'], 'es');
+    const english = [
+        'Sift 250 g harina into a zzplanted bowl.',
+        'Bake it for 25 min at 180 °C.',
+        'Finish with azúcar on top.',
+    ] as const;
+    const wrongLanguage = { kind: 'unreadable', refused: 'wrongLanguage' };
+
+    it.each([
+        ['with every fact kept', english[1]],
+        ['with a changed time too', 'Bake it for 35 min at 180 °C.'],
+    ])('refuses an English answer to a Spanish recipe, %s, after one call', async (_name, second) => {
+        const answer = answerOf(english[0], second, english[2]);
+        const { writer, wording, outcome } = call({ answer, steps, sheet });
+
+        // Strict: nothing of the answer comes out with the refusal.
+        await expect(outcome).resolves.toStrictEqual(wrongLanguage);
+        expect(writer).toHaveBeenCalledTimes(1);
+        expect(wording).not.toHaveBeenCalled();
+    });
+
+    it('passes an answer whose first step is English and whose other steps hold more text', async () => {
+        const answer = answerOf(
+            'Sift it all into a large bowl.',
+            'Tamiza 250 g harina con la mano.',
+            'Hornea el pastel a 180 °C durante 25 min y decora con azúcar.',
+        );
+
+        await expect(call({ answer, steps, sheet }).outcome).resolves.toMatchObject({ kind: 'ok' });
+    });
+
+    it('passes when no sentence is read with confidence', async () => {
+        const { outcome } = call({ answer: answerOf(...english), steps, sheet, detector: standIn(0) });
+
+        await expect(outcome).resolves.toMatchObject({ kind: 'ok' });
+    });
+
+    it('passes a tie that holds the recipe’s language, with the other language first', async () => {
+        const source = ['Mezcla la masa con el agua.', 'Mezcla la masa con el agua.'];
+        const answer = answerOf('Stir the mix until it is on.', 'Mezcla la masa con el agua.');
+        const { outcome } = call({ answer, steps: source, sheet: makeFactsSheet(source, [], 'es') });
+
+        await expect(outcome).resolves.toMatchObject({ kind: 'ok' });
+    });
+
+    it('refuses an answer in Latin letters to a Serbian recipe in Cyrillic', async () => {
+        const source = ['Умутите јаја и шећер у чинији.', 'Пеците колач у загрејаној рерни.'];
+        const answer = answerOf('Umutite jaja i šećer u činiji.', 'Pecite kolač u zagrejanoj rerni.');
+        const { outcome } = call({ answer, steps: source, sheet: makeFactsSheet(source, [], 'sr') });
+
+        await expect(outcome).resolves.toStrictEqual(wrongLanguage);
+    });
+
+    it('does not count the ingredient names of the sheet', async () => {
+        const source = ['Extra virgin olive oil. Large free range eggs. Mezcla todo con la mano.'];
+        const names = ['Extra virgin olive oil', 'Large free range eggs'];
+        const answer = oneStepAnswer(source.join(' '), 1);
+        const { outcome } = call({ answer, steps: source, sheet: makeFactsSheet(source, names, 'es') });
+
+        await expect(outcome).resolves.toMatchObject({ kind: 'ok' });
     });
 });

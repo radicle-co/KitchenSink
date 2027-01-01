@@ -1,7 +1,7 @@
 /**
  * The engine's modules through the package's `exports` map, with the real platform data and a writer that is a stub.
  */
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { z } from 'zod';
 
 import { languageProfile } from '@kitchensink/recipe-core/step-writing/language-profile';
@@ -104,6 +104,7 @@ describe('a recipe through the sheet, the prompt, a stub writer and the answer r
                     return Promise.resolve(stubWriter(...written));
                 },
                 wording: () => 'passes',
+                detector: sentenceDetector,
             });
         const expected = { kind: 'ok', steps: written.map((text, index) => ({ text, covers: [index] })) };
 
@@ -127,5 +128,58 @@ describe('the language of a recipe with the real detector', () => {
         const steps = ['Hierve el agua en una olla grande.', 'Añade la pasta y cuece durante diez minutos.'];
 
         expect(decideLanguage({ steps, ingredientNames: ['pasta'], pageLanguage: 'en' }, sentenceDetector)).toBe('es');
+    });
+});
+
+describe('the one call with the real detector', () => {
+    const steps = [
+        'Tamiza 250 g harina en un bol grande.',
+        'Hornea el pastel a 180 °C durante 25 min hasta que esté dorado.',
+    ];
+    const language = parseOutputLanguage('es');
+
+    if (language === undefined) {
+        throw new Error('not a language tag');
+    }
+
+    const callWith = (source: readonly string[], ingredientNames: readonly string[], written: readonly string[]) => {
+        const writer = vi.fn(() => Promise.resolve(stubWriter(...written)));
+
+        return {
+            writer,
+            outcome: rewriteSteps({
+                sheet: buildFactsSheet({ language, ingredientNames, steps: source }, digitTimesOf),
+                sourceSteps: source,
+                readTimes: digitTimesOf,
+                writer,
+                wording: () => 'passes',
+                detector: sentenceDetector,
+            }),
+        };
+    };
+
+    it('refuses an English answer to a Spanish recipe, though it keeps every fact', async () => {
+        const { writer, outcome } = callWith(
+            steps,
+            ['harina'],
+            [
+                'Sift 250 g harina into a large mixing bowl.',
+                'Bake the cake at 180 °C for 25 min until it turns golden.',
+            ],
+        );
+
+        await expect(outcome).resolves.toStrictEqual({ kind: 'unreadable', refused: 'wrongLanguage' });
+        expect(writer).toHaveBeenCalledTimes(1);
+    });
+
+    it('passes a Spanish answer with long Japanese ingredient names, each as it was written', async () => {
+        const names = ['長ねぎのみじん切りと生姜のすりおろし', '濃口醤油と本みりんと料理酒'];
+        const withNames = [`Mezcla bien ${names.join(' y ')}.`, `Sirve con ${names.join(' y ')}.`];
+        const { outcome } = callWith(withNames, names, withNames);
+
+        await expect(outcome).resolves.toEqual({
+            kind: 'ok',
+            steps: withNames.map((text, index) => ({ text, covers: [index] })),
+        });
     });
 });

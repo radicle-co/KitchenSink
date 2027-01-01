@@ -374,3 +374,21 @@ is open.
 
 The label `preview` ([ADR-0028](0028-on-demand-sandbox.md), amendment on previews on request) decides only whether the web preview is
 built. It does not gate the service deploys this ADR describes.
+
+## Amendment — production counts from the last green deploy
+
+`prod-deploy.yml` deploys every part that any commit on `main` touched after the commit of the last production deploy
+that ended green, up to the run's own commit (`.github/scripts/changedSinceDeploy.sh`). It used to look at its own push
+only, so the changes of a run that was replaced while it waited, or that failed, were never deployed.
+
+- Not two end states (the change tool with a `base`): a change that a failed run left live and that was taken back
+  afterwards compares as unchanged. Each commit of the range is looked at.
+- Only the deploy job counts. The web check after it does not, in either direction.
+- When the count cannot be told, everything is deployed. A repeated run is refused instead, because only a repeated run
+  can be older than the last deploy.
+- A run older than a green deploy, or than a newer deploy that started and did not end green, is refused. Production
+  goes back by a revert on `main`.
+- A first start by hand deploys everything and asks nobody.
+
+Still open: a deploy by hand through `deployInfra.yml` does not count, so that part may be deployed once more, and a
+repeat of an old run of it is not seen.

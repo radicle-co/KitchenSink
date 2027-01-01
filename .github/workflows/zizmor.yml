@@ -39,12 +39,12 @@
 #   MAJOR is a separate decision, and the Maestro Android build has been fragile before).
 #   `on.workflow_call.secrets` is declared there too, which let all three callers drop `secrets: inherit`.
 #
-# THE REMAINING 2 — both deliberate, and now DECLARED rather than hidden under a severity floor:
-#   • 2 artipacked — prod-deploy `deploy` and sandbox-identity-deploy `deploy` keep their git credential
-#     ON PURPOSE. `dorny/paths-filter` only uses the GitHub API on `pull_request`; on `push` /
-#     `workflow_dispatch` it falls through to `getChangedFilesFromGit`, which fetches from `origin`. Each
-#     site carries a `⚠️ DELIBERATE` note AND a `# zizmor: ignore[artipacked]` on its `- name: Checkout`
-#     line. Every other checkout in the repo sets `persist-credentials: false`.
+# THE REMAINING DECLARED EXCEPTION of this kind — deliberate, and DECLARED rather than hidden under a floor:
+#   • artipacked — sandbox-identity-deploy `deploy` keeps its git credential ON PURPOSE. `dorny/paths-filter`
+#     only uses the GitHub API on `pull_request`; on `workflow_dispatch` it falls through to
+#     `getChangedFilesFromGit`, which fetches from `origin`. The site carries a `⚠️ DELIBERATE` note AND a
+#     `# zizmor: ignore[artipacked]` on its `- name: Checkout` line. Every other checkout in the repo sets
+#     `persist-credentials: false`, prod-deploy's too, since it counts changes itself (ADR-0010).
 #
 # ⚠️ artipacked's SEVERITY IS NOT STABLE ACROSS RUNS — this is what broke the first version of the gate,
 #   and it is why the floor was moved off `medium` (it is now `informational`, i.e. no floor at all, which

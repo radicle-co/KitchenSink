@@ -386,6 +386,23 @@ Short names: `cooking` = `packages/apps/commise/features/cooking/src`, `ui` = `p
     - **Depends on**: T-037, T-038, T-039, T-040
     - **Implements**: all of the above, as tests
 
+## Home cards (added 2026-12-31)
+
+The cards for "Pick up where you left off" are plan 0006-r2 of the build squad. Its parts merge before the screen that uses them. The column
+"Built by" names the plan's unit, and "Wired by" names the unit and the file that will import the part. `TimerLine` and `timeLeftFraction`, which
+the cards also use, are in the table of the cooking page redesign above.
+
+**Deferral, 2026-12-31.** The exports in this table have no caller on purpose until the unit in the column "Wired by" merges, at the latest on
+2027-01-10. A part that still has no caller after that date is removed.
+
+`ui` = `packages/apps/commise/ui/src`, `cooking` = `packages/apps/commise/features/cooking/src`, `recipes` =
+`packages/apps/commise/features/recipes/src`. A component name means the web file and the `.native.tsx` file.
+
+| Part (module)       | Exports                                                            | Built by | Wired by                                                                                                                        |
+| ------------------- | ------------------------------------------------------------------ | -------- | ------------------------------------------------------------------------------------------------------------------------------- |
+| `ui/cardStrip/*`    | `CardStrip`, `CardStripItem`, `CardStripWide`, `useCardWidth`      | U0       | U2b with U3 (`cooking/home/ResumeSection`, `cooking/home/ResumeCard`)                                                           |
+| `recipes/session/*` | `useEndSession`, from the door `@commise/features-recipes/session` | U2a      | U2b with U3 (`cooking/home/*`, the host of the Home widget), U4a (the recipe page of a deleted recipe that still has a session) |
+
 ---
 
 ## Constraints Checklist

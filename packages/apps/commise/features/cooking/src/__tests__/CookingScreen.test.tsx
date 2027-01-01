@@ -159,6 +159,10 @@ describe('CookingScreen: load error', () => {
         expect(within(alert).getByRole('heading', { level: 1 }).textContent).toBe('We couldn’t open this recipe');
         expect(alert.textContent).toContain('Check your connection, then try again.');
 
+        const again = screen.getByRole('button', { name: 'Try again' });
+        const described = document.getElementById(again.getAttribute('aria-describedby') ?? '');
+        expect(described?.textContent).toBe('Check your connection, then try again.');
+
         await press('Try again');
         expect(retry).toHaveBeenCalledTimes(1);
         await press('Back to the recipe');

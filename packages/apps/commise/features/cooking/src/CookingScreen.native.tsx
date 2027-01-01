@@ -13,7 +13,6 @@ import { useMessages } from '@commise/i18n/react';
 import { useBackIntercept } from '@commise/ui/back-intercept';
 import { Button } from '@commise/ui/button';
 import { ScrollerArea } from '@commise/ui/fading-scroller';
-import type { StateNoticeProps } from '@commise/ui/state-notice';
 import type { FC } from 'react';
 import { useWindowDimensions } from 'react-native';
 
@@ -28,11 +27,11 @@ import { CookingReading } from './page/CookingReading.native.js';
 import { cookingMessages } from './messages.js';
 import { useCookingEntry } from './cookingEntry.js';
 import { loadingFrame } from './cookingLoadingFrame.native.js';
-import { cookingEntryViewOf } from './cookingEntryView.js';
+import { cookingEntryViewOf, type CookingNotice } from './cookingEntryView.js';
 import { useExitMessageWays } from './timer/useExitMessageWays.js';
 
 /** A full-screen notice: its words where the step stands, its ways out where Back and Next step stand (R33). */
-const noticeFrame = ({ title, body, primary, secondary }: StateNoticeProps) => (
+const noticeFrame = ({ title, body, primary, secondary }: CookingNotice) => (
     <CookingPage>
         <CookingBody>
             <CookingReading label={title}>
@@ -41,24 +40,22 @@ const noticeFrame = ({ title, body, primary, secondary }: StateNoticeProps) => (
                 </ScrollerArea>
             </CookingReading>
         </CookingBody>
-        <CookingDock ground="paperRaised">{noticeActions(primary, secondary)}</CookingDock>
+        <CookingDock ground="paperRaised">{noticeActions({ title, body, primary, secondary })}</CookingDock>
     </CookingPage>
 );
 
-/** The dock's buttons for a notice: the pair, or the one way out alone. */
-const noticeActions = (primary: StateNoticeProps['primary'], secondary: StateNoticeProps['secondary']) => {
-    if (primary !== undefined && secondary !== undefined) {
-        return <CookingDockActions quiet={secondary} primary={primary} />;
-    }
-
-    const only = primary ?? secondary;
-
-    return only === undefined ? undefined : (
-        <Button size="lgSnug" width="fill" icon={only.icon} onPress={only.onPress}>
-            {only.label}
+/** The dock's buttons for a notice: the pair, its first action described by the body, or the one way out alone. */
+const noticeActions = ({ body, primary, secondary }: CookingNotice) =>
+    primary === undefined ? (
+        <Button size="lgSnug" width="fill" icon={secondary.icon} onPress={secondary.onPress}>
+            {secondary.label}
         </Button>
+    ) : (
+        <CookingDockActions
+            quiet={secondary}
+            primary={body === undefined ? primary : { ...primary, description: body }}
+        />
     );
-};
 
 /**
  * The native cooking screen.

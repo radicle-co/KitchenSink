@@ -340,6 +340,26 @@ describe.each(stageQualifiers)('executionPolicy(%s) — the media function', (qu
         },
     );
 
+    // The evaluators also see the older star statements, so the list is read from the statements that name it.
+    it('holds exactly these actions on its own media function', () => {
+        const held = statements(qualifier)
+            .filter((statement) => statement.Effect === 'Allow' && statement.Sid !== 'TagNew')
+            .filter((statement) => statement.Resource.includes(own))
+            .flatMap((statement) => statement.Action)
+            .sort();
+
+        expect(held).toEqual([
+            'cloudfront:DeleteFunction',
+            'cloudfront:DescribeFunction',
+            'cloudfront:GetFunction',
+            'cloudfront:ListTagsForResource',
+            'cloudfront:PublishFunction',
+            'cloudfront:TagResource',
+            'cloudfront:UntagResource',
+            'cloudfront:UpdateFunction',
+        ]);
+    });
+
     // CloudFormation reads before it creates, when there is no tag to show.
     it('can describe its own media function before that carries a tag', () => {
         expect(evaluates(merged(qualifier), 'cloudfront:DescribeFunction', own)).toBe(true);

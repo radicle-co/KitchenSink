@@ -156,6 +156,16 @@ describe('the source and offer of a pasted item', () => {
         expect(hasAvailable).toHaveBeenCalledTimes(1);
     });
 
+    it('adds only `offer` to an item with the switch off, and only `source` and `offer` with it on', async () => {
+        const before = ['issue', 'ordinal', 'recipeId', 'review', 'stage', 'statement', 'title', 'visibility'];
+        page = [pasted(0)];
+
+        const [off, on] = [await view(closed), await view(open)];
+
+        expect(Object.keys(off.items[0]!).sort()).toStrictEqual([...before, 'offer'].sort());
+        expect(Object.keys(on.items[0]!).sort()).toStrictEqual([...before, 'offer', 'source'].sort());
+    });
+
     it('asks as often for a full page as for two items', async () => {
         page = [pasted(0), pasted(1)];
         await view(open);

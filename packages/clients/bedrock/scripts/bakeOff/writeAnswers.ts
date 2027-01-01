@@ -242,21 +242,28 @@ async function worstCasesOf(run: Run, prepared: Prepared, id: string, recipe: Pr
     );
 }
 
-interface Tally {
-    fresh: number;
-    askedAgain: number;
-    errors: number;
+/** What the attempts of one recipe came to. */
+interface Written {
+    /** Why the run must end, when it must. */
+    readonly why?: string;
+    readonly fresh: number;
+    readonly askedAgain: number;
+    readonly errorsInARow: number;
 }
 
-/** The attempts of one recipe. Returns why the run must end, if it must. */
+/** The attempts of one recipe, after the errors that ended the calls before it. */
 async function writeRecipe(
     run: Run,
     prepared: Prepared,
     id: string,
     recipe: PreparedRecipe,
-    tally: Tally,
-): Promise<string | undefined> {
+    errorsBefore: number,
+): Promise<Written> {
     const { asking } = prepared;
+    let fresh = 0;
+    let askedAgain = 0;
+    let errorsInARow = errorsBefore;
+    const written = (why?: string): Written => ({ why, fresh, askedAgain, errorsInARow });
 
     for (let attempt = 1; attempt <= ATTEMPTS; attempt += 1) {
         const request = requestOf(asking, id, recipe, attempt);
@@ -264,26 +271,26 @@ async function writeRecipe(
         const result = await paidCall(run, request);
 
         if (result.kind !== 'attempt') {
-            return result.why;
+            return written(result.why);
         }
 
-        tally.askedAgain += reAsked ? 1 : 0;
+        askedAgain += reAsked ? 1 : 0;
 
         if (result.fresh) {
-            tally.fresh += 1;
-            tally.errors = result.failed ? tally.errors + 1 : 0;
+            fresh += 1;
+            errorsInARow = result.failed ? errorsInARow + 1 : 0;
         }
 
-        if (tally.errors >= MOST_ERRORS) {
-            return 'five errors in a row';
+        if (errorsInARow >= MOST_ERRORS) {
+            return written('five errors in a row');
         }
 
         if (await enough(prepared, recipe, result.attempt.answer)) {
-            return undefined;
+            return written();
         }
     }
 
-    return undefined;
+    return written();
 }
 
 /** Print what may be paid, then mark the opening and keep the cut: after every refusal, before the first call. */
@@ -322,21 +329,31 @@ export async function writeAnswers(options: WriteOptions, context: WriteContext,
 
     try {
         const prepared = prepare(options, today);
-        const tally: Tally = { fresh: 0, askedAgain: 0, errors: 0 };
-
         await announce(run, options, prepared, context.print);
 
-        for (const { id, recipe } of prepared.recipes) {
-            const why = recipe === undefined ? undefined : await writeRecipe(run, prepared, id, recipe, tally);
+        let fresh = 0;
+        let askedAgain = 0;
+        let errorsInARow = 0;
 
-            if (why !== undefined) {
-                context.print(`stopped at ${id}: ${why}`);
+        for (const { id, recipe } of prepared.recipes) {
+            if (recipe === undefined) {
+                continue;
+            }
+
+            const written = await writeRecipe(run, prepared, id, recipe, errorsInARow);
+
+            fresh += written.fresh;
+            askedAgain += written.askedAgain;
+            errorsInARow = written.errorsInARow;
+
+            if (written.why !== undefined) {
+                context.print(`stopped at ${id}: ${written.why}`);
                 break;
             }
         }
 
         context.print(
-            `calls: ${String(tally.fresh)}; asked again: ${String(tally.askedAgain)}; spent: ${String(run.ledger.spentMicros(0))} micro-dollars`,
+            `calls: ${String(fresh)}; asked again: ${String(askedAgain)}; spent: ${String(run.ledger.spentMicros(0))} micro-dollars`,
         );
     } finally {
         run.close();

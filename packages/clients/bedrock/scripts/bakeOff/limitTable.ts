@@ -99,9 +99,9 @@ async function answersOf(
     store: AnswerStore,
     asking: Asking,
     { id, recipe }: Choosing['recipes'][number],
-    refused: string[],
-): Promise<Honest[]> {
+): Promise<{ honest: Honest[]; refused: string[] }> {
     const honest: Honest[] = [];
+    const refused: string[] = [];
     const hasher = runHasher();
     // Wide open, so that only the engine's own checks refuse.
     const open: Limits = { measured: false, size: 5, whole: 1, step: 1 };
@@ -116,7 +116,7 @@ async function answersOf(
         }
     }
 
-    return honest;
+    return { honest, refused };
 }
 
 async function choosingOf(folder: string): Promise<Choosing> {
@@ -131,7 +131,10 @@ async function choosingOf(folder: string): Promise<Choosing> {
 
     for (const asking of askingsOf(folder, { ...set.digests, names: namesDigest })) {
         for (const entry of recipes) {
-            honest.push(...(await answersOf(store, asking, entry, refusedEarlier)));
+            const answers = await answersOf(store, asking, entry);
+
+            honest.push(...answers.honest);
+            refusedEarlier.push(...answers.refused);
         }
     }
 

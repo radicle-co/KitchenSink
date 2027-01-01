@@ -22,7 +22,7 @@ import { QUALIFIERS, type QualifierName } from '../src/qualifiers.js';
 import { resourceTypesOf, tierNameResources } from '../src/tierNames.js';
 import { TIER_NAME_SAMPLES } from './nameFixtures.js';
 
-/** Services an Allow reaches whose ARNs hold generated ids, never a name: a name pattern could not match them. */
+/** Services where the wildcard of an Allow stands for a generated id: a name pattern could not match what is there. */
 const ID_ONLY = new Set([
     'acm',
     'apigateway',
@@ -35,6 +35,8 @@ const ID_ONLY = new Set([
     'rds-db',
     'route53',
     'tag',
+    // Each of its Allows holds a whole name, and the star after it stands for an id.
+    'wafv2',
     'xray',
 ]);
 

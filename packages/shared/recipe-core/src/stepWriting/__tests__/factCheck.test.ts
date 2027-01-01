@@ -173,6 +173,8 @@ describe('factCheck', () => {
         ['180–200 °C', '180–210 °C'],
         ['1.000 g', '1.500 g'],
         ['1.2 s', '1.4 s'],
+        ['Dust with sugar.', 'Dust with salt.'],
+        ['1.25 s', '1.3 s'],
         // Known limits: an honest rewrite in these words is refused.
         ['2–3 eggs', '2 or 3 eggs'],
         ['180–200 °C', '180 °C–200 °C'],
@@ -264,7 +266,10 @@ describe('factCheck', () => {
             steps: [
                 {
                     ingredients: ['flour'],
-                    times: [{ written: '1.1 h', highSeconds: 3960.0000000000005, lowSeconds: 3960.0000000000005 }],
+                    times: [
+                        { written: '1.1 h', highSeconds: 3960.0000000000005, lowSeconds: 3960.0000000000005 },
+                        { written: '4.1 min', highSeconds: 245.99999999999997, lowSeconds: 245.99999999999997 },
+                    ],
                     temperatures: [{ written: '180°', scale: null, high: 180, low: 180 }],
                     amounts: [
                         { written: 'x', ingredient: 'flour', unit: 'g', high: 250, low: 250 },
@@ -280,7 +285,7 @@ describe('factCheck', () => {
                 },
             ],
         };
-        const result = ['250 g flour, 2–3 eggs, 1.000 g, 180°, 66 min.'];
+        const result = ['250 g flour, 2–3 eggs, 1.000 g, 180°, 66 min, 246 s.'];
 
         expect(factCheck(source, result, digitTimesOf)).toEqual(faithful);
     });

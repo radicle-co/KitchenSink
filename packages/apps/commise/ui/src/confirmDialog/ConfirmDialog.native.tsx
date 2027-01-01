@@ -30,8 +30,9 @@ import { DialogActions } from '../dialogActions/DialogActions.native.js';
 import { DialogBody } from '../dialogFrame/DialogBody.native.js';
 import { DialogContent } from '../dialogFrame/DialogContent.native.js';
 import { DialogFooter } from '../dialogFrame/DialogFooter.native.js';
+import { DialogFooterInBody } from '../dialogFrame/DialogFooterInBody.native.js';
+import { DialogFooterPinned } from '../dialogFrame/DialogFooterPinned.native.js';
 import { DialogFrame } from '../dialogFrame/DialogFrame.native.js';
-import { useDialogFooterScrolls } from '../dialogFrame/useDialogFooterScrolls.native.js';
 import { LiveRegion } from '../liveRegion/LiveRegion.native.js';
 import { Text } from '../text/Text.native.js';
 import { DISPLAY_FONT_SCALE_CAP } from '../text/scaledType.js';
@@ -124,14 +125,12 @@ const Actions: FC<Pick<ConfirmDialogProps, 'confirm' | 'keep' | 'onConfirm' | 'o
 };
 
 /**
- * The body and the footer of one opening, placed by the frame's footer rule. ONE `footer` element is placed by one
- * condition at each of two fixed places: after the content inside the scroller when the footer scrolls, under the body
- * when it is pinned. Never one ternary around the body, which would remount the content.
+ * The body and the footer of one opening. ONE `footer` element stands in both of the frame's places, and the frame's
+ * footer rule draws it in one of them. Never one ternary around the body, which would remount the content.
  *
  * @componentKind orchestration
  */
 const Parts: FC<Omit<ConfirmDialogProps, 'open' | 'title'>> = (props) => {
-    const footerScrolls = useDialogFooterScrolls();
     const footer = (
         <DialogFooter>
             <Actions {...props} />
@@ -144,9 +143,9 @@ const Parts: FC<Omit<ConfirmDialogProps, 'open' | 'title'>> = (props) => {
                 <DialogContent>
                     <Copy {...props} />
                 </DialogContent>
-                {footerScrolls ? footer : null}
+                <DialogFooterInBody>{footer}</DialogFooterInBody>
             </DialogBody>
-            {footerScrolls ? null : footer}
+            <DialogFooterPinned>{footer}</DialogFooterPinned>
         </>
     );
 };

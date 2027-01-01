@@ -47,7 +47,7 @@ export function useDialogFrame(): DialogFrameContextValue {
 
     if (value === undefined) {
         throw new Error(
-            'A dialog frame part (DialogBody, DialogContent, DialogFooter or useDialogFooterScrolls) belongs inside a DialogFrame.',
+            'A dialog frame part (DialogBody, DialogContent, DialogFooter, DialogFooterInBody or DialogFooterPinned) belongs inside a DialogFrame.',
         );
     }
 

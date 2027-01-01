@@ -371,7 +371,7 @@ export const LIFECYCLE_ROWS: readonly EdgeDocRow[] = [
     {
         group: 'ERASE_DONATE',
         from: 'DPr, DPu, PPr (a PPu that is not held from readers stays PPu. A held PPu is deleted, ADR-0105)',
-        guard: 'the cook elected it, no statement owed, not `ORIGIN_PERSON`, no hold. Sets `SOURCE_CONFIRMED`. Never from Del',
+        guard: 'the cook elected it and `recipe_not_keepable_reason` says nothing: not `ORIGIN_PERSON`, no wording hold, no source hold, no private food, no statement owed. Sets `SOURCE_CONFIRMED`. Never from Del',
         to: 'PPu',
     },
 ];

@@ -100,6 +100,9 @@ describe('ConfirmDialog (native) — the footer follows the card', () => {
         layOut({ card: 126, content: 300, footer: 152 });
 
         expect(footerScrolls()).toBe(true);
+        expect(screen.getByText('You have unsaved changes.').compareDocumentPosition(keep())).toBe(
+            Node.DOCUMENT_POSITION_FOLLOWING,
+        );
 
         fireEvent.click(keep());
 

@@ -17,7 +17,7 @@
  */
 import { describe, expect, it } from 'vitest';
 
-import { pendingMigrations } from '../pendingMigrations.js';
+import { migrationPsqlArgs, pendingMigrations } from '../pendingMigrations.js';
 
 describe('pendingMigrations', () => {
     it('returns every file when nothing has been applied', () => {
@@ -43,5 +43,21 @@ describe('pendingMigrations', () => {
     it('ignores a recorded name that no longer exists on disk', () => {
         // A migration deleted from the branch is not a reason to refuse; it is simply not pending.
         expect(pendingMigrations(['0001_b.sql'], ['0000_gone.sql', '0001_b.sql'])).toStrictEqual([]);
+    });
+});
+
+describe('migrationPsqlArgs', () => {
+    it('runs the file and its record in ONE transaction, as the deployed runner does', () => {
+        // ⛔ The whole list: psql takes `--single-transaction` only with `-f` or `-c`, so SQL on bare stdin beside it
+        // fails. `-f -` must stand before the record's `-c`, which is the order psql runs them in.
+        expect(migrationPsqlArgs('0117_a.sql')).toStrictEqual([
+            '-v',
+            'ON_ERROR_STOP=1',
+            '--single-transaction',
+            '-f',
+            '-',
+            '-c',
+            "INSERT INTO schema_migrations (name) VALUES ('0117_a.sql') ON CONFLICT DO NOTHING",
+        ]);
     });
 });

@@ -5951,6 +5951,8 @@ components:
           type: boolean
         hiddenReason:
           type: string
+        notKeepableReason:
+          type: string
         deletedAt:
           type: string
           format: date-time
@@ -6106,6 +6108,8 @@ components:
         holdsPrivateFood:
           type: boolean
         hiddenReason:
+          type: string
+        notKeepableReason:
           type: string
         deletedAt:
           type: string
@@ -9105,6 +9109,8 @@ components:
         holdsPrivateFood:
           type: boolean
         hiddenReason:
+          type: string
+        notKeepableReason:
           type: string
         deletedAt:
           type: string

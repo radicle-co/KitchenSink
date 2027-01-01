@@ -7,7 +7,7 @@ TEST-CHANGE: `packages/services/recipe-service/tests/e2e/database/recipeProvenan
 - coverage: this file, stricter than before. The row also fixes whose statement the clone takes.
 - reviewer: qse
 
-TEST-CHANGE: `packages/services/recipe-service/tests/e2e/recipes/hiddenReason.e2e.test.ts` blob=48e0ee7357710c8d668c57ea6555ee57e02803ba
+TEST-CHANGE: `packages/services/recipe-service/tests/e2e/recipes/hiddenReason.e2e.test.ts` blob=4e3e9ab0d7eb29b34e82ed5504b37473efaa5ec7
 
 - kind: assertionEdit
 - reason: a granted recipe is readable, so a stranger's search now finds it beside the clean one. Each case seeds ids of its own, because an act outlives its recipe.

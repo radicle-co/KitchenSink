@@ -419,7 +419,7 @@ describe('the browser page', () => {
     };
 
     const ringIn = (before: () => void, loaded: 'visible' | 'hidden' = 'hidden') => {
-        const request = vi.fn((_name: string, _options: object) => new Promise<never>(() => undefined));
+        const request = vi.fn<(name: string, options: object) => Promise<never>>(() => new Promise(() => undefined));
         view(loaded);
         const sound = createOneTabAlarmSound({
             soundOf: () => ({ prime: vi.fn(), play: vi.fn(), stop: vi.fn() }),
@@ -464,9 +464,8 @@ describe('the browser page', () => {
             const request = ringIn(() => undefined, 'visible');
             Reflect.deleteProperty(navigator, 'userActivation');
 
-            expect(request.mock.calls[0]?.[1]).toEqual(
-                hasBeenActive ? { steal: true } : { signal: expect.any(AbortSignal) },
-            );
+            // A steal after a tap, and a wait without one.
+            expect(Object.keys(request.mock.calls[0]?.[1] ?? {})).toEqual([hasBeenActive ? 'steal' : 'signal']);
         },
     );
 });

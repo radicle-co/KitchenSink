@@ -119,7 +119,7 @@ describe('hydrate beside another tab (KTD9)', () => {
         async (how) => {
             const { tab, presence, port } = browser();
             const store = tab();
-            const join = port.joinPresence;
+            const join = port.joinPresence.bind(port);
             let late = (): void => undefined;
             const asked = vi.spyOn(port, 'joinPresence').mockImplementationOnce(
                 (name) =>

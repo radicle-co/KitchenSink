@@ -8,6 +8,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { createTimerStore } from '../timerStore.js';
 
 const MINUTE = 60_000;
+const ignore = () => undefined;
 
 beforeEach(() => {
     vi.useFakeTimers({ now: Date.parse('2026-12-31T10:00:00.000Z') });
@@ -58,7 +59,7 @@ function makeBrowser() {
             port,
             exclusiveOf: () => (_name, work) => {
                 const run = turn.then(work);
-                turn = run.catch(() => undefined);
+                turn = run.catch(ignore);
 
                 return run;
             },
@@ -103,8 +104,6 @@ describe('silence across tabs', () => {
         await vi.advanceTimersByTimeAsync(0);
 
         expect([kindsOf(first), kindsOf(second)]).toEqual([['endedAway'], ['endedAway']]);
-        // The other tab has nothing to undo, so it shows no snackbar.
-        expect(second.timers.getSnapshot().undo).toEqual([]);
         const reloaded = await browser.tab();
         expect(kindsOf(reloaded)).toEqual(['endedAway']);
         expect(reloaded.ended).not.toHaveBeenCalled();

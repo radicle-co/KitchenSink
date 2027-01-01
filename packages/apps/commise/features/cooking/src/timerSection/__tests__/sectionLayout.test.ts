@@ -20,7 +20,7 @@ const heightAfter = (minutes: number, width: number, height: number) => {
     return sectionLayoutOf(
         rows,
         { section: timerSectionMessages.en, cooking: cookingMessages.en, common: commonMessages.en },
-        { room: { width, height, scale: 2 }, width: width - 32 },
+        { width, height, scale: 2 },
     );
 };
 

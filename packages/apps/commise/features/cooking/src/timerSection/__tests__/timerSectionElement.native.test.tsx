@@ -126,9 +126,11 @@ describe('timerSectionElement on native', () => {
     });
 
     it.each([
-        ['upright, 16 from the edge', { width: 390, height: 844 }, '16px'],
-        ['sideways, where the dock pads', { width: 844, height: 390 }, '0px'],
-    ])('pads a row of the open section %s', (_, room, side) => {
+        ['upright', { width: 390, height: 844 }, ['12px', '8px'], ['16px', '16px']],
+        ['sideways', { width: 844, height: 390 }, ['8px', '8px'], ['24px', '0px']],
+        ['narrow sideways', { width: 667, height: 375 }, ['16px', '6px'], ['24px', '24px']],
+        ['on a desktop', { width: 1280, height: 800 }, ['12px', '8px'], ['32px', '0px']],
+    ])('owns its top and its sides %s', (_, room, [strip, bar], [start, end]) => {
         const { Wrapper } = makeCookingWrapper(createTimerStore(NO_TIMER));
         render(
             <Wrapper>
@@ -137,10 +139,40 @@ describe('timerSectionElement on native', () => {
                 </FocusRequestProvider>
             </Wrapper>,
         );
-
         press('begin');
         press(/Open\.$/u);
 
-        expect(resolvedStyle(screen.getByTestId('tray-row'), 'paddingLeft')).toBe(side);
+        const pads = (id: string) => {
+            const node = screen.getByTestId(id);
+
+            return [resolvedStyle(node, 'paddingInlineStart'), resolvedStyle(node, 'paddingInlineEnd')];
+        };
+
+        const top = screen.getByTestId('open-strip');
+
+        expect([resolvedStyle(top, 'height'), resolvedStyle(top, 'paddingTop')]).toEqual([strip, bar]);
+        expect(pads('tray-row')).toEqual([start, end]);
+    });
+
+    it('closes on a pull down on the strip alone, where the heading stands beside the buttons', () => {
+        const { Wrapper } = makeCookingWrapper(createTimerStore(NO_TIMER));
+        render(
+            <Wrapper>
+                <FocusRequestProvider store={focus}>
+                    <Section room={{ width: 667, height: 375 }} />
+                </FocusRequestProvider>
+            </Wrapper>,
+        );
+        press('begin');
+        press(/Open\.$/u);
+        expect(screen.queryByRole('heading', { name: '1 timer' })).toBeNull();
+        // The release handler reads only the gesture state, and a real responder event cannot be built here.
+        const release = pans.config?.onPanResponderRelease as (event: unknown, gesture: unknown) => void;
+
+        act(() => {
+            release(undefined, { dx: 0, dy: 120, vy: 1 });
+        });
+
+        expect(screen.getByRole('button', { name: /Open\.$/u })).toBeTruthy();
     });
 });

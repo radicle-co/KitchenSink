@@ -4,9 +4,8 @@
  *
  * @pattern Mediator — the section's parts know none of each other; each action comes here
  */
-import { pageLayout } from '../page/pageLayout.js';
 import type { CookingRoom } from '../room/cookingRoom.js';
-import { doneWordsInsetOf } from './openLayout.js';
+import { doneWordsWidthOf } from './openLayout.js';
 import { commonMessages, type CommonMessages } from '@commise/features-core/common';
 import { useMessages } from '@commise/i18n/react';
 import type { FocusRequestStore } from '@commise/ui/focus-request';
@@ -135,7 +134,7 @@ export function useTimerSection(input: TimerSectionInput): TimerSectionModel {
         locale,
         order,
         refused: refusedUndo,
-        space: { width: pageLayout(room).openSectionWidth - doneWordsInsetOf(room), scale },
+        space: { width: doneWordsWidthOf(room), scale },
         language,
     };
 

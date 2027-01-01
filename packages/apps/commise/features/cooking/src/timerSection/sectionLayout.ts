@@ -1,11 +1,12 @@
 /** @module sectionLayout — what the open section does with the room: its limit, its heading and a done row's buttons. */
 import { fillTemplate } from '@commise/i18n';
 
+import { pageLayout } from '../page/pageLayout.js';
 import type { CookingRoom } from '../room/cookingRoom.js';
 import {
     doneNameHeight,
     doneRowForm,
-    doneWordsInsetOf,
+    doneWordsWidthOf,
     doneWordsLinesOf,
     footHeightOf,
     openLayout,
@@ -23,14 +24,15 @@ const LONGEST_AGO_MS = (10 * 60 + 55) * 60 * 1000;
  *
  * @param rows - The section's rows.
  * @param copy - The words the rows are drawn with.
- * @param space - The room and the section's width.
+ * @param room - The room.
  * @returns The place of the done rows' buttons, and the limit, the step and the heading of {@link openLayout}. Pure.
  */
 export function sectionLayoutOf(
     rows: readonly TrayRow[],
     copy: TimerSectionModel['copy'],
-    { room, width }: { readonly room: CookingRoom; readonly width: number },
+    room: CookingRoom,
 ): OpenLayout & { readonly buttons: 'beside' | 'under' } {
+    const width = pageLayout(room).openSectionWidth;
     const done = rows.flatMap((row) => (row.kind === 'done' ? [row] : []));
     const first = done.at(0);
     const form = doneRowForm(
@@ -38,7 +40,7 @@ export function sectionLayoutOf(
         { add: copy.cooking.alarm.add5, stop: copy.section.tray.stop },
         { room, width },
     );
-    const space = { width: width - doneWordsInsetOf(room), scale: room.scale };
+    const space = { width: doneWordsWidthOf(room), scale: room.scale };
     const ago = agoText(LONGEST_AGO_MS, copy.section.ago);
     const layout = openLayout({
         room,

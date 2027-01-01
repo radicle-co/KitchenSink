@@ -143,8 +143,6 @@ export interface TimerTrayProps {
 }
 
 export interface TrayHeadingProps {
-    /** The section's side pads on native (px). The web reads `PAGE_CLASS.section`. */
-    readonly side: number;
     /** "2 timers". */
     readonly heading: string;
     readonly close: { readonly label: string; readonly onPress: () => void };
@@ -159,8 +157,9 @@ export interface TrayRowsProps {
 }
 
 export interface TrayRowFrameProps {
-    /** The section's side pads on native (px). The web reads `PAGE_CLASS.section`. */
-    readonly side: number;
+    /** The side pads on native (px). The web reads `PAGE_CLASS.openSection`. */
+    readonly start: number;
+    readonly end: number;
     /** The space above the row (px). */
     readonly above: 8 | 12;
     readonly children: ReactNode;
@@ -197,5 +196,18 @@ export interface FinishQuestionProps {
 
 export interface PullAreaProps {
     readonly onPull: () => void;
+    readonly children: ReactNode;
+}
+
+/** The open section's top, in px. The web reads `PAGE_CLASS.openStrip`. */
+export interface OpenStripProps {
+    readonly strip: number;
+    readonly bar: number;
+}
+
+/** The open section's side pads, in px. The web reads `PAGE_CLASS.openSection`. */
+export interface SectionSidesProps {
+    readonly start: number;
+    readonly end: number;
     readonly children: ReactNode;
 }

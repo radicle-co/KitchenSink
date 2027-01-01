@@ -1,7 +1,7 @@
 /** Mutation lens: give every row one pad, or lose a case of the cancelled or narrowest rules, and a row fails. */
 import { describe, expect, it } from 'vitest';
 
-import { trayRowPadOf } from '../trayRowPad.js';
+import { trayRowPadOf } from '../openLayout.js';
 
 describe('trayRowPadOf', () => {
     it.each([
@@ -16,7 +16,14 @@ describe('trayRowPadOf', () => {
         ['a done row of a tight page', 'done', 'running', true, 8],
         ['a done row after a done row there', 'done', 'done', true, 12],
         ['a live row of a tight page', 'paused', 'running', true, 12],
-    ] as const)('puts the right space above %s', (_, kind, previous, narrowest, pad) => {
-        expect(trayRowPadOf(kind, previous, narrowest)).toBe(pad);
+    ] as const)('puts the right space above %s', (_, kind, previous, tight, pad) => {
+        // A narrow sideways page is tight, and an upright phone is not.
+        const room = tight ? { width: 667, height: 375, scale: 1 } : { width: 390, height: 844, scale: 1 };
+
+        expect(trayRowPadOf(kind, previous, room)).toBe(pad);
+    });
+
+    it('is tight on the narrowest page too', () => {
+        expect(trayRowPadOf('done', undefined, { width: 320, height: 568, scale: 2 })).toBe(8);
     });
 });

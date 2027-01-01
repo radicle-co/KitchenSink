@@ -11,5 +11,5 @@ const ABOVE = { 8: 'pt-[8px]', 12: 'pt-[12px]' } as const;
  * @componentKind render
  */
 export const TrayRowFrame: FC<TrayRowFrameProps> = ({ above, children }) => (
-    <div className={`pb-[12px] ${PAGE_CLASS.section} ${ABOVE[above]}`}>{children}</div>
+    <div className={`pb-[12px] ${PAGE_CLASS.openSection} ${ABOVE[above]}`}>{children}</div>
 );

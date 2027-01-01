@@ -7,8 +7,10 @@
 import { labelWidth } from '@commise/ui/label-fit';
 import { typeRole } from '@commise/ui/typography';
 
+import { pageLayout } from '../page/pageLayout.js';
 import { isNarrowSideways, isSideways, type CookingRoom } from '../room/cookingRoom.js';
 import type { DoneWords } from './doneRow.js';
+import type { TrayRow } from './trayRows.js';
 import { lineCount } from './lineCount.js';
 import { isNarrowestPage, isNarrowPage } from './narrowPage.js';
 
@@ -188,24 +190,53 @@ export interface OpenLayout {
     readonly heading: 'ownRow' | 'withActions';
 }
 
+/**
+ * The space above a row.
+ *
+ * @param kind - The row.
+ * @param previous - The row before it, `undefined` for the first.
+ * @param room - The room. The narrowest page and a narrow sideways one are tight.
+ * @returns 8 or 12. Pure.
+ */
+export function trayRowPadOf(kind: TrayRow['kind'], previous: TrayRow['kind'] | undefined, room: CookingRoom): 8 | 12 {
+    const tight = isNarrowestPage(room.width, room.scale) || isNarrowSideways(room);
+
+    // A done row's own pad is 12, save on a tight page.
+    if (previous === undefined) {
+        return kind === 'done' && !tight ? 12 : 8;
+    }
+
+    if (kind === 'cancelled' || (kind === 'done' && tight)) {
+        return previous === 'done' ? 12 : 8;
+    }
+
+    return 12;
+}
+
+/** The width of the cook's words in a done row of the open section. Pure. */
+export const doneWordsWidthOf = (room: CookingRoom): number =>
+    pageLayout(room).openSectionWidth - doneWordsInsetOf(room);
+
 /** From the top of the first done row to the first line of the cook's words. */
 function wordsTop(
-    { width, scale }: CookingRoom,
+    room: CookingRoom,
     nameHeight: number,
     buttons: DoneRowForm['buttons'],
     narrowSideways: boolean,
 ): number {
+    const top = trayRowPadOf('done', undefined, room);
+
     if (narrowSideways) {
-        return 8 + Math.max(nameHeight, button(scale)) + 4;
+        return top + Math.max(nameHeight, button(room.scale)) + 4;
     }
 
-    if (isNarrowestPage(width, scale)) {
-        return 8 + Math.max(48, nameHeight) + 4 + button(scale) + 4;
+    if (isNarrowestPage(room.width, room.scale)) {
+        return top + Math.max(48, nameHeight) + 4 + button(room.scale) + 4;
     }
 
     return buttons === 'under'
-        ? 12 + Math.max(48, nameHeight) + 4 + button(scale) + 4 + 8
-        : 12 + Math.max(nameHeight, button(scale)) + 8;
+        ? top + Math.max(48, nameHeight) + 4 + button(room.scale) + 4 + 8
+        : top + Math.max(nameHeight, button(room.scale)) + 8;
 }
 
 /** How the open section sits on the page. Below 832 px of normal text a sideways page has one column. */

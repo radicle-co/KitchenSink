@@ -8,8 +8,8 @@ import type { TrayRowFrameProps } from './sectionProps.js';
  *
  * @componentKind render
  */
-export const TrayRowFrame: FC<TrayRowFrameProps> = ({ above, side, children }) => (
-    <YStack testID="tray-row" paddingHorizontal={side} paddingTop={above} paddingBottom={12}>
+export const TrayRowFrame: FC<TrayRowFrameProps> = ({ above, start, end, children }) => (
+    <YStack testID="tray-row" paddingStart={start} paddingEnd={end} paddingTop={above} paddingBottom={12}>
         {children}
     </YStack>
 );

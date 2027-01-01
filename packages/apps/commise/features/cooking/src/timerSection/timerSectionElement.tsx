@@ -10,7 +10,7 @@ import type { ReactElement } from 'react';
 
 import { timerCancelFocusId, timerPrimaryFocusId } from '../cookingFocusIds.js';
 import { frameEdges, pageLayout } from '../page/pageLayout.js';
-import { isNarrowSideways, type CookingRoom } from '../room/cookingRoom.js';
+import { type CookingRoom } from '../room/cookingRoom.js';
 import { isNarrowestPage, isNarrowPage } from './narrowPage.js';
 import { barFit } from './barFit.js';
 import { BarCountClock, BarCountWords } from './BarCount.js';
@@ -20,7 +20,7 @@ import { BarName, BarNameOwnRow, BarPaused } from './BarName.js';
 import { DoneButtonsBeside, DoneButtonsUnder } from './DoneRowButtons.js';
 import { DoneRowAgo, DoneRowWords } from './DoneRowWords.js';
 import { DoneRowLine } from './DoneRowLine.js';
-import { doneWordsInsetOf } from './openLayout.js';
+import { doneWordsInsetOf, trayRowPadOf } from './openLayout.js';
 import { DoneTrayRow } from './DoneTrayRow.js';
 import { PausedTrayRow } from './PausedTrayRow.js';
 import { PullArea } from './PullArea.js';
@@ -32,11 +32,13 @@ import type { BarForm } from './barFit.js';
 import type { TimerBarProps } from './sectionProps.js';
 import type { SectionBar } from './sectionView.js';
 import type { TrayRow } from './trayRows.js';
+import { OpenStrip } from './OpenStrip.js';
+import { PullDownArea } from './PullDownArea.js';
+import { SectionSides } from './SectionSides.js';
 import { TimerBar } from './TimerBar.js';
 import { TimerTray } from './TimerTray.js';
 import { TrayHeading } from './TrayHeading.js';
 import { TrayRowFrame } from './TrayRowFrame.js';
-import { trayRowPadOf } from './trayRowPad.js';
 import { TrayRows } from './TrayRows.js';
 
 /** The room the section is drawn in. */
@@ -207,6 +209,17 @@ function rowElement(
 const closeBleedOf = ({ width, scale }: CookingRoom): number =>
     isNarrowPage(width, scale) ? Math.max(0, snugButtonHeight(scale, 'mdSnug') - 48) / 2 : 0;
 
+/** The row of the heading and Close. */
+function headingRow({ view, copy, close }: TimerSectionModel, room: CookingRoom): ReactElement | null {
+    return view.kind === 'open' ? (
+        <TrayHeading
+            heading={view.heading}
+            close={{ label: copy.section.tray.close, onPress: close }}
+            closeBleed={closeBleedOf(room)}
+        />
+    ) : null;
+}
+
 /**
  * The heading of the open section. Where `sectionLayoutOf` puts it beside Back and Next step, the screen draws it there.
  *
@@ -215,16 +228,9 @@ const closeBleedOf = ({ width, scale }: CookingRoom): number =>
  * @returns The heading, or nothing while the section is closed. Pure.
  */
 export function trayHeadingElement(model: TimerSectionModel, { room }: SectionRoom): ReactElement | null {
-    const { view, copy } = model;
+    const row = headingRow(model, room);
 
-    return view.kind === 'open' ? (
-        <TrayHeading
-            heading={view.heading}
-            close={{ label: copy.section.tray.close, onPress: model.close }}
-            closeBleed={closeBleedOf(room)}
-            side={frameEdges(room).section.side}
-        />
-    ) : null;
+    return row === null ? null : <PullDownArea onPull={model.close}>{row}</PullDownArea>;
 }
 
 /**
@@ -241,24 +247,29 @@ export function timerSectionElement(model: TimerSectionModel, space: SectionRoom
         return barElement(model, space);
     }
 
-    const { buttons, heading } = sectionLayoutOf(view.rows, copy, {
-        room: space.room,
-        width: pageLayout(space.room).openSectionWidth,
-    });
+    const { buttons, heading } = sectionLayoutOf(view.rows, copy, space.room);
+    const { start, end, strip, bar } = frameEdges(space.room).openSection;
     const narrowest = isNarrowestPage(space.room.width, space.room.scale);
-    const tight = narrowest || isNarrowSideways(space.room);
 
     return (
         <TimerTray onClose={model.close}>
-            {heading === 'ownRow' ? trayHeadingElement(model, space) : null}
+            <PullDownArea onPull={model.close}>
+                <OpenStrip strip={strip} bar={bar} />
+                {heading === 'ownRow' ? (
+                    <SectionSides start={start} end={end}>
+                        {headingRow(model, space.room)}
+                    </SectionSides>
+                ) : null}
+            </PullDownArea>
             <TrayRows label={view.heading}>
                 {view.rows.map((row, index) => (
                     // Each row is an area of the scroller of its own, so an amber row is not inside a white one.
                     <ScrollerArea key={row.id} ground={row.kind === 'done' ? 'ringing' : 'paperRaised'}>
                         {row.kind === 'done' && view.rows[index - 1]?.kind === 'done' ? <DoneRowLine /> : null}
                         <TrayRowFrame
-                            side={frameEdges(space.room).section.side}
-                            above={trayRowPadOf(row.kind, view.rows[index - 1]?.kind, tight)}
+                            start={start}
+                            end={end}
+                            above={trayRowPadOf(row.kind, view.rows[index - 1]?.kind, space.room)}
                         >
                             {rowElement(model, row, buttons, { narrowest, wordsInset: doneWordsInsetOf(space.room) })}
                         </TrayRowFrame>

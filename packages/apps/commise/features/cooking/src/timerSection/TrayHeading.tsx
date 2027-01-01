@@ -1,35 +1,25 @@
 import { Button } from '@commise/ui/button';
 import type { FC } from 'react';
 
-import { PAGE_CLASS } from '../page/pageLayout.js';
-import { GrabBar } from './GrabBar.js';
 import type { TrayHeadingProps } from './sectionProps.js';
 import { TIMER_TRAY_HEADING_FOCUS_ID } from './timerFocusIds.js';
 import { useTimerFocus } from './useTimerFocus.js';
-import { useTrayPull } from './useTrayPull.js';
 
 /**
- * The heading of the open section, which can be pulled down to close it.
+ * The row of the open section's heading and Close.
  *
  * @componentKind orchestration
  */
 export const TrayHeading: FC<TrayHeadingProps> = ({ heading, close, closeBleed }) => (
-    <div className={`flex touch-none flex-col pt-[8px] ${PAGE_CLASS.section}`} {...useTrayPull('down', close.onPress)}>
-        <GrabBar fill="lineControl" />
-        <div className="flex min-h-[48px] items-center justify-between gap-[12px]">
-            <h2
-                tabIndex={-1}
-                className="text-card-title text-ink-soft"
-                {...useTimerFocus<HTMLHeadingElement>(TIMER_TRAY_HEADING_FOCUS_ID)}
-            >
-                {heading}
-            </h2>
-            {/* The word ends on the section's edge, so the button's own pad hangs outside it (D201). */}
-            <div className="me-[-12px]" style={{ marginBlock: -closeBleed }}>
-                <Button variant="ghost" size="mdSnug" onPress={close.onPress}>
-                    {close.label}
-                </Button>
-            </div>
+    <div className="flex min-h-[48px] items-center justify-between gap-[12px]">
+        <h2 tabIndex={-1} className="text-card-title text-ink-soft" {...useTimerFocus(TIMER_TRAY_HEADING_FOCUS_ID)}>
+            {heading}
+        </h2>
+        {/* The word ends on the section's edge, so the button's own pad hangs outside it (D201). */}
+        <div className="me-[-12px]" style={{ marginBlock: -closeBleed }}>
+            <Button variant="ghost" size="mdSnug" onPress={close.onPress}>
+                {close.label}
+            </Button>
         </div>
     </div>
 );

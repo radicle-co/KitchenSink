@@ -6,7 +6,7 @@
  */
 import { NO_TIMER, reduceTimer, type TimerState } from '@kitchensink/cooking-core';
 import { makeSectionFocus } from '../__fixtures__/makeSectionFocus.js';
-import { makeEndedAway, makeRunning } from '../__fixtures__/makeSectionTimers.js';
+import { makeEndedAway, makeRunning, makeRinging } from '../__fixtures__/makeSectionTimers.js';
 import { act, cleanup, renderHook } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
@@ -582,6 +582,17 @@ describe('the ends of the hint and of "Stop all"', () => {
 
         expect(drawn.store.getSnapshot().timers).toHaveLength(1);
         expect(drawn.hint.markShown).not.toHaveBeenCalled();
+    });
+
+    it('shows and records no hint for a Start while another timer rings', async () => {
+        const ringing = createTimerStore({ timers: [makeRinging({ id: 'a', recipeId: 'other' })], undo: [] });
+        // A store with a place left, as one with a higher limit has.
+        const drawn = draw({ store: { ...ringing, start: () => 'new' } });
+        await settle();
+        start(drawn);
+
+        expect(drawn.hint.markShown).not.toHaveBeenCalled();
+        expect(drawn.hook.result.current.hint).toBeUndefined();
     });
 
     it('ends a timer that is past its end and has not rung yet', () => {

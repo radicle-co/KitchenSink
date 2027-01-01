@@ -82,9 +82,9 @@ const draw = () => {
         <FocusRequestProvider store={store}>
             <BackInterceptProvider onUnhandled={unhandled}>
                 <TimerTray onClose={onPress}>
-                    <TrayHeading heading="2 timers" close={{ label: 'Close', onPress }} closeBleed={0} side={16} />
+                    <TrayHeading heading="2 timers" close={{ label: 'Close', onPress }} closeBleed={0} />
                     <TrayRows label="2 timers">
-                        <TrayRowFrame above={8} side={16}>
+                        <TrayRowFrame above={8} start={16} end={16}>
                             <Text typeRole="body">A row</Text>
                         </TrayRowFrame>
                     </TrayRows>

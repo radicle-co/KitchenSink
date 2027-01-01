@@ -106,13 +106,13 @@ describe('the space above a row', () => {
         [12, 'pt-[12px]'],
     ] as const)('is %s, with the page’s pads at the sides', (above, pad) => {
         const { container } = render(
-            <TrayRowFrame side={16} above={above}>
+            <TrayRowFrame start={16} end={16} above={above}>
                 <p>row</p>
             </TrayRowFrame>,
         );
 
         expect(container.firstElementChild?.className.split(' ')).toEqual(
-            expect.arrayContaining(['pb-[12px]', pad, ...PAGE_CLASS.section.split(' ')]),
+            expect.arrayContaining(['pb-[12px]', pad, ...PAGE_CLASS.openSection.split(' ')]),
         );
     });
 });

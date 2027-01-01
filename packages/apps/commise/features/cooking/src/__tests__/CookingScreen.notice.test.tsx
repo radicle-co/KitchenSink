@@ -71,7 +71,7 @@ describe.each(NOTICES)('%s', (_name, read, way) => {
 describe('a notice’s one button', () => {
     it('stands where the pair stands on every other page', async () => {
         await open({ kind: 'gone' });
-        const place = screen.getByRole('button', { name: 'Go to Home' }).closest('[data-cooking-foot] > * > *');
+        const place = screen.getByRole('button', { name: 'Go to Home' }).closest('[data-cooking-foot] > * > * > *');
 
         expect(place?.className).toBe(PAGE_CLASS.pair);
         // It fills that place: a growing column, which stretches the button across it.

@@ -148,6 +148,16 @@ describe('the dock in the Yoga engine', () => {
         expect(boxOf(screen.getByRole('navigation')).left).toBe(24);
     });
 
+    it.each([
+        [844, 390, 424, 340],
+        [1280, 800, 640, 512],
+    ])('gives the closed bar its width beside the buttons at %i by %i', (width, height, bar, pair) => {
+        const boxOf = layOutDock({ width, height, fontScale: 1 });
+
+        expect(boxOf(screen.getByTestId('bar-row')).width).toBe(bar);
+        expect(boxOf(screen.getByRole('navigation')).width).toBe(pair);
+    });
+
     it('keeps both buttons whole inside a 320 phone at 125% text', () => {
         const boxOf = layOutDock({ width: 320, height: 568, fontScale: 1.25 });
         const buttons = within(screen.getByRole('navigation')).getAllByRole('button');

@@ -226,10 +226,12 @@ describe('the dock’s room (native)', () => {
     ])('pads and runs as the picture does on %s', (_name, width, height, direction, side) => {
         Object.assign(viewport, { width, height });
         render(<CookingDock ground="paperRaised">x</CookingDock>);
-        const dock = screen.getByTestId('cooking-dock-pads');
+        const body = screen.getByTestId('cooking-dock-pads');
+        // One row, the body has the pads; upright, the foot around the buttons has them.
+        const padded = direction === 'row' ? body : screen.getByTestId('cooking-dock-foot');
 
-        expect(resolvedStyle(dock, 'flexDirection')).toBe(direction);
-        expect(resolvedStyle(dock, 'paddingLeft')).toBe(side);
+        expect(resolvedStyle(body, 'flexDirection')).toBe(direction);
+        expect(resolvedStyle(padded, 'paddingLeft')).toBe(side);
     });
 
     it('keeps the pair in the second column of a desktop dock', () => {

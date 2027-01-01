@@ -23,7 +23,12 @@ export const CookingDockFoot: FC<CookingDockFootProps> = ({ top, children }) => 
     return pageLayout(room).dockIsOneRow ? (
         <>{children}</>
     ) : (
-        <YStack paddingTop={top ?? edges.top} paddingHorizontal={edges.side} paddingBottom={edges.bottom}>
+        <YStack
+            testID="cooking-dock-foot"
+            paddingTop={top ?? edges.top}
+            paddingHorizontal={edges.side}
+            paddingBottom={edges.bottom}
+        >
             {children}
         </YStack>
     );

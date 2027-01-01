@@ -133,7 +133,7 @@ describe('the web classes of the step', () => {
         expect(numberOf(PAGE_CLASS.tickRow, 'ms', window)).toBe(tick);
         expect(has(PAGE_CLASS.noNumber, 'hidden', window)).toBe(number === undefined);
         expect(number === undefined ? undefined : numberOf(PAGE_CLASS.number, 'start', window)).toBe(number);
-        expect(has(PAGE_CLASS.dock, 'flex-row', window) || has(PAGE_CLASS.dock, 'grid', window)).toBe(oneRow);
+        expect(has(PAGE_CLASS.dockBody, 'flex-row', window) || has(PAGE_CLASS.dockBody, 'grid', window)).toBe(oneRow);
     });
 
     it.each([
@@ -195,7 +195,9 @@ const FRAME = [
 describe('the web classes of the frame', () => {
     it.each(FRAME)('pad %s', (_name, width, height, scale, top, side, dockTop, dockSide, dockBottom) => {
         const window = { width, height, scale };
-        const { header, dock, end } = PAGE_CLASS;
+        const { header, dockBody, dockFoot, end } = PAGE_CLASS;
+        // One row, the body has the pads; else the foot around the buttons has them.
+        const dock = has(dockBody, 'flex-row', window) || has(dockBody, 'grid', window) ? dockBody : dockFoot;
 
         expect([pad(header, 't', window), pad(header, 's', window)]).toEqual([top, side]);
         expect([pad(dock, 't', window), pad(dock, 's', window), pad(dock, 'b', window)]).toEqual([
@@ -244,9 +246,9 @@ describe('the web classes of the body', () => {
 describe('the web classes of a short desktop window', () => {
     it('keep the desktop’s column gap, and let the pair shrink into its column', () => {
         const window = { width: 1280, height: 400, scale: 1 };
-        const rankOf = (utility: string) => winnerOf(PAGE_CLASS.dock, utility, window)?.rank ?? -1;
+        const rankOf = (utility: string) => winnerOf(PAGE_CLASS.dockBody, utility, window)?.rank ?? -1;
 
-        expect(numberOf(PAGE_CLASS.dock, 'gap-x', window)).toBe(64);
+        expect(numberOf(PAGE_CLASS.dockBody, 'gap-x', window)).toBe(64);
         expect(rankOf('gap-x')).toBeGreaterThan(rankOf('gap'));
         expect(valueOf(PAGE_CLASS.pair, 'min-w', window)).toBe('0');
     });

@@ -126,9 +126,7 @@ export const PAGE_CLASS = {
     previous: 'pe-[32px] ps-[80px]',
     /** The header: its edges are the step's. On a desktop it stands in the recipe's column. */
     header: 'px-[16px] pt-[16px] [@media(max-width:15rem)]:pt-[8px] [@media(min-width:640px)_and_(min-height:416.02px)]:px-[max(24px,50%-320px)] [@media(min-width:640px)_and_(min-height:416.02px)]:pt-[24px] [@media(min-width:640px)_and_(max-height:416px)]:px-[24px] [@media(min-width:640px)_and_(min-width:40rem)_and_(max-height:416px)]:pt-[12px] min-[1024px]:min-[62rem]:w-full min-[1024px]:min-[62rem]:max-w-[704px] min-[1024px]:min-[62rem]:px-[32px]! min-[1024px]:min-[62rem]:pt-[24px]!',
-    /** The dock: its direction and edges. */
-    dock: 'flex flex-col gap-[16px] p-[16px] [@media(min-width:640px)_and_(min-height:416.02px)]:px-[max(24px,50%-320px)] [@media(min-width:640px)_and_(max-height:416px)]:flex-row [@media(min-width:640px)_and_(max-height:416px)]:items-center [@media(min-width:640px)_and_(max-height:416px)]:gap-[32px] [@media(min-width:640px)_and_(max-height:416px)]:px-[24px] [@media(min-width:640px)_and_(max-height:416px)]:pt-[24px] [@media(min-width:640px)_and_(max-height:416px)]:pb-[12px] min-[1024px]:min-[62rem]:grid min-[1024px]:min-[62rem]:grid-cols-[640px_1fr] min-[1024px]:min-[62rem]:items-center min-[1024px]:min-[62rem]:gap-x-[64px]! min-[1024px]:min-[62rem]:px-[32px]! min-[1024px]:min-[62rem]:py-[24px]!',
-    /** The dock with a timer section: upright it has no pads of its own; one row, it is the dock of `dock`. */
+    /** The dock: upright it has no pads of its own; as one row it has the row's direction and pads. */
     dockBody:
         'flex min-h-0 flex-col [@media(min-width:640px)_and_(max-height:416px)]:flex-row [@media(min-width:640px)_and_(max-height:416px)]:items-center [@media(min-width:640px)_and_(max-height:416px)]:gap-[32px] [@media(min-width:640px)_and_(max-height:416px)]:px-[24px] [@media(min-width:640px)_and_(max-height:416px)]:pt-[24px] [@media(min-width:640px)_and_(max-height:416px)]:pb-[12px] min-[1024px]:min-[62rem]:grid min-[1024px]:min-[62rem]:grid-cols-[640px_1fr] min-[1024px]:min-[62rem]:items-center min-[1024px]:min-[62rem]:gap-x-[64px]! min-[1024px]:min-[62rem]:px-[32px]! min-[1024px]:min-[62rem]:py-[24px]!',
     /** The place of the buttons in it: the dock's pads upright, and no box where the dock is one row. */
@@ -312,7 +310,7 @@ export interface FrameEdges {
 const ONE_ROW_SECTION = { side: 0, above: 0, under: 0, corner: 0 } as const;
 
 /**
- * The frame's pads for a room, the native side of `PAGE_CLASS.header`, `.dock` and `.end`.
+ * The frame's pads for a room, the native side of `PAGE_CLASS.header`, `.dockBody`, `.dockFoot` and `.end`.
  *
  * @param room - The window less its safe areas, and the cook's text size.
  * @returns What the header and the dock pad by. Pure.

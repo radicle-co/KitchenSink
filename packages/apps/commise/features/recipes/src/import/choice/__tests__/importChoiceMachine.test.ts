@@ -451,3 +451,16 @@ describe('share again', () => {
         expect(local).toEqual({ ...makeLocal(), shared: true });
     });
 });
+
+describe('how a visit ends', () => {
+    const leftFor = { type: 'leftFor', recipeId: RECIPE_ID } as const;
+    const published = { type: 'published', recipeId: RECIPE_ID, replayed: false } as const;
+
+    it.each<[string, readonly ImportChoiceEvent[], string]>([
+        ['published after leaving for her recipe', [leftFor, published], 'done'],
+        ['left for her recipe after publishing', [published, leftFor], 'saved'],
+        ['discarded after publishing', [published, { type: 'discarded' }], 'gone'],
+    ])('is the later one: %s', (_name, events, page) => {
+        expect(kind(screenOf(makeItemFacts(), apply(events)))).toBe(page);
+    });
+});

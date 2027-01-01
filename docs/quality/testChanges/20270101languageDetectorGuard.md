@@ -7,15 +7,6 @@ TEST-CHANGE: `packages/tools/repoGuards/__tests__/plannedTransitionsImporters.te
 - coverage: this file, and the new `languageDetectorImporters.test.ts`, which uses the same predicate.
 - reviewer: qse
 
-## A bulk create names its channel
-
-TEST-CHANGE: `packages/services/recipe-service/__tests__/integration/publicVersion/answersOfToday.integration.test.ts` blob=eba23031e90eb6ee2de92c3661d22f2d4cfd730a
-
-- kind: assertionEdit
-- reason: a bulk create names its channel, so the expected call has `bulk` as its third argument.
-- coverage: this file, stricter than before.
-- reviewer: qse
-
 ## The dependency list of recipe-core
 
 TEST-CHANGE: `packages/services/recipe-service/contract/__tests__/contract.test.ts` blob=5fe3d19ae52f9e2f18520dc1f962dd8f9d342b10

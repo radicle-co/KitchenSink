@@ -94,18 +94,18 @@ the same fact).
 
 ## Where the engine lives (FR-045)
 
-| Part                                                                                       | Location                                                                  |
-| ------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------- |
-| Fact sheet (digits, fractions and unit symbols only, no word lexicons)                     | `packages/shared/recipe-core/src/stepWriting/factsSheet.ts`               |
-| Prompt builder + pinned system prompt                                                      | `…/stepWriting/stepPrompt.ts`                                             |
-| Answer parser (zod, data only)                                                             | `…/stepWriting/stepAnswer.ts`                                             |
-| Two-way fact check                                                                         | `…/stepWriting/factCheck.ts`                                              |
-| Hashed fingerprint and the shingle measure (each consumer owns its threshold)              | `packages/shared/wording-fingerprint/src/wordShingles.ts` (020 reuses it) |
-| Content digest                                                                             | `…/stepWriting/contentDigest.ts` (pure; used by service and worker)       |
-| Engine `rewriteSteps` (sheet, source steps, writer, wording, time reader) → three outcomes | `…/stepWriting/rewriteSteps.ts`                                           |
-| Bedrock writer adapter                                                                     | `packages/services/recipe-workers/src/stepWriting/gatedStepWriter.ts`     |
-| Worker handler                                                                             | `packages/services/recipe-workers/src/handlers/rewrittenStepsWorker.ts`   |
-| API, tables, eligibility, apply                                                            | `packages/services/recipe-service/src/recipes/rewrittenSteps/`            |
+| Part                                                                                                 | Location                                                                  |
+| ---------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------- |
+| Fact sheet (digits, fractions and unit symbols only, no word lexicons)                               | `packages/shared/recipe-core/src/stepWriting/factsSheet.ts`               |
+| Prompt builder + pinned system prompt                                                                | `…/stepWriting/stepPrompt.ts`                                             |
+| Answer parser (zod, data only)                                                                       | `…/stepWriting/stepAnswer.ts`                                             |
+| Two-way fact check                                                                                   | `…/stepWriting/factCheck.ts`                                              |
+| Hashed fingerprint and the shingle measure (each consumer owns its threshold)                        | `packages/shared/wording-fingerprint/src/wordShingles.ts` (020 reuses it) |
+| Content digest                                                                                       | `…/stepWriting/contentDigest.ts` (pure; used by service and worker)       |
+| Engine `rewriteSteps` (sheet, source steps, writer, wording, time reader, detector) → three outcomes | `…/stepWriting/rewriteSteps.ts`                                           |
+| Bedrock writer adapter                                                                               | `packages/services/recipe-workers/src/stepWriting/gatedStepWriter.ts`     |
+| Worker handler                                                                                       | `packages/services/recipe-workers/src/handlers/rewrittenStepsWorker.ts`   |
+| API, tables, eligibility, apply                                                                      | `packages/services/recipe-service/src/recipes/rewrittenSteps/`            |
 
 The fact sheet reads every number that a step writes in digits or as a fraction, with its unit symbol, through one
 grammar of its own (`digitMeasuresOf`). The value of each number comes from `amountAt` in

@@ -1,8 +1,8 @@
 /**
  * The language detector loads hundreds of megabytes of data, so its reach is held to two lines: only
- * `sentenceDetector.ts` imports the `eld` library, and nothing but tests imports `sentenceDetector.ts`, inside
- * recipe-core too (a module of recipe-core that an app bundles would carry the library with it). A service that comes to
- * need the detector is added to the allowed importers here.
+ * `sentenceDetector.ts` imports the `eld` library, and nothing but tests and the named importers below imports
+ * `sentenceDetector.ts`, inside recipe-core too (a module of recipe-core that an app bundles would carry the library
+ * with it). A service that comes to need the detector is added to the named importers here.
  *
  * ## Mutation evidence
  *
@@ -22,6 +22,9 @@ const DETECTOR = {
     module: 'packages/shared/recipe-core/src/stepWriting/sentenceDetector',
 };
 
+/** The files outside tests that may import the detector. The judge of the model test is a script, in no bundle. */
+const NAMED_IMPORTERS = ['packages/clients/bedrock/scripts/bakeOff/judge.ts'];
+
 const isTestFile = (file: string): boolean => isUnitTestFile(file) || file.includes('/tests/');
 
 const importsEld = (file: string, text: string): boolean =>
@@ -38,10 +41,10 @@ describe('the language detector', () => {
         expect(sources().filter((file) => importsEld(file, textOf(file)))).toEqual([`${DETECTOR.module}.ts`]);
     });
 
-    it('is imported by tests only', () => {
+    it('is imported by tests and the named importers only', () => {
         const importers = sources().filter((file) => importsModule(file, textOf(file), DETECTOR));
 
-        expect(importers.filter((file) => !isTestFile(file))).toEqual([]);
-        expect(importers.length).toBeGreaterThan(0);
+        expect(importers.filter((file) => !isTestFile(file))).toEqual(NAMED_IMPORTERS);
+        expect(importers.filter(isTestFile)).not.toHaveLength(0);
     });
 });

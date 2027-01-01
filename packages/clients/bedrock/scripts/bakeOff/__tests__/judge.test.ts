@@ -35,6 +35,8 @@ describe('prepareRecipe', () => {
             kind: 'unusable',
             why: 'language',
         });
+        // A language that the detector does not list: the engine would throw only after the answers were paid.
+        expect(prepareRecipe({ language: 'gl', steps: SOURCE }, [])).toEqual({ kind: 'unusable', why: 'language' });
         expect(prepareRecipe({ language: 'en', steps: Array<string>(61).fill('Stir.') }, [])).toEqual({
             kind: 'unusable',
             why: 'tooLarge',
@@ -46,6 +48,15 @@ describe('judgeAnswer', () => {
     it('shows an answer in other words, and refuses the source given back', async () => {
         expect(await verdictOf(OWN_WORDS)).toBe('shown');
         expect(await verdictOf(SOURCE)).toBe('wording');
+    });
+
+    it('calls an answer in another language unreadable, though it keeps every fact', async () => {
+        const spanish = [
+            'Calienta 2 cups water en una olla grande hasta que hierva con fuerza.',
+            'Deja que todo se cocine despacio en la cocina durante 10 minutes.',
+        ];
+
+        expect(await verdictOf(spanish)).toBe('unreadable');
     });
 
     it('names the fact that was lost and added', async () => {

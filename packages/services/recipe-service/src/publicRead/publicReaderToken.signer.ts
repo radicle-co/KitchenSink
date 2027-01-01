@@ -13,11 +13,8 @@ import { createPrivateKey, type KeyObject } from 'node:crypto';
 import { Logger } from '@nestjs/common';
 import { SignJWT } from 'jose';
 
-import {
-    PUBLIC_READER_TOKEN_ALG,
-    buildPublicReaderClaims,
-    publicReaderPrivateJwkSchema,
-} from '@kitchensink/recipe-core';
+import { publicReaderPrivateJwkSchema } from '@kitchensink/recipe-core/public-reader-key';
+import { PUBLIC_READER_TOKEN_ALG, buildPublicReaderClaims } from '@kitchensink/recipe-core/public-reader-token';
 
 /** The imported key and the id that food-service finds its public half by. */
 interface SigningKey {

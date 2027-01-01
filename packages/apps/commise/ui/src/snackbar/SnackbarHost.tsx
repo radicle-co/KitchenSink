@@ -17,6 +17,9 @@
  * A `subject` (the signed-in user id, `null` signed out, `undefined` while loading) closes the snackbar showing when it
  * changes from a known one, so a snackbar that names a recipe never shows to the next person.
  *
+ * The page makes room for that bar, and a focused control under it is scrolled into view (`useSnackbarRoom`, WCAG
+ * 2.4.11).
+ *
  * It also publishes the showing snackbar's measured height (`SnackbarClearanceContext`), so the floating create button
  * rises above the bar, which is full width below `nav`, instead of sitting under it.
  *
@@ -49,6 +52,7 @@ import {
 } from './snackbarOutlets.js';
 import { UndoSnackbar } from './UndoSnackbar.js';
 import { useSnackbarQueue } from './useSnackbarQueue.js';
+import { useSnackbarRoom } from './useSnackbarRoom.js';
 
 /** Nothing holds a snackbar on the web, where the outlet never measures. */
 const NO_HOLD = (): void => undefined;
@@ -92,6 +96,8 @@ export const SnackbarHost: FC<SnackbarHostProps> = ({ children, label, subject }
         };
     }, []);
     const top = topOutlet(outlets);
+    // The page makes room only for a bar it draws itself: an open window's outlet takes it.
+    useSnackbarRoom(region, current === null || top !== undefined ? 0 : regionHeight, bottom, left, right);
     const actionProps =
         action === undefined || current === null
             ? {}

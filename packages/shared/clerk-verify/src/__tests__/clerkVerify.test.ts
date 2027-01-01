@@ -231,6 +231,7 @@ describe('verifyClerkToken', () => {
             expect([...(await verifyClerkToken('tok', CONFIG)).scopes].sort()).toStrictEqual([
                 'admin:users',
                 'food:admin',
+                'recipes:import:paste',
                 'recipes:import:public',
                 'recipes:mappings:global',
                 'recipes:parses:global',
@@ -250,6 +251,7 @@ describe('verifyClerkToken', () => {
             expect([...scopes].sort()).toStrictEqual([
                 'admin:users',
                 'food:admin',
+                'recipes:import:paste',
                 'recipes:import:public',
                 'recipes:mappings:global',
                 'recipes:parses:global',

@@ -1,8 +1,8 @@
 /**
- * @module @commise/ui/line-fit — how a cooking line is drawn so that no word is cut or broken unmarked (CL-651). A line
- * whose longest word is wider than its row drops from `readingLarge` to `readingBody`, never lower; a word too wide even
- * there gets break points. Separately, a row drops its hanging indent when the column beside the box is narrow
- * or does not hold the line's widest word.
+ * @module @commise/ui/line-fit — how a cooking line is drawn so that no word is cut or broken unmarked (CL-651). A
+ * `readingLarge` line whose longest word is wider than its row drops to `readingBody`, never lower; every other role
+ * keeps its size. A word too wide for the size it is drawn at gets break points. Separately, a row drops its hanging
+ * indent when the column beside the box is narrow or does not hold the line's widest word.
  *
  * Pure: a width in and a role out, so no screen measures after layout.
  *
@@ -13,12 +13,16 @@ import { grownScale } from '../text/scaledType.js';
 import { typeRole } from '../tokens/typography.js';
 import { AFTER_DASH, BREAKS, SOFT_HYPHEN, ZERO_WIDTH_SPACE } from './breaks.js';
 import { softHyphenate } from './softHyphenate.js';
-import { widestWordEm, wordWidthEm } from './wordWidth.js';
+import { widestWordEm, wordWidthEm, type LabelFace } from './wordWidth.js';
 
 export { ZERO_WIDTH_SPACE };
 
 /** The roles a cooking line is set in. */
-export type LineRole = 'readingLarge' | 'readingBody';
+export type LineRole = 'readingLarge' | 'readingBody' | 'stepText' | 'body' | 'meta';
+
+/** The face a role's words are measured in: the display roles are Manrope, the reading roles Inter Regular. */
+export const lineFaceOf = (role: LineRole): LabelFace =>
+    typeRole[role].face === 'display' ? 'manropeSemibold' : 'interRegular';
 
 /** The fewest em of its own size the column beside the box holds before the row gives up its hanging indent. */
 export const HANGING_INDENT_MIN_EM = 8;
@@ -44,15 +48,18 @@ export function fitLine(
     role: LineRole,
     scale: number,
 ): { readonly typeRole: LineRole; readonly text: string } {
-    const fits = (word: string, size: number): boolean => wordWidthEm(word) * size <= rowWidth;
-    const fitted = widestWordEm(text) * sizeOf(role, scale) <= rowWidth ? role : 'readingBody';
+    const face = lineFaceOf(role);
+    const fits = (word: string, size: number): boolean => wordWidthEm(word, face) * size <= rowWidth;
+    // Only `readingLarge` has a smaller role to step to. Every other line keeps its size and breaks.
+    const stepsDown = role === 'readingLarge' && widestWordEm(text, face) * sizeOf(role, scale) > rowWidth;
+    const fitted = stepsDown ? 'readingBody' : role;
     const size = sizeOf(fitted, scale);
 
     return {
         typeRole: fitted,
         text: text
             .split(BREAKS)
-            .map((word) => (fits(word, size) ? word : softHyphenate(word, rowWidth / size)))
+            .map((word) => (fits(word, size) ? word : softHyphenate(word, rowWidth / size, face)))
             .join('')
             .replace(AFTER_DASH, ZERO_WIDTH_SPACE),
     };
@@ -101,7 +108,8 @@ export function fitRow(
     const fitted = fitLine(text, rowWidth, role, scale);
     const size = sizeOf(fitted.typeRole, scale);
     const hanging =
-        keepsHangingIndent(columnOf(role), role, scale) && widestWordEm(text) * size <= columnOf(fitted.typeRole);
+        keepsHangingIndent(columnOf(role), role, scale) &&
+        widestWordEm(text, lineFaceOf(role)) * size <= columnOf(fitted.typeRole);
 
     return { hanging, ...fitted };
 }

@@ -30,10 +30,10 @@ import type { FC, FocusEvent, KeyboardEvent } from 'react';
 
 import { Icon } from '../icon/Icon.js';
 import type { HorizontalScrollerProps, ScrollerSnap } from './props.js';
-import { scrollBehaviorOf } from './scrollBehavior.js';
 import { itemStepOf, scrollHintOf } from './scrollHint.js';
 import { useScrollHint } from './useScrollHint.js';
 import { FOCUS_RING_CLASS } from '../focusRing/focusRingClass.js';
+import { scrollBehaviorOf } from '../motion/scrollBehaviorOf.js';
 
 const NO_SNAP: ScrollerSnap = { kind: 'none' };
 

@@ -14,6 +14,14 @@
             "types": "./dist/recipeDatabaseName.d.ts",
             "default": "./dist/recipeDatabaseName.js"
         },
+        "./public-reader-key": {
+            "types": "./dist/publicReaderKey.d.ts",
+            "default": "./dist/publicReaderKey.js"
+        },
+        "./public-reader-token": {
+            "types": "./dist/publicReaderToken.d.ts",
+            "default": "./dist/publicReaderToken.js"
+        },
         "./source-event-names": {
             "types": "./dist/sourceEventNames.d.ts",
             "default": "./dist/sourceEventNames.js"

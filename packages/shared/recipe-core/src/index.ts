@@ -206,15 +206,6 @@ export type {
     ServiceErasureJwtClaims,
     ServiceErasureTokenClaims,
 } from './serviceErasureToken.js';
-export {
-    PUBLIC_READER_TOKEN_ALG,
-    PUBLIC_READER_TOKEN_AUDIENCE,
-    PUBLIC_READER_TOKEN_ISSUER,
-    PUBLIC_READER_TOKEN_SUBJECT,
-    buildPublicReaderClaims,
-} from './publicReaderToken.js';
-export type { PublicReaderClaims } from './publicReaderToken.js';
-export { publicReaderPrivateJwkSchema } from './publicReaderKey.js';
 export { cdnPrefixInvalidationPath, cdnPathForKey } from './cdnInvalidation.js';
 export type { CdnInvalidationPort } from './cdnInvalidation.js';
 export {
@@ -238,6 +229,8 @@ export { canClone, canRate, isOwner } from './recipeAccessPolicy.js';
 export { sourceConflictOf } from './sourceConflict.js';
 export type { SourceConflictInput, SourceEvidenceFacts } from './sourceConflict.js';
 export { fromPersonOf } from './fromPerson.js';
+export { PASTE_IMPORT_MODES, PASTE_IMPORT_SCOPE, pasteImportAllowed } from './pasteImport.js';
+export type { PasteImportMode } from './pasteImport.js';
 export { statementRequiredOf } from './statementRequired.js';
 export type { StatementRequiredInput } from './statementRequired.js';
 export {

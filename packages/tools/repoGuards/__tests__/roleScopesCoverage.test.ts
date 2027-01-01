@@ -12,7 +12,7 @@
  * - a new scope a service starts checking that superuser or admin lacks fails (the role would silently lose a power);
  * - a scope either carries that no service checks fails (a grant with no meaning, or a renamed literal left behind).
  *
- * ## The shapes a scope check takes (read from the TypeScript AST of every non-test service source)
+ * ## The shapes a scope check takes (read from the TypeScript AST of every non-test service and recipe-core source)
  *
  * - a string argument to `RequireScopes(...)`;
  * - a `const` whose name ends in `_SCOPE` and whose initializer is a string literal;
@@ -73,9 +73,9 @@ function checkedScopes(source: SourceFile): readonly string[] {
     return found;
 }
 
-/** Every scope literal the services' production sources check. */
+/** Every scope literal the services' production sources check, a rule they share through recipe-core included. */
 function discoveredScopes(): ReadonlySet<string> {
-    const files = presentFiles(['packages/services/*/src/**/*.ts']).filter(
+    const files = presentFiles(['packages/services/*/src/**/*.ts', 'packages/shared/recipe-core/src/*.ts']).filter(
         (file) => !isTestFile(file) && !isInfraFile(file),
     );
 

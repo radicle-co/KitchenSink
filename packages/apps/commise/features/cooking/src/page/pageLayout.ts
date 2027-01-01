@@ -7,7 +7,7 @@
 import { gapFor } from '@commise/ui/gap';
 import { typeRole } from '@commise/ui/typography';
 
-import { hasAsideColumn, isSideways, type CookingRoom } from '../room/cookingRoom.js';
+import { hasAsideColumn, isNarrowSideways, isSideways, type CookingRoom } from '../room/cookingRoom.js';
 import { isNarrowPage } from '../timerSection/narrowPage.js';
 
 /** Sideways, the coming steps stand beside the step, and the step number shows, from this many em of the text. */
@@ -34,8 +34,11 @@ const FLOWS_FROM_PX = 640;
 /** The room of Back and Next step where they share a sideways dock row. */
 export const SIDEWAYS_DOCK_PX = 340;
 
+/** A sideways dock's side edge. */
+const SIDEWAYS_EDGE = 24;
+
 /** What stands beside a sideways section: both edges, the gap, and those two buttons. */
-const SIDEWAYS_REST = 48 + 32 + SIDEWAYS_DOCK_PX;
+const SIDEWAYS_REST = 2 * SIDEWAYS_EDGE + 32 + SIDEWAYS_DOCK_PX;
 
 /** A phone's two side edges, and a tablet's at their narrowest. */
 const EDGES = { phone: 2 * 16, tablet: 2 * 24 } as const;
@@ -88,6 +91,21 @@ const COMING_SHARE = 0.38;
  * written whole.
  */
 export const PAGE_CLASS = {
+    /** The side pads of the timer section, which reaches the dock's edge: the dock's sides, and none where it is one row. */
+    section:
+        'px-[16px] [@media(min-width:640px)_and_(min-height:416.02px)]:px-[max(24px,50%-320px)] [@media(min-width:640px)_and_(max-height:416px)]:px-0 min-[1024px]:min-[62rem]:px-0!',
+    /** The side pads of the open section, which owns its whole top and both sides. */
+    openSection:
+        'ps-[16px] pe-[16px] [@media(min-width:640px)_and_(min-height:416.02px)]:ps-[max(24px,50%-320px)] [@media(min-width:640px)_and_(min-height:416.02px)]:pe-[max(24px,50%-320px)] [@media(min-width:640px)_and_(max-height:416px)]:ps-[24px] [@media(min-width:640px)_and_(max-height:416px)_and_(min-width:52rem)]:pe-0 [@media(min-width:640px)_and_(max-height:416px)_and_(max-width:51.99rem)]:pe-[24px] min-[1024px]:min-[62rem]:ps-[32px]! min-[1024px]:min-[62rem]:pe-0!',
+    /** The strip on top of the open section, and where its grab bar starts in it. */
+    openStrip:
+        'flex shrink-0 flex-col items-center h-[12px] pt-[8px] [@media(min-width:640px)_and_(max-height:416px)_and_(min-width:52rem)]:h-[8px] [@media(min-width:640px)_and_(max-height:416px)_and_(max-width:51.99rem)]:h-[16px] [@media(min-width:640px)_and_(max-height:416px)_and_(max-width:51.99rem)]:pt-[6px] min-[1024px]:min-[62rem]:h-[12px]! min-[1024px]:min-[62rem]:pt-[8px]!',
+    /** The pad above the closed bar: none where the dock is one row, which pads itself. */
+    barAbove: 'pt-[8px] [@media(min-width:640px)_and_(max-height:416px)]:pt-0 min-[1024px]:min-[62rem]:pt-0!',
+    /** The amber under the closed bar, likewise. */
+    barUnder: 'pb-[12px] [@media(min-width:640px)_and_(max-height:416px)]:pb-0 min-[1024px]:min-[62rem]:pb-0!',
+    /** The grab bar of a one-row dock: out of the flow, 16 above the bar. */
+    grip: '[@media(min-width:640px)_and_(max-height:416px)]:absolute [@media(min-width:640px)_and_(max-height:416px)]:inset-x-0 [@media(min-width:640px)_and_(max-height:416px)]:-top-[16px] min-[1024px]:min-[62rem]:absolute min-[1024px]:min-[62rem]:inset-x-0 min-[1024px]:min-[62rem]:-top-[16px]',
     /** Hides the step number. */
     noNumber:
         '[@media(max-width:15rem)]:hidden [@media(min-width:640px)_and_(max-height:416px)_and_(max-width:39.99rem)]:hidden',
@@ -149,6 +167,8 @@ export const pageClass = (stepCount: number): Readonly<Record<keyof typeof PAGE_
 export interface PageLayout {
     /** The width of the timer section, in px. */
     readonly sectionWidth: number;
+    /** The width of the open section: the whole page where a narrow sideways one gives it that (spec 17). */
+    readonly openSectionWidth: number;
     /** The section stands beside Back and Next step. */
     readonly dockIsOneRow: boolean;
     /** The coming steps stand beside the step. */
@@ -175,8 +195,11 @@ export function pageLayout({ width, height, scale }: CookingRoom, stepCount = 1)
     const comingFlowsOn = !sideways && width >= FLOWS_FROM_PX;
     const column = Math.min(COLUMN_PX, width - (comingFlowsOn ? EDGES.tablet : EDGES.phone));
 
+    const sectionWidth = sideways ? width - SIDEWAYS_REST : column;
+
     return {
-        sectionWidth: sideways ? width - SIDEWAYS_REST : column,
+        sectionWidth,
+        openSectionWidth: isNarrowSideways(room) ? width - 2 * SIDEWAYS_EDGE : sectionWidth,
         dockIsOneRow: sideways || hasAside,
         comingBeside: sideways && wideForText,
         hasAside,
@@ -235,7 +258,24 @@ export function pageEdges(room: CookingRoom, stepCount = 1): PageEdges {
 export interface FrameEdges {
     readonly header: { readonly top: number; readonly side: number };
     readonly dock: { readonly top: number; readonly side: number; readonly bottom: number; readonly gap: number };
+    /** The closed timer bar's pads and top corners (`PAGE_CLASS.section`, `.barAbove` and `.barUnder`). */
+    readonly section: {
+        readonly side: number;
+        readonly above: number;
+        readonly under: number;
+        readonly corner: number;
+    };
+    /** The open timer section's sides, and its top strip with the grab bar's place in it. */
+    readonly openSection: {
+        readonly start: number;
+        readonly end: number;
+        readonly strip: number;
+        readonly bar: number;
+    };
 }
+
+/** Where the dock is one row it pads itself, and the section adds nothing. */
+const ONE_ROW_SECTION = { side: 0, above: 0, under: 0, corner: 0 } as const;
 
 /**
  * The frame's pads for a room, the native side of `PAGE_CLASS.header`, `.dock` and `.end`.
@@ -247,14 +287,26 @@ export function frameEdges(room: CookingRoom): FrameEdges {
     const { hasAside, dockIsOneRow, comingFlowsOn } = pageLayout(room);
 
     if (hasAside) {
-        return { header: { top: 24, side: 32 }, dock: { top: 24, side: 32, bottom: 24, gap: 64 } };
+        return {
+            header: { top: 24, side: 32 },
+            dock: { top: 24, side: 32, bottom: 24, gap: 64 },
+            section: ONE_ROW_SECTION,
+            openSection: { start: 32, end: 0, strip: 12, bar: 8 },
+        };
     }
 
     if (dockIsOneRow) {
         // 12 over the header only from 640 px of the cook's text: narrower, it pads as a phone does.
         const top = room.width >= 640 * room.scale ? 12 : 16;
 
-        return { header: { top, side: 24 }, dock: { top: 24, side: 24, bottom: 12, gap: 32 } };
+        return {
+            header: { top, side: 24 },
+            dock: { top: 24, side: 24, bottom: 12, gap: 32 },
+            section: ONE_ROW_SECTION,
+            openSection: isNarrowSideways(room)
+                ? { start: 24, end: 24, strip: 16, bar: 6 }
+                : { start: 24, end: 0, strip: 8, bar: 8 },
+        };
     }
 
     // A tablet's column stands in the middle, at least a tablet's side from each edge.
@@ -265,6 +317,8 @@ export function frameEdges(room: CookingRoom): FrameEdges {
     return {
         header: { top: comingFlowsOn ? 24 : uprightTop, side },
         dock: { top: 16, side, bottom: 16, gap: 16 },
+        section: { side, above: 8, under: 12, corner: 24 },
+        openSection: { start: side, end: side, strip: 12, bar: 8 },
     };
 }
 

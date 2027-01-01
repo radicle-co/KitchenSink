@@ -47,6 +47,8 @@ describe('typeRole — the §1.5 table', () => {
             timerFigure: { face: 'display', size: 28, weight: 'semibold', lineHeight: 36, figure: true },
             timerName: { face: 'display', size: 18, weight: 'semibold', lineHeight: 24 },
             stepLabel: { face: 'display', size: 14, weight: 'semibold', lineHeight: 20 },
+            timerNameNarrow: { face: 'display', size: 16, weight: 'semibold', lineHeight: 24 },
+            bodyStrong: { face: 'body', size: 16, weight: 'semibold', lineHeight: 24 },
         });
     });
 
@@ -159,6 +161,8 @@ describe('webTypeRoles — the --text-{role} projection', () => {
                 'timer-figure',
                 'timer-name',
                 'step-label',
+                'timer-name-narrow',
+                'body-strong',
             ].sort(),
         );
     });

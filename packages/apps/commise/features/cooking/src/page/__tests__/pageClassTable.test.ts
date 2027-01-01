@@ -274,3 +274,47 @@ describe('the parts one band alone shows', () => {
         expect(shown(PAGE_CLASS.phoneOnlyAside, window)).toBe(!desktop);
     });
 });
+
+describe('the closed timer bar', () => {
+    it.each([
+        ['a phone upright', 390, 844, '8px', '12px', undefined],
+        ['a phone sideways', 844, 390, '0', '0', '-16px'],
+        ['a desktop', 1280, 800, '0', '0', '-16px'],
+    ] as const)('stands as the dock of %s draws it', (_name, width, height, above, under, gripTop) => {
+        const window = { width, height, scale: 1 };
+
+        expect(valueOf(PAGE_CLASS.barAbove, 'pt', window)).toBe(above);
+        expect(valueOf(PAGE_CLASS.barUnder, 'pb', window)).toBe(under);
+        expect(valueOf(PAGE_CLASS.grip, 'top', window)).toBe(gripTop);
+    });
+});
+
+describe('the side pads of the timer section', () => {
+    it.each([
+        ['a phone upright', 390, 844, 16],
+        ['a tablet upright', 820, 1180, 90],
+        ['a phone sideways', 844, 390, 0],
+        ['a desktop', 1280, 800, 0],
+    ] as const)('are those of %s', (_name, width, height, side) => {
+        const window = { width, height, scale: 1 };
+
+        expect([pad(PAGE_CLASS.section, 's', window), pad(PAGE_CLASS.section, 'e', window)]).toEqual([side, side]);
+    });
+});
+
+describe('the open timer section', () => {
+    it.each([
+        ['a phone upright', 390, 844, [16, 16], '12px', '8px'],
+        ['a tablet upright', 820, 1180, [90, 90], '12px', '8px'],
+        ['a phone sideways', 844, 390, [24, 0], '8px', '8px'],
+        ['a narrow phone sideways', 667, 375, [24, 24], '16px', '6px'],
+        ['a desktop', 1280, 800, [32, 0], '12px', '8px'],
+        ['a short desktop window', 1280, 400, [32, 0], '12px', '8px'],
+    ] as const)('stands as %s draws it', (_name, width, height, sides, strip, bar) => {
+        const window = { width, height, scale: 1 };
+
+        expect([pad(PAGE_CLASS.openSection, 's', window), pad(PAGE_CLASS.openSection, 'e', window)]).toEqual(sides);
+        expect(valueOf(PAGE_CLASS.openStrip, 'h', window)).toBe(strip);
+        expect(valueOf(PAGE_CLASS.openStrip, 'pt', window)).toBe(bar);
+    });
+});

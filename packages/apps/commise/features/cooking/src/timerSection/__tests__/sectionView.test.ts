@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { makeEndedAway, makePaused, makeRinging, makeRunning, NOW } from '../__fixtures__/makeSectionTimers.js';
 import { makeViewInput } from '../__fixtures__/makeViewInput.js';
 import { sectionView } from '../sectionView.js';
+import { timerSectionMessages } from '../timerSectionMessages.js';
 import type { SectionViewInput } from '../sectionView.js';
 import type { ActiveTimer } from '@kitchensink/cooking-core';
 
@@ -64,15 +65,21 @@ describe('the closed timer section', () => {
 
         expect(bar([water, done])).toMatchObject({
             kind: 'done',
-            names: [['Roast', 'Step\u00a01']],
-            ago: '2 min ago',
-            action: ['Tap to open'],
+            name: ['Roast', 'Step\u00a01'],
+            lines: {
+                plain: { before: undefined, inline: 'Tap to open' },
+                withAgo: { before: '2 min ago', inline: '2 min ago. Tap to open' },
+            },
+            action: 'Tap to open',
+            shortLine: undefined,
             count: { n: 2, words: '2 timers' },
         });
     });
 
     it('says "Just now" in the first minute', () => {
-        expect(bar([makeEndedAway({ endedAt: NOW - 59_000 })])).toMatchObject({ ago: 'Just now' });
+        expect(bar([makeEndedAway({ endedAt: NOW - 59_000 })])).toMatchObject({
+            lines: { withAgo: { before: 'Just now' } },
+        });
     });
 
     it('rings while any done timer sounds, and names both (R26)', () => {
@@ -81,12 +88,14 @@ describe('the closed timer section', () => {
 
         expect(bar([garlic, silenced], { press: 'click' })).toMatchObject({
             kind: 'ringing',
-            names: [
-                ['Water', 'Step\u00a01'],
-                ['Garlic', 'Step\u00a01'],
-            ],
+            name: ['Water, Garlic'],
             doneWord: 'done',
-            action: ['Click to silence', 'Silence'],
+            action: 'Click to silence',
+            lines: {
+                plain: { before: 'done', inline: 'done. Click to silence' },
+                withAgo: { before: 'done. Just now', inline: 'done. Just now. Click to silence' },
+            },
+            shortLine: 'done. Silence',
             spoken: 'Timers. Water, Garlic done. 2 timers. Silence and open.',
         });
     });
@@ -100,7 +109,14 @@ describe('the closed timer section', () => {
     it('gives the other recipe of one waiting timer beside its one name', () => {
         const custard = makeEndedAway({ recipeId: 'r2', label: { kind: 'typed', text: 'Custard' } });
 
-        expect(bar([custard])).toMatchObject({ names: [['Custard']], recipe: 'Apple crumble', waiting: undefined });
+        expect(bar([custard])).toMatchObject({
+            name: ['Custard'],
+            waiting: undefined,
+            lines: {
+                plain: { before: 'Apple crumble', inline: 'Apple crumble. Tap to open' },
+                withAgo: { before: '2 min ago. Apple crumble' },
+            },
+        });
     });
 
     it('shows no recipe for two waiting, says each name with its own, and counts the waiting (R26)', () => {
@@ -108,7 +124,11 @@ describe('the closed timer section', () => {
         const garlic = makeRinging({ id: 'g', label: { kind: 'typed', text: 'Garlic' }, endedAt: NOW - 500 });
         const result = bar([custard, garlic, water]);
 
-        expect(result).toMatchObject({ recipe: undefined, waiting: '2 timers', count: { n: 3 } });
+        expect(result).toMatchObject({
+            waiting: '2 timers',
+            count: { n: 3 },
+            lines: { plain: { before: 'done' } },
+        });
         expect(result.spoken).toBe('Timers. Custard done. Apple crumble. Garlic done. 3 timers. Silence and open.');
     });
 });
@@ -152,6 +172,42 @@ describe('what the closed bar says aloud', () => {
 
     it('is nothing when only an Undo is held and the section is closed', () => {
         expect(view([], { state: { timers: [], undo: [water] } })).toEqual({ kind: 'none' });
+    });
+});
+
+describe('the separators come from the messages and the locale', () => {
+    const copy = timerSectionMessages.en;
+    const marked: SectionViewInput['copy'] = {
+        ...copy,
+        bar: {
+            ...copy.bar,
+            nameWithRecipe: '{name} + {recipe}',
+            sentences: '{first} / {next}',
+            lastSentence: '{words} #',
+        },
+    };
+    const custard = makeEndedAway({ id: 'c', recipeId: 'r2', label: { kind: 'typed', text: 'Custard' } });
+    const garlic = makeRinging({ id: 'g', label: { kind: 'typed', text: 'Garlic' }, endedAt: NOW - 500 });
+    const running = makeRunning({ recipeId: 'r2', label: { kind: 'typed', text: 'Custard' } });
+    const japanese = new Intl.ListFormat('ja', { type: 'unit', style: 'short' }).format(['Custard', 'Garlic']);
+
+    it('leaves no English comma or full stop in a ringing bar', () => {
+        const result = bar([custard, garlic], { copy: marked, locale: 'ja' });
+
+        expect(result).toMatchObject({
+            name: [japanese],
+            lines: { withAgo: { inline: 'done / Just now / Tap to silence' } },
+            shortLine: 'done / Silence',
+            spoken: 'Timers / Custard done / Apple crumble / Garlic done / 2 timers / Silence and open #',
+        });
+        expect(japanese).not.toContain(',');
+    });
+
+    it('joins a running name with its recipe by the message', () => {
+        expect(bar([running], { copy: marked })).toMatchObject({
+            name: ['Custard + Apple crumble', 'Custard'],
+            spoken: 'Timers / Custard, 3 minutes 12 seconds left / Apple crumble / Open #',
+        });
     });
 });
 

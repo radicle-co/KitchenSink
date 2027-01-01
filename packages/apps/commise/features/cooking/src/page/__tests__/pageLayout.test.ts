@@ -16,6 +16,7 @@ describe('pageLayout', () => {
     it('stacks an upright phone: no aside, one coming block, the number shown', () => {
         expect(at(390, 844)).toEqual({
             sectionWidth: 358,
+            openSectionWidth: 358,
             dockIsOneRow: false,
             comingBeside: false,
             hasAside: false,
@@ -27,6 +28,7 @@ describe('pageLayout', () => {
     it('sets a phone on its side in one dock row, with the coming steps beside the step', () => {
         expect(at(844, 390)).toEqual({
             sectionWidth: 424,
+            openSectionWidth: 424,
             dockIsOneRow: true,
             comingBeside: true,
             hasAside: false,
@@ -34,6 +36,12 @@ describe('pageLayout', () => {
             comingFlowsOn: false,
         });
         expect(at(667, 375).sectionWidth).toBe(247);
+    });
+
+    it('gives the open section the whole width of a sideways page below 832 px of normal text (spec 17)', () => {
+        expect(at(831, 390).openSectionWidth).toBe(783);
+        expect(at(832, 390).openSectionWidth).toBe(at(832, 390).sectionWidth);
+        expect(at(1200, 390, 2).openSectionWidth).toBe(1152);
     });
 
     it('keeps one dock row at large text sideways, but stacks the coming steps and drops the number', () => {
@@ -215,14 +223,66 @@ describe('the margin of a recipe with ten steps or more', () => {
 
 describe('frameEdges', () => {
     it.each([
-        ['a phone', 390, 844, { top: 16, side: 16 }, { top: 16, side: 16, bottom: 16, gap: 16 }],
-        ['a tablet upright', 820, 1180, { top: 24, side: 90 }, { top: 16, side: 90, bottom: 16, gap: 16 }],
-        ['a narrow tablet', 660, 900, { top: 24, side: 24 }, { top: 16, side: 24, bottom: 16, gap: 16 }],
-        ['a phone sideways', 844, 390, { top: 12, side: 24 }, { top: 24, side: 24, bottom: 12, gap: 32 }],
-        ['a desktop', 1280, 800, { top: 24, side: 32 }, { top: 24, side: 32, bottom: 24, gap: 64 }],
-    ] as const)('pads the header and the dock of %s', (_name, width, height, header, dock) => {
-        expect(frameEdges({ width, height, scale: 1 })).toEqual({ header, dock });
-    });
+        [
+            'a phone',
+            390,
+            844,
+            { top: 16, side: 16 },
+            { top: 16, side: 16, bottom: 16, gap: 16 },
+            { side: 16, above: 8, under: 12, corner: 24 },
+            { start: 16, end: 16, strip: 12, bar: 8 },
+        ],
+        [
+            'a tablet upright',
+            820,
+            1180,
+            { top: 24, side: 90 },
+            { top: 16, side: 90, bottom: 16, gap: 16 },
+            { side: 90, above: 8, under: 12, corner: 24 },
+            { start: 90, end: 90, strip: 12, bar: 8 },
+        ],
+        [
+            'a narrow tablet',
+            660,
+            900,
+            { top: 24, side: 24 },
+            { top: 16, side: 24, bottom: 16, gap: 16 },
+            { side: 24, above: 8, under: 12, corner: 24 },
+            { start: 24, end: 24, strip: 12, bar: 8 },
+        ],
+        [
+            'a phone sideways',
+            844,
+            390,
+            { top: 12, side: 24 },
+            { top: 24, side: 24, bottom: 12, gap: 32 },
+            { side: 0, above: 0, under: 0, corner: 0 },
+            { start: 24, end: 0, strip: 8, bar: 8 },
+        ],
+        [
+            'a desktop',
+            1280,
+            800,
+            { top: 24, side: 32 },
+            { top: 24, side: 32, bottom: 24, gap: 64 },
+            { side: 0, above: 0, under: 0, corner: 0 },
+            { start: 32, end: 0, strip: 12, bar: 8 },
+        ],
+        [
+            'a narrow phone sideways',
+            667,
+            375,
+            { top: 12, side: 24 },
+            { top: 24, side: 24, bottom: 12, gap: 32 },
+            { side: 0, above: 0, under: 0, corner: 0 },
+            { start: 24, end: 24, strip: 16, bar: 6 },
+        ],
+    ] as const)(
+        'pads the header, the dock and the section of %s',
+        (_name, width, height, header, dock, section, openSection) => {
+            expect(frameEdges({ width, height, scale: 1 })).toEqual({ header, dock, section, openSection });
+        },
+    );
 
     // The top row of the open section (spec 17): a button and 16, and 8 on a narrow page, 12 sideways from 640 px.
     it.each([

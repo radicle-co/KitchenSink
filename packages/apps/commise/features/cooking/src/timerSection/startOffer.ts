@@ -23,7 +23,19 @@ export type StartOffer =
           readonly labels: Labels;
           readonly refusal: string | undefined;
       }
-    | { readonly kind: 'started' | 'done'; readonly lineIndex: number | undefined; readonly words: Labels };
+    | {
+          readonly kind: 'started';
+          readonly lineIndex: number | undefined;
+          readonly words: Labels;
+          /** What the screen reader says of the line, which the focus reads. */
+          readonly spoken: string;
+      }
+    | {
+          readonly kind: 'done';
+          readonly lineIndex: number | undefined;
+          readonly words: Labels;
+          readonly spoken: string;
+      };
 
 /** What the offer is made from. */
 export interface StartOfferInput {
@@ -38,6 +50,13 @@ export interface StartOfferInput {
     readonly refused: boolean;
     readonly copy: TimerSectionMessages;
     readonly duration: CookingDurationMessages;
+}
+
+/** "5 minute timer started". A length that is not whole minutes under an hour is said as it is shown. */
+function startedSpoken(seconds: number, { copy, duration }: StartOfferInput): string {
+    return seconds % 60 === 0 && seconds < 3600
+        ? fillTemplate(copy.start.startedSpoken, { count: seconds / 60 })
+        : fillTemplate(copy.start.started, { duration: shownDuration(seconds * 1000, duration) });
 }
 
 /**
@@ -69,11 +88,14 @@ export function startOffer(input: StartOfferInput): StartOffer {
         };
     }
 
+    const done = fillTemplate(copy.start.done, { duration });
+
     return isWaitingForCook(own)
-        ? { kind: 'done', lineIndex, words: [fillTemplate(copy.start.done, { duration }), copy.start.doneShort] }
+        ? { kind: 'done', lineIndex, words: [done, copy.start.doneShort], spoken: done }
         : {
               kind: 'started',
               lineIndex,
               words: [fillTemplate(copy.start.started, { duration }), copy.start.startedShort],
+              spoken: startedSpoken(timerSeconds, input),
           };
 }

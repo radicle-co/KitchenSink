@@ -60,7 +60,9 @@ export type TypeRole =
     | 'stepText'
     | 'timerFigure'
     | 'timerName'
-    | 'stepLabel';
+    | 'stepLabel'
+    | 'timerNameNarrow'
+    | 'bodyStrong';
 
 /** One type role: its face, size (px, per container class, or the size of its line), weight step and leading. */
 export interface TypeRoleSpec {
@@ -82,8 +84,9 @@ export interface TypeRoleSpec {
  * is retired, not moved to 14: a small heading is `label`, in sentence case.
  *
  * - Manrope (`display`) sets names only, and never a number: the figure roles are Inter. Cooking mode is the one
- *   exception (D172): `stepText`, `timerFigure`, `timerName` and `stepLabel` are Manrope, and `timerFigure` is a
- *   countdown, whose tabular figures keep it still. Each of the four grows to the reading cap.
+ *   exception (D172): `stepText`, `timerFigure`, `timerName`, `timerNameNarrow` and
+ *   `stepLabel` are Manrope, and `timerFigure` is a
+ *   countdown, whose tabular figures keep it still. Each grows to the reading cap.
  * - `largeTitle` has one size per container class. Web turns that into a bounded `clamp()` in container units
  *   ({@link webTypeRoles}); native picks the size for its class.
  * - `figureInline` takes the size and leading of the line it sits in, so it has neither of its own.
@@ -119,6 +122,8 @@ export const typeRole = {
     timerFigure: { face: 'display', size: 28, weight: 'semibold', lineHeight: 36, figure: true },
     timerName: { face: 'display', size: 18, weight: 'semibold', lineHeight: 24 },
     stepLabel: { face: 'display', size: 14, weight: 'semibold', lineHeight: 20 },
+    timerNameNarrow: { face: 'display', size: 16, weight: 'semibold', lineHeight: 24 },
+    bodyStrong: { face: 'body', size: 16, weight: 'semibold', lineHeight: 24 },
 } as const satisfies Record<TypeRole, TypeRoleSpec>;
 
 /** A type role as Tailwind's `--text-{role}` and its sub-properties. */

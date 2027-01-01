@@ -16,19 +16,31 @@ const counting = (overrides: Partial<Extract<SectionBar, { kind: 'counting' }>> 
     ...overrides,
 });
 
-const waiting = (kind: 'done' | 'ringing', overrides: Partial<Extract<SectionBar, { names: unknown }>> = {}) =>
-    ({
+type Waiting = Extract<SectionBar, { kind: 'done' | 'ringing' }>;
+
+/** A done or ringing bar with its lines as the English section view draws them. */
+const waiting = (kind: 'done' | 'ringing', { recipe, ...overrides }: Partial<Waiting> & { recipe?: string } = {}) => {
+    const action = kind === 'done' ? 'Tap to open' : 'Tap to silence';
+    const lead = overrides.waiting === undefined ? recipe : 'done';
+    const ago = overrides.waiting === undefined ? ['2 min ago', recipe] : ['done', '2 min ago'];
+    const join = (...parts: readonly (string | undefined)[]) => parts.filter((part) => part !== undefined).join('. ');
+
+    return {
         kind,
-        names: [['Roast', 'Step\u00a02']],
-        ago: '2 min ago',
+        name: ['Roast', 'Step\u00a02'],
         doneWord: 'done',
-        action: kind === 'done' ? ['Tap to open'] : ['Tap to silence', 'Silence'],
+        action,
+        lines: {
+            plain: { before: lead, inline: join(lead, action) },
+            withAgo: { before: join(...ago), inline: join(...ago, action) },
+        },
+        shortLine: kind === 'done' ? undefined : join(lead, 'Silence'),
         count: undefined,
-        recipe: undefined,
         waiting: undefined,
         spoken: '',
         ...overrides,
-    }) satisfies SectionBar;
+    } satisfies SectionBar;
+};
 
 /** A bar on a 390 px phone page unless a case says otherwise. */
 const barFit = (bar: SectionBar, space: Omit<BarSpace, 'pageWidth'> & { pageWidth?: number }) =>
@@ -94,15 +106,15 @@ describe('barFit, the done and ringing bar (spec 7, R50)', () => {
     });
 
     it('keeps the name of one timer, or "Step 2", whatever the width (spec 7)', () => {
-        const long = waiting('done', { names: [[LONG, 'Step\u00a02']] });
+        const long = waiting('done', { name: [LONG, 'Step\u00a02'] });
 
         expect(barFit(long, { width: 288, scale: 1 }).name).toBe('short');
-        expect(barFit(waiting('done', { names: [[LONG]] }), { width: 288, scale: 1 }).name).toBe('inline');
+        expect(barFit(waiting('done', { name: [LONG] }), { width: 288, scale: 1 }).name).toBe('inline');
     });
 
     it('gives up two names that do not fit, for the count', () => {
         const two = waiting('ringing', {
-            names: [['Roast the chicken'], ['Caramelised onions']],
+            name: ['Roast the chicken, Caramelised onions'],
             waiting: '2 timers',
             count: { n: 2, words: '2 timers' },
         });
@@ -117,7 +129,7 @@ const small = (text: string, size = 16) => labelWidth(text, 'interSemibold', siz
 const nameAt = (text: string, size = 18) => labelWidth(text, 'manropeSemibold', size);
 const gap = gapFor('between', 36);
 const countWords = small('2 timers', 14);
-const countClock = 14 + 8 + small('2', 14);
+const countClock = 16 + 8 + small('2', 14);
 const HAIR = 0.01;
 
 describe('barFit on the boundary of each form, counting', () => {
@@ -187,7 +199,7 @@ describe('barFit on the boundary of each form, done and ringing', () => {
         [209, 28],
     ])('at a bar of %i px sets the name at %i px (the narrow page ends at 240)', (width, size) => {
         const name = 'Roast the big chicken';
-        const fitted = barFit(waiting('done', { names: [[name, 'Step\u00a02']] }), {
+        const fitted = barFit(waiting('done', { name: [name, 'Step\u00a02'] }), {
             width,
             scale: 1,
             pageWidth: width + 32,
@@ -198,7 +210,7 @@ describe('barFit on the boundary of each form, done and ringing', () => {
 
     it('takes "Step 2" for a name that is a hair too wide', () => {
         const room = nameAt('Caramelised onions', 28) + done();
-        const long = waiting('done', { names: [['Caramelised onions', 'Step\u00a02']] });
+        const long = waiting('done', { name: ['Caramelised onions', 'Step\u00a02'] });
 
         expect(barFit(long, bar(room)).name).toBe('inline');
         expect(barFit(long, bar(room - HAIR)).name).toBe('short');
@@ -232,7 +244,7 @@ describe('barFit on the boundary of each form, done and ringing', () => {
     });
 
     it('says "done." before the action for two timers', () => {
-        const two = waiting('ringing', { names: [['Roast'], ['Water']], waiting: '2 timers' });
+        const two = waiting('ringing', { name: ['Roast, Water'], waiting: '2 timers' });
 
         expect(barFit(two, bar(small('done. Tap to silence'))).action).toBe('inline');
         expect(barFit(two, bar(small('done. Tap to silence') - HAIR)).action).toBe('short');
@@ -242,16 +254,16 @@ describe('barFit on the boundary of each form, done and ringing', () => {
 describe('barFit, the page decides the size of the name (spec 7)', () => {
     it.each([
         [844, 2, 'timerFigure'],
-        [456, 2, 'body'],
-        [480, 2, 'body'],
+        [456, 2, 'timerNameNarrow'],
+        [480, 2, 'timerNameNarrow'],
         [481, 2, 'timerFigure'],
     ] as const)('on a page of %i px at scale %s a done name is set as %s', (pageWidth, scale, nameRole) => {
         expect(barFit(waiting('done'), { width: 424, scale, pageWidth }).nameRole).toBe(nameRole);
     });
 
-    it('sets a running name as timerName, and as body on the narrow page', () => {
+    it('sets a running name as timerName, and in the narrow role on the narrow page', () => {
         expect(barFit(counting(), { width: 358, scale: 1 }).nameRole).toBe('timerName');
-        expect(barFit(counting(), { width: 208, scale: 1, pageWidth: 240 }).nameRole).toBe('body');
+        expect(barFit(counting(), { width: 208, scale: 1, pageWidth: 240 }).nameRole).toBe('timerNameNarrow');
     });
 });
 
@@ -268,7 +280,7 @@ describe('barFit with a timer of another recipe (R32, AE19)', () => {
     });
 
     it('measures the recipe with the action and drops the time first', () => {
-        const done = waiting('done', { names: [['Custard']], recipe: 'Apple crumble' });
+        const done = waiting('done', { name: ['Custard'], recipe: 'Apple crumble' });
         const room = (text: string) => ({ width: small(text) + 60, scale: 1 });
 
         expect(barFit(done, room('2 min ago. Apple crumble. Tap to open')).ago).toBe(true);
@@ -277,10 +289,23 @@ describe('barFit with a timer of another recipe (R32, AE19)', () => {
     });
 
     it('says "Silence" before the action takes its own line', () => {
-        const ringing = waiting('ringing', { names: [['Custard']], recipe: 'Apple crumble' });
+        const ringing = waiting('ringing', { name: ['Custard'], recipe: 'Apple crumble' });
         const room = (text: string) => ({ width: small(text) + 60 + HAIR, scale: 1 });
 
         expect(barFit(ringing, room('Apple crumble. Silence')).action).toBe('short');
         expect(barFit(ringing, room('Silence')).action).toBe('ownRow');
+    });
+});
+
+describe('barFit measures the line as it is drawn', () => {
+    it('takes the width of the line, not of its parts', () => {
+        const inline = 'Tap to open, written much wider than its parts';
+        const drawn = waiting('done', {
+            lines: { plain: { before: undefined, inline }, withAgo: { before: 'x', inline } },
+        });
+        const room = (text: string) => ({ width: small(text) + 60, scale: 1 });
+
+        expect(barFit(drawn, room(inline))).toMatchObject({ action: 'inline', ago: true });
+        expect(barFit(drawn, room(drawn.action))).toMatchObject({ action: 'ownRow', ago: false });
     });
 });

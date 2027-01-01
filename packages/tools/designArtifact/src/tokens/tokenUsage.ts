@@ -118,6 +118,8 @@ export const TYPE_ROLE_DOC: Readonly<Record<TypeRole, TypeRoleDoc>> = {
     timerFigure: { group: 'Display', usage: "Cooking mode's countdown, set in tabular figures." },
     timerName: { group: 'Display', usage: "A timer's name in cooking mode." },
     stepLabel: { group: 'Display', usage: 'The label over a coming step in cooking mode.' },
+    timerNameNarrow: { group: 'Display', usage: "A timer's name in cooking mode on a narrow page." },
+    bodyStrong: { group: 'Text', usage: 'Body text that a cooking timer stresses: a name, or what a tap does.' },
 };
 
 /** The groups, in the order the artifact lists them. */

@@ -5,3 +5,4 @@
  */
 export { Sheet } from './Sheet.js';
 export type { SheetProps, SheetToolbar } from './props.js';
+export { isDismissingSwipe, isDownwardDrag } from './swipeDismiss.js';

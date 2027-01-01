@@ -11,7 +11,8 @@ export type {
     RefusedPressOptions,
     RefusedPressProps,
 } from './busyControlProps.js';
-export { buttonSurfaceClass, GHOST_EDGE_CLASS } from './surfaceClass.js';
+export { buttonSurfaceClass, GHOST_EDGE_CLASS, SNUG_LARGE_HEIGHT_CLASS } from './surfaceClass.js';
 export { BUTTON_VISUAL_HEIGHT } from './props.js';
 export type { ButtonProps, ButtonSize, ButtonVariant } from './props.js';
 export { snugButtonHeight, snugButtonWidth } from './snugSize.js';
+export { BUTTON_GLYPH_SIZE } from './props.js';

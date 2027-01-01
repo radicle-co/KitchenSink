@@ -29,20 +29,30 @@ import type { PressScaleWidth } from '../pressScale/props.js';
  * (`docs/design/uiRefreshWorkshop5/redesignCanvas/ingredientMatching.md`). It has no fill on purpose: a tonal fill marks
  * a chip (`componentFixes.md` §4); `soft` is a `chipFill` pill and `raised` a `backFill` one with a small shadow, both
  * with an `onActionSoft` label, for a control that stands on the page beside its `primary`;
+ * `actionSoft`, `onRinging` and `ringingButton` are filled with the role they are named by, for the timer section;
  * `destructive` is a danger label, filled with `danger` only in its `confirm` tone.
  */
-export type ButtonVariant = 'primary' | 'secondary' | 'ghost' | 'quiet' | 'soft' | 'raised' | 'destructive';
+export type ButtonVariant = 'primary' | 'secondary' | 'destructive' | TextButton['variant'];
 
 /** The sizes (§1.6): 52, 44 and 36 visual px. `sm` keeps a 44 px hit area (48 dp on Android). */
-/** `lgSnug` is the cooking page's large button: narrow pads at every width, and a height that grows with the text. */
-export type ButtonSize = 'lg' | 'md' | 'sm' | 'lgSnug';
+/**
+ * `lgSnug` is the cooking page's large button and `mdSnug` the timer section's row button: narrow pads at every width,
+ * and a height that grows with the text.
+ */
+export type ButtonSize = 'lg' | 'md' | 'sm' | 'lgSnug' | 'mdSnug';
 
 /**
  * The visual height of each size, in points (§1.6). On Android `md` IS the 48 dp touch floor, so the native leaf grows it
  * there. Exported so a control that cannot be a `Button` — a third-party brand button whose look its owner specifies —
  * can still stand at exactly a button's height beside one.
  */
-export const BUTTON_VISUAL_HEIGHT: Readonly<Record<ButtonSize, number>> = { lg: 52, md: 44, sm: 36, lgSnug: 52 };
+export const BUTTON_VISUAL_HEIGHT: Readonly<Record<ButtonSize, number>> = {
+    lg: 52,
+    md: 44,
+    sm: 36,
+    lgSnug: 52,
+    mdSnug: 48,
+};
 
 /** A destructive button's tone: a danger label inline, or the filled surface a confirm dialog's action takes. */
 export type DestructiveTone = 'inline' | 'confirm';
@@ -173,9 +183,9 @@ interface DestructiveButton extends ButtonCommon {
     readonly glyphTone?: never;
 }
 
-/** A ghost, quiet, soft or raised button: the tiers whose glyph is optional. */
+/** The tiers whose glyph is optional. */
 interface TextButton extends ButtonCommon {
-    readonly variant: 'ghost' | 'quiet' | 'soft' | 'raised';
+    readonly variant: 'ghost' | 'quiet' | 'soft' | 'raised' | 'actionSoft' | 'onRinging' | 'ringingButton';
     /** The meaning the button's glyph draws, if it has one. */
     readonly icon?: IconName;
     /** Secondary only: ghost is already all `actionText`, and quiet's glyph always is. */

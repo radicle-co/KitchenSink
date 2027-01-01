@@ -1,29 +1,29 @@
 /**
  * @module openLayout — how high the open timer section is, whether the step stays on the page, and where the heading
  * stands, by arithmetic on the room (spec section 17, D176, D183, D190; KTD18). No screen measures first.
+ * It measures the redesigned page, whose ingredients column starts at 1024 px (`hasAsideColumn`). The screen of today
+ * keeps `TWO_COLUMN` (800 px) until `specs/008-cooking-mode/tasks.md` T-032 replaces it.
  *
  * @pattern Specification — one pure rule with every number of the open section
  */
 import { labelWidth } from '@commise/ui/label-fit';
 import { typeRole } from '@commise/ui/typography';
 
-import type { CookingRoom } from '../room/cookingRoom.js';
+import { pageLayout } from '../page/pageLayout.js';
+import { isNarrowSideways, isSideways, type CookingRoom } from '../room/cookingRoom.js';
 import type { DoneWords } from './doneRow.js';
+import type { TrayRow } from './trayRows.js';
+import { BELL_PX } from './barFit.js';
 import { lineCount } from './lineCount.js';
 import { isNarrowestPage, isNarrowPage } from './narrowPage.js';
-
-/** Sideways: a wide, low page (pageLayout's query). */
-const SIDEWAYS_MIN_WIDTH = 640;
-const SIDEWAYS_MAX_HEIGHT = 416;
-const ASIDE_MIN_WIDTH = 1024;
-const ASIDE_MIN_EM = 62;
 
 const ceil4 = (px: number): number => Math.ceil(px / 4) * 4;
 const button = (scale: number): number => Math.max(48, 24 * scale + 16);
 const footButton = (scale: number): number => Math.max(52, 24 * scale + 16);
 
 /** The size a role is drawn at. */
-const fontPx = (role: 'caption' | 'body' | 'cardTitle', scale: number): number => typeRole[role].size * scale;
+const fontPx = (role: 'caption' | 'body' | 'cardTitle' | 'bodyStrong', scale: number): number =>
+    typeRole[role].size * scale;
 
 /** The text column of a row in px, and the cook's text size. */
 interface RowSpace {
@@ -45,7 +45,7 @@ export function doneNameHeight(
     ago: string,
     { width, scale, pageWidth }: RowSpace & { readonly pageWidth: number },
 ): number {
-    const names = lineCount(name, 'interSemibold', fontPx('cardTitle', scale), width);
+    const names = lineCount(name, 'interSemibold', fontPx('bodyStrong', scale), width);
 
     if (isNarrowestPage(pageWidth, scale)) {
         return names * 20 * scale;
@@ -68,7 +68,7 @@ export function doneWordsLinesOf({ lines, range }: DoneWords, { width, scale }: 
 }
 
 /** The words and labels of the Finish question. */
-export interface FootQuestion {
+interface FootQuestion {
     readonly words: string;
     readonly stop: string;
     readonly keep: string;
@@ -121,21 +121,13 @@ export function footHeightOf(input: FootInput): number {
     const { width, question } = input;
     const answers = labelledWidth(question.stop, scale) + BUTTON_GAP_PX + labelledWidth(question.keep, scale);
     const rows = buttonRows(answers, labelledWidth(question.back, scale) + BUTTON_GAP_PX + answers, width);
-    const words = lineCount(question.words, 'interSemibold', fontPx('cardTitle', scale), width) * 24 * scale;
+    const words = lineCount(question.words, 'interSemibold', fontPx('bodyStrong', scale), width) * 24 * scale;
 
     return words + 8 + rows * footButton(scale) + (rows - 1) * BUTTON_GAP_PX;
 }
 
-/** Whether the page is laid out sideways (pageLayout). A page wide enough for the ingredients column never is. */
-function isSideways({ width, height, scale }: CookingRoom): boolean {
-    const hasAside = width >= ASIDE_MIN_WIDTH && width >= ASIDE_MIN_EM * 16 * scale;
-
-    return !hasAside && width >= SIDEWAYS_MIN_WIDTH && height <= SIDEWAYS_MAX_HEIGHT;
-}
-
 /** Between the bell, the name, the two buttons, and the row's end. */
 const ROW_GAPS_PX = 40;
-const BELL_PX = 48;
 /** What a row takes from a name that stands above the buttons: the bell and its gaps. */
 const UNDER_TAKEN_PX = 64;
 const NARROWEST_TAKEN_PX = 60;
@@ -164,7 +156,8 @@ export function doneRowForm(
     const { scale } = room;
     const pill = (label: string): number => Math.max(button(scale), labelledWidth(label, scale));
     const beside = width - BELL_PX - pill(add) - pill(stop) - ROW_GAPS_PX;
-    const wordFits = (word: string): boolean => labelWidth(word, 'interSemibold', fontPx('cardTitle', scale)) <= beside;
+    const wordFits = (word: string): boolean =>
+        labelWidth(word, 'interSemibold', fontPx('bodyStrong', scale)) <= beside;
     const under =
         !isSideways(room) &&
         (isNarrowPage(room.width, scale) || !names.every((name) => name.split(' ').every(wordFits)));
@@ -199,24 +192,53 @@ export interface OpenLayout {
     readonly heading: 'ownRow' | 'withActions';
 }
 
+/**
+ * The space above a row.
+ *
+ * @param kind - The row.
+ * @param previous - The row before it, `undefined` for the first.
+ * @param room - The room. The narrowest page and a narrow sideways one are tight.
+ * @returns 8 or 12. Pure.
+ */
+export function trayRowPadOf(kind: TrayRow['kind'], previous: TrayRow['kind'] | undefined, room: CookingRoom): 8 | 12 {
+    const tight = isNarrowestPage(room.width, room.scale) || isNarrowSideways(room);
+
+    // A done row's own pad is 12, save on a tight page.
+    if (previous === undefined) {
+        return kind === 'done' && !tight ? 12 : 8;
+    }
+
+    if (kind === 'cancelled' || (kind === 'done' && tight)) {
+        return previous === 'done' ? 12 : 8;
+    }
+
+    return 12;
+}
+
+/** The width of the cook's words in a done row of the open section. Pure. */
+export const doneWordsWidthOf = (room: CookingRoom): number =>
+    pageLayout(room).openSectionWidth - doneWordsInsetOf(room);
+
 /** From the top of the first done row to the first line of the cook's words. */
 function wordsTop(
-    { width, scale }: CookingRoom,
+    room: CookingRoom,
     nameHeight: number,
     buttons: DoneRowForm['buttons'],
     narrowSideways: boolean,
 ): number {
+    const top = trayRowPadOf('done', undefined, room);
+
     if (narrowSideways) {
-        return 8 + Math.max(nameHeight, button(scale)) + 4;
+        return top + Math.max(nameHeight, button(room.scale)) + 4;
     }
 
-    if (isNarrowestPage(width, scale)) {
-        return 8 + Math.max(48, nameHeight) + 4 + button(scale) + 4;
+    if (isNarrowestPage(room.width, room.scale)) {
+        return top + Math.max(48, nameHeight) + 4 + button(room.scale) + 4;
     }
 
     return buttons === 'under'
-        ? 12 + Math.max(48, nameHeight) + 4 + button(scale) + 4 + 8
-        : 12 + Math.max(nameHeight, button(scale)) + 8;
+        ? top + Math.max(48, nameHeight) + 4 + button(room.scale) + 4 + 8
+        : top + Math.max(nameHeight, button(room.scale)) + 8;
 }
 
 /** How the open section sits on the page. Below 832 px of normal text a sideways page has one column. */
@@ -227,7 +249,18 @@ function sideOf(room: CookingRoom): Side {
         return 'upright';
     }
 
-    return room.width < 832 * room.scale ? 'narrowSideways' : 'sideways';
+    return isNarrowSideways(room) ? 'narrowSideways' : 'sideways';
+}
+
+/**
+ * Where the cook's words of a done row start: the row's edge on a narrow page and on a narrow sideways one, else after
+ * the bell and its gap.
+ *
+ * @param room - The room.
+ * @returns The px from the row's edge. Pure.
+ */
+export function doneWordsInsetOf(room: CookingRoom): 0 | 60 {
+    return isNarrowPage(room.width, room.scale) || sideOf(room) === 'narrowSideways' ? 0 : 60;
 }
 
 /** The row the dock may never cover. */
@@ -239,26 +272,60 @@ function topRowOf({ width, scale }: CookingRoom, side: Side): number {
     return button(scale) + (side !== 'upright' && width >= 640 * scale ? 12 : 16);
 }
 
+// The open section around its rows, as spec 17 gives it.
+/** The heading row at normal text, and on the narrowest page at any size. */
+const HEADING_PX = 48;
+/** Upright: above the heading row, and under the buttons. */
+const ABOVE_HEADING_PX = 12;
+const UNDER_BUTTONS_PX = 16;
+/** Upright, between the rows and the buttons: at least this, or so many px for each step of the text size. */
+const FOOT_GAP_PX = 16;
+const FOOT_GAP_PER_SCALE = 18;
+const NARROW_FOOT_GAP_PER_SCALE = 12;
+/** Sideways: above the rows where the heading stands beside the buttons, and where it stands above the rows. */
+const ABOVE_ROWS_NARROW_PX = 16;
+const ABOVE_ROWS_WIDE_PX = 8;
+const ROWS_TO_BUTTONS_PX = 8;
+const UNDER_ROWS_PX = 12;
+
+// The most the open part takes with no done row, as what it leaves of the page's height (spec 17).
+const SIDEWAYS_LEFT_PX = 164;
+const UPRIGHT_LEFT_PX = 212;
+/** The narrowest page leaves the top row, the space above the step and the step's own lines. */
+const NARROW_LEFT_PX = 80;
+const NARROW_SPACE_PER_SCALE = 18;
+const NARROW_STEP_PER_SCALE = 108;
+const NARROW_LEAST_PX = 380;
+
 /** What the dock takes around the rows. Sideways the heading and, from 832 px, the foot stand beside the section. */
 function chromeOf({ width, scale }: CookingRoom, side: Side, footHeight: number): number {
     if (side !== 'upright') {
-        return side === 'narrowSideways' ? 36 + footHeight : 68;
+        return side === 'narrowSideways'
+            ? ABOVE_ROWS_NARROW_PX + ROWS_TO_BUTTONS_PX + footHeight + UNDER_ROWS_PX
+            : ABOVE_ROWS_WIDE_PX + HEADING_PX + UNDER_ROWS_PX;
     }
 
     const narrow = isNarrowPage(width, scale);
-    const heading = narrow ? 48 : button(scale);
-    const gap = ceil4(Math.max(16, (narrow ? 12 : 18) * scale));
+    const heading = narrow ? HEADING_PX : button(scale);
+    const perScale = narrow ? NARROW_FOOT_GAP_PER_SCALE : FOOT_GAP_PER_SCALE;
+    const gap = ceil4(Math.max(FOOT_GAP_PX, perScale * scale));
 
-    return 12 + heading + gap + footHeight + 16;
+    return ABOVE_HEADING_PX + heading + gap + footHeight + UNDER_BUTTONS_PX;
 }
 
 /** How high the dock may stand when the rows do not ask for more. */
 function capOf({ width, height, scale }: CookingRoom, side: Side, atMost: number): number {
     if (side !== 'upright') {
-        return side === 'narrowSideways' ? atMost : height - 164;
+        return side === 'narrowSideways' ? atMost : height - SIDEWAYS_LEFT_PX;
     }
 
-    return isNarrowPage(width, scale) ? Math.max(380, height - 80 - ceil4(18 * scale) - 108 * scale) : height - 212;
+    if (!isNarrowPage(width, scale)) {
+        return height - UPRIGHT_LEFT_PX;
+    }
+
+    const left = NARROW_LEFT_PX + ceil4(NARROW_SPACE_PER_SCALE * scale) + NARROW_STEP_PER_SCALE * scale;
+
+    return Math.max(NARROW_LEAST_PX, height - left);
 }
 
 /** The height that shows two whole lines of the first done row, or all of a lone row that is nearly there. */

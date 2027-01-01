@@ -67,6 +67,9 @@ export const GHOST_EDGE_CLASS = '-ms-3 md:-ms-5';
 /** The inline pads and gap of the three sizes that widen with the window. */
 const PADS = 'gap-2 px-3 md:px-5';
 
+/** The height of a large snug button, for what stands in its place. */
+export const SNUG_LARGE_HEIGHT_CLASS = 'min-h-[max(52px,1.5rem+16px)]';
+
 /**
  * Per-size geometry (§1.6: 52, 44 and 36 visual px).
  *
@@ -93,7 +96,8 @@ const SIZE: Readonly<Record<ButtonSize, string>> = {
     sm:
         `${PADS} relative min-h-9 rounded-[calc(var(--spacing)*4.5)] py-1.5 before:content-[''] before:absolute ` +
         'before:inset-x-0 before:-inset-y-1',
-    lgSnug: 'gap-[8px] px-[12px] min-h-[max(52px,1.5rem+16px)] rounded-full py-[8px]',
+    lgSnug: `gap-[8px] px-[12px] ${SNUG_LARGE_HEIGHT_CLASS} rounded-full py-[8px]`,
+    mdSnug: 'gap-[8px] px-[12px] min-h-[max(48px,1.5rem+16px)] rounded-full py-[8px]',
 };
 
 /** A sign-only button is as wide as it is high. */
@@ -102,6 +106,7 @@ const SQUARE: Readonly<Record<ButtonSize, string>> = {
     md: 'w-11 px-0!',
     sm: 'w-9 px-0!',
     lgSnug: 'w-[max(52px,1.5rem+16px)] px-0!',
+    mdSnug: 'w-[max(48px,1.5rem+16px)] px-0!',
 };
 
 /** The classes a button with no words adds. */
@@ -124,6 +129,8 @@ export const buttonSquareClass = (size: ButtonSize): string => SQUARE[size];
  *   same `surfaceMuted` press fill as every other tier, so a mouse still sees the control respond, and nothing
  *   depends on that hover. It has no tonal fill, because that fill now marks a chip (`componentFixes.md` §4).
  * - `soft`: the chip fill, for the cooking page's header. `raised`: the back fill with a small shadow, for its "Back".
+ * - `actionSoft`, `onRinging`, `ringingButton`: the timer section's Start, "Stop" and "+ 5 min", each named by the
+ *   role it fills. "Stop" is already the darkest fill on the amber, so its press is the scale alone.
  * - `destructive` inline: a `dangerText` label on the neutral surface; `confirm`: the `danger` fill with an `onAction`
  *   label (4.66:1), which only a confirm dialog's action takes (§1.11). Its press paints `dangerPressed`:
  *   `dangerText` is a light red in the dark theme and cannot be a fill.
@@ -135,6 +142,9 @@ const SURFACE: Readonly<Record<ButtonSurface, string>> = {
     quiet: 'text-ink',
     soft: 'bg-chip-fill text-on-action-soft',
     raised: 'bg-back-fill text-on-action-soft shadow-sm',
+    actionSoft: 'bg-action-soft text-on-action-soft',
+    onRinging: 'bg-on-ringing text-on-ringing-fill',
+    ringingButton: 'bg-ringing-button text-on-ringing',
     destructiveInline: 'border border-line-control bg-paper text-danger-text',
     destructiveConfirm: 'bg-danger text-on-action shadow-sm hover:bg-danger-pressed active:bg-danger-pressed',
 };
@@ -150,6 +160,8 @@ const NEUTRAL_PRESS: ReadonlySet<ButtonSurface> = new Set([
     'quiet',
     'soft',
     'raised',
+    'actionSoft',
+    'ringingButton',
     'destructiveInline',
 ]);
 

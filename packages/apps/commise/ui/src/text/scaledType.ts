@@ -37,6 +37,8 @@ const CEILING: Readonly<Record<Exclude<TypeRole, 'figureInline'>, number>> = {
     stepText: FONT_SCALE_CAP,
     timerFigure: FONT_SCALE_CAP,
     timerName: FONT_SCALE_CAP,
+    timerNameNarrow: FONT_SCALE_CAP,
+    bodyStrong: FONT_SCALE_CAP,
     stepLabel: FONT_SCALE_CAP,
 };
 

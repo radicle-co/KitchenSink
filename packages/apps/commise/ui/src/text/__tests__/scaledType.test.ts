@@ -37,6 +37,8 @@ const CEILING = {
     timerFigure: 2,
     timerName: 2,
     stepLabel: 2,
+    timerNameNarrow: 2,
+    bodyStrong: 2,
 } as const satisfies Record<Exclude<TypeRole, 'figureInline'>, number>;
 
 const SCALES = [0.85, 1, 1.3, 1.5, 2, 2.643, 3.1] as const;

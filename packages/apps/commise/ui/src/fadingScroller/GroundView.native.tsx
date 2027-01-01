@@ -16,6 +16,7 @@ export const GroundView = styled(View, {
     variants: {
         ground: {
             paperRaised: { backgroundColor: '$paperRaised' },
+            ringing: { backgroundColor: '$ringing' },
             readingGround: { backgroundColor: '$readingGround' },
             // It ends the content, so it reaches the bottom where the content is short.
             paperCalm: { backgroundColor: '$paperCalm', flexGrow: 1 },

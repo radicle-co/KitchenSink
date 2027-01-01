@@ -48,14 +48,27 @@ describe('startOffer (R46, R47, R56)', () => {
     it('is the started line while the step timer runs or waits paused', () => {
         const words = ['5 min timer started', 'Timer started'];
 
-        expect(offer({ timers: [makeRunning()] })).toEqual({ kind: 'started', lineIndex: 1, words });
+        expect(offer({ timers: [makeRunning()] })).toEqual({
+            kind: 'started',
+            lineIndex: 1,
+            words,
+            spoken: '5 minute timer started',
+        });
         expect(offer({ timers: [makePaused()] })).toMatchObject({ kind: 'started' });
+    });
+
+    it.each([
+        [90, '1 min 30 sec timer started'],
+        [3600, '1 h timer started'],
+    ])('says a length of %i s as it is shown, not in minutes', (timerSeconds, spoken) => {
+        expect(offer({ timerSeconds, timers: [makeRunning()] })).toMatchObject({ kind: 'started', spoken });
     });
 
     it('is the done line once the step timer ended', () => {
         expect(offer({ timers: [makeEndedAway()] })).toMatchObject({
             kind: 'done',
             words: ['5 min timer done', 'Timer done'],
+            spoken: '5 min timer done',
         });
     });
 

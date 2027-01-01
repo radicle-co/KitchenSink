@@ -3,7 +3,7 @@ import type { ReactNode } from 'react';
 import type { Role } from '../tokens/colors.js';
 
 /** The grounds an area can have, a closed list: each needs its token in `GroundView.native.tsx`. */
-export type ScrollerGround = Extract<Role, 'paperRaised' | 'readingGround' | 'paperCalm'>;
+export type ScrollerGround = Extract<Role, 'paperRaised' | 'readingGround' | 'paperCalm' | 'ringing'>;
 
 /** One edge: the ground it takes its colour from, and the px of it to cover whole. */
 export interface Edge {

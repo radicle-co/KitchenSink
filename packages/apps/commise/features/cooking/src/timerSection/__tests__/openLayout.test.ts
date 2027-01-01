@@ -5,6 +5,7 @@ import { describe, expect, it } from 'vitest';
 import {
     doneNameHeight,
     doneRowForm,
+    doneWordsInsetOf,
     doneWordsLinesOf,
     footHeightOf,
     openLayout,
@@ -410,5 +411,16 @@ describe('how the lines of a done row are counted', () => {
 
         expect(count(['Caramelised'], width + HAIR)).toBe(2);
         expect(count(['Caramelised'], width - HAIR)).toBe(3);
+    });
+});
+
+describe('doneWordsInsetOf', () => {
+    it.each([
+        [390, 844, 1, 60],
+        [320, 568, 2, 0],
+        [667, 375, 1, 0],
+        [900, 400, 1, 60],
+    ])('starts the cook’s words, on %s by %s at %s, at %s', (width, height, scale, inset) => {
+        expect(doneWordsInsetOf({ width, height, scale })).toBe(inset);
     });
 });

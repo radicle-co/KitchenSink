@@ -7,7 +7,7 @@ import pg from 'pg';
 import { drizzle } from 'drizzle-orm/node-postgres';
 
 import * as schema from '../../../src/database/schema/index.js';
-import { holdersOf } from '../../../src/import/publicVersion/pageHolders.dal.js';
+import { firstRecordedOn, holdersOf } from '../../../src/import/publicVersion/pageHolders.dal.js';
 import { insertRow } from '../../support/insertRow.js';
 import { insertSourceRecord, type SourceRecordRow } from '../../support/insertSourceRecord.js';
 import { recipeDb } from '../../support/roleDb.js';
@@ -139,5 +139,15 @@ describe('the holders of source pages', () => {
             [otherItem, noItem, someoneElse].map((page) => page.page_key).sort(),
         );
         expect(found.get(someoneElse.page_key)).toStrictEqual({ status: 'writing', recipeId: null });
+    });
+
+    it('takes the older of two records as the first import, as a UTC day', async () => {
+        const first = await insertSourceRecord(app, { recorded_at: '2026-01-31T23:30:00-05:00' });
+        await insertSourceRecord(app, { page_key: first.page_key, recorded_at: '2026-06-01T00:00:00Z' });
+        const without = `${first.page_key}/other`;
+
+        expect(await firstRecordedOn(drizzle(app, { schema }), [first.page_key, without])).toStrictEqual(
+            new Map([[first.page_key, '2026-02-01']]),
+        );
     });
 });

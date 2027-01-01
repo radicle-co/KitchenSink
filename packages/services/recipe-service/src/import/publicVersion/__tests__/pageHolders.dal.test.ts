@@ -6,7 +6,7 @@ import { describe, expect, it } from 'vitest';
 
 import { makeFakeDrizzle, methodsOf } from '../../../__testing__/makeFakeDrizzle.js';
 import type { RecipeDrizzle } from '../../../database/client.js';
-import { holdersOf } from '../pageHolders.dal.js';
+import { firstRecordedOn, holdersOf } from '../pageHolders.dal.js';
 
 const ASKER = { userId: 'cook', ownItems: [] };
 
@@ -37,5 +37,18 @@ describe('holdersOf', () => {
                 ['running', { status: 'writing', recipeId: null }],
             ]),
         );
+    });
+});
+
+describe('firstRecordedOn', () => {
+    it('asks nothing for no page keys, and maps each row to its day', async () => {
+        const fake = makeFakeDrizzle<RecipeDrizzle>();
+
+        expect(await firstRecordedOn(fake.db, [])).toEqual(new Map());
+        expect(methodsOf(fake)).toEqual([]);
+
+        fake.enqueue([{ pageKey: 'page', day: '2026-05-31' }]);
+
+        expect(await firstRecordedOn(fake.db, ['page', 'other'])).toStrictEqual(new Map([['page', '2026-05-31']]));
     });
 });

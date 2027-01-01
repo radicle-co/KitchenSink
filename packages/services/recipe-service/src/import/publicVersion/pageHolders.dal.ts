@@ -9,6 +9,7 @@ import { PUBLIC_VERSION_LIVE_JOB_STATES } from '@kitchensink/recipe-core';
 
 import type { RecipeDrizzle } from '../../database/client.js';
 import { publicVersionJobs } from '../../database/schema/publicVersionJobs.js';
+import { recipeSourceRecords } from '../../database/schema/recipeSourceRecords.js';
 import { recipes } from '../../database/schema/index.js';
 import { activeRecipe, openToEveryReader } from '../../recipes/dal/recipePredicates.js';
 import type { PageHolder } from './offer.js';
@@ -93,4 +94,32 @@ export async function holdersOf(
     }
 
     return holders;
+}
+
+/**
+ * The UTC day each page was first imported, by any cook: the earliest source record of its key (FR-017).
+ *
+ * @param db - The recipe database client.
+ * @param pageKeys - The page keys asked about.
+ * @returns `YYYY-MM-DD` by page key; a page with no record has no entry. No query for no page keys.
+ * @sideEffect One read of `recipe_source_records`.
+ */
+export async function firstRecordedOn(
+    db: RecipeDrizzle,
+    pageKeys: readonly string[],
+): Promise<ReadonlyMap<string, string>> {
+    if (pageKeys.length === 0) {
+        return new Map();
+    }
+
+    const rows = await db
+        .select({
+            pageKey: recipeSourceRecords.pageKey,
+            day: sql<string>`to_char(min(${recipeSourceRecords.recordedAt}) at time zone 'UTC', 'YYYY-MM-DD')`,
+        })
+        .from(recipeSourceRecords)
+        .where(inArray(recipeSourceRecords.pageKey, [...pageKeys]))
+        .groupBy(recipeSourceRecords.pageKey);
+
+    return new Map(rows.map((row) => [row.pageKey, row.day]));
 }

@@ -287,10 +287,10 @@ TEST-CHANGE: `packages/apps/commise/features/cooking/src/__tests__/messages.test
 - coverage: `packages/apps/commise/features/cooking/src/page/__tests__/pageMessages.test.ts` holds the no-break spaces of the new words.
 - reviewer: qse
 
-TEST-CHANGE: `packages/apps/commise/features/cooking/src/__tests__/useCookingSessionScreen.test.tsx` blob=2fb702a6aae58b6bd8dfd190298e796441f46b9d
+TEST-CHANGE: `packages/apps/commise/features/cooking/src/__tests__/useCookingSessionScreen.test.tsx` blob=eb0d2d3654a51c81e8219266370d416d101089cc
 
 - kind: assertionEdit
-- reason: the live region words end (KTD17); a move is counted in `moves`; `tick` is `toggleLine`.
+- reason: the live region words end (KTD17); a move is counted in `moves`; `tick` is `toggleLine`; a new row: Cook it again has no glyph (D202).
 - coverage: this file.
 - reviewer: qse
 
@@ -371,7 +371,7 @@ TEST-CHANGE: `packages/apps/commise/web/tests/e2e/cookingMode.spec.ts` blob=d311
 - coverage: this file, with rows for a new step at its top and the coming steps sideways. The 200% row sets the browser text size before the page opens and checks the root is 32px, because the page reads its width in rem; the sideways rows find the coming steps by their words, one visible, because the column is a named region only where it scrolls.
 - reviewer: qse
 
-TEST-CHANGE: `packages/apps/commise/web/tests/e2e/cookingLargeText.spec.ts` blob=4a7fb36874ca0ab36371ee4c84f22cea2ac997a4
+TEST-CHANGE: `packages/apps/commise/web/tests/e2e/cookingLargeText.spec.ts` blob=ab54a6460a3307048db32ad0f9ff855d3f67e2c2
 
 - kind: assertionEdit
 - reason: "Up next" is replaced by the coming steps; a box has its own column, so later lines start under the first. The browser text size is set before the page opens and checked on the root. At 200% "temperature" breaks at a hyphen at full size (R36), and so does the long word on the current line at 360; the coming line keeps it whole. The checked paragraphs are the visible ones of the page but the place in the top bar, whose spoken form is hidden, and they hold the coming long words. The place is left out by `Step`, any space and a digit, because it is written with a no-break space; the coming line at 360 is found by the plain word, which the runner compares without soft hyphens.
@@ -481,4 +481,67 @@ TEST-CHANGE: `packages/shared/cooking/tests/stepWalk.integration.test.ts` blob=f
 - kind: assertionEdit
 - reason: `linePlace` is deleted.
 - coverage: this file keeps the focus index of every line.
+- reviewer: qse
+
+TEST-CHANGE: `packages/apps/commise/ui/src/tokens/__tests__/nativeElevation.test.ts` blob=b9b8ed1ddc544878b5aae47270de53469ff5864c
+
+- kind: assertionEdit
+- reason: the level `edge` joins the elevation table for the raised button (D202, staff on point 2).
+- coverage: this file, with the row of the new level.
+- reviewer: qse
+
+TEST-CHANGE: `packages/apps/commise/ui/src/tokens/__tests__/scale.test.ts` blob=d45d434ab7fdc2c726514a0948c8e845486165d5
+
+- kind: assertionEdit
+- reason: the level `edge` joins the elevation table for the raised button (D202, staff on point 2).
+- coverage: this file, with the row of the new level.
+- reviewer: qse
+
+TEST-CHANGE: `packages/apps/commise/ui/src/tokens/__tests__/webTokens.snapshot.test.ts` blob=968db3153abc3facf11f921f809af80fd5dd5f59
+
+- kind: assertionEdit
+- reason: the level `edge` joins the elevation table for the raised button (D202, staff on point 2).
+- coverage: this file, with the row of the new level.
+- reviewer: qse
+
+TEST-CHANGE: `packages/apps/commise/ui/src/tokens/__fixtures__/redesignValues.ts` blob=6423aa5899015ab16dbb395cde3d809f95ea6f50
+
+- kind: assertionEdit
+- reason: the level `edge` joins the elevation table for the raised button (D202, staff on point 2).
+- coverage: this file, with the row of the new level.
+- reviewer: qse
+
+TEST-CHANGE: `packages/apps/commise/ui/src/theme/__tests__/tamaguiThemes.test.ts` blob=4cb5fb36676db414fd85be68f27de0b7df2e952a
+
+- kind: assertionEdit
+- reason: the level `edge` joins the elevation table for the raised button (D202, staff on point 2).
+- coverage: this file, with the row of the new level.
+- reviewer: qse
+
+TEST-CHANGE: `packages/apps/commise/ui/src/button/__tests__/surfaceClass.test.ts` blob=17706ba0192706b2540af5e346cd188de4f70086
+
+- kind: assertionEdit
+- reason: `raised` casts `edge` in the place of `sm` (D202); `soft` casts no shadow at all.
+- coverage: this file.
+- reviewer: qse
+
+TEST-CHANGE: `packages/apps/commise/ui/src/button/__tests__/Button.native.test.tsx` blob=a781d66264ade31f8556f8d5d998c48eba01d975
+
+- kind: assertionEdit
+- reason: `raised` casts `edge` in the place of `sm` (D202); `soft` casts no shadow at all.
+- coverage: this file.
+- reviewer: qse
+
+TEST-CHANGE: `packages/apps/commise/ui/src/button/__tests__/shortButtonLabels.test.ts` blob=f1527a1d4809a371e8d5b4bf151f33819ae5c87f
+
+- kind: assertionEdit
+- reason: the register row of cooking's `done.backToRecipeShort` was missing, so the row over the register failed.
+- coverage: this file, which measures the label.
+- reviewer: qse
+
+TEST-CHANGE: `packages/apps/commise/features/cooking/src/page/__tests__/pageLayout.test.ts` blob=fd3a891b08d0ddee8d994950db4dc1ba0099ae98
+
+- kind: assertionEdit
+- reason: new rows for the ground behind the dock (D202).
+- coverage: this file.
 - reviewer: qse

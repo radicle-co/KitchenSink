@@ -1,5 +1,4 @@
 import { KeptSessionContext } from '@commise/features-recipes/session';
-import { fillTemplate, resolveMessages } from '@commise/i18n';
 import { act, fireEvent, render, screen, within } from '@testing-library/react';
 import type { ComponentProps } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -1226,8 +1225,7 @@ describe('CookingScreen: focus recovery inside a page that has its own landmarks
  * screen can be in. A timer of another recipe says nothing. The real store, the real host and the real copy.
  */
 describe('CookingScreen: leaving with a timer', () => {
-    const en = resolveMessages(cookingMessages, 'en');
-    const RICE = fillTemplate(en.exit.timerRunningWeb, { label: 'Rice' });
+    const RICE = 'Your Rice timer keeps running. It rings only in cooking mode.';
 
     const startTimer = (store: TimerStore, recipeId: string): void => {
         store.start({

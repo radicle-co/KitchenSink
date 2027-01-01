@@ -105,7 +105,7 @@ TEST-CHANGE: `packages/apps/commise/features/recipes/src/session/kept/__tests__/
 - coverage: this file and `keptTimerCommands.test.ts`. Red when `pausedAt` is wrong.
 - reviewer: qse
 
-TEST-CHANGE: `packages/apps/commise/features/recipes/src/session/kept/__tests__/keptTimerCommands.test.ts` blob=f632e7a366d51a6d92e018c09da5561873ba7aad
+TEST-CHANGE: `packages/apps/commise/features/recipes/src/session/kept/__tests__/keptTimerCommands.test.ts` blob=a54b9d8e7af7a8eb697950ac5e767b83090f6485
 
 - kind: assertionEdit
 - reason: the command takes a list of Undos; new rows cover `silence` and two Undos.

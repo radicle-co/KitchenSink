@@ -313,6 +313,12 @@ export const importMatchModeSchema = z.enum(['keepAsWritten', 'bindBest', 'revie
 /** One match mode. */
 export type ImportMatchMode = z.infer<typeof importMatchModeSchema>;
 
+/**
+ * What a create is: a file of recipes (`bulk`), or one pasted recipe (`paste`). `IMPORT_ITEM_CHANNELS` in the table's
+ * mirror owns the same set; `importSchemaParity.test.ts` compares them.
+ */
+export const importItemChannelSchema = z.enum(['bulk', 'paste']);
+
 /** Where an item stands. `ready` is not a stage: readiness is computed from the lines. */
 export const importStageSchema = z.enum(['received', 'parsing', 'matched', 'saved']);
 
@@ -348,9 +354,15 @@ export const createImportRequestSchema = z
         /** Public or private for every recipe, unless one overrides it. The visibility policy decides what each label allows. */
         visibility: recipeVisibilitySchema,
         items: importItemsSchema,
+        /** Absent means `bulk`. Fixed at the create: a later request for items cannot say it. */
+        channel: importItemChannelSchema.optional(),
     })
     .refine((body) => body.items.every((item) => item.ordinal < body.expectedTotal), {
         message: 'an item ordinal is at or past expectedTotal',
+    })
+    .refine((body) => body.channel !== 'paste' || body.expectedTotal === 1, {
+        message: 'a paste holds exactly one recipe',
+        path: ['expectedTotal'],
     });
 
 /** Body of `POST /api/v1/import`. */

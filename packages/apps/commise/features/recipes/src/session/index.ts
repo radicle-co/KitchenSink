@@ -15,6 +15,8 @@ export { createKeptSessionStore } from './kept/keptSessionStore.js';
 export { activeTimerOf } from './kept/keptTimerAdapter.js';
 export type { KeptCommand, KeptOutcome } from './kept/keptCommands.js';
 export type { KeptSessionStore, KeptSessionStoreDeps, KeptSnapshot } from './kept/keptSessionStore.js';
+export { sessionClock, sessionEndsAt } from './kept/sessionClock.js';
+export type { CookingEntry, KeptDocument, KeptTimer } from './kept/keptRecord.js';
 export { ingredientTickKeysSchema } from '../common/ingredientTickKey.js';
 export type { IngredientTickKey } from '../common/ingredientTickKey.js';
 export { KEPT_KEY_PREFIX } from './kept/keptRecord.js';

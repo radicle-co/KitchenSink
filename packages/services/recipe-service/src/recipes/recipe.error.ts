@@ -305,6 +305,8 @@ export function policyRefusal(
     details: Record<string, unknown>,
 ): RecipeDomainError {
     switch (denial) {
+        case 'publicVersionCopy':
+            return publicVersionCopyRefused(reason, details);
         case 'sourceConflict':
             return sourceConflictRefused(reason, details);
         case 'fromPerson':
@@ -318,6 +320,21 @@ export function policyRefusal(
         case 'privateSlots':
             return invalidVisibility(reason, details);
     }
+}
+
+/** `details.reason` of the `INVALID_VISIBILITY` the copy guard answers with. */
+const PUBLIC_VERSION_COPY_REASON = invalidVisibilityReasonSchema.enum.REFUSAL_PUBLIC_VERSION_COPY;
+
+/**
+ * `INVALID_VISIBILITY` with `details.reason: 'REFUSAL_PUBLIC_VERSION_COPY'` (→ 400): a copy of a public version stays
+ * private (`copyGuard`). The same shape as {@link sourceConflictRefused}, so no new published code.
+ *
+ * @param reason - The policy's deny-reason, surfaced as the error message.
+ * @param details - The attempted visibility and source type, as {@link invalidVisibility} carries.
+ * @returns The error to throw.
+ */
+export function publicVersionCopyRefused(reason: string, details: Record<string, unknown> = {}): RecipeDomainError {
+    return invalidVisibility(reason, { ...details, reason: PUBLIC_VERSION_COPY_REASON });
 }
 
 /** `details.reason` of the `INVALID_VISIBILITY` the evidence rule answers with: the stable key a client branches on. */

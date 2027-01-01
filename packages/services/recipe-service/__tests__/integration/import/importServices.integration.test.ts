@@ -652,6 +652,7 @@ describe('the import services under the real injector', () => {
                     sourceKind: provenance.sourceKind,
                     statementKind: provenance.statementKind,
                     clonedFromId: null,
+                    sourceRecordId: null,
                     sourceConfirmed: false,
                 }),
             ).toBe('locked');

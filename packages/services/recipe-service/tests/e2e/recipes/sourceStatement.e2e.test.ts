@@ -343,6 +343,8 @@ describe('a pasted web link as the recipe source (e2e)', () => {
             sourceUrl: LINK,
             sourceConfirmedAt: null,
             sourceCorrectionHold: false,
+            // The facts of the copy guard: a stated web copy derives from no source record.
+            record: { origin: 'webPage', sourceRecordId: null },
         });
     });
 

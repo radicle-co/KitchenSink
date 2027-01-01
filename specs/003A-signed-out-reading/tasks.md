@@ -178,6 +178,7 @@ Previews that share buckets keep their objects when a preview's database is drop
     - 003B also starts at 0101, so the second PR to merge renumbers.
 - [ ] T023 {U15} Change `RC/src/recipeObjectKeys.ts` (`ownerMediaPrefix`, `recipeMediaPrefix` take the media keys) and the callers: `RS/src/photos/photos.service.ts:263` and `:284`, the version-archive key, `eraseRecipeObjects`, `eraseOwnerObjects`, `erasureOrphanSweeper` and `cdnOwnerPrefixInvalidationPath`. `RecipeWorkersStack.ts:62-70` is unchanged.
 - [ ] T024 {U15} Change `IG/lib/platform/mediaDelivery.ts:117-125` (`removeHeaders`). It deploys through `packages/infra/global`'s own pipeline, to a stage before the U3b worker runs there.
+- [ ] T084 {U15} Publish the media date-condition function and attach it to the default behaviour (viewer request) in `IG/lib/platform/mediaDelivery.ts`, in a deploy after the one that created it. Its tests replace the row 'is a draft, attached to nothing'.
 
 ### U1: Token contracts, `PublicReaderKeyStack`, the signer
 

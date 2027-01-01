@@ -17,6 +17,9 @@ export { ImportSummary } from './ImportSummary.js';
 export { ImportWizardLeave } from './ImportWizardLeave.js';
 export { ImportWizardNotice } from './ImportWizardNotice.js';
 export { ImportWizardStep } from './ImportWizardStep.js';
+export { useImportChoice } from './choice/useImportChoice.js';
+export type { ImportChoiceHost, UseImportChoiceOptions } from './choice/useImportChoice.js';
+export type { ImportChoiceEntry } from './choice/importChoiceMachine.js';
 export { IMPORT_MATCH_MODES } from './importMode.js';
 export type { ImportMatchMode } from './importMode.js';
 export type {

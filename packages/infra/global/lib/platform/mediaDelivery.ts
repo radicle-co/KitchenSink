@@ -43,6 +43,15 @@ const ONE_YEAR_SECONDS = 31_536_000;
 /** How long a 403/404 is cached. Short, so an object written just after a miss is not hidden. */
 const ERROR_CACHE_SECONDS = 10;
 
+/** Takes the conditions that name a date out of a request, so that no answer depends on one. */
+const DATE_CONDITION_FUNCTION_CODE = `function handler(event) {
+    var headers = event.request.headers;
+    delete headers['if-modified-since'];
+    delete headers['if-unmodified-since'];
+    delete headers['if-range'];
+    return event.request;
+}`;
+
 /**
  * The platform stage whose SSM tree and public name a stage uses: prod has its own; every other stage rides sandbox.
  *
@@ -115,14 +124,22 @@ export function addMediaDelivery(scope: Construct, id: string, props: MediaDeliv
     });
 
     const responseHeadersPolicy = new cloudfront.ResponseHeadersPolicy(node, 'MediaResponseHeadersPolicy', {
-        comment: 'Media: nosniff, an immutable Cache-Control, no Last-Modified or version id',
-        removeHeaders: ['Last-Modified', 'x-amz-version-id'],
+        comment: 'Media: nosniff, an immutable Cache-Control, only the headers a browser needs',
+        removeHeaders: ['Last-Modified', 'x-amz-version-id', 'Age', 'Date'],
         securityHeadersBehavior: { contentTypeOptions: { override: true } },
         customHeadersBehavior: {
             customHeaders: [
                 { header: 'Cache-Control', value: `public, max-age=${ONE_YEAR_SECONDS}, immutable`, override: true },
             ],
         },
+    });
+
+    // A draft, attached to nothing: a later deploy publishes and attaches it, because its tag must be there first.
+    new cloudfront.Function(node, 'MediaDateConditionFunction', {
+        functionName: `kitchensink-media-${baseStage}`,
+        runtime: cloudfront.FunctionRuntime.JS_2_0,
+        code: cloudfront.FunctionCode.fromInline(DATE_CONDITION_FUNCTION_CODE),
+        autoPublish: false,
     });
 
     const distribution = new cloudfront.Distribution(node, 'MediaDistribution', {

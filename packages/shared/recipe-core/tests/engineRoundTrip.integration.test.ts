@@ -1,12 +1,12 @@
 /**
  * The engine's modules through the package's `exports` map, with the real platform data and a writer that is a stub.
  */
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { z } from 'zod';
 
 import { languageProfile } from '@kitchensink/recipe-core/step-writing/language-profile';
 import { decideLanguage } from '@kitchensink/recipe-core/step-writing/language-vote';
-import { parseOutputLanguage } from '@kitchensink/recipe-core/step-writing/output-language';
+import { parseOutputLanguage, type OutputLanguage } from '@kitchensink/recipe-core/step-writing/output-language';
 import { digitTimesOf } from '@kitchensink/recipe-core/step-writing/digit-times';
 import { buildFactsSheet, type FactsSheet } from '@kitchensink/recipe-core/step-writing/facts-sheet';
 import { sentenceDetector } from '@kitchensink/recipe-core/step-writing/sentence-detector';
@@ -17,6 +17,17 @@ import { rewriteSteps } from '@kitchensink/recipe-core/step-writing/rewrite-step
 /** A writer that answers with the text it was given to say. */
 const stubWriter = (...steps: readonly string[]): string =>
     JSON.stringify({ steps: steps.map((text, index) => ({ text, covers: [index] })) });
+
+/** The tag as an output language. It throws when it is none. */
+const languageTagged = (tag: string): OutputLanguage => {
+    const language = parseOutputLanguage(tag);
+
+    if (language === undefined) {
+        throw new Error('not a language tag');
+    }
+
+    return language;
+};
 
 describe('the answer of a stub writer through the answer reader', () => {
     it('is read in Spanish and in Japanese', () => {
@@ -59,11 +70,7 @@ describe('a recipe through the sheet, the prompt, a stub writer and the answer r
         ingredientNames: ['flour', 'butter'],
         steps: ['Sift 250 g flour.', 'Bake at 180 °C for 25 min.'],
     };
-    const language = parseOutputLanguage('en');
-
-    if (language === undefined) {
-        throw new Error('not a language tag');
-    }
+    const language = languageTagged('en');
 
     const sheetOf = (steps: readonly string[]): FactsSheet =>
         buildFactsSheet({ ...recipe, language, steps }, digitTimesOf);
@@ -104,6 +111,7 @@ describe('a recipe through the sheet, the prompt, a stub writer and the answer r
                     return Promise.resolve(stubWriter(...written));
                 },
                 wording: () => 'passes',
+                detector: sentenceDetector,
             });
         const expected = { kind: 'ok', steps: written.map((text, index) => ({ text, covers: [index] })) };
 
@@ -127,5 +135,57 @@ describe('the language of a recipe with the real detector', () => {
         const steps = ['Hierve el agua en una olla grande.', 'Añade la pasta y cuece durante diez minutos.'];
 
         expect(decideLanguage({ steps, ingredientNames: ['pasta'], pageLanguage: 'en' }, sentenceDetector)).toBe('es');
+    });
+});
+
+describe('the one call with the real detector', () => {
+    const steps = [
+        'Tamiza 250 g harina en un bol grande.',
+        'Hornea el pastel a 180 °C durante 25 min hasta que esté dorado.',
+    ];
+    const language = languageTagged('es');
+
+    const callWith = (source: readonly string[], ingredientNames: readonly string[], written: readonly string[]) => {
+        const writer = vi.fn(() => Promise.resolve(stubWriter(...written)));
+
+        return {
+            writer,
+            outcome: rewriteSteps({
+                sheet: buildFactsSheet({ language, ingredientNames, steps: source }, digitTimesOf),
+                sourceSteps: source,
+                readTimes: digitTimesOf,
+                writer,
+                wording: () => 'passes',
+                detector: sentenceDetector,
+            }),
+        };
+    };
+
+    it('refuses an English answer to a Spanish recipe, though it keeps every fact', async () => {
+        const { writer, outcome } = callWith(
+            steps,
+            ['harina'],
+            [
+                'Sift 250 g harina into a large mixing bowl.',
+                'Bake the cake at 180 °C for 25 min until it turns golden.',
+            ],
+        );
+
+        await expect(outcome).resolves.toStrictEqual({ kind: 'unreadable', refused: 'wrongLanguage' });
+        expect(writer).toHaveBeenCalledTimes(1);
+    });
+
+    it('passes a Spanish answer with long Japanese ingredient names, each as it was written', async () => {
+        const names = ['長ねぎのみじん切りと生姜のすりおろし', '濃口醤油と本みりんと料理酒'];
+        const withNames = [
+            `Mezcla muy bien todos los ingredientes con una cuchara: ${names.join(' y ')}.`,
+            `Sirve el plato caliente en la mesa de la cocina con ${names.join(' y ')}.`,
+        ];
+        const { outcome } = callWith(withNames, names, withNames);
+
+        await expect(outcome).resolves.toEqual({
+            kind: 'ok',
+            steps: withNames.map((text, index) => ({ text, covers: [index] })),
+        });
     });
 });

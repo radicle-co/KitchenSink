@@ -8,7 +8,7 @@
  * differ by one line. They now state the facts of their write, and this class asks the questions in the policies' order, so
  * the order is one fact held in one place:
  *
- * containment, private-only, the evidence rule (`sourceConflict`), "from another person" (`fromPerson`), the statement rule
+ * containment, the copy guard, private-only, the evidence rule (`sourceConflict`), "from another person" (`fromPerson`), the statement rule
  * (`statementRequired`), the publish floor the caller passes in, then the Public confirmation.
  *
  * The rules themselves stay pure and where they were (`evaluatePublishedState`, `publicConfirmationDutyOf`,
@@ -40,7 +40,7 @@ import {
     publicConfirmationDutyOf,
     type PublishedFacts,
 } from './domain/statementAttestation.js';
-import { evaluatePublishedState } from './domain/visibilityPolicy.js';
+import { copyGuard, evaluatePublishedState, type CopyFacts } from './domain/visibilityPolicy.js';
 import { testPrincipalContained } from '../common/containment.error.js';
 import { apiWriterConfirmationForbidden, policyRefusal, publicConfirmationRequired } from './recipe.error.js';
 import type { PublicConfirmationInput, RecipeStatementInput } from './recipes.schema.js';
@@ -61,6 +61,11 @@ export interface PublicWrite {
     readonly after: PublishedFacts;
     /** Whether a staff correction holds the recipe off Public (`recipes.source_correction_hold`); `false` for a create. REQUIRED. */
     readonly sourceCorrected: boolean;
+    /**
+     * As stored: no write here changes the origin of a recipe with a record, or makes one `commiseWritten`.
+     * {@link CopyFacts}; REQUIRED.
+     */
+    readonly record: CopyFacts;
     /** The label and kind the write LEAVES. */
     readonly source: { readonly sourceType: RecipeSourceType; readonly sourceKind: RecipeSourceKind | null };
     /** What the cook stated AFTER the write: the correction's, else the stored one. */
@@ -85,6 +90,8 @@ export interface PublicVerdict {
     readonly fromPerson: boolean;
     /** Whether a staff correction holds the recipe off Public. */
     readonly sourceCorrected: boolean;
+    /** Whether the recipe is a copy of a public version (`copyGuard`). */
+    readonly publicVersionCopy: boolean;
     /** Whether the cook still owes a statement (`statementRequiredOf`). */
     readonly statementRequired: boolean;
     /** Whether the write records the confirmation it was sent. */
@@ -145,7 +152,9 @@ export class PublicStatementGate {
             sourceType: write.source.sourceType,
             statementKind: write.statementKind,
             contentPastedAt: write.contentPastedAt,
+            origin: write.record.origin,
         });
+        const publicVersionCopy = copyGuard(write.record);
         // `attestedFromPerson: false` when nothing is stored: a recipe that is only being created has no past attestation.
         const fromPerson =
             write.stored === undefined
@@ -157,6 +166,7 @@ export class PublicStatementGate {
             sourceConflict,
             fromPerson,
             sourceCorrected: write.sourceCorrected,
+            publicVersionCopy,
             statementRequired,
             principalKind: write.principal.principalKind,
             containment: write.principal.containment,
@@ -184,6 +194,7 @@ export class PublicStatementGate {
             sourceConflict,
             fromPerson,
             sourceCorrected: write.sourceCorrected,
+            publicVersionCopy,
             statementRequired,
             recordsConfirmation: !marker && duty.recordedWhenSupplied,
         };

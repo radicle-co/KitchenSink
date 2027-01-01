@@ -268,7 +268,7 @@ export const REFUSAL_ROWS: readonly RefusalDocRow[] = [
     {
         name: 'REFUSAL_PUBLIC_VERSION_COPY',
         computedBy: 'both',
-        wire: '400 `INVALID_VISIBILITY`, `details.reason` `PUBLIC_VERSION_COPY`',
+        wire: '400 `INVALID_VISIBILITY`, `details.reason` `REFUSAL_PUBLIC_VERSION_COPY`',
         en: '`publicRefusal.publicVersionCopy` (planned key)',
         built: 'pending: 003B T405. Stays until 021-FR-005',
     },
@@ -371,7 +371,7 @@ export const LIFECYCLE_ROWS: readonly EdgeDocRow[] = [
     {
         group: 'ERASE_DONATE',
         from: 'DPr, DPu, PPr (a PPu that is not held from readers stays PPu. A held PPu is deleted, ADR-0105)',
-        guard: 'the cook elected it and `recipe_not_keepable_reason` says nothing: not `ORIGIN_PERSON`, no wording hold, no source hold, no private food, no statement owed. Sets `SOURCE_CONFIRMED`. Never from Del',
+        guard: 'the cook elected it and `recipe_not_keepable_reason` says nothing: not `ORIGIN_PERSON`, no wording hold, no source hold, no source record, no private food, no statement owed. Sets `SOURCE_CONFIRMED`. Never from Del',
         to: 'PPu',
     },
 ];

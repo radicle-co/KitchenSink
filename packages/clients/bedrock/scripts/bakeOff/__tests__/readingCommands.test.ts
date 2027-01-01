@@ -1,4 +1,4 @@
-import { existsSync, readFileSync, writeFileSync } from 'node:fs';
+import { existsSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 
 import { describe, expect, it } from 'vitest';
@@ -21,9 +21,10 @@ const judged = (recipeId: string, over: Record<string, unknown> = {}) => ({
 const rowSchema = z.record(z.string(), z.unknown());
 const keySchema = z.object({ items: z.array(z.object({ label: z.string(), planted: z.string().nullable() })) });
 const plant = { recipeId: 'e003', model: 'm1', steps: [`Boil ${MARKER}.`], kind: 'lost', where: 'step 1' };
-const plants = [plant, { ...plant, recipeId: 'e004', kind: 'too close' }];
+const copy = { ...plant, recipeId: 'e004', kind: 'too close' };
+const plants = [plant, copy, { ...plant, model: 'hand', kind: 'wrong order' }];
 
-/** A folder with one real result in each of the two parts, one invented one, and one planted answer. */
+/** A folder with one real result in each of the two parts, one invented one, and the planted answers. */
 function makeFolder(rows: readonly unknown[] = [judged('e001'), judged('e002'), judged('w001')]): string {
     const folder = makeSetFolder();
 
@@ -65,7 +66,7 @@ function answer(folder: string, file: string, kind: string): string {
     const key = keySchema.parse(JSON.parse(readFileSync(join(folder, 'readings/one/key.json'), 'utf8')));
     const path = join(folder, file);
 
-    // `kind` is what he calls the planted `lost` one; the other planted one he names rightly.
+    // `kind` is what he calls the planted `lost` one; the other planted ones he names rightly.
     writeFileSync(
         path,
         jsonLines(
@@ -83,11 +84,11 @@ describe('runReading', () => {
     it('packs the passed results of both parts with the planted one, the reader apart from the key', () => {
         const folder = makeFolder();
 
-        expect(run('pack', folder, 'one', '--kind', 'reading', '--model', 'm1')).toBe('4 results to read');
+        expect(run('pack', folder, 'one', '--kind', 'reading', '--model', 'm1')).toBe('5 results to read');
 
         const pack = read(join(folder, 'readings/one/reader/pack.jsonl'));
 
-        expect(pack).toHaveLength(4);
+        expect(pack).toHaveLength(5);
         expect(Object.keys(pack[0] ?? {})).toStrictEqual(['label', 'source', 'version']);
         expect(JSON.stringify(pack)).not.toMatch(/e00\d|"m1"|lost/u);
     });
@@ -286,6 +287,7 @@ describe('runReading', () => {
     it.each([
         ['no planted fault', [], 'm1', 'no planted fault'],
         ['no planted copy', [plant], 'm1', 'too close'],
+        ['no planted wrong order', [plant, copy], 'm1', 'wrong order'],
         ['a model without one result', plants, 'typo', 'typo has no result'],
         ['one planted answer twice', [...plants, plant], 'm1', 'e003 m1 stands twice'],
     ])('refuses a reading with %s', (_, planted, model, message) => {
@@ -410,10 +412,10 @@ describe('runReading', () => {
         writeFileSync(join(folder, 'plants-two.json'), JSON.stringify(plants));
         run('choose', folder, '--list', 'choice', '--model', 'm1');
 
-        // Each pack holds two planted ones too.
-        expect(run('pack', folder, 'one', '--kind', 'reading', '--model', 'm1')).toBe('4 results to read');
+        // Each pack holds the planted ones too.
+        expect(run('pack', folder, 'one', '--kind', 'reading', '--model', 'm1')).toBe('5 results to read');
         expect(run('pack', folder, 'two', '--kind', 'reading', '--model', 'm1', '--list', 'choice')).toBe(
-            '4 results to read',
+            '5 results to read',
         );
 
         const listed = readFileSync(join(folder, 'readings/two/key.json'), 'utf8');
@@ -424,7 +426,7 @@ describe('runReading', () => {
 
     it.each([
         ['none', /\nclean$/u],
-        ['fault', /\nfault: e00\d m1 1\nfault: e00\d m1 1\nnot clean$/u],
+        ['fault', /\nfault: e00\d m1 1 added\nfault: e00\d m1 1 added\nnot clean$/u],
     ])('ends a second reading once each first mark is settled as %s', (verdict, told) => {
         const folder = makeFolder();
 
@@ -471,5 +473,153 @@ describe('runReading', () => {
         expect(() => run('pack', folder, 'r', '--kind', 'refused', '--model', 'm1')).toThrow('e005 is held');
         expect(() => run('pack', folder, 'p', '--kind', 'pairs')).toThrow('e005 is held');
         expect(() => run('page', folder, '--list', 'owner', '--model', 'm1')).toThrow('e005 is held');
+    });
+});
+
+/** Six controls, each on a recipe of its own, none of them in the choice. */
+const controls = ['e002', 'e003', 'e004', 'e006', 'e007', 'e008'].map((recipeId, index) => ({
+    recipeId,
+    model: 'hand',
+    steps: [`Boil ${MARKER}.`],
+    kind: index < 3 ? 'harder' : 'reworded',
+    where: 'step 1',
+}));
+const comparisonKeySchema = z.object({
+    items: z.array(z.object({ label: z.string(), planted: z.string().nullable(), ours: z.enum(['A', 'B']) })),
+});
+
+/** A folder with the controls of a comparison and the choice list. */
+function makeComparisonFolder(planted: readonly unknown[] = controls): string {
+    const folder = makeSetFolder({
+        recipes: Array.from({ length: 8 }, (_, index) => makeRecipe(`e00${String(index + 1)}`)),
+        cut: {
+            choosing: ['e001'],
+            judging: ['e002'],
+            planting: ['e003', 'e006', 'e007', 'e008'],
+            reserve: ['e004'],
+            held: ['e005'],
+        },
+    });
+    const rows = [judged('e001'), judged('w001'), judged('w001', { model: 'm2' })];
+
+    writeFileSync(join(folder, 'judged.jsonl'), jsonLines(rows));
+    writeFileSync(join(folder, 'plants-one.json'), JSON.stringify(planted));
+    run('choose', folder, '--list', 'choice', '--model', 'm1');
+
+    return folder;
+}
+
+const compare = (folder: string, ...more: string[]) =>
+    run('pack', folder, 'one', '--kind', 'compare', '--list', 'choice', '--model', 'm1', ...more);
+
+/** A reader who finds each harder control harder, unless he misses them, and everything else the same. */
+function compared(folder: string, file: string, missed = false): string {
+    const { items } = comparisonKeySchema.parse(
+        JSON.parse(readFileSync(join(folder, 'readings/one/key.json'), 'utf8')),
+    );
+    const path = join(folder, file);
+
+    writeFileSync(
+        path,
+        jsonLines(
+            items.map(({ label, planted, ours }) => {
+                const theirs = ours === 'A' ? 'B' : 'A';
+
+                return { label, answer: [planted === 'harder' && !missed ? `${theirs} easier` : 'same'] };
+            }),
+        ),
+    );
+
+    return path;
+}
+
+describe('runReading, the comparison with the source', () => {
+    it('packs two lists of steps under no name that tells which is ours', () => {
+        const folder = makeComparisonFolder();
+
+        expect(compare(folder)).toBe('8 results to read');
+
+        const pack = read(join(folder, 'readings/one/reader/pack.jsonl'));
+
+        expect(Object.keys(pack[0] ?? {})).toStrictEqual(['label', 'title', 'ingredients', 'A', 'B']);
+        expect(JSON.stringify(pack)).not.toMatch(/e00\d|"m1"|harder|reworded|source|version/u);
+    });
+
+    it('scores one reading once, in numbers and ids only', () => {
+        const folder = makeComparisonFolder();
+
+        compare(folder);
+
+        expect(run('score', folder, 'one', '--answers', compared(folder, 'a.jsonl'))).toBe(
+            'easier: 0\nsame: 2\nharder: 0\nno conclusion',
+        );
+        expect(() => run('score', folder, 'one', '--answers', compared(folder, 'b.jsonl', true))).toThrow(
+            'read already',
+        );
+    });
+
+    it('takes one more reader after a missed control, not the same answers', () => {
+        const folder = makeComparisonFolder();
+
+        compare(folder);
+
+        const first = compared(folder, 'first.jsonl', true);
+
+        expect(run('score', folder, 'one', '--answers', first)).toBe('The reading does not count.');
+        expect(() => run('score', folder, 'one', '--answers', first)).toThrow('same answers');
+
+        const second = compared(folder, 'second.jsonl');
+        const numbers = 'easier: 0\nsame: 2\nharder: 0\nno conclusion';
+
+        expect(run('score', folder, 'one', '--answers', second)).toBe(numbers);
+        // Without the result, only the first reading still says that a second reader has answered.
+        rmSync(join(folder, 'readings/one/result.json'));
+
+        const third = compared(folder, 'third.jsonl');
+
+        writeFileSync(third, readFileSync(third, 'utf8').trim().split('\n').reverse().join('\n') + '\n');
+        expect(() => run('score', folder, 'one', '--answers', third)).toThrow('no third one');
+        expect(run('score', folder, 'one', '--answers', second)).toBe(numbers);
+    });
+
+    it('ends without a number when the second reader misses a control too', () => {
+        const folder = makeComparisonFolder();
+
+        compare(folder);
+        run('score', folder, 'one', '--answers', compared(folder, 'first.jsonl', true));
+
+        const second = compared(folder, 'second.jsonl', true);
+
+        writeFileSync(second, readFileSync(second, 'utf8').split('\n').reverse().join('\n'));
+
+        expect(run('score', folder, 'one', '--answers', second)).toBe(
+            'The reading does not count. The second reader missed one too: tell the product owner.',
+        );
+        expect(() => run('score', folder, 'one', '--answers', compared(folder, 'third.jsonl'))).toThrow('read already');
+    });
+
+    it.each([
+        ['two harder controls', controls.slice(1)],
+        ['four harder controls', [...controls, { ...controls.at(0), model: 'another' }]],
+        ['a fault kind', [...controls, { ...plant, model: 'fault' }]],
+    ])('refuses a comparison with %s', (_, planted) => {
+        expect(() => compare(makeComparisonFolder(planted))).toThrow('planted ones of each kind');
+    });
+
+    it('refuses two models, and another list than the choice', () => {
+        const folder = makeComparisonFolder();
+
+        expect(() => compare(folder, '--model', 'm2')).toThrow('one model');
+        expect(() => run('pack', folder, 'one', '--kind', 'compare', '--model', 'm1')).toThrow('--list choice');
+    });
+
+    it('refuses the controls of a comparison in a reading of faults', () => {
+        const folder = makeFolder();
+
+        writeFileSync(join(folder, 'plants-one.json'), JSON.stringify([...plants, controls.at(0)]));
+
+        expect(() => run('pack', folder, 'one', '--kind', 'reading', '--model', 'm1')).toThrow(
+            'harder belongs to a comparison',
+        );
     });
 });

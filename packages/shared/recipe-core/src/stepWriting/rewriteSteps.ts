@@ -1,19 +1,20 @@
 /**
  * The one call that turns a recipe's steps into written steps: build the prompt, ask the writer once, read its answer,
- * hold its facts against the source, then compare the wording. Nothing is repaired or asked again: a retry is the
- * caller's.
+ * check its language, hold its facts against the source, then compare the wording. Nothing is repaired or asked again:
+ * a retry is the caller's.
  *
  * The writer is paid before the wording check runs, so a caller whose wording check needs a key reads the fingerprint
  * key and compares its version before it calls. Else each retry of a broken key buys one more answer.
  *
- * No consumer of this function reaches a user before T353 (the output-language check) and T075 (the wording check with
- * its thresholds, and the limits on sentences and length).
+ * No consumer of this function reaches a user before T075 (the wording check with its thresholds, and the limits on
+ * sentences and length).
  *
  * @pattern Pipeline
  */
 import { hasStepText } from '../stepText.js';
 import { factCheck, type FactKind } from './factCheck.js';
 import type { FactsSheet, TimeReader } from './factsSheet.js';
+import { checkAnswerLanguage, type LanguageDetector } from './languageVote.js';
 import { parseStepAnswer, type AnswerRefusal, type WrittenStep } from './stepAnswer.js';
 import { buildStepPrompt, type StepPrompt } from './stepPrompt.js';
 
@@ -27,7 +28,7 @@ type CheckRefusal =
 export type RewriteOutcome =
     | { readonly kind: 'ok'; readonly steps: readonly WrittenStep[] }
     | { readonly kind: 'checkRefused'; readonly refusal: CheckRefusal }
-    | { readonly kind: 'unreadable'; readonly refused: AnswerRefusal };
+    | { readonly kind: 'unreadable'; readonly refused: AnswerRefusal | 'wrongLanguage' };
 
 /** What one call needs. */
 interface RewriteInput {
@@ -41,6 +42,8 @@ interface RewriteInput {
     readonly writer: (prompt: StepPrompt) => Promise<string>;
     /** Whether the written texts stand far enough from the source. It throws when it cannot measure. */
     readonly wording: (resultSteps: readonly string[]) => 'passes' | 'tooSimilar';
+    /** Reads the language of the written sentences. It must list the sheet's language. */
+    readonly detector: LanguageDetector;
 }
 
 /** The order in which a refusal names the kinds. */
@@ -57,10 +60,10 @@ const refused = (refusal: CheckRefusal): RewriteOutcome => ({ kind: 'checkRefuse
  * Write the steps of one recipe.
  *
  * @returns `ok` with the writer's steps exactly as it wrote them, or why its answer was refused.
- * @throws {RangeError} When there is no source step, one has no text, or the sheet is not the sheet of the steps as
- *     `readTimes` reads them.
+ * @throws {RangeError} When there is no source step, one has no text, the detector does not list the sheet's language,
+ *     or the sheet is not the sheet of the steps as `readTimes` reads them.
  * @throws {StepPromptTooLargeError} When the recipe is over the prompt's limit.
- * @throws What `writer`, `readTimes` or `wording` throws, unchanged.
+ * @throws What `writer`, `readTimes`, `wording` or `detector` throws, unchanged.
  * @sideEffect Calls `writer` once, which calls a model.
  */
 export async function rewriteSteps({
@@ -69,9 +72,15 @@ export async function rewriteSteps({
     readTimes,
     writer,
     wording,
+    detector,
 }: RewriteInput): Promise<RewriteOutcome> {
     if (sourceSteps.length === 0 || !sourceSteps.every(hasStepText)) {
         throw new RangeError('rewriteSteps takes at least one source step, and each must have text');
+    }
+
+    // Before the writer is paid: the check can refuse an honest answer.
+    if (!detector.languages.has(sheet.language)) {
+        throw new RangeError('the detector does not know the language of the sheet');
     }
 
     const prompt = buildStepPrompt(sheet, sourceSteps);
@@ -88,6 +97,13 @@ export async function rewriteSteps({
     }
 
     const texts = answer.steps.map(({ text }) => text);
+    const { ingredientNames, language } = sheet;
+
+    // Before the facts: an answer in another language can lose names too, and the category would say `facts`.
+    if (checkAnswerLanguage({ steps: texts, ingredientNames, language }, detector) === 'wrongLanguage') {
+        return { kind: 'unreadable', refused: 'wrongLanguage' };
+    }
+
     const facts = factCheck(sheet, texts, readTimes);
 
     if (facts.kind === 'differs') {

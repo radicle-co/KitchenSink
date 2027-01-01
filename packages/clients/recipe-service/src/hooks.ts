@@ -21,6 +21,8 @@
 export {
     DEFAULT_INGREDIENT_POLL_INTERVAL_MS,
     DEFAULT_PARSE_JOB_POLL_INTERVAL_MS,
+    importQueries,
+    publicVersionQueries,
     recipeServiceKeys,
 } from './queries.js';
 
@@ -155,6 +157,9 @@ export { useEditParseJobLine } from './hooks/useEditParseJobLine.js';
 
 // ─── Public versions (003B) ───────────────────────────────────────────────────────────────────────
 
+export { useImportItem } from './hooks/useImportItem.js';
+export { useDeleteImport } from './hooks/useDeleteImport.js';
+export { applyPublicVersionSaved, rereadPublicVersionJobAndImports } from './hooks/publicVersionCommand.js';
 export { usePublicVersionJob } from './hooks/usePublicVersionJob.js';
 export { usePublicVersionOffer } from './hooks/usePublicVersionOffer.js';
 export { useStartPublicVersion } from './hooks/useStartPublicVersion.js';

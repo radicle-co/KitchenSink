@@ -70,6 +70,9 @@ const ROWS: readonly Row[] = [
     ['clone with an inherited web kind', { sourceType: UC, sourceKind: 'public_web', clonedFromId: 'r1' }, LOCKED],
     ['clone with no kind, unconfirmed', { sourceType: UC, clonedFromId: 'r1' }, OPEN],
     ['clone, a null clone id is an original', { sourceType: UC, sourceKind: 'book', clonedFromId: null }, OPEN],
+    // A public version and a cook's copy of one: the text derives from a source record.
+    ['a source record, unconfirmed', { sourceType: UC, sourceRecordId: 'rec-1' }, LOCKED],
+    ['a source record, authored', { sourceType: UC, statementKind: 'authored', sourceRecordId: 'rec-1' }, LOCKED],
     // Labels an import or the curator wrote.
     ['imported public, no kind (curator text)', { sourceType: PUB }, LOCKED],
     ['imported public, web kind, unconfirmed', { sourceType: PUB, sourceKind: 'public_web' }, OPEN],
@@ -91,6 +94,7 @@ describe('sourceLockOf parity (O4)', () => {
             sourceKind: null,
             statementKind: null,
             clonedFromId: undefined,
+            sourceRecordId: null,
             sourceConfirmed: false,
             ...partial,
         };

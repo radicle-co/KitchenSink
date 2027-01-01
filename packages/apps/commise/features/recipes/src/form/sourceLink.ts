@@ -42,6 +42,7 @@ type StoredRecipe = Pick<
     | 'sourceUrl'
     | 'sourceAttribution'
     | 'clonedFromId'
+    | 'sourceRecordId'
     | 'publicNeedsCheck'
     | 'sourceConfirmed'
 >;
@@ -93,6 +94,7 @@ const sourceIsLocked = (recipe: StoredRecipe | undefined): boolean =>
         sourceKind: recipe.sourceKind ?? null,
         statementKind: recipe.statementKind ?? null,
         clonedFromId: recipe.clonedFromId,
+        sourceRecordId: recipe.sourceRecordId ?? null,
         sourceConfirmed: recipe.sourceConfirmed === true,
     }) !== 'open';
 

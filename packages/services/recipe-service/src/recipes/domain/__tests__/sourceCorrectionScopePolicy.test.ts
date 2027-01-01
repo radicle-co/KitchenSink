@@ -199,6 +199,7 @@ describe('the hold oracle (qse Q-6, Q-7)', () => {
             sourceConflict: false,
             fromPerson: false,
             sourceCorrected: false,
+            publicVersionCopy: false,
             ...over,
         });
 

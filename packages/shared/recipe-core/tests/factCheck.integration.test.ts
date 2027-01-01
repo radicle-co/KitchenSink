@@ -9,6 +9,7 @@ import { factCheck } from '@kitchensink/recipe-core/step-writing/fact-check';
 import { buildFactsSheet, type FactsSheet } from '@kitchensink/recipe-core/step-writing/facts-sheet';
 import { parseOutputLanguage } from '@kitchensink/recipe-core/step-writing/output-language';
 import { rewriteSteps } from '@kitchensink/recipe-core/step-writing/rewrite-steps';
+import { sentenceDetector } from '@kitchensink/recipe-core/step-writing/sentence-detector';
 
 const language = parseOutputLanguage('en');
 
@@ -83,6 +84,7 @@ describe('the fact check of written steps', () => {
                 readTimes: digitTimesOf,
                 writer: () => Promise.resolve(answer),
                 wording: () => 'passes',
+                detector: sentenceDetector,
             }),
         ).resolves.toMatchObject({ kind: 'ok' });
     });

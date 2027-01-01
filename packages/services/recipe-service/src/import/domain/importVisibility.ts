@@ -79,6 +79,8 @@ export function visibilityRefusedFor(
         fromPerson: fromPersonOf({ statementKind: provenance.statementKind, attestedFromPerson: false }),
         // A new recipe holds no staff correction.
         sourceCorrected: false,
+        // An import makes a new recipe, which is a copy of nothing.
+        publicVersionCopy: false,
     });
 
     return !decision.allowed;

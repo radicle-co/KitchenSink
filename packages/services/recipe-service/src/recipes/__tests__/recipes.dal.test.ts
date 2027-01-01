@@ -487,6 +487,31 @@ describe('RecipesDal writes and reads the source through origin (0103, ADR-0104)
         }
     });
 
+    it('writes a clone of a recipe with a source record with no stated source, the record and the credit', async () => {
+        control.enqueue([makeRecipeRow()], [], undefined);
+
+        await dal.create({
+            ...baseCreate,
+            sourceType: 'imported_public',
+            sourceKind: 'public_web',
+            record: { sourceRecordId: 'rec-1', publicCredit: 'paid' },
+        });
+
+        const values = valuesPayloads(control)[0];
+        expect(values).toMatchObject({ origin: 'unstated', sourceRecordId: 'rec-1', publicCredit: 'paid' });
+        expect(values).not.toHaveProperty('sourcePageKey');
+        expect(values).not.toHaveProperty('engineVersion');
+        expect(values).not.toHaveProperty('wordingHold');
+    });
+
+    it('lockSlotFacts hands on the stored origin and source record for the copy guard', async () => {
+        control.enqueue([{ origin: 'unstated', sourceRecordId: 'rec-1', visibility: 'private' }]);
+
+        const facts = await dal.lockSlotFacts(control.db as unknown as RecipeTx, 'r-1');
+
+        expect(facts?.record).toEqual({ origin: 'unstated', sourceRecordId: 'rec-1' });
+    });
+
     it('lockSlotFacts decodes the stored origin, whatever the deprecated triple says', async () => {
         control.enqueue([
             {

@@ -15,6 +15,7 @@ import {
     isStepPromptTooLargeError,
     type StepPrompt,
 } from '@kitchensink/recipe-core/step-writing/step-prompt';
+import { sentenceDetector } from '@kitchensink/recipe-core/step-writing/sentence-detector';
 import { hasStepText } from '@kitchensink/recipe-core/step-text';
 import type { KeyedHasher } from '@kitchensink/wording-fingerprint/word-shingles';
 
@@ -41,7 +42,8 @@ export function prepareRecipe(
     | { readonly kind: 'unusable'; readonly why: 'language' | 'tooLarge' } {
     const language = parseOutputLanguage(recipe.language);
 
-    if (language === undefined) {
+    // The engine throws for a language the detector does not list, which here would be after the answers were paid.
+    if (language === undefined || !sentenceDetector.languages.has(language)) {
         return { kind: 'unusable', why: 'language' };
     }
 
@@ -130,6 +132,7 @@ export async function judgeAnswer(
         readTimes: digitTimesOf,
         writer: () => Promise.resolve(raw),
         wording: () => (limited === undefined ? 'passes' : 'tooSimilar'),
+        detector: sentenceDetector,
     });
     const facts = outcome.kind === 'checkRefused' && outcome.refusal.category === 'facts' ? outcome.refusal : undefined;
 

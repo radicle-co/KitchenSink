@@ -9,7 +9,7 @@ import { z } from 'zod';
 import { everyLine } from './evaluationSet.js';
 import { requireJson } from './privateFolder.js';
 import { BakeOffRefusal } from './refusal.js';
-import { FAULT_KINDS } from './scoreReading.js';
+import { CONTROL_KINDS, FAULT_KINDS } from './scoreReading.js';
 
 const line = {
     recipeId: z.string(),
@@ -64,24 +64,36 @@ const plantSchema = z.strictObject({
     recipeId: z.string(),
     model: z.string(),
     steps: z.array(z.string()),
-    kind: z.enum(FAULT_KINDS),
+    /** A planted fault, or a control of a comparison. */
+    kind: z.enum([...FAULT_KINDS, ...CONTROL_KINDS]),
     where: z.string(),
 });
 
 export const listSchema = z.strictObject({ ids: z.array(z.string()).min(1), digest: z.string() });
 
-export const keySchema = z.strictObject({
-    kind: z.enum(['reading', 'refused', 'pairs']),
-    items: z.array(
-        z.strictObject({
-            label: z.string(),
-            recipeId: z.string(),
-            model: z.string(),
-            attempt: z.int().positive().nullable(),
-            planted: z.enum(FAULT_KINDS).nullable(),
-        }),
-    ),
-});
+const faultReadingSchema = z.enum(['reading', 'refused', 'pairs']);
+
+export const kindSchema = z.union([faultReadingSchema, z.literal('compare')]);
+
+const keyItem = {
+    label: z.string(),
+    recipeId: z.string(),
+    model: z.string(),
+    attempt: z.int().positive().nullable(),
+};
+
+export const keySchema = z.discriminatedUnion('kind', [
+    z.strictObject({
+        kind: faultReadingSchema,
+        items: z.array(z.strictObject({ ...keyItem, planted: z.enum(FAULT_KINDS).nullable() })),
+    }),
+    z.strictObject({
+        kind: z.literal('compare'),
+        items: z.array(
+            z.strictObject({ ...keyItem, planted: z.enum(CONTROL_KINDS).nullable(), ours: z.enum(['A', 'B']) }),
+        ),
+    }),
+]);
 
 /** A reader's answer. The label takes no free text, so no refusal can print one. */
 export const answerSchema = z.strictObject({

@@ -67,6 +67,7 @@ import type { RecipeNutritionResponse, RecipeNutritionState } from './recipes.sc
 import { quantityFromColumns, statedMeasureFromColumns } from './dal/quantityColumns.js';
 import { userNutritionFromColumns } from './dal/userNutritionColumns.js';
 import { sourceConflictOfEvidence, statementRequiredOfEvidence } from './domain/sourceEvidence.js';
+import { copyGuard } from './domain/visibilityPolicy.js';
 import type { RecipeResponse } from './dto/recipeResponse.dto.js';
 import { hiddenReasonOfRow } from './mappers/hiddenReasonOfRow.js';
 import type { OwnerStatementView } from './mappers/recipeResponse.js';
@@ -361,11 +362,15 @@ export class RecipeDetailAssembler {
             publicNeedsCheck: sourceConflictOfEvidence(evidence, { sourceType, sourceKind }),
             sourceConfirmed: recipe.sourceConfirmedAt !== null,
             sourceCorrected: recipe.sourceCorrectionHold,
-            publicNeedsStatement: statementRequiredOfEvidence(evidence, {
-                sourceType,
-                statementKind,
-                contentPastedAt: recipe.contentPastedAt,
-            }),
+            // A copy's source is locked, so no statement could answer what it would be asked.
+            publicNeedsStatement:
+                !copyGuard(recipe) &&
+                statementRequiredOfEvidence(evidence, {
+                    sourceType,
+                    statementKind,
+                    contentPastedAt: recipe.contentPastedAt,
+                    origin: recipe.origin,
+                }),
         };
     }
 

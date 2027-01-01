@@ -36,6 +36,7 @@ import type {
 } from '@kitchensink/recipe-core';
 import {
     encodeOrigin,
+    Origin,
     type NotKeepableReason,
     type OriginSource,
     type OriginValue,
@@ -54,6 +55,7 @@ import { withDecodedSource } from './decodedSource.js';
 import { PrivateSlotsDal } from './privateSlots.dal.js';
 import { coverPhotoLateral } from './coverPhotoSql.js';
 import type { SlotFacts } from '../domain/privateSlotPolicy.js';
+import type { CopyFacts } from '../domain/visibilityPolicy.js';
 
 /** A single instruction line to persist (the DAL assigns 1-based `stepNumber` from array order). */
 export interface StepInput {
@@ -108,6 +110,15 @@ export interface CreateRecipeInput {
     sourceAttribution?: string | null;
     /** The source recipe id when this row is a clone (FR-011). */
     clonedFromId?: string | null;
+    /**
+     * The source record and credit of a clone of a recipe that derives from one. Such a copy is stored with no stated source
+     * (the database allows no other origin for a copy), whatever the source fields say, and never with a page key, an
+     * engine version or a wording hold.
+     */
+    record?: {
+        readonly sourceRecordId: string;
+        readonly publicCredit: NonNullable<RecipeRow['publicCredit']>;
+    };
     /** Whether the recipe already carries a substantive edit (a clone resets this to `false`). */
     hasSubstantiveEdit?: boolean;
     /** Denormalized, space-joined ingredient names — the recipe-owned column that feeds search. */
@@ -267,6 +278,8 @@ export interface LockedRecipeFacts extends SlotFacts {
     readonly sourceConfirmedAt: RecipeRow['sourceConfirmedAt'];
     /** Whether a staff correction holds the recipe off Public (migration 0092), under the same lock. */
     readonly sourceCorrectionHold: RecipeRow['sourceCorrectionHold'];
+    /** The stored origin and source record, under the same lock: what the copy guard reads. */
+    readonly record: CopyFacts;
 }
 
 /** The database's two answers about one recipe of a list page. */
@@ -402,12 +415,20 @@ export class RecipesDal {
                 sourceUrl: recipes.sourceUrl,
                 sourceConfirmedAt: recipes.sourceConfirmedAt,
                 sourceCorrectionHold: recipes.sourceCorrectionHold,
+                sourceRecordId: recipes.sourceRecordId,
             })
             .from(recipes)
             .where(and(eq(recipes.id, id), activeRecipe()))
             .for('update');
+        const decoded = withDecodedSource(row);
 
-        return withDecodedSource(row);
+        if (decoded === undefined) {
+            return undefined;
+        }
+
+        const { sourceRecordId, ...facts } = decoded;
+
+        return { ...facts, record: { origin: row.origin, sourceRecordId } };
     }
 
     /**
@@ -504,7 +525,9 @@ export class RecipesDal {
                     ...(input.authorDisplayName !== undefined ? { authorDisplayName: input.authorDisplayName } : {}),
                     ...(input.authorUsername !== undefined ? { authorUsername: input.authorUsername } : {}),
                     // Provenance is only present when cloning; omit otherwise so the column defaults apply.
-                    ...createOriginColumns(input),
+                    ...(input.record === undefined
+                        ? createOriginColumns(input)
+                        : { origin: Origin.ORIGIN_UNSTATED, ...input.record }),
                     ...(input.contentPastedAt !== undefined ? { contentPastedAt: input.contentPastedAt } : {}),
                     ...(input.sourceUrl !== undefined ? { sourceUrl: input.sourceUrl } : {}),
                     ...(input.sourceAttribution !== undefined ? { sourceAttribution: input.sourceAttribution } : {}),

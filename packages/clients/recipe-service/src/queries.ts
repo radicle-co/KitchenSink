@@ -209,6 +209,8 @@ export const recipeServiceKeys = {
     parseJob: (id: string) => ['recipe-service', 'parse-jobs', 'detail', id] as const,
     /** Prefix over every read of an import. A command that knows only a job's id stales them all. */
     imports: ['recipe-service', 'imports'] as const,
+    /** Prefix over every read of ONE import. */
+    importEntries: (importId: string) => ['recipe-service', 'imports', importId] as const,
     /** One item of an import, by its ordinal. */
     importItem: (importId: string, ordinal: number) => ['recipe-service', 'imports', importId, ordinal] as const,
     /** One public-version job. Its own namespace, like `parseJob`; a key holds ids only, never recipe text. */
@@ -773,6 +775,24 @@ function publicVersionPollIntervalOf(job: PublicVersionJobResponse | undefined, 
     }
 
     return job?.state === 'pending' || job?.state === 'writing' ? PUBLIC_VERSION_POLL_INTERVAL_MS : 0;
+}
+
+/**
+ * `queryOptions` factories for the import's reads.
+ *
+ * @param client - The configured client the factories' fetchers call through.
+ * @returns The item builder.
+ */
+export function importQueries(client: RecipeServiceClient) {
+    return {
+        /** One item by its ordinal. Never taken as fresh: what the item is decides which page opens. */
+        item: (importId: string, ordinal: number) =>
+            queryOptions({
+                queryKey: recipeServiceKeys.importItem(importId, ordinal),
+                queryFn: () => client.getImportItem(importId, ordinal),
+                staleTime: 0,
+            }),
+    };
 }
 
 /**

@@ -18,13 +18,19 @@ const STEPS = ['Roast the chicken for 20 min.', 'Carve and serve.'].map((instruc
     ...(index === 0 ? { timerSeconds: 1200 } : {}),
 }));
 
+const FOUR_TIMERS = [1, 2, 3, 4].map((stepNumber) => ({
+    stepNumber,
+    instruction: 'Roast the chicken for 20 min.',
+    timerSeconds: 1200,
+}));
+
 /** Opens step 1 and presses Start by keyboard: at 200% text the page's own chrome can cover a control. */
-async function startOnStepOne(page: Page): Promise<void> {
+async function startOnStepOne(page: Page, steps = STEPS): Promise<void> {
     await signInWithTicket(page);
     const viewerId = await readViewerAppId(page);
     await mockRecipeApi(page, {
         viewerId,
-        recipes: [makeRecipeDetail({ id: RECIPE_ID, ownerId: viewerId, title: 'Sunday dinner', steps: STEPS })],
+        recipes: [makeRecipeDetail({ id: RECIPE_ID, ownerId: viewerId, title: 'Sunday dinner', steps })],
     });
     await page.goto(route(`/recipes/${RECIPE_ID}/cook`));
 
@@ -117,6 +123,30 @@ for (const [row, size] of [
 
             await expectWhole(endTitle(page));
         });
+    });
+}
+
+for (const size of [
+    { width: 844, height: 390 },
+    { width: 1280, height: 800 },
+]) {
+    test(`four timers open beside Next step at ${String(size.width)} by ${String(size.height)}`, async ({ page }) => {
+        await page.setViewportSize(size);
+        await startOnStepOne(page, FOUR_TIMERS);
+
+        for (const step of [2, 3, 4]) {
+            await press(page.getByRole('button', { name: `Next step, step ${String(step)}` }));
+            await press(page.getByRole('button', { name: 'Start 20 min' }));
+        }
+
+        await press(closedBar(page));
+
+        const next = page.getByRole('button', { name: /^Finish/u });
+        await expect(cancel(page)).toHaveCount(4);
+        await expectWhole(next);
+        const button = (await next.boundingBox())!;
+        const row = (await cancel(page).first().boundingBox())!;
+        expect(button.x).toBeGreaterThanOrEqual(row.x + row.width);
     });
 }
 

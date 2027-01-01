@@ -17,6 +17,12 @@ import { makeRunning } from '../timerSection/__fixtures__/makeSectionTimers.js';
 import { createFocusRequestStore } from '@commise/ui/focus-request';
 import { useTimerSection } from '../timerSection/useTimerSection.js';
 import { createTimerStore } from '../timer/timerStore.js';
+import { View } from 'tamagui';
+
+import { DockOpenFoot } from '../page/DockOpenFoot.native.js';
+import { DockOpenRow } from '../page/DockOpenRow.native.js';
+import { DockOpenSection } from '../page/DockOpenSection.native.js';
+import { DockSurface } from '../page/DockSurface.native.js';
 
 const env = vi.hoisted(() => ({ width: 390, height: 844, fontScale: 1 }));
 
@@ -107,6 +113,33 @@ describe('the dock in the Yoga engine', () => {
         expect(pair.left).toBeGreaterThanOrEqual(row.left + row.width);
         expect(pair.top).toBeLessThan(row.top + row.height);
         expect(pair.left + pair.width).toBeLessThanOrEqual(844);
+    });
+
+    it('keeps an open section no higher than the dock, with the buttons 32 beside it at the bottom', () => {
+        Object.assign(env, { width: 844, height: 390 });
+        renderWithTamagui(
+            <DockSurface ground="paperRaised" maxHeight={226}>
+                <DockOpenRow>
+                    <DockOpenSection width={420}>
+                        <View testID="rows" height={307} flexShrink={1} />
+                    </DockOpenSection>
+                    <DockOpenFoot>
+                        <View testID="pair" height={52} />
+                    </DockOpenFoot>
+                </DockOpenRow>
+            </DockSurface>,
+            'light',
+        );
+        const boxOf = layOutPage(screen.getByTestId('cooking-foot'), { width: env.width });
+        const section = boxOf(screen.getByTestId('cooking-open-section'));
+        const rows = boxOf(screen.getByTestId('rows'));
+        const pair = boxOf(screen.getByTestId('pair'));
+        const dock = boxOf(screen.getByTestId('cooking-foot'));
+
+        expect(dock.height).toBeLessThanOrEqual(226);
+        expect(rows.top + rows.height).toBeLessThanOrEqual(dock.top + dock.height);
+        expect(pair.left - (section.left + section.width)).toBe(32);
+        expect(dock.top + dock.height - (pair.top + pair.height)).toBe(12);
     });
 
     it('keeps both buttons whole inside a 320 phone at 125% text', () => {

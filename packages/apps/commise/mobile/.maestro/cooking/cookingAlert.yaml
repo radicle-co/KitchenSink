@@ -14,7 +14,7 @@ appId: ${APP_ID}
       env:
           TARGET: 'Food data sources'
           DIRECTION: DOWN
-- takeScreenshot: cookingAlert/rowOff
+- takeScreenshot: cookingAlert_rowOff
 - tapOn: 'Timer alerts'
 - tapOn:
       text: 'Allow'
@@ -22,7 +22,6 @@ appId: ${APP_ID}
 # Already asked, the press opened the phone's settings: come back.
 - launchApp:
       stopApp: false
-- takeScreenshot: cookingAlert/rowOn
 # The row says what the phone allows: a refused question shows here, not as a timeout later.
 # An iPhone shows no hint to a test, and "On" is the row's hint.
 - runFlow:
@@ -30,6 +29,8 @@ appId: ${APP_ID}
           platform: Android
       commands:
           - assertVisible: 'On(\. An alert.*)?'
+- waitForAnimationToEnd
+- takeScreenshot: cookingAlert_rowOn
 - tapOn: 'Home'
 
 - runFlow: common/openCookingRecipe.yaml

@@ -28,6 +28,15 @@ const asset = (file: string): string => readFileSync(new URL(file, import.meta.u
 /** The source of a content security policy that allows this exact text. Pure. */
 const allows = (text: string): string => `'sha256-${createHash('sha256').update(text).digest('base64')}'`;
 
+/** The letters and digits of a step. Signs and spaces written another way change no word he reads. Pure. */
+const wordsOf = (step: string): string =>
+    step
+        // The copy reads these two as a degree sign and a C.
+        .replace(/\u2070/gu, '°')
+        .replace(/\u0421/gu, 'C')
+        .normalize('NFKC')
+        .replace(/[^\p{L}\p{N}]/gu, '');
+
 /** What the page holds, and the digest its answers are known by. Pure. */
 function dataOf(recipes: readonly PageRecipe[]): { readonly page: string; readonly json: string } {
     const shown = recipes.map(({ id, title, ingredients, names, servings, times, sourceSteps, versionSteps }) => ({
@@ -36,7 +45,7 @@ function dataOf(recipes: readonly PageRecipe[]): { readonly page: string; readon
         ingredients,
         servings,
         times,
-        altered: [...sourceSteps, ...versionSteps].some((step) => readingCopyOf(step) !== step),
+        altered: [...sourceSteps, ...versionSteps].some((step) => wordsOf(step) !== wordsOf(readingCopyOf(step))),
         ...markPair(sourceSteps, versionSteps, names, id),
     }));
     const page = sha256Hex(JSON.stringify(shown));

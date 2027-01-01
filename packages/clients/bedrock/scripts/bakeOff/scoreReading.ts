@@ -15,7 +15,7 @@ export const FAULT_KINDS = [
     'too close',
 ] as const;
 
-/** The words of each reading. The first word of each says that nothing is to mark; in the refused one, po gets the rest. */
+/** The words of each reading. The first word of each says that nothing is to mark; in the refused one, the product owner gets the rest. */
 const READING_WORDS = {
     reading: ['kept', ...FAULT_KINDS],
     refused: ['rightly refused', 'honest'],

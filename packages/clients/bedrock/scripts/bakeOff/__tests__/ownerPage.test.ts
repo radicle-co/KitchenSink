@@ -232,7 +232,7 @@ describe('ownerPage', () => {
 
     it('says it only on a recipe whose shown text is not exactly the original', () => {
         const sentence =
-            'The text below is not exactly the original: links are left out, or some signs are written in another way. Please do not count that as a mistake.';
+            'The text below is not exactly the original: links are left out. Please do not count that as a mistake.';
         const dom = open(ownerPage([recipe('e001', { sourceSteps: ['See www.example.com now.'] }), recipe('e002')]));
 
         expect(text(dom)).toContain(sentence);
@@ -250,5 +250,39 @@ describe('ownerPage', () => {
         expect(text(dom)).toContain(
             'Saved as commise-recipe-answers.json in the download folder of your browser. If you saved before, the newest file can have a number after its name. Tell us that the newest file is there.',
         );
+    });
+
+    it('stays silent where only apostrophes, spaces or signs differ from the copy', () => {
+        const dom = open(
+            ownerPage([recipe('e001', { sourceSteps: ['Don’t  boil ２ eggs at 180˚C, 190⁰C or 200°\u0421.'] })]),
+        );
+
+        expect(text(dom)).not.toContain('not exactly the original');
+    });
+
+    it('keeps the newer answer when the browser refuses writes and still gives the old ones', () => {
+        const dom = open(ownerPage([recipe('e001'), recipe('e002')]));
+        const saved: string[] = [];
+
+        dom.window.HTMLAnchorElement.prototype.click = function (this: HTMLAnchorElement) {
+            saved.push(decodeURIComponent(this.href.slice(this.href.indexOf(',') + 1)));
+        };
+
+        press(dom, 'Fine');
+
+        dom.window.Storage.prototype.setItem = () => {
+            throw new Error('full');
+        };
+
+        press(dom, 'I would not publish this');
+        press(dom, 'Next');
+        press(dom, 'Fine');
+        press(dom, 'Next');
+        press(dom, 'Save my answers');
+
+        expect(ownerAnswersSchema.parse(JSON.parse(saved.join(''))).answers.map(({ answer }) => answer)).toStrictEqual([
+            'I would not publish this',
+            'Fine',
+        ]);
     });
 });

@@ -18,10 +18,13 @@ const warning = 'This browser cannot keep your answers. Do not close this page u
 
 /** Another tab writes the same answers: take what it kept, then change only the one recipe. */
 function keep(id, part) {
-    try {
-        Object.assign(state.answers, JSON.parse(window.localStorage.getItem(KEY) ?? '{}').answers);
-    } catch {
-        // Nothing is kept that reads. The write below says so when it cannot write either.
+    // Once a write failed, what is stored is old and this page's memory is the only copy.
+    if (kept) {
+        try {
+            Object.assign(state.answers, JSON.parse(window.localStorage.getItem(KEY) ?? '{}').answers);
+        } catch {
+            // Nothing is kept that reads. The write below says so when it cannot write either.
+        }
     }
 
     if (id) {
@@ -170,7 +173,7 @@ function recipePage(recipe) {
         ? [
               make(
                   'p',
-                  'The text below is not exactly the original: links are left out, or some signs are written in another way. Please do not count that as a mistake.',
+                  'The text below is not exactly the original: links are left out. Please do not count that as a mistake.',
                   { className: 'limits' },
               ),
           ]

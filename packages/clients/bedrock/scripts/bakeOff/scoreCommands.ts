@@ -35,7 +35,7 @@ const countLines = (counts: Record<string, number>): string[] =>
 const lineOf = ({ recipeId, model, attempt }: ResultName): string =>
     [recipeId, model, ...(attempt === null ? [] : [String(attempt)])].join(' ');
 
-function scoreFirstReader(_: Options, digest: string, scored: Scored, print: Print): void {
+function scoreFirstReader(digest: string, scored: Scored, print: Print): void {
     const { target, kind, items, answers } = scored;
     const outcome = scoreFirst(kind, items, answers);
 
@@ -59,7 +59,7 @@ function scoreFirstReader(_: Options, digest: string, scored: Scored, print: Pri
     print([...countLines(outcome.counts), ...marked].join('\n'));
 }
 
-function scoreSecondReader(options: Options, digest: string, scored: Scored, print: Print): void {
+function scoreSecondReader(digest: string, scored: Scored, print: Print, options: Options): void {
     const { target, items, answers } = scored;
     const firstPath = join(target, FIRST_FILE);
     const first = requireJson(firstPath, firstSchema, FIRST_FILE);
@@ -78,7 +78,7 @@ function scoreSecondReader(options: Options, digest: string, scored: Scored, pri
 
     if (outcome.kind === 'missedAgain') {
         writeJson(join(target, RESULT_FILE), outcome);
-        print('The reading does not count. The second reader missed one too: po hears it.');
+        print('The reading does not count. The second reader missed one too: tell the product owner.');
 
         return;
     }
@@ -124,5 +124,5 @@ export function score(target: string, options: Options, print: Print): void {
     const answers = everyLine(dirname(path), basename(path), answerSchema);
     const reader = existsSync(join(target, FIRST_FILE)) ? scoreSecondReader : scoreFirstReader;
 
-    reader(options, sha256Hex(readFileSync(path)), { target, kind, items, answers }, print);
+    reader(sha256Hex(readFileSync(path)), { target, kind, items, answers }, print, options);
 }

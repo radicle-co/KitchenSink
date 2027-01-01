@@ -1,8 +1,9 @@
-/** D-U1.7: what each refusal of a command does. Every refusal is parsed with its published schema. */
+/** What each refusal of a command does. Every refusal is parsed with its published schema. */
 import { describe, expect, it } from 'vitest';
 
 import {
     ImportQuotaExceededError,
+    InvalidRequestError,
     PrivateSlotsFullError,
     PublicVersionRefusedError,
     ServiceUnreachableError,
@@ -129,5 +130,11 @@ describe('reactionTo', () => {
 
     it('says that a save failed', () => {
         expect(reactionTo(new Error('no'), { ...context, command: 'save' }).notice).toEqual({ kind: 'saveFailed' });
+    });
+
+    it('never calls an illegal body a publish with no answer', () => {
+        const error = new InvalidRequestError('publishPublicVersion', new Error('no'));
+
+        expect(reactionTo(error, context).notice).toMatchObject({ kind: 'notSent' });
     });
 });

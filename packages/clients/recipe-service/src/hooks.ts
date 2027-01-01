@@ -21,6 +21,7 @@
 export {
     DEFAULT_INGREDIENT_POLL_INTERVAL_MS,
     DEFAULT_PARSE_JOB_POLL_INTERVAL_MS,
+    publicVersionQueries,
     recipeServiceKeys,
 } from './queries.js';
 

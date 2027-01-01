@@ -25,7 +25,14 @@ function screenFor(row: ExitRow): ImportChoiceScreen {
         case 'unknown':
             return { kind: row.page, version };
         case 'review':
-            return { kind: 'review', version, job: makeJob('ready') as ReadyJob, offer: OFFERS.choice, edits: null };
+            return {
+                kind: 'review',
+                version,
+                job: makeJob('ready') as ReadyJob,
+                offer: OFFERS.choice,
+                edits: null,
+                canPublish: true,
+            };
         case 'choice':
             return { kind: 'choice', offer: OFFERS.choice };
         case 'deadEnd':
@@ -63,7 +70,7 @@ describe('exitsOf', () => {
         ['back', true],
         ['retry', true],
         ['keepPrivate', true],
-        ['stop', false],
+        ['stop', true],
         ['discard', false],
         ['done', false],
         ['saveCopy', false],

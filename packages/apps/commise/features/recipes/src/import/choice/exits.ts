@@ -15,10 +15,10 @@ export interface Exit {
     readonly announce: 'leaveSaved' | 'discardDone' | 'deadEndClosed' | null;
 }
 
-export interface ExitContext {
+interface ExitContext {
     readonly path: ImportChoicePath;
-    /** A private place is free now. */
-    readonly freeSlot: boolean;
+    /** A private place is free now; `undefined` while the places are not read. */
+    readonly freeSlot: boolean | undefined;
     /** The item still offers the public version, so Back can show the choice again. */
     readonly hasChoice: boolean;
 }
@@ -35,11 +35,16 @@ const RETRY = exit('retry', 'stay');
 
 /** The buttons whose press drops the edits of the reading page. Pure. */
 export function asksFirst(button: ExitButton): boolean {
-    return button === 'back' || button === 'retry' || button === 'keepPrivate';
+    return button === 'back' || button === 'stop' || button === 'retry' || button === 'keepPrivate';
 }
 
 /** "Keep it just for me" with a free private place, else "Discard this import". Pure. */
-function keepOrDiscard(live: boolean, freeSlot: boolean): Exits {
+function keepOrDiscard(live: boolean, freeSlot: boolean | undefined): Exits {
+    // Nobody knows yet whether she can keep it, and the discard asks nothing.
+    if (freeSlot === undefined) {
+        return {};
+    }
+
     if (freeSlot) {
         return { keepPrivate: live ? exit('keepPrivate', 'recipe') : exit('save', 'stay') };
     }
@@ -50,11 +55,16 @@ function keepOrDiscard(live: boolean, freeSlot: boolean): Exits {
 const retryUnlessFinal = (final: boolean): Exits => (final ? {} : { retry: RETRY });
 
 /** The buttons of "For everyone", Back apart. Pure. */
-function publicExits(screen: ImportChoiceScreen, freeSlot: boolean): Exits {
+function publicExits(screen: ImportChoiceScreen, freeSlot: boolean | undefined): Exits {
     switch (screen.kind) {
         case 'writing':
             return { discard: exit('cancel', 'myRecipes', 'discardDone') };
         case 'review':
+            // No version of this recipe can be public any more: only the discard is left.
+            if (screen.offer?.kind === 'deadEnd') {
+                return { discard: exit('cancel', 'myRecipes', 'discardDone') };
+            }
+
             return {
                 ...keepOrDiscard(true, freeSlot),
                 ...retryUnlessFinal(screen.version.attempts >= MAX_PUBLIC_ATTEMPTS),
@@ -67,7 +77,7 @@ function publicExits(screen: ImportChoiceScreen, freeSlot: boolean): Exits {
         case 'choice':
             return freeSlot ? { saveCopy: exit('save', 'stay') } : {};
         case 'oneWay':
-            if (screen.offer.kind === 'publicOnly') {
+            if (screen.offer.kind === 'publicOnly' || freeSlot === undefined) {
                 return {};
             }
 
@@ -92,10 +102,15 @@ function savedExits(screen: ImportChoiceScreen): Exits {
         case 'budget':
             return { stop };
         case 'review':
-            return { stop, ...retryUnlessFinal(screen.version.attempts >= MAX_PUBLIC_ATTEMPTS) };
+            return {
+                stop,
+                ...retryUnlessFinal(screen.offer?.kind === 'deadEnd' || screen.version.attempts >= MAX_PUBLIC_ATTEMPTS),
+            };
         case 'blocked':
         case 'failed':
-            return { stop, ...retryUnlessFinal(screen.final) };
+            return screen.version === null
+                ? { stop: exit('none', 'recipe') }
+                : { stop, ...retryUnlessFinal(screen.final) };
         case 'oneWay':
             return { done: screen.jobId === null ? exit('none', 'recipe') : stop };
         default:

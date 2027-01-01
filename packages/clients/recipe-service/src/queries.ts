@@ -820,6 +820,13 @@ export function publicVersionQueries(client: RecipeServiceClient) {
                 // Asked at the press: without a connection it fails at once, where the app's default would wait.
                 networkMode: 'always',
             }),
+        /** The same offer under a version that is ready: asked once for each attempt of that job. */
+        versionOffer: (recipeId: string, jobId: string, attempts: number | undefined) =>
+            queryOptions({
+                queryKey: [...recipeServiceKeys.publicVersionOffer(recipeId), jobId, attempts],
+                queryFn: () => client.getPublicVersionOffer(recipeId),
+                staleTime: Infinity,
+            }),
     };
 }
 

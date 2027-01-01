@@ -1,8 +1,9 @@
 /**
- * D-U1.7: what a refused or unanswered command does to the page. One exhaustive switch over the refusal's code.
+ * What a refused or unanswered command does to the page. One exhaustive switch over the refusal's code.
  */
 import {
     isImportQuotaExceededError,
+    isInvalidRequestError,
     isPrivateSlotsFullError,
     isPublicVersionRefusedError,
 } from '@kitchensink/recipe-service-client';
@@ -12,14 +13,14 @@ import type { Notice, VersionKey } from './importChoiceMachine.js';
 
 export type PublicVersionCommandName = 'start' | 'publish' | 'keepPrivate' | 'retry' | 'cancel' | 'delete' | 'save';
 
-export interface RefusalContext {
+interface RefusalContext {
     readonly command: PublicVersionCommandName;
     /** The version the command acted on; `undefined` before there is one. */
     readonly version: VersionKey | undefined;
     readonly ageAsked: boolean;
 }
 
-export interface Reaction {
+interface Reaction {
     readonly notice: Notice | null;
     /** Read the item, the job and the offer again. */
     readonly reread: boolean;
@@ -92,7 +93,8 @@ export function reactionTo(error: unknown, context: RefusalContext): Reaction {
         return say({ kind: 'saveFailed' }, true);
     }
 
-    const kind = context.command === 'publish' ? 'publishNoAnswer' : 'notSent';
+    // A body this client refused to send never reached the service.
+    const kind = context.command === 'publish' && !isInvalidRequestError(error) ? 'publishNoAnswer' : 'notSent';
 
     return say({ kind, ...(context.version !== undefined && { of: context.version }) }, true);
 }

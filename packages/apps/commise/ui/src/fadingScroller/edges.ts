@@ -6,7 +6,7 @@
  */
 import { scrollExtentOf } from '../horizontalScroller/scrollHint.js';
 import { hiddenSliver, type LineSpan } from './hiddenSliver.js';
-import type { ScrollerGround } from './props.js';
+import type { Edge, ScrollerGround } from './props.js';
 
 /**
  * The fade's length (spec sections 4 and 15): 28px or 1.25rem, whichever is more, and 12px after a covered line, or the
@@ -14,7 +14,12 @@ import type { ScrollerGround } from './props.js';
  */
 export const FADE = { minPx: 28, rem: 1.25, afterCoverPx: 12 } as const;
 
-/** The fade's length as CSS. */
+/** The fade's length in points, where a rem is `remPx`. Pure. */
+export function fadeLength(cover: number, remPx: number): number {
+    return cover > 0 ? FADE.afterCoverPx : Math.max(FADE.minPx, FADE.rem * remPx);
+}
+
+/** The fade's length as CSS: the rule of `fadeLength`, with the browser's own rem. */
 export function fadeLengthCss(cover: number): string {
     return cover > 0 ? `${String(FADE.afterCoverPx)}px` : `max(${String(FADE.minPx)}px, ${String(FADE.rem)}rem)`;
 }
@@ -22,12 +27,6 @@ export function fadeLengthCss(cover: number): string {
 /** An area's box in the content and the colour role of its ground, or a control's box, which has none. */
 export interface AreaSpan extends LineSpan {
     readonly ground: ScrollerGround | null;
-}
-
-/** One edge: the ground it takes its colour from, and the px of it to cover whole. */
-export interface Edge {
-    readonly ground: ScrollerGround;
-    readonly cover: number;
 }
 
 export interface Edges {

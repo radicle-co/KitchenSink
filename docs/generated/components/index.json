@@ -8,7 +8,7 @@
         "documentedComponents": 547,
         "implementationsWithModuleDoc": 792,
         "implementationsWithComponentDoc": 655,
-        "documentedProps": 3805,
+        "documentedProps": 3809,
         "implementationsWithKind": 640,
         "componentsWithPatternTag": 331,
         "crossPlatformComponents": 267
@@ -27,7 +27,7 @@
                 "documentedComponents": 122,
                 "implementationsWithModuleDoc": 190,
                 "implementationsWithComponentDoc": 176,
-                "documentedProps": 1392,
+                "documentedProps": 1396,
                 "implementationsWithKind": 159,
                 "componentsWithPatternTag": 121,
                 "crossPlatformComponents": 68

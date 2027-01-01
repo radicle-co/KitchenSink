@@ -266,6 +266,24 @@ describe('FadingScroller (web)', () => {
         });
     });
 
+    it('paints an amber area, and fades over it in amber', async () => {
+        areaBoxes = { ringing: [0, 300] };
+        const { container } = render(
+            <FadingScroller label="Timers">
+                <ScrollerArea ground="ringing">
+                    <p>Done</p>
+                </ScrollerArea>
+            </FadingScroller>,
+        );
+
+        expect(container.querySelector<HTMLElement>('[data-ground="ringing"]')?.style.backgroundColor).toBe(
+            'var(--color-ringing)',
+        );
+        await waitFor(() => {
+            expect(groundOf(container, 'bottom')).toContain('var(--color-ringing)');
+        });
+    });
+
     it('paints the ground of an area with the role', () => {
         const { container } = mount();
 

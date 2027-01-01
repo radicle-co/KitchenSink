@@ -234,6 +234,24 @@ describe('FadingScroller (native)', () => {
         expect(resolvedStyle(content.firstElementChild ?? document.body, 'flexGrow')).toBe('1');
     });
 
+    it.each(['light', 'dark'] as const)('paints an amber area in the ringing role, in %s', (scheme) => {
+        const { container } = renderWithTamagui(
+            <FadingScroller label="Timers">
+                <ScrollerArea ground="ringing">
+                    <ScrollerText typeRole="body">Done</ScrollerText>
+                </ScrollerArea>
+            </FadingScroller>,
+            scheme,
+        );
+        const scroll = [...container.querySelectorAll('div')].find(
+            (node) => getComputedStyle(node).overflowY === 'auto',
+        );
+        const area = scroll?.firstElementChild?.firstElementChild ?? document.body;
+
+        expect(resolvedColour(area, 'backgroundColor')).toBe(formatRgb((scheme === 'light' ? role : roleDark).ringing));
+        expect(resolvedStyle(area, 'flexGrow')).not.toBe('1');
+    });
+
     it('takes no taps at an edge', async () => {
         const { container } = await mount();
 

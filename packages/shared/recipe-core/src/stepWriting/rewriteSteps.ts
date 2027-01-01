@@ -78,7 +78,7 @@ export async function rewriteSteps({
         throw new RangeError('rewriteSteps takes at least one source step, and each must have text');
     }
 
-    // Before the writer is paid: the check would refuse each honest answer.
+    // Before the writer is paid: the check can refuse an honest answer.
     if (!detector.languages.has(sheet.language)) {
         throw new RangeError('the detector does not know the language of the sheet');
     }

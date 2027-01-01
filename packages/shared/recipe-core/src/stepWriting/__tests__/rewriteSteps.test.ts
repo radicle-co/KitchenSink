@@ -19,11 +19,15 @@ const answerOf = (...texts: readonly string[]): string =>
 const oneStepAnswer = (text: string, sources = SOURCE.length): string =>
     JSON.stringify({ steps: [{ text, covers: Array.from({ length: sources }, (_, index) => index) }] });
 
-/** A stand-in detector: a Cyrillic sentence is Serbian, one with `la`, `el` or `con` Spanish, any other English. */
+/**
+ * A stand-in detector: a Cyrillic sentence is Serbian, one with `kolač` or `šećer` Croatian, one with `la`, `el` or
+ * `con` Spanish, any other English.
+ */
 const standIn = (margin = MIN_MARGIN) => ({
-    languages: new Set(['en', 'es', 'sr'].map(makeOutputLanguage)),
+    languages: new Set(['en', 'es', 'hr', 'no', 'sr'].map(makeOutputLanguage)),
     read: vi.fn<LanguageDetector['read']>((text) => {
-        const latin = /(?<!\p{L})(?:la|el|con)(?!\p{L})/u.test(text) ? 'es' : 'en';
+        const spanish = /(?<!\p{L})(?:la|el|con)(?!\p{L})/u.test(text) ? 'es' : 'en';
+        const latin = /kolač|šećer/u.test(text) ? 'hr' : spanish;
 
         return { language: makeOutputLanguage(/\p{Script=Cyrillic}/u.test(text) ? 'sr' : latin), margin };
     }),

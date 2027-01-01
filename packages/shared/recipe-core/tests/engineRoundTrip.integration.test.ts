@@ -177,7 +177,10 @@ describe('the one call with the real detector', () => {
 
     it('passes a Spanish answer with long Japanese ingredient names, each as it was written', async () => {
         const names = ['長ねぎのみじん切りと生姜のすりおろし', '濃口醤油と本みりんと料理酒'];
-        const withNames = [`Mezcla bien ${names.join(' y ')}.`, `Sirve con ${names.join(' y ')}.`];
+        const withNames = [
+            `Mezcla muy bien todos los ingredientes con una cuchara: ${names.join(' y ')}.`,
+            `Sirve el plato caliente en la mesa de la cocina con ${names.join(' y ')}.`,
+        ];
         const { outcome } = callWith(withNames, names, withNames);
 
         await expect(outcome).resolves.toEqual({

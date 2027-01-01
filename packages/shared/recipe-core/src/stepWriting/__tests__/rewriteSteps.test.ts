@@ -205,9 +205,11 @@ describe('rewriteSteps, a call that the caller got wrong', () => {
 
 describe('rewriteSteps, what a function of the caller throws', () => {
     const thrown = new Error('the caller’s own');
+
     const fail = (): never => {
         throw thrown;
     };
+
     const input = {
         sheet: makeFactsSheet(SOURCE, NAMES),
         sourceSteps: SOURCE,

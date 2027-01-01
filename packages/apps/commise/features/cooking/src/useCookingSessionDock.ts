@@ -6,17 +6,14 @@
  * its own platform's dock, so no platform file is imported here.
  *
  * @pattern Headless hook — the dock and focus wiring of the two session screens, written once
- * @pattern Inversion of Control — it creates the focus-request store and returns it, so the screen provides it to the
- *     controls and the dock never reaches for them
  */
 import { useLocale } from '@commise/i18n/react';
-import { createFocusRequestStore, type FocusRequestStore } from '@commise/ui/focus-request';
-import { useEffect, useState } from 'react';
+import type { FocusRequestStore } from '@commise/ui/focus-request';
 
-import { COOKING_DONE_TITLE_FOCUS_ID, COOKING_STEP_FOCUS_ID } from './cookingFocusIds.js';
 import type { CookingRecipe } from './cookingViewProps.js';
 import { stepOfferMs } from './timer/stepOfferMs.js';
 import { useCookingTimerDock, type TimerDock } from './timer/useCookingTimerDock.js';
+import { useCookingFocus } from './useCookingFocus.js';
 
 /** What the session dock needs. */
 export interface CookingSessionDockInput {
@@ -42,7 +39,7 @@ export interface CookingSessionDock {
  *
  * @param input - The recipe, the place and whether the session is on Done.
  * @returns The focus store and the dock model.
- * @sideEffect Creates the focus-request store once, and runs the dock hook's timers and snackbars.
+ * @sideEffect Runs the dock hook's timers and snackbars.
  */
 export function useCookingSessionDock({
     recipe,
@@ -51,7 +48,7 @@ export function useCookingSessionDock({
     moves,
 }: CookingSessionDockInput): CookingSessionDock {
     const stepIndex = position - 1;
-    const [focusStore] = useState(createFocusRequestStore);
+    const focusStore = useCookingFocus({ finished, moves });
     const timerDock = useCookingTimerDock({
         recipe,
         stepIndex,
@@ -60,17 +57,6 @@ export function useCookingSessionDock({
         finished,
         focus: focusStore,
     });
-
-    // After a move the focus goes to the new step's words, and to the title on Done
-    // (`specs/008-cooking-mode/plan.md` section 11). Opening moves nothing. An effect, so the new step's words are
-    // mounted and listening when the request is made.
-    useEffect(() => {
-        if (finished) {
-            focusStore.request(COOKING_DONE_TITLE_FOCUS_ID);
-        } else if (moves > 0) {
-            focusStore.request(COOKING_STEP_FOCUS_ID);
-        }
-    }, [focusStore, finished, moves]);
 
     return { focusStore, timerDock };
 }

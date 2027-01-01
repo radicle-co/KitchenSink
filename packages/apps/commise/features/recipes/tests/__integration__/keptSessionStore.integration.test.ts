@@ -273,7 +273,9 @@ describe('sign-out during a write (ADR-0094 section 4)', () => {
         await store.scope('A');
         const ending = store.dispatch({ type: 'endSession', recipeId: 'r1' });
 
-        await vi.waitFor(() => expect(write).toHaveBeenCalled());
+        await vi.waitFor(() => {
+            expect(write).toHaveBeenCalled();
+        });
         const clearing = store.clear('A');
 
         door.open();
@@ -325,7 +327,9 @@ describe('sign-out during a write (ADR-0094 section 4)', () => {
             },
         });
         // Only now is the command past the store's first look at who is cooking.
-        await vi.waitFor(() => expect(asked).toHaveBeenCalled());
+        await vi.waitFor(() => {
+            expect(asked).toHaveBeenCalled();
+        });
         const clearing = store.clear('A');
 
         door.open();

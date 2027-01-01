@@ -44,6 +44,7 @@ jobs:
         environment: Sandbox
         permissions:
             contents: read # checkout of this PR's tree
+            pull-requests: read # previewAsked.sh reads the labels and the changed files
             deployments: write # publish the PR's own GitHub deployment pointing at the working preview URL
             id-token: write # awsAuth: the non-prod role (the router's key-value store)
         # Only same-repo PRs may touch AWS/Vercel. Fork PRs get no repo secrets by default, but this
@@ -76,6 +77,15 @@ jobs:
             - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
               with:
                   persist-credentials: false
+            # Vercel builds nothing for a push to this branch (`git.deploymentEnabled` in the web `vercel.json`). The
+            # label `preview` asks for a preview; without it the steps below that build or serve one do not run. The
+            # workflow does not listen for `labeled`: it cancels its older run, so any label would stop a build.
+            - name: Was a web preview asked for?
+              id: asked
+              if: github.event.action != 'closed'
+              env:
+                  GH_TOKEN: ${{ github.token }}
+              run: bash .github/scripts/previewAsked.sh "$GITHUB_REPOSITORY" "$PR_NUMBER" >>"$GITHUB_OUTPUT"
             - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
               with:
                   node-version: 24
@@ -102,7 +112,7 @@ jobs:
             # It runs only for a run signed in to AWS, after the sign-in step it reads. A Dependabot run gets no repo
             # secrets, so it can deploy no preview, and this link would point at a page that never exists.
             - name: Publish sandbox preview deployment
-              if: github.event.action != 'closed' && steps.aws.outputs.authenticated == 'true'
+              if: github.event.action != 'closed' && steps.aws.outputs.authenticated == 'true' && steps.asked.outputs.asked == 'true'
               uses: actions/github-script@f28e40c7f34bde8b3046d885e986cb6290c5673b # v7.1.0
               env:
                   PREVIEW_MODE: ${{ vars.SANDBOX_PREVIEW_MODE }}
@@ -176,22 +186,13 @@ jobs:
                   KVS_ARN: ${{ steps.kvs.outputs.arn }}
               run: npx tsx packages/apps/commise/web/scripts/registerPreview.ts
 
-            # ── Deploy this PR's Vercel preview, because the git integration cannot ────────────────────
+            # ── Deploy this PR's Vercel preview, because no push does ────────────────────────────────────────
             #
-            # Vercel deploys on PUSH and populates VERCEL_GIT_PULL_REQUEST_ID only for a deployment it can
-            # associate with an OPEN pull request. A branch's FIRST deployment therefore NEVER has it — the
-            # push necessarily precedes `gh pr create` — so `scripts/previewEndpoints.ts`, which needs the
-            # number to resolve this PR's own recipe service, hard-fails that build:
+            # Vercel's own build of a pushed branch is switched off for every branch but `main`, so an asked preview is
+            # created here, on every push of the PR. This also covers a first push, which precedes `gh pr create`: a
+            # deployment made before the PR exists has no VERCEL_GIT_PULL_REQUEST_ID, and
+            # `scripts/previewEndpoints.ts` fails that build.
             #
-            #     Error: VERCEL_GIT_PULL_REQUEST_ID must be the pull request number, but was ''.
-            #
-            # Opening the PR does NOT trigger a rebuild (Vercel builds on push, not on PR events), so without
-            # this step a freshly-opened PR is stuck with a failed preview until someone pushes again.
-            #
-            # So CI deploys it, passing the number as a per-deployment BUILD env var — the one thing a Vercel
-            # dashboard variable structurally cannot be, since those are scoped to an ENVIRONMENT. Only
-            # `opened`/`reopened`: a `synchronize` push already carries the association, and redeploying there
-            # would double every preview build.
             # Created as a GIT-SOURCE deployment through the REST API, deliberately NOT with `vercel deploy`.
             # A CLI deployment is subject to Vercel's team-seat protection, which BLOCKS it unless the
             # COMMIT AUTHOR holds a seat on the Vercel team:
@@ -214,21 +215,22 @@ jobs:
             # environment identifier"), and omitting it yields a preview deployment, which is what we want.
             - name: Deploy this PR's Vercel preview
               # Gated on sign-in for the same reason as the KVS step: a Dependabot run has no VERCEL_TOKEN.
-              if: (github.event.action == 'opened' || github.event.action == 'reopened') && steps.aws.outputs.authenticated == 'true'
+              if: github.event.action != 'closed' && steps.aws.outputs.authenticated == 'true' && steps.asked.outputs.asked == 'true'
               env:
                   VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
                   VERCEL_TEAM_ID: ${{ vars.VERCEL_TEAM_ID }}
                   VERCEL_PROJECT_ID: ${{ vars.VERCEL_PROJECT_ID }}
                   BRANCH: ${{ github.event.pull_request.head.ref }}
+                  HEAD_SHA: ${{ github.event.pull_request.head.sha }}
               run: |
                   set -euo pipefail
                   response=$(curl -sS -X POST \
                     -H "Authorization: Bearer $VERCEL_TOKEN" \
                     -H 'Content-Type: application/json' \
                     "https://api.vercel.com/v13/deployments?teamId=${VERCEL_TEAM_ID}&skipAutoDetectionConfirmation=1" \
-                    -d "$(jq -nc --arg project "$VERCEL_PROJECT_ID" --arg ref "$BRANCH" \
+                    -d "$(jq -nc --arg project "$VERCEL_PROJECT_ID" --arg ref "$BRANCH" --arg sha "$HEAD_SHA" \
                         '{name: "commise", project: $project,
-                          gitSource: {type: "github", org: "radicle-co", repo: "KitchenSink", ref: $ref}}')")
+                          gitSource: {type: "github", org: "radicle-co", repo: "KitchenSink", ref: $ref, sha: $sha}}')")
                   # A failure here must not pass silently: the next step would then wait on the OLD, failed
                   # deployment and register a broken preview host.
                   if [ "$(printf '%s' "$response" | jq -r 'has("error")')" = "true" ]; then
@@ -240,7 +242,7 @@ jobs:
 
             # PR open/updated → wait for the Vercel preview, capture its host, register the route.
             - name: Wait for the Vercel preview to be READY
-              if: github.event.action != 'closed' && steps.kvs.outputs.found == 'true'
+              if: github.event.action != 'closed' && steps.kvs.outputs.found == 'true' && steps.asked.outputs.asked == 'true'
               id: preview
               uses: zentered/vercel-preview-url@fba568fc6d882ae788a9724d7e28dee618728771 # v1.4.0
               env:
@@ -249,7 +251,7 @@ jobs:
                   vercel_team_id: ${{ vars.VERCEL_TEAM_ID }}
                   vercel_project_id: ${{ vars.VERCEL_PROJECT_ID }}
             - name: Register preview route
-              if: github.event.action != 'closed' && steps.kvs.outputs.found == 'true'
+              if: github.event.action != 'closed' && steps.kvs.outputs.found == 'true' && steps.asked.outputs.asked == 'true'
               env:
                   ACTION: register
                   KVS_ARN: ${{ steps.kvs.outputs.arn }}

@@ -250,6 +250,7 @@ export {
 export type { PublicConfirmWording, StatementWording } from './statementWordings.js';
 export {
     HOLD_CLEAR_CAUSES,
+    PAID_CONTENT_HOLD_MONTHS,
     PRIVATE_ONLY_SOURCE_KEYS,
     PRIVATE_ONLY_SOURCE_KEYS_JSON,
     SOURCE_CORRECTION_GROUNDS,

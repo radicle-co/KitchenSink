@@ -1,0 +1,201 @@
+:root {
+    --bg: #eef3f7;
+    --card: #fff;
+    --ink: #0f1720;
+    --mut: #4a5a68;
+    --line: #c3ced8;
+    --go: #2f5b80;
+    --on: #fff;
+    --mark: #d6e6f3;
+    --one: #fdebc8;
+    --dash: #8a5a00;
+    color-scheme: light dark;
+}
+
+@media (prefers-color-scheme: dark) {
+    :root {
+        --bg: #10181f;
+        --card: #1a232c;
+        --ink: #eef3f7;
+        --mut: #a9b8c5;
+        --line: #3a4854;
+        --go: #9cc3e4;
+        --on: #0f1720;
+        --mark: #24445f;
+        --one: #4a3410;
+        --dash: #f0b95a;
+    }
+}
+
+body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--ink);
+    font:
+        16px/24px system-ui,
+        sans-serif;
+    overflow-wrap: anywhere;
+}
+
+#app {
+    max-width: 1040px;
+    margin: 0 auto;
+    padding: 24px 16px 48px;
+}
+
+h2 {
+    font-size: 28px;
+    line-height: 36px;
+    margin: 4px 0 8px;
+}
+
+h3 {
+    font-size: 18px;
+    line-height: 24px;
+    margin: 0 0 8px;
+}
+
+header,
+section,
+fieldset {
+    background: var(--card);
+    border: 0;
+    border-radius: 16px;
+    padding: 20px;
+    margin: 0 0 16px;
+}
+
+legend {
+    float: left;
+    width: 100%;
+}
+
+ul,
+ol {
+    margin: 0;
+    padding-left: 24px;
+}
+
+li {
+    margin: 0;
+    padding: 3px 0;
+    break-inside: avoid;
+}
+
+li a {
+    display: inline-block;
+    padding: 10px;
+    color: inherit;
+}
+
+.pair {
+    display: grid;
+    gap: 16px;
+    margin-bottom: 16px;
+}
+
+.pair section {
+    margin: 0;
+}
+
+@media (min-width: 800px) {
+    .pair {
+        grid-template-columns: 1fr 1fr;
+    }
+
+    header ul.columns {
+        columns: 2;
+    }
+}
+
+.count,
+.notice {
+    color: var(--mut);
+    margin: 0 0 16px;
+}
+
+.limits {
+    margin: 0 0 8px;
+}
+
+.warning {
+    border: 2px solid;
+    padding: 8px 12px;
+}
+
+mark {
+    background: var(--mark);
+    color: inherit;
+    border-radius: 4px;
+    padding: 0 3px;
+    white-space: nowrap;
+}
+
+mark.wraps {
+    white-space: normal;
+}
+
+mark.one {
+    background: var(--one);
+    outline: 2px dashed var(--dash);
+    margin: 0 4px;
+}
+
+.unseen {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+}
+
+fieldset label {
+    clear: left;
+    display: flex;
+    gap: 10px;
+    align-items: center;
+    min-height: 44px;
+}
+
+textarea {
+    box-sizing: border-box;
+    width: 100%;
+    font: inherit;
+    padding: 10px;
+    border: 1px solid var(--mut);
+    border-radius: 10px;
+    background: var(--bg);
+    color: inherit;
+}
+
+nav {
+    display: flex;
+    justify-content: space-between;
+}
+
+button {
+    font: inherit;
+    font-weight: 600;
+    min-height: 44px;
+    padding: 0 20px;
+    border: 1px solid var(--line);
+    border-radius: 22px;
+    background: var(--card);
+    color: inherit;
+}
+
+button.main {
+    background: var(--go);
+    color: var(--on);
+    border-color: var(--go);
+}
+
+button:disabled {
+    opacity: 0.5;
+}
+
+:focus-visible {
+    outline: 3px solid var(--go);
+    outline-offset: 2px;
+}

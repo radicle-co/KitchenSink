@@ -1,7 +1,8 @@
 // @vitest-environment node
 /**
- * Repo-wide guard: while the sandbox is up, every PR push moves the preview address to the pushed commit, and the
- * deployed web tier waits for that move (owner ruling 2026-10-16: "Make pushes move the preview address").
+ * Repo-wide guard: while the sandbox is up, every push of a PR with the label `preview` moves the preview address to
+ * the pushed commit, and the deployed web tier waits for that move (owner ruling 2026-10-16: "Make pushes move the
+ * preview address"). Without the label no preview is built: the tiers run without the web shards.
  *
  * ## The defect this pins
  *
@@ -14,11 +15,12 @@
  *
  *   1. `_ci.yml` has a `preview-address` job that calls `previewDomain.yml` with the PR's stage, the PR's HEAD sha
  *      (the only sha a Vercel build carries) and the Vercel token, with the same permissions every other caller grants.
- *   2. It runs only when the deploy gate runs (`sandbox-status` says `run`), for a pull request, and for a resolved
- *      stage. `ci-main.yml` and `ci-full.yml` call `_ci.yml` too; a named stage owns no preview address.
+ *   2. It runs only when the deploy gate runs (`sandbox-status` says `run`), for a pull request that asked for a
+ *      preview, and for a resolved stage. `ci-main.yml` and `ci-full.yml` call `_ci.yml` too; a named stage owns no preview address.
  *   3. It can NEVER start the sandbox: it needs only the status probe and the stage resolution, and nothing it
  *      calls is a sandbox start.
- *   4. `deployed-tiers` waits for it and requires it to have SUCCEEDED, so the web shards cannot test a stale address.
+ *   4. `deployed-tiers` waits for it and runs only when it SUCCEEDED, or was skipped because nobody asked, so the web
+ *      shards cannot test a stale address; without the label the web shards and the phone tests are off.
  *   5. `previewDomain.yml` takes the commit, resolves the deployment from it (not from "the latest of the
  *      branch"), keeps the by-hand door working without one, and serialises runs of one stage without cancelling.
  *   6. The ADR and the deliberate-decisions register state the new rule and no longer claim a push leaves the
@@ -34,6 +36,7 @@ import { describe, expect, it } from 'vitest';
 import { parse } from 'yaml';
 
 import { repoRoot } from './serviceSources.js';
+import { evaluateCondition } from './workflowExpression.js';
 import { scalarText } from './workflowScalar.js';
 
 const WORKFLOWS = join(repoRoot, '.github', 'workflows');
@@ -129,13 +132,63 @@ function breachesOfCondition(text: string): readonly string[] {
     const terms: readonly [string, RegExp][] = [
         ["the deploy gate (branch == 'run')", /needs\.sandbox-status\.outputs\.branch == 'run'/u],
         ['a pull request event', /github\.event_name == 'pull_request'/u],
+        ['a preview that was asked for', /needs\.sandbox-status\.outputs\.asked == 'true'/u],
         ['a resolved stage', /needs\.resolve-sandbox\.outputs\.stage != ''/u],
     ];
 
     return terms.filter(([, re]) => !re.test(flat)).map(([label]) => `\`if:\` is missing ${label}`);
 }
 
-/** Rule 4: `deployed-tiers` waits for the address and requires its success. */
+/** The other jobs the tiers need to have succeeded. */
+const OTHER_NEEDS = [
+    'deploy-preview',
+    'wait-identity-deploy',
+    'install',
+    'build-ui',
+    'resolve-sandbox',
+    'select-e2e',
+] as const;
+
+/** Whether the tiers run, the named jobs having ended so. An atom this does not model throws. */
+function tiersRun(text: string, results: Readonly<Partial<Record<string, string>>>, asked: string): boolean {
+    return (
+        evaluateCondition(text, (atom) => {
+            if (atom === 'cancelled()') {
+                return 'false';
+            }
+
+            if (atom === "needs.sandbox-status.outputs.branch == 'run'") {
+                return 'true';
+            }
+
+            const answer = /^needs\.sandbox-status\.outputs\.asked == '(\w*)'$/u.exec(atom);
+
+            if (answer !== null) {
+                return answer[1] === asked ? 'true' : 'false';
+            }
+
+            const result = /^needs\.([\w-]+)\.result == '(\w+)'$/u.exec(atom);
+
+            if (result !== null) {
+                return (results[result[1]] ?? 'success') === result[2] ? 'true' : 'false';
+            }
+
+            throw new Error(`unmodelled term in ${TIERS_JOB}'s if: ${atom}`);
+        }) === 'true'
+    );
+}
+
+const ADDRESS_ROWS = [
+    ['success', 'true', true],
+    ['success', 'false', true],
+    ['skipped', 'false', true],
+    ['skipped', 'true', false],
+    ['skipped', '', false],
+    ['failure', 'false', false],
+    ['cancelled', 'false', false],
+] as const;
+
+/** Rule 4: `deployed-tiers` waits for the address; runs only on its success, or its skip when nobody asked. */
 function breachesOfTiers(job: Job | undefined): readonly string[] {
     if (job === undefined) {
         return [`${PR_PIPELINE} has no \`${TIERS_JOB}\` job`];
@@ -147,8 +200,47 @@ function breachesOfTiers(job: Job | undefined): readonly string[] {
         found.push(`${TIERS_JOB} must need ${JOB}`);
     }
 
-    if (!squash(condition(job)).includes(`needs.${JOB}.result == 'success'`)) {
-        found.push(`${TIERS_JOB}'s \`if:\` must require needs.${JOB}.result == 'success'`);
+    const text = condition(job);
+    const wrongAddress = ADDRESS_ROWS.filter(
+        ([result, asked, runs]) => tiersRun(text, { [JOB]: result }, asked) !== runs,
+    );
+    const wrongOther = OTHER_NEEDS.filter((need) =>
+        ['success', 'skipped'].some((address) => tiersRun(text, { [need]: 'skipped', [JOB]: address }, 'false')),
+    );
+
+    if (wrongAddress.length > 0) {
+        found.push(`${TIERS_JOB}'s \`if:\` is wrong for the address as ${wrongAddress.join(' | ')}`);
+    }
+
+    if (wrongOther.length > 0) {
+        found.push(`${TIERS_JOB} runs past ${wrongOther.join(', ')} not succeeding`);
+    }
+
+    return found;
+}
+
+/** Rule 4, second half: without the label the web shards and the phone tests are off, and nothing else reads it. */
+function breachesOfInputs(job: Job | undefined): readonly string[] {
+    const asked = "needs.sandbox-status.outputs.asked == 'true'";
+    const readers = Object.entries(job?.with ?? {})
+        .filter(([, value]) => squash(scalarText(value)).includes('outputs.asked'))
+        .map(([name]) => name);
+    const found: string[] = [];
+
+    // Turned round on purpose: asked, an EMPTY selection stays empty and fails the job, instead of running no test.
+    const notAsked = "needs.sandbox-status.outputs.asked == 'false'";
+    const shards = `\${{ ${notAsked} && '[]' || needs.select-e2e.outputs.web_shards }}`;
+
+    if (squash(scalarText(job?.with?.['web_shards'])) !== shards) {
+        found.push('web_shards must be none when nobody asked, else the selection as it is');
+    }
+
+    if (!squash(scalarText(job?.with?.['run_mobile_maestro'])).includes(`&& ${asked}`)) {
+        found.push('run_mobile_maestro must need the asked preview');
+    }
+
+    if (readers.toSorted((a, b) => a.localeCompare(b)).join() !== 'run_mobile_maestro,web_shards') {
+        found.push(`only the web shards and the phone tests may read the label, not: ${readers.join()}`);
     }
 
     return found;
@@ -156,6 +248,17 @@ function breachesOfTiers(job: Job | undefined): readonly string[] {
 
 describe('a push moves the preview address while the sandbox is up', () => {
     const jobs = load(PR_PIPELINE).jobs ?? {};
+
+    it('the inputs rule can fail', () => {
+        const tiers = jobs[TIERS_JOB];
+
+        expect(
+            breachesOfInputs({
+                ...tiers,
+                with: { ...tiers.with, web_shards: '${{ needs.select-e2e.outputs.web_shards }}' },
+            }),
+        ).toHaveLength(2);
+    });
 
     it('the caller job is wired to the stage, the head commit, the token and the permissions', () => {
         expect(breachesOfCaller(jobs[JOB])).toEqual([]);
@@ -165,8 +268,12 @@ describe('a push moves the preview address while the sandbox is up', () => {
         expect(breachesOfCondition(condition(jobs[JOB]))).toEqual([]);
     });
 
-    it('the deployed tiers wait for the address and need it to have succeeded', () => {
+    it('the deployed tiers wait for the address, and run without it only when nobody asked for it', () => {
         expect(breachesOfTiers(jobs[TIERS_JOB])).toEqual([]);
+    });
+
+    it('without the label the web shards and the phone tests are off, and no other tier input reads the label', () => {
+        expect(breachesOfInputs(jobs[TIERS_JOB])).toEqual([]);
     });
 
     it('the callee takes the commit as an optional input and still takes a stage', () => {
@@ -201,12 +308,12 @@ describe('a push moves the preview address while the sandbox is up', () => {
             'utf8',
         );
         const register = readFileSync(join(repoRoot, 'docs/architecture/deliberateDecisions.md'), 'utf8');
-        const stale = /does not move the alias|no longer moves the alias/iu;
+        const stale = /does not move the alias|no longer moves the alias|every PR push moves the (preview )?address/iu;
 
         expect(adr).not.toMatch(stale);
         expect(register).not.toMatch(stale);
-        expect(squash(adr)).toMatch(/every PR push moves the (preview )?address/iu);
-        expect(squash(register)).toMatch(/every PR push moves the (preview )?address/iu);
+        expect(squash(adr)).toMatch(/every push of a PR with the label `preview` moves the (preview )?address/iu);
+        expect(squash(register)).toMatch(/every push of a PR with the label `preview` moves the (preview )?address/iu);
     });
 
     describe('each rule can fail', () => {
@@ -222,16 +329,34 @@ describe('a push moves the preview address while the sandbox is up', () => {
             expect(breachesOfCaller({ ...good, needs: [...asList(good?.needs), 'deploy-preview'] })).toHaveLength(1);
         });
 
-        it('catches a condition that lost the deploy gate, the event or the stage', () => {
-            expect(breachesOfCondition("${{ github.event_name == 'pull_request' }}")).toHaveLength(2);
-            expect(breachesOfCondition("${{ needs.sandbox-status.outputs.branch == 'run' }}")).toHaveLength(2);
+        it('catches a condition that lost the deploy gate, the event, the ask or the stage', () => {
+            expect(breachesOfCondition("${{ github.event_name == 'pull_request' }}")).toHaveLength(3);
+            expect(breachesOfCondition("${{ needs.sandbox-status.outputs.branch == 'run' }}")).toHaveLength(3);
+            expect(
+                breachesOfCondition(condition(good).replace("needs.sandbox-status.outputs.asked == 'true'", 'true')),
+            ).toHaveLength(1);
         });
 
         it('catches deployed-tiers that does not wait for the address', () => {
             const tiers = jobs[TIERS_JOB];
 
             expect(breachesOfTiers({ ...tiers, needs: asList(tiers?.needs).filter((n) => n !== JOB) })).toHaveLength(1);
-            expect(breachesOfTiers({ ...tiers, if: '${{ !cancelled() }}' })).toHaveLength(1);
+            expect(breachesOfTiers({ ...tiers, if: '${{ !cancelled() }}' })).toHaveLength(2);
+        });
+
+        it('catches the brackets around the `||` removed, and the `asked` of the skipped address', () => {
+            const tiers = jobs[TIERS_JOB];
+            const real = squash(condition(tiers));
+            const unbracketed = real.replace(
+                /\((needs\.preview-address\.result == 'success' \|\| )\(([^()]*)\)\)/u,
+                '$1($2)',
+            );
+            const anySkip = real.replace("&& needs.sandbox-status.outputs.asked == 'false'", '');
+
+            expect(unbracketed).not.toBe(real);
+            expect(anySkip).not.toBe(real);
+            expect(breachesOfTiers({ ...tiers, if: unbracketed })).toEqual([expect.stringContaining('runs past')]);
+            expect(breachesOfTiers({ ...tiers, if: anySkip })).toHaveLength(1);
         });
     });
 });

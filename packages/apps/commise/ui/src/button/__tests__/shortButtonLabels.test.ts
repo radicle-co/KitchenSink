@@ -59,6 +59,10 @@ const REGISTER: Readonly<Record<string, Entry>> = {
         name: 'endShortWithTimers.one',
         button: { icon: false, outlined: true },
     },
+    'packages/apps/commise/features/recipes/src/session/messages.ts#endSessionMessages.endOnlyShort': {
+        name: 'endShortWithTimers.one',
+        button: { icon: false, outlined: true },
+    },
     'packages/apps/commise/features/recipes/src/editor/messages.ts#editorMessages.index.photosShort': {
         // A link in the section index, not a Button: its width is the index's to hold.
         name: 'index.sections.photos',

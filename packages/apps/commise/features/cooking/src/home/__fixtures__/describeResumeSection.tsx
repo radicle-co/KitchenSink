@@ -33,9 +33,18 @@ export interface ResumePlatform {
     readonly openMenu: (trigger: HTMLElement) => void;
     /** Web moves the keyboard's focus; native moves the screen reader's cursor. */
     readonly expectFocusOn: (element: HTMLElement) => void;
+    /** Web draws every form of a label and hides all but one, so its full words can be asked for in the tree. */
+    readonly drawsEveryForm: boolean;
 }
 
-export function describeResumeSection({ name, render, nameRole, openMenu, expectFocusOn }: ResumePlatform): void {
+export function describeResumeSection({
+    name,
+    render,
+    nameRole,
+    openMenu,
+    expectFocusOn,
+    drawsEveryForm,
+}: ResumePlatform): void {
     beforeEach(() => {
         vi.useFakeTimers({ now: T0 });
     });
@@ -188,6 +197,18 @@ export function describeResumeSection({ name, render, nameRole, openMenu, expect
             expect(cards()).toHaveLength(0);
             expect(focusAfterSection).toHaveBeenCalledTimes(1);
             expect(kept.getSnapshot()).toMatchObject({ doc: { entries: {} } });
+        });
+
+        it('says on an unavailable card that End takes its timer too', async () => {
+            await mount({
+                entries: { r1: touched(MINUTE) },
+                timers: [makeTimer({ recipeId: 'r1', endsAt: iso(T0 + 43 * MINUTE), origin: { kind: 'added' } })],
+                missing: ['r1'],
+            });
+            const card = within(screen.getByRole('listitem'));
+
+            expect(card.getByRole('button', { name: /its timer/ })).not.toBeNull();
+            expect(card.queryAllByText('End this session and its timer')).toHaveLength(drawsEveryForm ? 1 : 0);
         });
 
         it('says once that it is offline, and still offers the way back in', async () => {

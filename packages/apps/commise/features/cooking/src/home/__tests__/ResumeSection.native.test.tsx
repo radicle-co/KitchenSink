@@ -18,6 +18,7 @@ describeResumeSection({
     name: 'native',
     render,
     nameRole: 'link',
+    drawsEveryForm: false,
     openMenu: (trigger) => fireEvent.click(trigger),
     expectFocusOn: (element) =>
         expect(AccessibilityInfo.sendAccessibilityEvent).toHaveBeenLastCalledWith(element, 'focus'),

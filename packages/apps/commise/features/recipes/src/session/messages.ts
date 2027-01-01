@@ -10,6 +10,8 @@ export interface EndSessionMessages {
     readonly endWithTimers: PluralText;
     /** The words on a narrow End control. */
     readonly endShort: string;
+    /** Only where `endShort` does not fit (D214). The spoken name stays that of `endShort`. */
+    readonly endOnlyShort: string;
     /** Its spoken name while the recipe keeps timers, which holds the words it shows (`{count}`). */
     readonly endShortWithTimers: PluralText;
     /** The message that offers the Undo. */
@@ -28,6 +30,7 @@ export const endSessionMessages: LocalizedMessages<EndSessionMessages> = {
         end: 'End this session',
         endWithTimers: { one: 'End this session and its timer', other: 'End this session and its {count} timers' },
         endShort: 'End session',
+        endOnlyShort: 'End',
         endShortWithTimers: { one: 'End session and its timer', other: 'End session and its {count} timers' },
         ended: 'Cooking session ended',
         limitUndoOne: 'Only one timer can run at a time. Stop it, then tap Undo.',

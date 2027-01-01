@@ -5,7 +5,9 @@
  */
 import type { FC, ReactNode } from 'react';
 
-/** @componentKind render */
+/**
+ * @componentKind render
+ */
 export const ResumeSectionFrame: FC<{ readonly title: string; readonly children: ReactNode }> = ({
     title,
     children,
@@ -16,7 +18,9 @@ export const ResumeSectionFrame: FC<{ readonly title: string; readonly children:
     </section>
 );
 
-/** @componentKind render */
+/**
+ * @componentKind render
+ */
 export const ResumeOfflineNote: FC<{ readonly message: string }> = ({ message }) => (
     <p className="rounded-[0.875rem] bg-surface-muted px-4 py-3 text-body-sm text-ink">{message}</p>
 );

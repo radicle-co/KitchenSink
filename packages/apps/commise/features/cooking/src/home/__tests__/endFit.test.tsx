@@ -11,8 +11,19 @@ const BESIDE_LABEL = 20 + 40 + 2;
 const FULL = ['End this session', 'End this session and its timer', 'End this session and its 12 timers'];
 
 const mount = (full: string, spoken: string): void => {
-    render(<ResumeEnd full={full} short="Short" shortSpoken={spoken} focusRequested={false} onPress={() => {}} />);
+    render(
+        <ResumeEnd
+            full={full}
+            short="Short"
+            lastShort="Last"
+            shortSpoken={spoken}
+            focusRequested={false}
+            onPress={() => {}}
+        />,
+    );
 };
+
+const ENGLISH_SHORT = 'End session';
 
 describe('the words of "End this session" on an unavailable web card (D5, D213)', () => {
     afterEach(cleanup);
@@ -24,10 +35,26 @@ describe('the words of "End this session" on an unavailable web card (D5, D213)'
         expect(labelWidth(full, 'interSemibold', 16)).toBeLessThanOrEqual(Number(rem) * 16 - BESIDE_LABEL);
     });
 
-    it('holds the spoken short words beside the short words it hides from a screen reader', () => {
+    // D214: never two lines. A card in the strip is 264 wide and its lone form 288; 12 of it is the card's own padding.
+    it.each([1, 1.5, 1.9, 2].flatMap((scale) => [264, 288].map((card) => ({ scale, card }))))(
+        '"End session" fits wherever it shows (text $scale, card $card)',
+        ({ scale, card }) => {
+            mount('Full', 'Spoken');
+            const [, from] = /@\[([\d.]+)rem\]:inline(?:\s|$)/.exec(screen.getByText('Short').className) ?? [];
+            const shows = (card - 12) / (16 * scale) >= Number(from);
+            // Padding grows with the text; the footer's margins and the outline do not.
+            const room = card - 12 - 20 - 2 - 24 * scale;
+
+            expect(Number(from)).toBeGreaterThan(0);
+            expect(shows && labelWidth(ENGLISH_SHORT, 'interSemibold', 16 * scale) > room).toBe(false);
+        },
+    );
+
+    it('holds the spoken short words beside each short form it hides from a screen reader', () => {
         mount('Full', 'Spoken');
 
         expect(screen.getByText('Short').getAttribute('aria-hidden')).toBe('true');
+        expect(screen.getByText('Last').getAttribute('aria-hidden')).toBe('true');
         expect(screen.getByText('Spoken').className).toContain('sr-only');
         expect(screen.getByRole('button').getAttribute('aria-label')).toBeNull();
     });

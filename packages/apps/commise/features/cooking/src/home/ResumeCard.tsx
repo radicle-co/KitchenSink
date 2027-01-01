@@ -93,7 +93,11 @@ export const OpenResumeCard: FC<ResumeCardProps & { readonly title?: string; rea
 /** What each face of a card is drawn from, beside its recipe's facts. */
 export type ResumeFaceProps = Pick<ResumeCardProps, 'recipeHref' | 'onOpenRecipe'>;
 
-/** The recipe is being read. @componentKind orchestration */
+/**
+ * The recipe is being read.
+ *
+ * @componentKind orchestration
+ */
 export const LoadingResumeFace: FC<ResumeFaceProps & { readonly stepNumber: number }> = ({
     stepNumber,
     recipeHref,
@@ -116,7 +120,11 @@ export const LoadingResumeFace: FC<ResumeFaceProps & { readonly stepNumber: numb
     );
 };
 
-/** The recipe cannot be read now. @componentKind orchestration */
+/**
+ * The recipe cannot be read now.
+ *
+ * @componentKind orchestration
+ */
 export const FallbackResumeFace: FC<ResumeFaceProps & { readonly stepNumber: number }> = ({
     stepNumber,
     recipeHref,
@@ -139,7 +147,11 @@ export const FallbackResumeFace: FC<ResumeFaceProps & { readonly stepNumber: num
     );
 };
 
-/** The recipe is read. @componentKind orchestration */
+/**
+ * The recipe is read.
+ *
+ * @componentKind orchestration
+ */
 export const FullResumeFace: FC<ResumeFaceProps & { readonly recipeId: string; readonly card: CardOf<'full'> }> = ({
     recipeId,
     card: { title, photoUrl, cuisine, stepNumber, stepCount },
@@ -173,7 +185,11 @@ export const FullResumeFace: FC<ResumeFaceProps & { readonly recipeId: string; r
     );
 };
 
-/** The recipe can no longer be cooked: only End is left. @componentKind orchestration */
+/**
+ * The recipe can no longer be cooked: only End is left.
+ *
+ * @componentKind orchestration
+ */
 export const GoneResumeCard: FC<ResumeCardProps> = ({
     data: { endLabel, shortEnd, focusRequested },
     onEnd,
@@ -191,6 +207,7 @@ export const GoneResumeCard: FC<ResumeCardProps> = ({
                 <ResumeEnd
                     full={endLabel}
                     short={shortEnd.label}
+                    lastShort={shortEnd.lastLabel}
                     shortSpoken={shortEnd.accessibilityLabel}
                     onPress={onEnd}
                     focusRequested={focusRequested}

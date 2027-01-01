@@ -142,14 +142,16 @@ test.describe('Home: pick up where you left off', () => {
 
         await expect.poll(columns).toBe(3);
 
-        // One name takes two lines, and its card is still as high as its neighbours.
+        // One name takes two lines, and its button still stands on the line of its neighbours’.
         const names = await Promise.all(
             DISHES.map(async ({ title }) => (await boxOf(page.getByRole('link', { name: title, exact: true }))).height),
         );
-        const heights = await Promise.all([0, 1, 2].map(async (at) => (await boxOf(cards(page).nth(at))).height));
+        const buttons = await Promise.all(
+            DISHES.map(async ({ title }) => (await boxOf(continueButton(page, title))).y),
+        );
 
         expect(new Set(names.map(Math.round)).size).toBeGreaterThan(1);
-        expect(new Set(heights.map(Math.round)).size).toBe(1);
+        expect(new Set(buttons.map(Math.round)).size).toBe(1);
 
         await page.getByRole('button', { name: 'Collapse' }).click();
         await expect.poll(columns).toBe(3);

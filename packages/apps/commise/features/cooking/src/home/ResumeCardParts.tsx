@@ -29,19 +29,29 @@ export interface ResumeNavigation {
     readonly onPress: () => void;
 }
 
-/** @componentKind render */
+/**
+ * @componentKind render
+ */
 export const ResumeCardFrame: FC<{ readonly children: ReactNode }> = ({ children }) => (
     <article className="relative flex h-full w-full flex-col rounded-[1.25rem] bg-paper p-[6px] pb-4 shadow-md ring-1 ring-inset ring-line-divider [container-type:inline-size]">
         {children}
     </article>
 );
 
-/** Where the more-actions menu stands: over the photo's end corner. @componentKind render */
+/**
+ * Where the more-actions menu stands: over the photo's end corner.
+ *
+ * @componentKind render
+ */
 export const ResumeCardMenuSlot: FC<{ readonly children: ReactNode }> = ({ children }) => (
     <div className="absolute end-3.5 top-3.5 z-10">{children}</div>
 );
 
-/** The photo's rounded box. @componentKind render */
+/**
+ * The photo's rounded box.
+ *
+ * @componentKind render
+ */
 export const ResumeCardPhoto: FC<{ readonly children: ReactNode }> = ({ children }) => (
     <div className="overflow-hidden rounded-[0.875rem]">{children}</div>
 );
@@ -55,14 +65,22 @@ export const ResumeCardPressablePhoto: FC<{ readonly children: ReactNode; readon
     children,
 }) => <ResumeCardPhoto>{children}</ResumeCardPhoto>;
 
-/** The photo of a card that cannot name its recipe. @componentKind render */
+/**
+ * The photo of a card that cannot name its recipe.
+ *
+ * @componentKind render
+ */
 export const ResumeCardNoPhoto: FC = () => (
     <div aria-hidden="true" className="flex h-32 items-center justify-center bg-surface-muted text-ink-muted">
         <Icon name="image" size={48} />
     </div>
 );
 
-/** The card's name and step; the name goes to the recipe and covers the card. @componentKind render */
+/**
+ * The card's name and step; the name goes to the recipe and covers the card.
+ *
+ * @componentKind render
+ */
 export const ResumeCardName: FC<ResumeNavigation & { readonly name: string; readonly step: string }> = ({
     name,
     step,
@@ -83,7 +101,11 @@ export const ResumeCardName: FC<ResumeNavigation & { readonly name: string; read
     </div>
 );
 
-/** The name's place while the recipe is read. @componentKind render */
+/**
+ * The name's place while the recipe is read.
+ *
+ * @componentKind render
+ */
 export const ResumeCardPendingName: FC<ResumeNavigation & { readonly label: string; readonly step: string }> = ({
     label,
     step,
@@ -105,7 +127,11 @@ export const ResumeCardPendingName: FC<ResumeNavigation & { readonly label: stri
     </div>
 );
 
-/** The name and reason of a card whose recipe is gone. @componentKind render */
+/**
+ * The name and reason of a card whose recipe is gone.
+ *
+ * @componentKind render
+ */
 export const ResumeCardGone: FC<{ readonly name: string; readonly line: string }> = ({ name, line }) => (
     <div className="mx-[10px] mt-3">
         <h3 className={NAME}>{name}</h3>
@@ -113,7 +139,11 @@ export const ResumeCardGone: FC<{ readonly name: string; readonly line: string }
     </div>
 );
 
-/** The timer that matters now: its time, its name, how many there are and the line that empties. @componentKind render */
+/**
+ * The timer that matters now: its time, its name, how many there are and the line that empties.
+ *
+ * @componentKind render
+ */
 export const ResumeCardTimer: FC<{ readonly timer: ResumeTimerView }> = ({ timer }) => (
     <div className="mx-[10px] mt-4 tabular-nums">
         <p className="sr-only">{timer.spoken}</p>
@@ -135,7 +165,11 @@ export const ResumeCardTimer: FC<{ readonly timer: ResumeTimerView }> = ({ timer
     </div>
 );
 
-/** The card's action row, held at its foot. @componentKind render */
+/**
+ * The card's action row, held at its foot.
+ *
+ * @componentKind render
+ */
 export const ResumeCardFooter: FC<{ readonly children: ReactNode }> = ({ children }) => (
     <div className="relative z-10 mx-[10px] mt-auto flex flex-col items-stretch pt-4">{children}</div>
 );
@@ -167,7 +201,9 @@ export const ResumeContinue: FC<
 export interface ResumeEndProps {
     readonly full: string;
     readonly short: string;
-    /** What a screen reader hears while the short words show. It holds them (WCAG 2.5.3). */
+    /** Only where `short` does not fit (D214). */
+    readonly lastShort: string;
+    /** What a screen reader hears while a short form shows. It holds its words (WCAG 2.5.3). */
     readonly shortSpoken: string;
     readonly focusRequested: boolean;
     readonly onFocusRequestHandled?: () => void;
@@ -179,10 +215,15 @@ export interface ResumeEndProps {
  *
  * @componentKind render
  */
-export const ResumeEnd: FC<ResumeEndProps> = ({ full, short, shortSpoken, ...button }) => (
+export const ResumeEnd: FC<ResumeEndProps> = ({ full, short, lastShort, shortSpoken, ...button }) => (
     <Button variant="secondary" {...button}>
         <span className="@[20.125rem]:hidden">
-            <span aria-hidden="true">{short}</span>
+            <span aria-hidden="true" className="hidden @[8.5rem]:inline">
+                {short}
+            </span>
+            <span aria-hidden="true" className="@[8.5rem]:hidden">
+                {lastShort}
+            </span>
             <span className="sr-only">{shortSpoken}</span>
         </span>
         <span className="hidden @[20.125rem]:inline">{full}</span>

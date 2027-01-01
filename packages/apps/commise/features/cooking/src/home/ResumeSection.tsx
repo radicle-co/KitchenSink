@@ -58,7 +58,9 @@ function cardOf(data: ResumeSectionCard, props: ResumeCardProps): ReactElement {
     }
 }
 
-/** @componentKind orchestration */
+/**
+ * @componentKind orchestration
+ */
 export const ResumeSection: FC<ResumeSectionProps> = ({ recipeHref, cookHref, onOpenRecipe, onContinue, ...input }) => {
     const { copy, cards, count, stripKey, offline, announcement, showAll, end, onFocusRequestHandled } =
         useResumeSection(input);

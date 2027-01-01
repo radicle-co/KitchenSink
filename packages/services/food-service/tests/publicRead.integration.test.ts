@@ -16,7 +16,6 @@ import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } 
 
 import { makePublicReaderTokenVector } from '@kitchensink/recipe-core/testing/public-reader-token';
 
-import { AppModule } from '../src/app.module.js';
 import { FOOD_HTTP_SETUP } from '../src/config/httpSetup.js';
 import { makeFoodRefFacts, makePrivateFoodRefFacts } from '../src/foods/__fixtures__/foodRefFacts.js';
 import { FoodDao } from '../src/foods/dao/food.dao.js';
@@ -55,6 +54,8 @@ async function boot(keySet: string): Promise<Running> {
     vi.stubEnv('USDA_API_KEY', 'test-key');
     vi.stubEnv('FOOD_PUBLIC_READER_JWKS', keySet);
 
+    // After the environment: the config module validates it when it is imported.
+    const { AppModule } = await import('../src/app.module.js');
     const app = await NestFactory.create(
         AppModule,
         FOOD_HTTP_SETUP.nestOptions({ logger: false, abortOnError: false }),

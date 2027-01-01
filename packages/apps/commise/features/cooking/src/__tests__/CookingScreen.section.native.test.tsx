@@ -159,7 +159,9 @@ describe('a press on Start with the section open', () => {
         await press('Start 20 min');
 
         expect(button('Close')).toBeNull();
-        expect(AccessibilityInfo.sendAccessibilityEvent).toHaveBeenCalled();
+        expect(vi.mocked(AccessibilityInfo.sendAccessibilityEvent).mock.calls.at(-1)?.[0]).toBe(
+            screen.getByLabelText('20 minute timer started'),
+        );
     });
 });
 

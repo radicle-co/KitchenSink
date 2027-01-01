@@ -311,7 +311,7 @@ describe('the buttons while a timer comes and goes', () => {
         await press('Start 20 min');
 
         await press(/Open\.$/u);
-        expect(document.activeElement).not.toBe(document.body);
+        expect(document.activeElement).toBe(screen.getByRole('heading', { name: /timer/iu }));
 
         await press('Close');
         expect(document.activeElement).toBe(button(/Open\.$/u));

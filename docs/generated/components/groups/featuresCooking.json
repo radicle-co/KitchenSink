@@ -6,13 +6,13 @@
     "coverage": {
         "components": 75,
         "implementations": 141,
-        "props": 344,
+        "props": 342,
         "documentedComponents": 75,
         "implementationsWithModuleDoc": 94,
         "implementationsWithComponentDoc": 141,
-        "documentedProps": 213,
+        "documentedProps": 211,
         "implementationsWithKind": 141,
-        "componentsWithPatternTag": 44,
+        "componentsWithPatternTag": 45,
         "crossPlatformComponents": 67
     },
     "components": [
@@ -2024,8 +2024,7 @@
             "layer": "feature",
             "dir": "packages/apps/commise/features/cooking/src/page",
             "patterns": [
-                "Policy — `pageLayout` says whether the dock is one row",
-                "Policy — the page's layout rule places the parts"
+                "Composite — the surface, the body and the foot nest here through `children`"
             ],
             "platforms": [
                 "web",
@@ -2048,7 +2047,7 @@
                         },
                         {
                             "name": "pattern",
-                            "text": "Policy — the page's layout rule places the parts"
+                            "text": "Composite — the surface, the body and the foot nest here through `children`"
                         }
                     ],
                     "description": "The dock.",
@@ -2083,15 +2082,6 @@
                             "required": true,
                             "defaultValue": null,
                             "description": "The surface the dock is: amber where a one-row dock holds a ringing bar.",
-                            "declaredIn": "packages/apps/commise/features/cooking/src/page/dockProps.ts"
-                        },
-                        {
-                            "name": "maxHeight",
-                            "type": "number",
-                            "typeDetail": null,
-                            "required": false,
-                            "defaultValue": null,
-                            "description": "The most the dock takes while the section is open.",
                             "declaredIn": "packages/apps/commise/features/cooking/src/page/dockProps.ts"
                         }
                     ],
@@ -2112,7 +2102,7 @@
                         },
                         {
                             "name": "pattern",
-                            "text": "Policy — `pageLayout` says whether the dock is one row"
+                            "text": "Composite — the surface, the body and the foot nest here through `children`"
                         }
                     ],
                     "description": "The dock.",
@@ -2147,15 +2137,6 @@
                             "required": true,
                             "defaultValue": null,
                             "description": "The surface the dock is: amber where a one-row dock holds a ringing bar.",
-                            "declaredIn": "packages/apps/commise/features/cooking/src/page/dockProps.ts"
-                        },
-                        {
-                            "name": "maxHeight",
-                            "type": "number",
-                            "typeDetail": null,
-                            "required": false,
-                            "defaultValue": null,
-                            "description": "The most the dock takes while the section is open.",
                             "declaredIn": "packages/apps/commise/features/cooking/src/page/dockProps.ts"
                         }
                     ],
@@ -2330,17 +2311,13 @@
                         {
                             "name": "module",
                             "text": "page/CookingDockFoot (web) — the place of the buttons in the dock."
-                        },
-                        {
-                            "name": "pattern",
-                            "text": "Policy — the page's layout rule places the parts"
                         }
                     ],
                     "description": "The place of the buttons in `DockBody`: upright with the dock's pads; in a one-row dock it is no box at all.",
                     "tags": [
                         {
                             "name": "componentKind",
-                            "text": "orchestration"
+                            "text": "render"
                         }
                     ],
                     "detectedBy": "react-docgen-typescript",
@@ -2358,7 +2335,7 @@
                     ],
                     "usesRefApi": [],
                     "booleanPropsSelectingSubtree": [],
-                    "kind": "orchestration"
+                    "kind": "render"
                 },
                 {
                     "name": "CookingDockFoot",
@@ -2413,7 +2390,9 @@
             "packageName": "@commise/features-cooking",
             "layer": "feature",
             "dir": "packages/apps/commise/features/cooking/src/page",
-            "patterns": [],
+            "patterns": [
+                "Policy — `pageLayout` says whether the dock is one row, and so how wide the section stands"
+            ],
             "platforms": [
                 "web",
                 "native"
@@ -2458,13 +2437,17 @@
                         {
                             "name": "module",
                             "text": "page/CookingDockSection (native) — the place of the timer section in the dock."
+                        },
+                        {
+                            "name": "pattern",
+                            "text": "Policy — `pageLayout` says whether the dock is one row, and so how wide the section stands"
                         }
                     ],
-                    "description": "The place of the timer section in the dock.",
+                    "description": "The place of the timer section in the dock. Beside the buttons it states its width, since the pair grows.",
                     "tags": [
                         {
                             "name": "componentKind",
-                            "text": "render"
+                            "text": "orchestration"
                         }
                     ],
                     "detectedBy": "react-docgen-typescript",
@@ -2472,7 +2455,7 @@
                     "props": [],
                     "usesRefApi": [],
                     "booleanPropsSelectingSubtree": [],
-                    "kind": "render"
+                    "kind": "orchestration"
                 }
             ]
         },
@@ -3204,17 +3187,13 @@
                         {
                             "name": "module",
                             "text": "page/DockBody (web) — the section and the buttons as the page arranges them."
-                        },
-                        {
-                            "name": "pattern",
-                            "text": "Policy — the page's layout rule places the parts"
                         }
                     ],
                     "description": "The section and the buttons as the page arranges them: one over the other upright, one row where the dock is one.",
                     "tags": [
                         {
                             "name": "componentKind",
-                            "text": "orchestration"
+                            "text": "render"
                         }
                     ],
                     "detectedBy": "react-docgen-typescript",
@@ -3222,7 +3201,7 @@
                     "props": [],
                     "usesRefApi": [],
                     "booleanPropsSelectingSubtree": [],
-                    "kind": "orchestration"
+                    "kind": "render"
                 },
                 {
                     "name": "DockBody",
@@ -3288,17 +3267,13 @@
                         {
                             "name": "module",
                             "text": "page/DockOpenFoot (web) — the buttons beside the open section."
-                        },
-                        {
-                            "name": "pattern",
-                            "text": "Policy — the page's layout rule places the parts"
                         }
                     ],
                     "description": "The buttons beside the open section, at the bottom of the dock.",
                     "tags": [
                         {
                             "name": "componentKind",
-                            "text": "orchestration"
+                            "text": "render"
                         }
                     ],
                     "detectedBy": "react-docgen-typescript",
@@ -3306,7 +3281,7 @@
                     "props": [],
                     "usesRefApi": [],
                     "booleanPropsSelectingSubtree": [],
-                    "kind": "orchestration"
+                    "kind": "render"
                 },
                 {
                     "name": "DockOpenFoot",
@@ -3368,17 +3343,13 @@
                         {
                             "name": "module",
                             "text": "page/DockOpenRow (web) — the open section beside the buttons."
-                        },
-                        {
-                            "name": "pattern",
-                            "text": "Policy — the page's layout rule places the parts"
                         }
                     ],
                     "description": "The open section beside the buttons: the section's place stretches, and the buttons stand at the bottom.",
                     "tags": [
                         {
                             "name": "componentKind",
-                            "text": "orchestration"
+                            "text": "render"
                         }
                     ],
                     "detectedBy": "react-docgen-typescript",
@@ -3386,7 +3357,7 @@
                     "props": [],
                     "usesRefApi": [],
                     "booleanPropsSelectingSubtree": [],
-                    "kind": "orchestration"
+                    "kind": "render"
                 },
                 {
                     "name": "DockOpenRow",
@@ -3538,17 +3509,13 @@
                         {
                             "name": "module",
                             "text": "page/DockOpenStack (web) — the heading and the buttons under the open section."
-                        },
-                        {
-                            "name": "pattern",
-                            "text": "Policy — the page's layout rule places the parts"
                         }
                     ],
                     "description": "On a narrow sideways page: the heading and the buttons in one row under the open section.",
                     "tags": [
                         {
                             "name": "componentKind",
-                            "text": "orchestration"
+                            "text": "render"
                         }
                     ],
                     "detectedBy": "react-docgen-typescript",
@@ -3566,7 +3533,7 @@
                     ],
                     "usesRefApi": [],
                     "booleanPropsSelectingSubtree": [],
-                    "kind": "orchestration"
+                    "kind": "render"
                 },
                 {
                     "name": "DockOpenStack",

@@ -272,3 +272,10 @@ TEST-CHANGE: `packages/apps/commise/features/cooking/tests/__integration__/useCo
 - reason: the screen note names the last timer when two or more hold it, and timers follow an edited recipe (R47, R56).
 - coverage: these files.
 - reviewer: qse
+
+TEST-CHANGE: `packages/tools/repoGuards/__tests__/patternRegister.test.ts` blob=7782ea472f9d0cecada8cc9f31b772773dd2653c
+
+- kind: specialCase
+- reason: six parts of the dock are orchestration on a phone, where they read the room, and render on the web, where they only place their children.
+- coverage: the row still compares the list with the catalogue, so a part that joins or leaves turns it red.
+- reviewer: qse

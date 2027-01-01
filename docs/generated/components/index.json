@@ -4,13 +4,13 @@
     "totals": {
         "components": 577,
         "implementations": 869,
-        "props": 4956,
+        "props": 4954,
         "documentedComponents": 574,
         "implementationsWithModuleDoc": 798,
         "implementationsWithComponentDoc": 708,
-        "documentedProps": 3787,
+        "documentedProps": 3785,
         "implementationsWithKind": 693,
-        "componentsWithPatternTag": 345,
+        "componentsWithPatternTag": 346,
         "crossPlatformComponents": 293
     },
     "groups": [
@@ -80,13 +80,13 @@
             "coverage": {
                 "components": 75,
                 "implementations": 141,
-                "props": 344,
+                "props": 342,
                 "documentedComponents": 75,
                 "implementationsWithModuleDoc": 94,
                 "implementationsWithComponentDoc": 141,
-                "documentedProps": 213,
+                "documentedProps": 211,
                 "implementationsWithKind": 141,
-                "componentsWithPatternTag": 44,
+                "componentsWithPatternTag": 45,
                 "crossPlatformComponents": 67
             }
         },

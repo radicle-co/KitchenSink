@@ -477,6 +477,12 @@ const MIXED_KIND_IDS: readonly string[] = [
     'designSystem/largeTitleHeader/CondensedTitleBar',
     'designSystem/sheet/Sheet',
     'featuresAccount/danger/AccountEraseDialog',
+    'featuresCooking/page/CookingDockFoot',
+    'featuresCooking/page/CookingDockSection',
+    'featuresCooking/page/DockBody',
+    'featuresCooking/page/DockOpenFoot',
+    'featuresCooking/page/DockOpenRow',
+    'featuresCooking/page/DockOpenStack',
     'featuresCooking/timerSection/GrabBar',
     'featuresCooking/timerSection/LiveRowLayout',
     'featuresCooking/timerSection/TimerBar',
@@ -489,6 +495,8 @@ const MIXED_KIND_IDS: readonly string[] = [
     'featuresRecipes/versions/VersionPreviewModal',
 ];
 
+// TEST-CHANGE (0019-C2): the dock's parts joined MIXED_KIND_IDS. Each native part reads the room and is orchestration;
+// the web leaf only places its children and is render.
 // TEST-CHANGE (0019-C1): CookingLineRow left MIXED_KIND_IDS with its file.
 // TEST-CHANGE (CL-651): CookingLineRow joined MIXED_KIND_IDS. The native row picks its layout and is orchestration; the
 // web leaf stays render.

@@ -127,11 +127,11 @@ for (const [row, size] of [
 }
 
 for (const size of [
-    { width: 844, height: 390 },
-    { width: 1280, height: 800 },
+    { width: 844, height: 390, gap: 32, limit: 226 },
+    { width: 1280, height: 800, gap: 64, limit: undefined },
 ]) {
     test(`four timers open beside Next step at ${String(size.width)} by ${String(size.height)}`, async ({ page }) => {
-        await page.setViewportSize(size);
+        await page.setViewportSize({ width: size.width, height: size.height });
         await startOnStepOne(page, FOUR_TIMERS);
 
         for (const step of [2, 3, 4]) {
@@ -144,9 +144,25 @@ for (const size of [
         const next = page.getByRole('button', { name: /^Finish/u });
         await expect(cancel(page)).toHaveCount(4);
         await expectWhole(next);
-        const button = (await next.boundingBox())!;
-        const row = (await cancel(page).first().boundingBox())!;
-        expect(button.x).toBeGreaterThanOrEqual(row.x + row.width);
+        const dock = await next.evaluate((element) => {
+            const foot = element.closest('[data-cooking-foot]')!;
+            const row = foot.firstElementChild!;
+            const section = row.firstElementChild!.getBoundingClientRect();
+            const buttons = row.lastElementChild!.getBoundingClientRect();
+
+            return {
+                height: foot.getBoundingClientRect().height,
+                limit: Number.parseFloat(getComputedStyle(foot).maxHeight),
+                gap: buttons.left - section.right,
+            };
+        });
+
+        expect(dock.height).toBeLessThanOrEqual(dock.limit);
+        expect(dock.gap).toBe(size.gap);
+
+        if (size.limit !== undefined) {
+            expect(dock.limit).toBe(size.limit);
+        }
     });
 }
 

@@ -27,7 +27,7 @@ import {
     type RecipeSourceType,
     type RecipeStatementKind,
 } from '@kitchensink/recipe-core';
-import { decodeOrigin } from '@kitchensink/recipe-core/recipe-state';
+import { decodeOrigin, readSourceOf } from '@kitchensink/recipe-core/recipe-state';
 import { ancestorChainCte, descendantsCte } from './cloneWalks.js';
 import { activeRecipe } from './recipePredicates.js';
 
@@ -100,7 +100,7 @@ export class SourceHoldClearsDal {
 
         // Decoded, not cast: an origin with no mapping throws here and never reads as a third-party answer.
         return result.rows.map((row) => {
-            const { sourceType, sourceKind, statementKind } = decodeOrigin(row.new_origin);
+            const { sourceType, sourceKind, statementKind } = readSourceOf(decodeOrigin(row.new_origin));
 
             return {
                 id: row.id,

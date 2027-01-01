@@ -8,6 +8,9 @@
  * service's ({@link privateSlotsOf} is a Port over it, ADR-0073).
  */
 import { Module } from '@nestjs/common';
+import { ConfigService } from '@nestjs/config';
+
+import type { PasteImportMode } from '@kitchensink/recipe-core';
 
 import { ImportAllowanceDal } from '../common/dal/importAllowance.dal.js';
 import { DrizzleProvider } from '../database/database.module.js';
@@ -23,6 +26,7 @@ import { ImportController } from './import.controller.js';
 import { ImportService } from './import.service.js';
 import {
     IMPORT_ADVANCE_LIMITS,
+    IMPORT_PASTE_MODE,
     RECIPE_IMPORT_ITEMS_DAL,
     RECIPE_IMPORT_LINES_DAL,
     RECIPE_IMPORTS_DAL,
@@ -56,6 +60,13 @@ import { PRIVATE_SLOTS, privateSlotsOf } from './privateSlots.port.js';
         // Stateless SQL over a handle each call passes in; the same instance serves the item DAL and the view.
         ImportAllowanceDal,
         { provide: IMPORT_ADVANCE_LIMITS, useValue: DEFAULT_IMPORT_ADVANCE_LIMITS },
+        {
+            // The boot-time schema always materializes the default, so `getOrThrow` only guards a missing schema.
+            provide: IMPORT_PASTE_MODE,
+            inject: [ConfigService],
+            useFactory: (config: ConfigService): PasteImportMode =>
+                config.getOrThrow<PasteImportMode>('IMPORT_PASTE_MODE'),
+        },
         {
             provide: PRIVATE_SLOTS,
             inject: [RecipesService],

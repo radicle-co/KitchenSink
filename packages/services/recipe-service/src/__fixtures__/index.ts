@@ -15,6 +15,7 @@ import {
 import {
     ORIGIN_STORED_SOURCE,
     decodeOrigin,
+    readSourceOf,
     encodeOrigin,
     type OriginSource,
 } from '@kitchensink/recipe-core/recipe-state';
@@ -102,7 +103,7 @@ export function makeRecipeRow(overrides: Partial<RecipeRow> = {}): RecipeRow {
         origin,
         // The deprecated triple follows `origin` so a row's two sides cannot disagree; a test that wants to catch a reader of
         // the triple overrides one side.
-        ...decodeOrigin(origin),
+        ...readSourceOf(decodeOrigin(origin)),
         contentPastedAt: null,
         sourceUrl: null,
         sourceAttribution: null,

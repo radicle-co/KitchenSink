@@ -577,7 +577,7 @@ jobs:
 
                   keys=()
                   for prefix in avatars/ recipes/; do
-                      key="$(aws s3api list-objects-v2 --bucket "${bucket}" --prefix "${prefix}" --max-items 1 --query 'Contents[0].Key' --output text)"
+                      key="$(aws s3api list-objects-v2 --bucket "${bucket}" --prefix "${prefix}" --max-keys 1 --no-paginate --query 'Contents[0].Key' --output text)"
                       if [ -z "${key}" ] || [ "${key}" = "None" ]; then
                           echo "::warning::no object under ${prefix} yet - the CDN serving and bucket refusal for ${prefix} are NOT checked"
                       else

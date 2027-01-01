@@ -1,6 +1,6 @@
 import { sql } from 'drizzle-orm';
 import type { NodePgDatabase } from 'drizzle-orm/node-postgres';
-import type { PublicVersionJobPath, PublicVersionJobState } from '@kitchensink/recipe-core/public-version/job-expiry';
+import type { PublicVersionJobPath, PublicVersionJobState } from '@kitchensink/recipe-core';
 
 import { insertSourceRecord } from './erasure/insertSourceRecord.js';
 

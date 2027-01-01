@@ -5025,9 +5025,7 @@ describe('a checkpoint on a draft the device already holds (decisions/0210: no "
             result.current.checkpoint('sectionChange');
         });
 
-        expect(drafts.save).toHaveBeenLastCalledWith(
-            expect.objectContaining({ values: expect.objectContaining({ title: 'Stew' }) }),
-        );
+        expect(vi.mocked(drafts.save).mock.lastCall?.[0].values.title).toBe('Stew');
         expect(result.current.saveStatus).toEqual({ kind: 'savingOnDevice' });
     });
 

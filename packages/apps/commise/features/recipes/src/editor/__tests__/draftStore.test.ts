@@ -460,7 +460,7 @@ describe('a save of what the device already holds (decisions/0210)', () => {
         const store = createMemoryOutboxStore();
         const drafts = createDraftStore(store, 'user_a');
         const values = toDraftValues(makeRecipeFormValues());
-        const [line] = values.ingredients;
+        const line = values.ingredients.at(0);
 
         if (line === undefined) {
             throw new Error('fixture has no ingredient');

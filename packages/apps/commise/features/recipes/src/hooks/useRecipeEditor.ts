@@ -611,9 +611,7 @@ function saveDevice(ctx: EditorContext, draft: RecipeFormValues): void {
     // write that failed since still shows the retry.
     ctx.setMemento((current) => (unchanged && current === 'written' ? current : 'writing'));
     void ctx.opts.drafts.save(entry).then(
-        () => {
-            ctx.setMemento((current) => (current === 'writing' ? 'written' : current));
-        },
+        () => ctx.setMemento((current) => (current === 'writing' ? 'written' : current)),
         () => {
             ctx.setMemento('failed');
         },

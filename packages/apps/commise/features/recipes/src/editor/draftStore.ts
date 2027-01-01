@@ -232,6 +232,11 @@ export interface DraftStore {
     readonly clear: () => Promise<void>;
 }
 
+/** The draft under a ref, if any: the record's type does not say a ref can be missing (DD19). Pure. */
+function draftAt(drafts: Drafts, recipeRef: string): DraftMemento | undefined {
+    return drafts[recipeRef];
+}
+
 /** One store per port and user, so every caller shares one serial queue over the key. */
 const stores = new WeakMap<OutboxStore, Map<string, DraftStore>>();
 
@@ -311,7 +316,7 @@ export function createDraftStore(store: OutboxStore, subject: string): DraftStor
         // whichever writes last must not regress the token.
         save: (memento) =>
             change((drafts) => {
-                const stored = drafts[memento.recipeRef];
+                const stored = draftAt(drafts, memento.recipeRef);
                 const entry = {
                     ...memento,
                     baseVersion: higherVersion(stored?.baseVersion ?? null, memento.baseVersion),

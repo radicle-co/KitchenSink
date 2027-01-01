@@ -37,7 +37,7 @@ judgement, untested.
 Under the badge row, in this order. Body small (14), `inkMuted`, line height 20, 4 between lines, 16 above and 24 below
 the block.
 
-1. `credit.written`: "Steps written by Commise with AI, checked by {cook}." `{cook}` is the cook's display name, plain
+1. `credit.written`: "Steps written by Commise with AI, read and shared by {cook}." `{cook}` is the cook's display name, plain
    text.
 2. `credit.basedOn`, free site only: "Based on a recipe at {site}. Not affiliated." `{site}` is a link to the source
    page. Web: a new tab, `rel="noopener noreferrer"`, with "opens in a new tab" in its accessible name. Mobile: the

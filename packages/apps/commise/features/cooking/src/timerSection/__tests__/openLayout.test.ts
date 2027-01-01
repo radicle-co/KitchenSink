@@ -29,6 +29,11 @@ const open = (
     });
 
 const BUTTONS = { add: '+ 5 min', stop: 'Stop' };
+const HAIR = 0.01;
+
+/** A button: 12 px at each side of its label, and at least as high as it is wide. */
+const pill = (text: string, scale: number) =>
+    Math.max(48, 24 * scale + 16, labelWidth(text, 'interSemibold', 16 * scale) + 24);
 
 /** A done row is as wide as the page less the page's 16 px at each side. */
 const form = (width: number, height: number, scale: number, names: readonly string[] = ['Roast the chicken']) =>
@@ -227,7 +232,6 @@ describe('the heights of a done row', () => {
 });
 
 const inter = (text: string, size = 16) => labelWidth(text, 'interSemibold', size);
-const HAIR = 0.01;
 
 /** A tall page of this width, with no done row. */
 const tall = (width: number, scale: number, height = 1200) =>
@@ -286,8 +290,7 @@ describe('openLayout on its thresholds (spec 17)', () => {
 
 describe('footHeightOf on its thresholds (D190, D196)', () => {
     const question = { words: 'Stop?', stop: 'Stop all', keep: 'Keep them', back: 'Back' };
-    // Every label has 12 px at each side, and 8 px stand between two buttons.
-    const pill = (text: string, scale: number) => inter(text, 16 * scale) + 24;
+    // 8 px stand between two buttons.
     const height = (scale: number, rows: number) =>
         24 * scale + 8 + rows * Math.max(52, 24 * scale + 16) + (rows - 1) * 8;
     const answers = pill('Stop all', 2) + 8 + pill('Keep them', 2);
@@ -332,8 +335,6 @@ describe('from the words of a done row to the height of the dock', () => {
 });
 
 describe('doneRowForm, one form for every done row (D197)', () => {
-    /** A button: as high as it is wide at least, with 12 px at each side of its label. */
-    const pill = (text: string, scale: number) => Math.max(48, 24 * scale + 16, inter(text, 16 * scale) + 24);
     /** Beside the name stand the bell and the two buttons, with their gaps. */
     const taken = (scale: number) => 48 + pill(BUTTONS.add, scale) + pill(BUTTONS.stop, scale) + 40;
     const word = inter('chicken', typeRole.cardTitle.size);

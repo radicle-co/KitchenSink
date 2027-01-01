@@ -194,18 +194,14 @@ describe('barFit on the boundary of each form, done and ringing', () => {
     // 48 px of bell and 12 px of gap stand beside the name and the action.
     const bar = (room: number) => ({ width: room + 60, scale: 1 });
 
+    // The page is 32 px wider than the bar, so these two stand on either side of 240 px at scale 1.
     it.each([
-        [208, 16],
-        [209, 28],
-    ])('at a bar of %i px sets the name at %i px (the narrow page ends at 240)', (width, size) => {
-        const name = 'Roast the big chicken';
-        const fitted = barFit(waiting('done', { name: [name, 'Step\u00a02'] }), {
-            width,
-            scale: 1,
-            pageWidth: width + 32,
-        });
+        [240, 'body'],
+        [241, 'timerFigure'],
+    ] as const)('on a page of %i px sets a done name as %s (the narrow page ends at 240)', (pageWidth, nameRole) => {
+        const done = waiting('done', { name: ['Roast the big chicken', 'Step\u00a02'] });
 
-        expect(fitted.name).toBe(nameAt(name, size) + done() <= width - 60 ? 'inline' : 'short');
+        expect(barFit(done, { width: pageWidth - 32, scale: 1, pageWidth }).nameRole).toBe(nameRole);
     });
 
     it('takes "Step 2" for a name that is a hair too wide', () => {

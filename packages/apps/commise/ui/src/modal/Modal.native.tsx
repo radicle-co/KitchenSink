@@ -18,7 +18,8 @@
  * It is the field reveal's boundary too. A field reveal is a scroller showing a field inside it (`@commise/ui/field-reveal`),
  * and no scroller outside the modal's window can show a field in it, though React context crosses the window: the row
  * editor sheet's Unit combobox, rendered inside the recipe editor's scroller, scrolled the editor away under the sheet.
- * So the modal hands its contents the Null Object revealer.
+ * So the modal hands its contents the Null Object revealer. A scroller INSIDE the window (the native `Sheet`'s) hosts its
+ * own reveal and provides its own revealer over its own contents, which shadows this one for them.
  *
  * A raw `Modal` import from `react-native` anywhere else in the apps fails
  * `packages/tools/repoGuards/__tests__/modalAdapterImports.test.ts`.

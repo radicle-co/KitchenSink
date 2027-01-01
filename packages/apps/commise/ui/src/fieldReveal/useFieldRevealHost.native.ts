@@ -21,12 +21,14 @@
  * A FOCUS (`kind: 'focus'`, `docs/design/uiOverhaul/specSharedSystem.md` §16.2) is a field the cook is typing in. The
  * host holds it until the field blurs and keeps it inside the visible area by the same smallest scroll, with no blank
  * space. It re-checks each time the visible area gets SHORTER (the keyboard rising, then the pinned footer) and never
- * on a taller area or a change of the content, so the cook's own scrolling is not undone. A host that reports the cook's
- * own scroll (`onCookScroll`) narrows the re-check: it then scrolls only when the field's bottom edge is below the area
- * now and was inside the tallest area since that scroll, so something covered it. The end's bottom
- * counts the same way when the span to it fits. In every other case the page stays
- * where the cook left it (a header that grows is not a keyboard). A new focus request ends that record, and so does
- * typing (`kind: 'typed'`), which checks and moves nothing by itself. A focus may carry an `end`
+ * on a taller area or a change of the content, so the cook's own scrolling is not undone. One exception: an `end` the
+ * host could not read (the sheet's footer while it is pinned) is read again on the next growth of the area, once,
+ * because the footer unpins after the last shrink; a focus whose end was read, or that has none, never re-checks on a
+ * growth. A host that reports the cook's own scroll (`onCookScroll`) narrows the re-check: it then scrolls only when the
+ * field's bottom edge is below the area now and was inside the tallest area since that scroll, so something covered it.
+ * The end's bottom counts the same way when the span to it fits. In every other case the page stays where the cook left
+ * it (a header that grows is not a keyboard). A new focus request ends that record, and so does typing
+ * (`kind: 'typed'`), which checks and moves nothing by itself. A focus may carry an `end`
  * (an open row editor's Done and Cancel): when the span from the field's top to the end's bottom fits, that span is
  * shown, so the actions land one gap above the keyboard; otherwise the field alone is, and the field wins. An arrival pending on the
  * same host wins (a focus is dropped while one waits, and an arrival replaces a held focus), and a list that is open
@@ -46,7 +48,8 @@
  * It holds no ref of its own: it reads the host's scroller ref inside effects and event handlers, never in render.
  *
  * @pattern Facade — one headless hook over the `fitsBelow` and span (`spanReveal.ts`) Specifications, the
- *     `revealReducer` State and the `measureField` Adapter, and an Observer: the iPhone's `keyboardDidShow`
+ *     `revealReducer` State, the visible area's State (`visibleArea`) and the `measureField` Adapter, and an Observer:
+ *     the iPhone's `keyboardDidShow`
  */
 import { useEffect, useEffectEvent, useReducer, useState, type RefObject } from 'react';
 import { Keyboard, Platform, type LayoutChangeEvent } from 'react-native';
@@ -62,7 +65,16 @@ import {
     spacerHasRoom,
     spacerHeight,
 } from './fieldReveal.js';
-import type { FieldRevealer, ListRequest, RevealRequest } from './fieldRevealContext.js';
+import type { FieldRevealer, FocusRequest, ListRequest, RevealRequest } from './fieldRevealContext.js';
+import {
+    areaResized,
+    armUnreadEnd,
+    cookScrolled,
+    cookScrollForgotten,
+    NO_AREA,
+    recheckRan,
+    recheckReleased,
+} from './visibleArea.js';
 import { measureField, scrollContentTo, type RevealScroller } from './measureField.native.js';
 import type { RevealSpacerProps } from './RevealSpacer.native.js';
 import { coveredSince, focusSpanBottom, spanTarget, startSpanTarget } from './spanReveal.js';
@@ -99,18 +111,15 @@ type PendingRequest = Extract<RevealRequest, { readonly kind: 'arrival' | 'focus
 export function useFieldRevealHost(scroller: RefObject<RevealScroller | null>): FieldRevealHost {
     const [state, dispatch] = useReducer(revealReducer, REVEAL_CLOSED);
     // The visible area, and how many times it has got SHORTER: a held focus re-checks on each of those and on nothing
-    // else, and counting them in state spares a ref to remember the last height. `tallestSinceCookScroll` is `null` until the
-    // cook scrolls.
-    const [area, setArea] = useState<{ height: number; shrinks: number; tallestSinceCookScroll: number | null }>({
-        height: 0,
-        shrinks: 0,
-        tallestSinceCookScroll: null,
-    });
+    // else, and counting them in state spares a ref to remember the last height.
+    const [area, setArea] = useState(NO_AREA);
+
+    const releaseRecheck = (request: FocusRequest): void => {
+        setArea((previous) => recheckReleased(previous, request));
+    };
 
     const forgetCookScroll = (): void => {
-        setArea((previous) =>
-            previous.tallestSinceCookScroll === null ? previous : { ...previous, tallestSinceCookScroll: null },
-        );
+        setArea(cookScrollForgotten);
     };
 
     const viewport = area.height;
@@ -153,6 +162,7 @@ export function useFieldRevealHost(scroller: RefObject<RevealScroller | null>): 
 
                     return () => {
                         setPending((current) => (current === request ? null : current));
+                        releaseRecheck(request);
                     };
 
                 case 'typed':
@@ -281,26 +291,40 @@ export function useFieldRevealHost(scroller: RefObject<RevealScroller | null>): 
     // A list that is open shows its own rows by its own rule, and a focus waits for it to close.
     const listOpen = state.kind !== 'closed';
     const laidOut = viewport > 0;
+    // Reads whether a focus can be checked now (a list that closes is no reason to re-check).
+    const checkable = useEffectEvent((): boolean => !listOpen && laidOut);
 
-    // A focus is checked when it is held, when the visible area gets shorter, once more when the iPhone's keyboard has
-    // finished rising (`settled`), and when a list that stood in its way closes. A taller area or a change of the
-    // content checks nothing, and after the cook's own scroll only a covered bottom edge moves the page.
-    useEffect(() => {
-        const view = currentScroller();
-
-        if (focus === null || view === null || listOpen || !laidOut) {
-            return undefined;
-        }
-
+    // Checks a held focus: measures the field and its end, and scrolls the span into the visible area. The re-check is the
+    // same check; its one difference is that it scrolls only when the end reads now, so the cook's own scroll stands. Reads
+    // the area and the viewport as they are when it runs. Returns the release.
+    const checkFocus = useEffectEvent((request: FocusRequest, view: RevealScroller, recheck: boolean): (() => void) => {
         let released = false;
-
+        // Taken before the measurement starts, so a growth that lands while it is in flight is not lost.
+        const grewBefore = area.grows;
         // The end (an open row editor's Done and Cancel) is measured with the field; one that cannot be measured is
         // simply absent, and the field is shown alone.
-        const { end } = focus;
+        const { end } = request;
 
-        void Promise.all([measureField(focus.field, view), end === undefined ? null : measureField(end, view)]).then(
+        void Promise.all([measureField(request.field, view), end === undefined ? null : measureField(end, view)]).then(
             ([measure, endMeasure]) => {
-                if (released || measure === null) {
+                if (released) {
+                    return;
+                }
+
+                // The re-check is spent whatever it finds, so it is never asked for again.
+                if (recheck) {
+                    setArea((previous) => recheckRan(previous, request));
+                }
+
+                if (measure === null) {
+                    return;
+                }
+
+                const endUnread = end !== undefined && endMeasure === null;
+
+                if (!recheck) {
+                    setArea((previous) => armUnreadEnd(previous, grewBefore, endUnread, request));
+                } else if (endUnread) {
                     return;
                 }
 
@@ -342,7 +366,33 @@ export function useFieldRevealHost(scroller: RefObject<RevealScroller | null>): 
         return () => {
             released = true;
         };
+    });
+
+    // A focus is checked when it is held, when the visible area gets shorter, once more when the iPhone's keyboard has
+    // finished rising (`settled`), and when a list that stood in its way closes. A taller area or a change of the
+    // content checks nothing, and after the cook's own scroll only a covered bottom edge moves the page.
+    useEffect(() => {
+        const view = currentScroller();
+
+        if (focus === null || view === null || listOpen || !laidOut) {
+            return undefined;
+        }
+
+        return checkFocus(focus, view, false);
     }, [focus, listOpen, laidOut, area.shrinks, settled]);
+
+    // The one exception to the growth rule: an end the host could not read asks for one re-check on the next growth.
+    // It re-checks only when the re-check becomes due, and only for the focus that was asked for.
+    useEffect(() => {
+        const view = currentScroller();
+
+        // The re-check belongs to the focus that asked for it: another focus, or a blur, ends it and starts none.
+        if (area.recheck.kind !== 'due' || area.recheck.for !== focus || view === null || !checkable()) {
+            return undefined;
+        }
+
+        return checkFocus(focus, view, true);
+    }, [area.recheck, focus]);
 
     // A target is shown once the visible area is laid out: centred, then told it was shown, whether or not anything
     // moved and whether or not it could be measured, because the field's screen-reader cursor depends on neither.
@@ -448,25 +498,10 @@ export function useFieldRevealHost(scroller: RefObject<RevealScroller | null>): 
         onViewportLayout: (event) => {
             const { height } = event.nativeEvent.layout;
 
-            setArea((previous) =>
-                previous.height === height
-                    ? previous
-                    : {
-                          tallestSinceCookScroll:
-                              previous.tallestSinceCookScroll === null
-                                  ? null
-                                  : Math.max(previous.tallestSinceCookScroll, height),
-                          height,
-                          shrinks: previous.shrinks + (previous.height > 0 && height < previous.height ? 1 : 0),
-                      },
-            );
+            setArea((previous) => areaResized(previous, height));
         },
         onCookScroll: () => {
-            setArea((previous) =>
-                previous.tallestSinceCookScroll === previous.height
-                    ? previous
-                    : { ...previous, tallestSinceCookScroll: previous.height },
-            );
+            setArea(cookScrolled);
         },
         spacer:
             state.kind === 'revealing' || state.kind === 'revealed'

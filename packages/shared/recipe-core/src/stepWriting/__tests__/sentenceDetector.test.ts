@@ -79,27 +79,10 @@ describe('the sentence detector', () => {
     });
 });
 
-/**
- * The processor time one call may take. It is far above what a linear reading needs on a slow runner, and far below what
- * a reading that grows with the square of its text takes.
- */
-const MOST_MILLISECONDS = 3_000;
+// A row that asks the library many times takes several times as long on a loaded CI runner.
+const SLOW_RUNNER = 60_000;
 
-/** This thread's processor time since the call, which other work on the machine does not add to. @sideEffect Reads a clock. */
-function stopwatch(): () => number {
-    const start = process.threadCpuUsage();
-
-    return () => {
-        const { user, system } = process.threadCpuUsage(start);
-
-        return (user + system) / 1_000;
-    };
-}
-
-// The clock time of a row is several times its processor time on a loaded runner.
-const SLOW_RUNNER = { timeout: 60_000 };
-
-describe('the vote over the library', SLOW_RUNNER, () => {
+describe('the vote over the library', () => {
     it('names Spanish steps, also on a page that says en', () => {
         expect(decide(SPANISH)).toBe('es');
         expect(decide(SPANISH, 'en')).toBe('es');
@@ -176,38 +159,70 @@ describe('the vote over the library', SLOW_RUNNER, () => {
         expect(decide(['Calentar el aceite en la sartén.', 'Añadir la cebolla picada.', hashtags])).toBe('es');
     });
 
-    it.each([
-        ['one long sentence', 'stir the sauce '.repeat(14_000)],
-        ['very many sentences', 'Stir the sauce well. '.repeat(9_524)],
-        ['hash signs', '#'.repeat(200_000)],
-        ['at signs', '@'.repeat(200_000)],
-        ['dots', 'a.'.repeat(100_000)],
-        ['web prefixes', 'www.'.repeat(50_000)],
-        ['slashes', '//a'.repeat(66_000)],
-        ['schemes', 'http:'.repeat(40_000)],
-        ['numbers with units', '25 min '.repeat(28_000)],
-        ['spaces', ' '.repeat(200_000)],
-    ])('reads 200,000 characters of %s in little processor time', (_label, text) => {
-        const names = Array.from({ length: 100 }, (_, index) => `ingredient number ${'x'.repeat(index % 20)}`);
-        const spent = stopwatch();
+    const NAMES = Array.from({ length: 100 }, (_, index) => `ingredient number ${'x'.repeat(index % 20)}`);
+    const SENTENCE = 'Stir the sauce gently and season it to taste, then serve it hot.';
 
-        decide([text], 'en', names);
+    /**
+     * The shortest of three runs of one call, and at least a millisecond, under which the clock's noise is the measure.
+     *
+     * @sideEffect Reads a clock.
+     */
+    const fastest = (call: () => void): number =>
+        Math.max(
+            1,
+            Math.min(
+                ...[1, 2, 3].map(() => {
+                    const start = performance.now();
 
-        expect(spent()).toBeLessThan(MOST_MILLISECONDS);
-    });
+                    call();
 
-    it('reads 2,000 steps with 100 names in little processor time', () => {
-        const names = Array.from({ length: 100 }, (_, index) => `ingredient ${'x'.repeat(index)}`);
-        const spent = stopwatch();
-
-        decide(
-            Array.from({ length: 2_000 }, () => 'Stir the sauce gently and season it to taste, then serve it hot.'),
-            'en',
-            names,
+                    return performance.now() - start;
+                }),
+            ),
         );
 
-        expect(spent()).toBeLessThan(MOST_MILLISECONDS);
-    });
+    /** How much longer the call takes for a text four times as long: about 4 when linear, about 16 when quadratic. */
+    const growth = (callOfSize: (size: number) => void, size: number): number =>
+        fastest(() => callOfSize(4 * size)) / fastest(() => callOfSize(size));
+
+    it.each([
+        ['one long sentence', 'stir the sauce '],
+        ['very many sentences', 'Stir the sauce well. '],
+        ['hash signs', '#'],
+        ['at signs', '@'],
+        ['dots', 'a.'],
+        ['web prefixes', 'www.'],
+        ['slashes', '//a'],
+        ['schemes', 'http:'],
+        ['numbers with units', '25 min '],
+        ['spaces', ' '],
+    ])(
+        'takes a time that grows with the length of %s, and not with its square',
+        (_label, unit) => {
+            const textOf = (size: number): string => unit.repeat(Math.ceil(size / unit.length));
+
+            expect(growth((size) => decide([textOf(size)], 'en', NAMES), 10_000)).toBeLessThan(8);
+        },
+        SLOW_RUNNER,
+    );
+
+    it(
+        'takes a time that grows with the number of steps, and not with its square',
+        () => {
+            expect(
+                growth(
+                    (size) =>
+                        decide(
+                            Array.from({ length: size }, () => SENTENCE),
+                            'en',
+                            NAMES,
+                        ),
+                    500,
+                ),
+            ).toBeLessThan(8);
+        },
+        SLOW_RUNNER,
+    );
 });
 
 /**
@@ -268,6 +283,16 @@ const pagesOf = (recipe: Fixture): readonly (string | undefined)[] => [undefined
 const answer = (recipe: Fixture, page: string | undefined, added: readonly string[] = []): string =>
     decide([...recipe.steps, ...added], page, recipe.names) ?? 'unsure';
 
+const answered = new Map<Fixture, readonly string[]>();
+
+/** The three answers of a recipe, asked once for the file. @sideEffect Keeps them. */
+function answersOf(recipe: Fixture): readonly string[] {
+    const known = answered.get(recipe) ?? pagesOf(recipe).map((page) => answer(recipe, page));
+    answered.set(recipe, known);
+
+    return known;
+}
+
 const ofOneLanguage = (recipe: Fixture): boolean =>
     [...sentenceDetector.languages].some((language) => language === recipe.language);
 
@@ -289,15 +314,13 @@ const MOST_UNSURE = 16;
 
 const NEAR_PAIRS = ['no', 'da', 'hr', 'sr', 'cs', 'sk', 'pt', 'ms', 'uk', 'ru', 'hi', 'mr', 'nl'];
 
-describe('the calibration', SLOW_RUNNER, () => {
+describe('the calibration', { timeout: SLOW_RUNNER }, () => {
     it.each([
         ['setting', setting],
         ['held-out', bar],
     ])('answers each recipe of the %s part as its columns say', (_label, part) => {
         const differing = part.flatMap((recipe) =>
-            pagesOf(recipe).flatMap((page, run) => {
-                const got = answer(recipe, page);
-
+            answersOf(recipe).flatMap((got, run) => {
                 return got === recipe.expected[run] ? [] : [`${recipe.id}/${RUNS[run]}: ${got}`];
             }),
         );
@@ -310,7 +333,7 @@ describe('the calibration', SLOW_RUNNER, () => {
             (recipe) =>
                 ofOneLanguage(recipe) &&
                 !isAcceptedWrong(recipe) &&
-                pagesOf(recipe).some((page) => ![recipe.language, 'unsure'].includes(answer(recipe, page))),
+                answersOf(recipe).some((got) => ![recipe.language, 'unsure'].includes(got)),
         );
 
         expect(wrong.map((recipe) => recipe.id)).toEqual([]);
@@ -349,7 +372,7 @@ describe('the calibration', SLOW_RUNNER, () => {
                 ofOneLanguage(recipe) &&
                 isLonger(recipe) &&
                 !['ms', 'hi', 'mr'].includes(recipe.language) &&
-                answer(recipe, undefined) === 'unsure',
+                answersOf(recipe)[0] === 'unsure',
         );
 
         expect(unsure.length).toBeLessThanOrEqual(MOST_UNSURE);

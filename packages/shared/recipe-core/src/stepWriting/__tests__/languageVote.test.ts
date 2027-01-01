@@ -64,6 +64,7 @@ describe('languageOf', () => {
         ['cmn-Hans', 'zh'],
         ['sr-Latn', 'sr'],
         ['zh-Hant-TW', 'zh'],
+        ['zh_Hant_TW', 'zh'],
         ['tl', 'fil'],
         ['nb', 'no'],
         ['nn-NO', 'nn'],

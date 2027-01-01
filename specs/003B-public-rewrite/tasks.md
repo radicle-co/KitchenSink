@@ -433,6 +433,7 @@ Every row here is written red first. The acceptance rows AE2 to AE5 live here, i
 - T383, T196 and T385 wait for spec 020's public hold, because the market term sits beside it, and T383 also waits for 003A U0, U4 and U12 (the `Viewer` union, the public route's 404 and the route locales, `isRouteLocale`). T385 and T196 fail first, then T386 (red until T383), then T383.
 - B3's T314 (the bulk save's header-first lock order) lands before P6's T218, which it blocks.
 - A task's prerequisites are on its own line. The `stepOf` classifier of `maintenanceSweeps.integration.test.ts` is edited in a fixed order (T374, then T207), and the later step names its predecessor on its own line.
+- T412 is done before the public-version switch opens on any stage but the local one. Until then the Publish of a cook's copy refuses and writes nothing, and its edits are not saved (ADR-0105 D6).
 - Within each phase the failing tests come before the code they cover. Phase 9 (T402) needs every other task and runs once, at the PR's final head.
 
 ## Parallel examples

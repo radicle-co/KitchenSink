@@ -13,7 +13,7 @@
  * the Profile leaves of `@commise/features-account/profile` are REAL, so colour, roles and names are what ships.
  */
 import { sideInsetOf } from '@commise/test-utils';
-import { createElement } from 'react';
+import { createElement, type ComponentProps } from 'react';
 import { cleanup, fireEvent, screen, waitFor } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 // Its leaves draw through the design system's Tamagui `Text` (ADR-0080), so the tree renders in its provider.
@@ -23,6 +23,7 @@ import { rolesFor } from '@commise/ui/testing/system-color-scheme';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { authBlockMessages } from '@commise/features-account';
+import { TimerAlertsContext } from '@commise/features-cooking/mobile';
 import { accountDangerMessages, useEraseAccount } from '@commise/features-account/danger';
 import { profileMessages } from '@commise/features-account/profile';
 import { role, roleDark } from '@commise/ui/colors';
@@ -39,7 +40,15 @@ vi.mock('react-native', async (importOriginal) => {
     const { withSystemScheme } = await import('@commise/ui/testing/system-color-scheme');
     const actual = await importOriginal<typeof import('react-native')>();
 
-    return withSystemScheme(actual);
+    const schemed = withSystemScheme(actual);
+
+    return {
+        ...schemed,
+        // react-native-web drops `accessibilityHint`, so a press target also writes it where a test can read it.
+        Pressable: (props: ComponentProps<typeof actual.Pressable>) => (
+            <schemed.Pressable {...props} {...{ dataSet: { spoken: props.accessibilityHint } }} />
+        ),
+    };
 });
 
 const { signOutAndVerify, clerkUser } = vi.hoisted(() => ({
@@ -268,6 +277,50 @@ describe('ProfileScreen — the one page (§9.1)', () => {
         renderProfile();
 
         expect(screen.getByRole('button', { name: 'Pick photo' }).getAttribute('data-initials')).toBe('EM');
+    });
+
+    it('puts Timer alerts first in Preferences, and its press goes to the phone', () => {
+        const press = vi.fn(() => Promise.resolve());
+
+        render(
+            <QueryClientProvider client={new QueryClient()}>
+                <TimerAlertsContext
+                    value={{
+                        connect: () => () => undefined,
+                        getSnapshot: () => 'on',
+                        subscribe: () => () => undefined,
+                        press,
+                        tapped: () => undefined,
+                    }}
+                >
+                    <SnackbarHost>
+                        <ScrollHost>
+                            {(scrollBind) => (
+                                <ProfileScreen
+                                    scrollBind={scrollBind}
+                                    onOpenDataSources={vi.fn()}
+                                    onOpenYourFoods={vi.fn()}
+                                />
+                            )}
+                        </ScrollHost>
+                    </SnackbarHost>
+                </TimerAlertsContext>
+            </QueryClientProvider>,
+        );
+
+        const alertsRow = screen.getByRole('button', { name: 'Timer alerts' });
+
+        expect(alertsRow.textContent).toContain('On');
+        expect(alertsRow.textContent).toContain('An alert when a timer ends');
+        expect(alertsRow.getAttribute('data-spoken')).toMatch(/Opens Settings\.$/u);
+        expect(
+            alertsRow.compareDocumentPosition(screen.getByRole('button', { name: t.dataSources })) &
+                Node.DOCUMENT_POSITION_FOLLOWING,
+        ).toBeTruthy();
+
+        fireEvent.click(alertsRow);
+
+        expect(press).toHaveBeenCalledOnce();
     });
 
     it('holds Preferences with the data sources row, sign out, and the danger zone with both hints', () => {

@@ -9,6 +9,7 @@ import { keyedShingleHash } from '@kitchensink/wording-fingerprint/keyed-shingle
 import { newestKeyOf } from '@kitchensink/wording-fingerprint/keyring';
 import { mixedScriptWords } from '@kitchensink/wording-fingerprint/script-mix';
 import { isStandInSign } from '@kitchensink/wording-fingerprint/stand-ins';
+import { UNICODE_VERSION } from '@kitchensink/wording-fingerprint/unicode-version';
 import { containment, fingerprint, stepsText, titleHash } from '@kitchensink/wording-fingerprint/word-shingles';
 import { describe, expect, it } from 'vitest';
 
@@ -37,6 +38,10 @@ describe('the public surface of @kitchensink/wording-fingerprint', () => {
         expect(source.hashes).toEqual(new Set([-242874792579891283n, -2102396391838921496n]));
         expect(containment(fingerprint('HEAT the pan add the', 5, hasher), source)).toBe(1);
         expect(titleHash('Tomato Soup!', hasher)).toBe(-3736219625811738564n);
+    });
+
+    it('names the Unicode version of its tables', () => {
+        expect(UNICODE_VERSION).toBe('17.0.0');
     });
 
     it('reads the newest key of a keyring', () => {

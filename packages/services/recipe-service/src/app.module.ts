@@ -17,6 +17,8 @@ import { CollectionsModule } from './collections/collections.module.js';
 import { AnalyticsModule } from './analytics/analytics.module.js';
 import { SearchModule } from './search/search.module.js';
 import { AccountModule } from './account/account.module.js';
+import { PublicReadModule } from './publicRead/publicRead.module.js';
+import { PUBLIC_RECIPE_ROUTES } from './publicRead/publicRecipeRoutes.js';
 import { AuthMiddleware } from './auth/auth.middleware.js';
 import { ApiExceptionFilter } from './common/filters/apiException.filter.js';
 import { throttlerModuleOptions } from './common/throttle/throttle.config.js';
@@ -49,6 +51,7 @@ import { ErasureLockGuard } from './account/erasureLock.guard.js';
         AnalyticsModule,
         SearchModule,
         AccountModule,
+        PublicReadModule,
     ],
     providers: [
         {
@@ -76,7 +79,7 @@ export class AppModule implements NestModule {
             // The internal service-principal routes (CR-002 / U4a, U18) authenticate with a signed machine
             // token, NOT a Clerk user session token — the Clerk middleware would 401 them before their own
             // `ServiceErasureGuard` runs. Exclude them so that guard is their (fail-closed) enforcement
-            // point. These are the ONLY routes not covered by the Clerk middleware besides the health probes.
+            // point.
             //
             // BOTH spellings must be listed, because `ServiceErasureController` answers on both: the
             // canonical `/api/{version}/` path AND the deprecated bare-`v1` alias it shipped on. Excluding
@@ -94,6 +97,7 @@ export class AppModule implements NestModule {
                 { path: 'v1/internal/account/erasure', method: RequestMethod.POST },
                 { path: 'api/v1/internal/account/food-references', method: RequestMethod.POST },
                 { path: 'v1/internal/account/food-references', method: RequestMethod.POST },
+                ...PUBLIC_RECIPE_ROUTES,
             )
             .forRoutes('*');
     }

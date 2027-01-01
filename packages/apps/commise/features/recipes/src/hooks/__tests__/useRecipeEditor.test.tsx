@@ -4956,3 +4956,123 @@ describe('the Source row’s link sends no wording (ADR-0095)', () => {
         expect(input.statement).toEqual({ kind: 'public_web', citation: 'https://www.allrecipes.com/recipe/1/soup/' });
     });
 });
+
+describe('a checkpoint on a draft the device already holds (decisions/0210: no "Saving…" again)', () => {
+    const KEPT = { kind: 'keptOnDevice', store: 'disk', awaiting: 'saveChanges' };
+
+    /** A published recipe with one change already written to the device. */
+    async function mountHeld() {
+        const view = mount({ recipe: PUBLISHED });
+
+        typeTitle(view.result);
+        act(() => {
+            vi.advanceTimersByTime(DEVICE_SAVE_IDLE_MS);
+        });
+        await settle();
+        expect(view.result.current.saveStatus).toEqual(KEPT);
+        // Any further write stays on the wire, so a status that leaves "kept" is visible.
+        vi.mocked(view.drafts.save).mockImplementation(() => new Promise<void>(() => undefined));
+
+        return view;
+    }
+
+    it('stays "kept" through a section change', async () => {
+        const { result, drafts } = await mountHeld();
+
+        act(() => {
+            result.current.checkpoint('sectionChange');
+        });
+
+        // Still sent: the store decides whether to write, and a draft it no longer holds comes back.
+        expect(drafts.save).toHaveBeenCalledTimes(2);
+        expect(result.current.saveStatus).toEqual(KEPT);
+    });
+
+    it('stays "kept" through the idle checkpoint', async () => {
+        const { result } = await mountHeld();
+
+        act(() => {
+            vi.advanceTimersByTime(SERVER_CHECKPOINT_IDLE_MS - DEVICE_SAVE_IDLE_MS);
+        });
+
+        expect(result.current.saveStatus).toEqual(KEPT);
+    });
+
+    it('stays "kept" through a section change on a draft resumed from the device', () => {
+        const values = toDraftValues({ ...toRecipeFormValues(PUBLISHED), title: 'Resumed' });
+        const memento: DraftMemento = {
+            recipeRef: PUBLISHED.id,
+            baseVersion: PUBLISHED.currentVersion,
+            values,
+            pendingRebinds: [],
+            savedAt: '2026-10-09T11:00:00.000Z',
+        };
+        const { result, drafts } = mount({ recipe: PUBLISHED, memento });
+
+        vi.mocked(drafts.save).mockImplementation(() => new Promise<void>(() => undefined));
+        act(() => {
+            result.current.checkpoint('sectionChange');
+        });
+
+        expect(result.current.saveStatus).toEqual(KEPT);
+    });
+
+    it('⛔ writes a changed draft at the section change, and says so', async () => {
+        const { result, drafts } = await mountHeld();
+
+        typeTitle(result, 'Stew');
+        act(() => {
+            result.current.checkpoint('sectionChange');
+        });
+
+        expect(vi.mocked(drafts.save).mock.lastCall?.[0].values.title).toBe('Stew');
+        expect(result.current.saveStatus).toEqual({ kind: 'savingOnDevice' });
+    });
+
+    it('⛔ writes again after a failed device save, though the draft did not change', async () => {
+        const { result, drafts } = mount({ recipe: PUBLISHED });
+
+        vi.mocked(drafts.save).mockRejectedValueOnce(new Error('quota'));
+        typeTitle(result);
+        act(() => {
+            vi.advanceTimersByTime(DEVICE_SAVE_IDLE_MS);
+        });
+        await settle();
+        expect(result.current.saveStatus).toEqual({ kind: 'deviceFailed' });
+
+        act(() => {
+            result.current.checkpoint('sectionChange');
+        });
+        await settle();
+
+        expect(drafts.saved).toHaveLength(1);
+        expect(drafts.saved[0]).toMatchObject({ values: { title: 'Soup' } });
+        expect(result.current.saveStatus).toEqual(KEPT);
+    });
+
+    it('⛔ keeps a failed server write on screen when a held device save then succeeds', async () => {
+        const { result, drafts, port } = mount();
+        let release = (): void => undefined;
+
+        vi.mocked(drafts.save).mockImplementationOnce(
+            () =>
+                new Promise<void>((resolve) => {
+                    release = resolve;
+                }),
+        );
+        port.submitExclusive.mockRejectedValueOnce(new Error('journal'));
+        typeTitle(result);
+        act(() => {
+            result.current.checkpoint('sectionChange');
+        });
+        await settle();
+        expect(result.current.saveStatus).toEqual({ kind: 'deviceFailed' });
+
+        act(() => {
+            release();
+        });
+        await settle();
+
+        expect(result.current.saveStatus).toEqual({ kind: 'deviceFailed' });
+    });
+});

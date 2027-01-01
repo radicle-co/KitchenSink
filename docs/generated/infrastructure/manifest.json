@@ -1212,6 +1212,14 @@
                             "handler": null,
                             "condition": "props.alarmsEnabled",
                             "notes": []
+                        },
+                        {
+                            "kind": "alarm",
+                            "logicalId": "FingerprintCheckFailedAlarm",
+                            "nameTemplate": "kitchensink-recipe-fingerprint-check-failed-{stage}",
+                            "handler": null,
+                            "condition": "props.alarmsEnabled",
+                            "notes": []
                         }
                     ],
                     "importedExports": [

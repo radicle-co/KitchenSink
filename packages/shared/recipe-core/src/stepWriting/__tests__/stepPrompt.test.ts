@@ -57,10 +57,19 @@ describe('buildStepPrompt', () => {
     it('pins the system prompt', () => {
         const { systemPrompt } = promptOf(['Enjoy!']);
 
-        expect(systemPrompt).toHaveLength(3373);
+        expect(systemPrompt).toHaveLength(5067);
         expect(createHash('sha256').update(systemPrompt, 'utf8').digest('hex')).toBe(
-            '80748c27acb092b2b6ec14baefa7b1aa1d46f19e8c761d2515449e0ce0f77a28',
+            'f78f0f409d66a95bd76fc8c9efefb783b10da56c2b8ba6e31cc87f2f4c17264c',
         );
+    });
+
+    it('shows an answer that the reader takes, with "covers" before "text"', () => {
+        const { systemPrompt } = promptOf(['Boil.']);
+        const example = systemPrompt.split('\n').find((line) => line.startsWith('{"steps"')) ?? '';
+
+        expect(example).toMatch(/"covers".*"text"/u);
+        // The dots alone are no step: a step needs a letter or a digit.
+        expect(parseStepAnswer(example.replace('"..."', '"Boil."'), 1)).toHaveProperty('ok', true);
     });
 
     it('names the limits that the answer reader holds', () => {

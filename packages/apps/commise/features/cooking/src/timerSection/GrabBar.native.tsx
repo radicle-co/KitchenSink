@@ -1,10 +1,12 @@
-import { useTextScale } from '@commise/ui/text';
 import type { FC } from 'react';
-import { useWindowDimensions } from 'react-native';
 import { YStack } from 'tamagui';
 
-import { hasAsideColumn } from '../room/cookingRoom.js';
+import { hasAsideColumn, isSideways } from '../room/cookingRoom.js';
+import { useCookingRoom } from '../room/useCookingRoom.js';
 import type { GrabBarProps } from './sectionProps.js';
+
+/** A sideways row's grab bar stands 16 above the bar and takes no height. */
+const OUT_OF_FLOW = { position: 'absolute', top: -16 } as const;
 
 const FILL = { lineControl: '$lineControl', onRinging: '$onRinging' } as const;
 
@@ -14,10 +16,9 @@ const FILL = { lineControl: '$lineControl', onRinging: '$onRinging' } as const;
  * @componentKind render
  */
 export const GrabBar: FC<GrabBarProps> = ({ fill }) => {
-    const { width, height } = useWindowDimensions();
-    const scale = useTextScale();
+    const room = useCookingRoom();
 
-    return hasAsideColumn({ width, height, scale }) ? null : (
+    return hasAsideColumn(room) ? null : (
         <YStack
             testID="grab-bar"
             aria-hidden
@@ -26,6 +27,7 @@ export const GrabBar: FC<GrabBarProps> = ({ fill }) => {
             height={4}
             borderRadius={2}
             backgroundColor={FILL[fill]}
+            {...(isSideways(room) ? OUT_OF_FLOW : {})}
         />
     );
 };

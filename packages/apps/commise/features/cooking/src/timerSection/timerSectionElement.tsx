@@ -48,7 +48,7 @@ export interface SectionRoom {
 function countingBarElement(
     bar: Extract<SectionBar, { kind: 'counting' }>,
     form: BarForm,
-    frame: Pick<TimerBarProps, 'side' | 'onPress'>,
+    frame: Pick<TimerBarProps, 'edges' | 'onPress'>,
     count: ReactElement | undefined,
 ): ReactElement {
     const { name, pausedWord, ...timer } = countingPropsOf(bar, form);
@@ -75,7 +75,7 @@ function barElement(model: TimerSectionModel, { room }: SectionRoom): ReactEleme
 
     const { bar } = view;
     const form = barFit(bar, { width: pageLayout(room).sectionWidth, pageWidth: room.width, scale: room.scale });
-    const side = frameEdges(room).section;
+    const edges = frameEdges(room).section;
     const ink = bar.kind === 'counting' ? 'inkMuted' : 'onRinging';
     const count =
         bar.count === undefined || form.count === 'none' ? undefined : form.count === 'words' ? (
@@ -86,9 +86,9 @@ function barElement(model: TimerSectionModel, { room }: SectionRoom): ReactEleme
 
     const drawn =
         bar.kind === 'counting' ? (
-            countingBarElement(bar, form, { side, onPress: open }, count)
+            countingBarElement(bar, form, { edges, onPress: open }, count)
         ) : (
-            <DoneBar {...doneBarTextOf(bar, form)} side={side} spoken={bar.spoken} onPress={open}>
+            <DoneBar {...doneBarTextOf(bar, form)} edges={edges} spoken={bar.spoken} onPress={open}>
                 {count}
             </DoneBar>
         );
@@ -215,7 +215,7 @@ export function trayHeadingElement(model: TimerSectionModel, { room }: SectionRo
             heading={view.heading}
             close={{ label: copy.section.tray.close, onPress: model.close }}
             closeBleed={closeBleedOf(room)}
-            side={frameEdges(room).section}
+            side={frameEdges(room).section.side}
         />
     ) : null;
 }
@@ -250,7 +250,7 @@ export function timerSectionElement(model: TimerSectionModel, space: SectionRoom
                     <ScrollerArea key={row.id} ground={row.kind === 'done' ? 'ringing' : 'paperRaised'}>
                         {row.kind === 'done' && view.rows[index - 1]?.kind === 'done' ? <DoneRowLine /> : null}
                         <TrayRowFrame
-                            side={frameEdges(space.room).section}
+                            side={frameEdges(space.room).section.side}
                             above={trayRowPadOf(row.kind, view.rows[index - 1]?.kind, tight)}
                         >
                             {rowElement(model, row, buttons, { narrowest, wordsInset: doneWordsInsetOf(space.room) })}

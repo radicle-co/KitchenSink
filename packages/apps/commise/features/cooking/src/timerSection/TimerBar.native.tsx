@@ -17,7 +17,7 @@ import { useTimerFocus } from './useTimerFocus.native.js';
  *
  * @componentKind render
  */
-export const TimerBar: FC<TimerBarProps> = ({ time, timeInk, fill, fraction, children, spoken, onPress, side }) => {
+export const TimerBar: FC<TimerBarProps> = ({ time, timeInk, fill, fraction, children, spoken, onPress, edges }) => {
     const scale = useTextScale();
 
     return (
@@ -28,7 +28,7 @@ export const TimerBar: FC<TimerBarProps> = ({ time, timeInk, fill, fraction, chi
             onPress={onPress}
             {...useTimerFocus(TIMER_SECTION_FOCUS_ID)}
         >
-            <YStack testID="bar-body" gap="$3" paddingTop="$2" paddingHorizontal={side}>
+            <YStack testID="bar-body" gap="$3" paddingTop={edges.above} paddingHorizontal={edges.side}>
                 <GrabBar fill="lineControl" />
                 <XStack
                     testID="bar-row"

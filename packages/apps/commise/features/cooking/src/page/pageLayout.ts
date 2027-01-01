@@ -93,6 +93,12 @@ export const PAGE_CLASS = {
     /** The side pads of the timer section, which reaches the dock's edge: the dock's sides, and none where it is one row. */
     section:
         'px-[16px] [@media(min-width:640px)_and_(min-height:416.02px)]:px-[max(24px,50%-320px)] [@media(min-width:640px)_and_(max-height:416px)]:px-0 min-[1024px]:min-[62rem]:px-0!',
+    /** The pad above the closed bar: none where the dock is one row, which pads itself. */
+    barAbove: 'pt-[8px] [@media(min-width:640px)_and_(max-height:416px)]:pt-0 min-[1024px]:min-[62rem]:pt-0!',
+    /** The amber under the closed bar, likewise. */
+    barUnder: 'pb-[12px] [@media(min-width:640px)_and_(max-height:416px)]:pb-0 min-[1024px]:min-[62rem]:pb-0!',
+    /** The grab bar of a sideways row: out of the flow, 16 above the bar. */
+    grip: '[@media(min-width:640px)_and_(max-height:416px)]:absolute [@media(min-width:640px)_and_(max-height:416px)]:inset-x-0 [@media(min-width:640px)_and_(max-height:416px)]:-top-[16px]',
     /** Hides the step number. */
     noNumber:
         '[@media(max-width:15rem)]:hidden [@media(min-width:640px)_and_(max-height:416px)_and_(max-width:39.99rem)]:hidden',
@@ -243,9 +249,12 @@ export function pageEdges(room: CookingRoom, stepCount = 1): PageEdges {
 export interface FrameEdges {
     readonly header: { readonly top: number; readonly side: number };
     readonly dock: { readonly top: number; readonly side: number; readonly bottom: number; readonly gap: number };
-    /** The timer section's side pads (`PAGE_CLASS.section`). */
-    readonly section: number;
+    /** The timer section's pads (`PAGE_CLASS.section`, `.barAbove` and `.barUnder`). */
+    readonly section: { readonly side: number; readonly above: number; readonly under: number };
 }
+
+/** Where the dock is one row it pads itself, and the section adds nothing. */
+const ONE_ROW_SECTION = { side: 0, above: 0, under: 0 } as const;
 
 /**
  * The frame's pads for a room, the native side of `PAGE_CLASS.header`, `.dock` and `.end`.
@@ -257,11 +266,19 @@ export function frameEdges(room: CookingRoom): FrameEdges {
     const { hasAside, dockIsOneRow, comingFlowsOn } = pageLayout(room);
 
     if (hasAside) {
-        return { header: { top: 24, side: 32 }, dock: { top: 24, side: 32, bottom: 24, gap: 64 }, section: 0 };
+        return {
+            header: { top: 24, side: 32 },
+            dock: { top: 24, side: 32, bottom: 24, gap: 64 },
+            section: ONE_ROW_SECTION,
+        };
     }
 
     if (dockIsOneRow) {
-        return { header: { top: 12, side: 24 }, dock: { top: 24, side: 24, bottom: 12, gap: 32 }, section: 0 };
+        return {
+            header: { top: 12, side: 24 },
+            dock: { top: 24, side: 24, bottom: 12, gap: 32 },
+            section: ONE_ROW_SECTION,
+        };
     }
 
     // A tablet's column stands in the middle, at least a tablet's side from each edge.
@@ -270,7 +287,7 @@ export function frameEdges(room: CookingRoom): FrameEdges {
     return {
         header: { top: comingFlowsOn ? 24 : 16, side },
         dock: { top: 16, side, bottom: 16, gap: 16 },
-        section: side,
+        section: { side, above: 8, under: 12 },
     };
 }
 

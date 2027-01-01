@@ -28,7 +28,7 @@ export const DoneBar: FC<DoneBarProps> = ({ name, nameRole, doneWord, lines, chi
             aria-expanded={false}
             aria-label={spoken}
             onClick={onPress}
-            className={`flex w-full flex-col gap-[12px] pt-[8px] pb-[12px] text-start ${PAGE_CLASS.section} ${FOCUS_RING_CLASS.inset}`}
+            className={`flex w-full flex-col gap-[12px] relative text-start ${PAGE_CLASS.section} ${PAGE_CLASS.barAbove} ${PAGE_CLASS.barUnder} ${FOCUS_RING_CLASS.inset}`}
             {...useTimerFocus<HTMLButtonElement>(TIMER_SECTION_FOCUS_ID)}
         >
             <GrabBar fill="onRinging" />

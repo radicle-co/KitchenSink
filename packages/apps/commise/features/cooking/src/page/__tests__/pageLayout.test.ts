@@ -223,11 +223,46 @@ describe('the margin of a recipe with ten steps or more', () => {
 
 describe('frameEdges', () => {
     it.each([
-        ['a phone', 390, 844, { top: 16, side: 16 }, { top: 16, side: 16, bottom: 16, gap: 16 }, 16],
-        ['a tablet upright', 820, 1180, { top: 24, side: 90 }, { top: 16, side: 90, bottom: 16, gap: 16 }, 90],
-        ['a narrow tablet', 660, 900, { top: 24, side: 24 }, { top: 16, side: 24, bottom: 16, gap: 16 }, 24],
-        ['a phone sideways', 844, 390, { top: 12, side: 24 }, { top: 24, side: 24, bottom: 12, gap: 32 }, 0],
-        ['a desktop', 1280, 800, { top: 24, side: 32 }, { top: 24, side: 32, bottom: 24, gap: 64 }, 0],
+        [
+            'a phone',
+            390,
+            844,
+            { top: 16, side: 16 },
+            { top: 16, side: 16, bottom: 16, gap: 16 },
+            { side: 16, above: 8, under: 12 },
+        ],
+        [
+            'a tablet upright',
+            820,
+            1180,
+            { top: 24, side: 90 },
+            { top: 16, side: 90, bottom: 16, gap: 16 },
+            { side: 90, above: 8, under: 12 },
+        ],
+        [
+            'a narrow tablet',
+            660,
+            900,
+            { top: 24, side: 24 },
+            { top: 16, side: 24, bottom: 16, gap: 16 },
+            { side: 24, above: 8, under: 12 },
+        ],
+        [
+            'a phone sideways',
+            844,
+            390,
+            { top: 12, side: 24 },
+            { top: 24, side: 24, bottom: 12, gap: 32 },
+            { side: 0, above: 0, under: 0 },
+        ],
+        [
+            'a desktop',
+            1280,
+            800,
+            { top: 24, side: 32 },
+            { top: 24, side: 32, bottom: 24, gap: 64 },
+            { side: 0, above: 0, under: 0 },
+        ],
     ] as const)('pads the header, the dock and the section of %s', (_name, width, height, header, dock, section) => {
         expect(frameEdges({ width, height, scale: 1 })).toEqual({ header, dock, section });
     });

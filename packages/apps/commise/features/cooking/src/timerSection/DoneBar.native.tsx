@@ -21,11 +21,17 @@ const UNDER_ROW_PX = 12 + 5;
  *
  * @componentKind render
  */
-export const DoneBar: FC<DoneBarProps> = ({ name, nameRole, doneWord, lines, children, spoken, onPress, side }) => {
+export const DoneBar: FC<DoneBarProps> = ({ name, nameRole, doneWord, lines, children, spoken, onPress, edges }) => {
     const scale = useTextScale();
 
     return (
-        <YStack borderTopLeftRadius={24} borderTopRightRadius={24} overflow="hidden">
+        // A one-row dock is amber itself: nothing to round, and the grab bar above the bar must not be cut.
+        <YStack
+            testID="bar-amber"
+            borderTopLeftRadius={edges.above === 0 ? 0 : 24}
+            borderTopRightRadius={edges.above === 0 ? 0 : 24}
+            overflow={edges.above === 0 ? 'visible' : 'hidden'}
+        >
             <Surface tone="ringing">
                 <PressScale
                     width="fill"
@@ -34,7 +40,13 @@ export const DoneBar: FC<DoneBarProps> = ({ name, nameRole, doneWord, lines, chi
                     onPress={onPress}
                     {...useTimerFocus(TIMER_SECTION_FOCUS_ID)}
                 >
-                    <YStack testID="bar-body" gap="$3" paddingTop="$2" paddingBottom="$3" paddingHorizontal={side}>
+                    <YStack
+                        testID="bar-body"
+                        gap="$3"
+                        paddingTop={edges.above}
+                        paddingBottom={edges.under}
+                        paddingHorizontal={edges.side}
+                    >
                         <GrabBar fill="onRinging" />
                         {/* As high as the running bar's row, gap and line, so nothing moves when a timer rings. */}
                         <XStack

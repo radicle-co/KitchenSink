@@ -5,6 +5,8 @@
 import type { Role } from '@commise/ui/colors';
 import type { ReactNode } from 'react';
 
+import type { FrameEdges } from '../page/pageLayout.js';
+
 /** The roles a progress line can be filled with: running and paused. */
 type TimerLineFill = Extract<Role, 'progressFill' | 'lineControl'>;
 
@@ -31,8 +33,8 @@ export interface BarCountClockProps {
 
 /** What both closed bars take. The count at the end of the bar is a child. */
 interface ClosedBarProps {
-    /** The section's side pads on native (px). The web reads `PAGE_CLASS.section`. */
-    readonly side: number;
+    /** The section's pads on native (px). The web reads `PAGE_CLASS`. */
+    readonly edges: FrameEdges['section'];
     readonly children?: ReactNode;
     /** The name of the whole button. */
     readonly spoken: string;

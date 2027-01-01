@@ -249,3 +249,17 @@ describe('the web classes of a short desktop window', () => {
         expect(valueOf(PAGE_CLASS.pair, 'min-w', window)).toBe('0');
     });
 });
+
+describe('the closed timer bar', () => {
+    it.each([
+        ['a phone upright', 390, 844, '8px', '12px', undefined],
+        ['a phone sideways', 844, 390, '0', '0', '-16px'],
+        ['a desktop', 1280, 800, '0', '0', undefined],
+    ] as const)('stands as the dock of %s draws it', (_name, width, height, above, under, gripTop) => {
+        const window = { width, height, scale: 1 };
+
+        expect(valueOf(PAGE_CLASS.barAbove, 'pt', window)).toBe(above);
+        expect(valueOf(PAGE_CLASS.barUnder, 'pb', window)).toBe(under);
+        expect(valueOf(PAGE_CLASS.grip, 'top', window)).toBe(gripTop);
+    });
+});

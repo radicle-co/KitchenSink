@@ -43,6 +43,9 @@ const SAMPLE: Readonly<Record<string, (stage: string) => string>> = {
     'remote-search-key-provisioner': (stage) =>
         `kitchensink-remote-search-shared-${stage}-SigningKeyProvisionerLogGroupS9-N`,
     'remote-search-key-provider': (stage) => `kitchensink-remote-search-shared-${stage}-SigningKeyProviderLogGroupT1-M`,
+    'public-reader-key-provisioner': (stage) =>
+        `kitchensink-public-reader-key-${stage}-SigningKeyProvisionerLogGroupS9-N`,
+    'public-reader-key-provider': (stage) => `kitchensink-public-reader-key-${stage}-SigningKeyProviderLogGroupT1-M`,
 };
 
 /** The stages a group name can carry: the two base stages and a preview. */

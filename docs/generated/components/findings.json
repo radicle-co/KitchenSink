@@ -5,7 +5,7 @@
         "cross-platform-props-diverge": 34,
         "missing-component-doc": 161,
         "missing-module-doc": 24,
-        "platform-singleton": 132,
+        "platform-singleton": 131,
         "ref-api": 26,
         "undeclared-kind": 176,
         "undocumented-prop": 259
@@ -3310,16 +3310,6 @@
             "message": "Add `@componentKind render` or `@componentKind orchestration` as the last tag of the JSDoc directly above `DataSourcesStates` in packages/apps/commise/features/recipes/src/dataSources/DataSourcesStates.native.tsx (docs/CODING_STANDARDS.md §11.2)",
             "evidence": [
                 "packages/apps/commise/features/recipes/src/dataSources/DataSourcesStates.native.tsx#DataSourcesStates"
-            ]
-        },
-        {
-            "rule": "platform-singleton",
-            "severity": "review",
-            "component": "featuresRecipes/detail/CookMarksProvider",
-            "sourcePath": "packages/apps/commise/features/recipes/src/detail/CookMarksProvider.tsx",
-            "message": "a package that ships to both platforms has only one leaf of this component",
-            "evidence": [
-                "web"
             ]
         },
         {

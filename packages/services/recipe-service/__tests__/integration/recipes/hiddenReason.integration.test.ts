@@ -12,6 +12,7 @@ import { is, SQL } from 'drizzle-orm';
 import { PgDialect } from 'drizzle-orm/pg-core';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 
+import { paginatedResponseSchema, recipeSchema } from '@kitchensink/schema-recipe';
 import type { BootedServiceApp } from '@kitchensink/service-test-harness';
 
 import { makeRecipeRow } from '../../../src/__fixtures__/index.js';
@@ -133,7 +134,12 @@ beforeAll(async () => {
                             { recipe: held, ownerHeldFromReaders: true, hasCookSourceEvidence: false },
                             { recipe: evidenceHeld, ownerHeldFromReaders: true, hasCookSourceEvidence: true },
                             { recipe: unmappedHeld, ownerHeldFromReaders: true, hasCookSourceEvidence: false },
-                            { recipe: clean, ownerHeldFromReaders: false, hasCookSourceEvidence: false },
+                            {
+                                recipe: clean,
+                                ownerHeldFromReaders: false,
+                                hasCookSourceEvidence: false,
+                                notKeepableReason: 'privateFood',
+                            },
                         ],
                         total: 2,
                     }),
@@ -200,6 +206,20 @@ describe('GET /api/v1/recipes (the owner list)', () => {
         expect(byId[evidenceHeld.id]).toMatchObject({ hiddenReason: 'heldSource' });
         expect(byId[unmappedHeld.id]).toMatchObject({ hiddenReason: 'other' });
         expect(byId[clean.id]).not.toHaveProperty('hiddenReason');
+    });
+});
+
+describe('GET /api/v1/recipes (why a recipe cannot stay public, ERASELIST 2A)', () => {
+    it('sends the word on the recipe that has one, and no key on the others', async () => {
+        const body = paginatedResponseSchema(recipeSchema).parse(await (await get(OWNER, '/api/v1/recipes')).json());
+        const words = body.data.map((item) => [item.id, item.notKeepableReason]);
+
+        expect(Object.fromEntries(words)).toStrictEqual({
+            [held.id]: undefined,
+            [evidenceHeld.id]: undefined,
+            [unmappedHeld.id]: undefined,
+            [clean.id]: 'privateFood',
+        });
     });
 });
 

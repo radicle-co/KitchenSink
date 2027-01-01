@@ -14,6 +14,8 @@
  * landing-discard the brief records, and it is invisible to any test that leaves one line uncopied. Hence
  * the explicit all-copied case below.
  */
+import { Logger } from '@nestjs/common';
+import { DrizzleQueryError } from 'drizzle-orm';
 import { describe, expect, it, vi, type Mock } from 'vitest';
 import { lineDigest } from '@kitchensink/recipe-core/parsing/parse-key';
 import type { ParseLineJobMessage } from '@kitchensink/recipe-core/parsing/parse-job-message';
@@ -233,6 +235,26 @@ describe('create — what copy-forward must not disturb', () => {
         await new ParseJobsService(dal, queue).create(COOK, `${FLOUR}\n${EGGS}`);
 
         expect(dal.markLinesFailedRetryable).toHaveBeenCalledWith(JOB_ID, [1]);
+    });
+
+    it('hands the logger the error itself when the lookup fails', async () => {
+        const warned = vi.spyOn(Logger.prototype, 'warn').mockImplementation(() => undefined);
+        const dal = makeDal();
+        const failed = new DrizzleQueryError('select 1 from "recipe_parse_lines" where "owner" = $1', [
+            'zanzibar-quince',
+        ]);
+        dal.findCopyForwardCandidates.mockRejectedValueOnce(failed);
+
+        try {
+            await new ParseJobsService(dal, makeQueue()).create(COOK, FLOUR);
+
+            expect(warned.mock.calls).toContainEqual([
+                expect.stringContaining('copy-forward lookup failed'),
+                { error: failed },
+            ]);
+        } finally {
+            warned.mockRestore();
+        }
     });
 
     it('issues no queue call at all when every line was copied', async () => {

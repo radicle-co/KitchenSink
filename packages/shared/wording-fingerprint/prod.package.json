@@ -8,6 +8,10 @@
             "types": "./dist/format1/comparisonWords.d.ts",
             "default": "./dist/format1/comparisonWords.js"
         },
+        "./stand-ins": {
+            "types": "./dist/standIns.d.ts",
+            "default": "./dist/standIns.js"
+        },
         "./script-mix": {
             "types": "./dist/scriptMix.d.ts",
             "default": "./dist/scriptMix.js"
@@ -19,6 +23,10 @@
         "./word-shingles": {
             "types": "./dist/wordShingles.d.ts",
             "default": "./dist/wordShingles.js"
+        },
+        "./keyring": {
+            "types": "./dist/keyring.d.ts",
+            "default": "./dist/keyring.js"
         },
         "./keyed-shingle-hash": {
             "types": "./dist/keyedShingleHash.d.ts",

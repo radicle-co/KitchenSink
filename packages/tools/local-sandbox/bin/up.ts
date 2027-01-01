@@ -58,7 +58,7 @@ import {
 } from '../src/runPlan.js';
 import { discoverImageBuilds, identityStatedEnv, localContainerEnv } from '../src/localImages.js';
 import { secretRefsOf, ssmRefsOf } from '../src/secretRefs.js';
-import { MIGRATION_TABLE, pendingMigrations } from '../src/pendingMigrations.js';
+import { MIGRATION_TABLE, migrationPsqlArgs, pendingMigrations } from '../src/pendingMigrations.js';
 import { composeYaml } from '../src/composeYaml.js';
 import { foodRemoteSearchEnv, remoteSearchSidecar } from '../src/remoteSearchStandIn.js';
 import {
@@ -909,41 +909,10 @@ async function materialize(localStack: Stack, found: Discovered): Promise<void> 
             );
 
             for (const sql of owed) {
-                const run = spawnSync(
-                    'docker',
-                    [
-                        'exec',
-                        '-i',
-                        localStack.containerName('postgres'),
-                        'psql',
-                        '-v',
-                        'ON_ERROR_STOP=1',
-                        '-U',
-                        'postgres',
-                        '-d',
-                        database,
-                    ],
-                    { input: readFileSync(path.join(sqlDir, sql), 'utf8'), encoding: 'utf8' },
-                );
+                const run = psql(readFileSync(path.join(sqlDir, sql), 'utf8'), migrationPsqlArgs(sql));
 
                 if (run.status !== 0) {
-                    process.stderr.write(`  migration FAILED ${database} ${sql}\n${run.stderr ?? ''}\n`);
-                    process.exitCode = 1;
-
-                    return;
-                }
-
-                // ⚠️ Recorded only AFTER the file succeeded — a failed migration must stay pending, or
-                // the next run would skip it and leave the schema permanently half-applied.
-                const record = psql(undefined, [
-                    '-v',
-                    'ON_ERROR_STOP=1',
-                    '-c',
-                    `INSERT INTO ${MIGRATION_TABLE} (name) VALUES ('${sql}') ON CONFLICT DO NOTHING`,
-                ]);
-
-                if (record.status !== 0) {
-                    process.stderr.write(`  could not record migration ${database} ${sql}\n${record.stderr ?? ''}\n`);
+                    process.stderr.write(`  migration FAILED ${database} ${sql}\n${run.stderr}\n`);
                     process.exitCode = 1;
 
                     return;

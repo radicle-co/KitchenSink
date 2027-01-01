@@ -30,6 +30,9 @@ COPY packages/services/recipe-service/dist ./packages/services/recipe-service/di
 # assertion is supposed to prevent, arriving for the wrong reason.
 COPY packages/shared/recipe-core/prod.package.json ./packages/shared/recipe-core/package.json
 COPY packages/shared/recipe-core/dist ./packages/shared/recipe-core/dist
+# Unicode's tables for the word rules; no dependency of its own at runtime.
+COPY packages/shared/wording-fingerprint/prod.package.json ./packages/shared/wording-fingerprint/package.json
+COPY packages/shared/wording-fingerprint/dist ./packages/shared/wording-fingerprint/dist
 COPY packages/clients/food-service/prod.package.json ./packages/clients/food-service/package.json
 COPY packages/clients/food-service/dist ./packages/clients/food-service/dist
 # TRANSITIVE, and it WILL look redundant — it is not. This service does not import @kitchensink/schema-food
@@ -52,6 +55,10 @@ COPY packages/shared/clerk-verify/prod.package.json ./packages/shared/clerk-veri
 COPY packages/shared/clerk-verify/dist ./packages/shared/clerk-verify/dist
 COPY packages/shared/identity-core/prod.package.json ./packages/shared/identity-core/package.json
 COPY packages/shared/identity-core/dist ./packages/shared/identity-core/dist
+# Shared @kitchensink/wording-fingerprint: the import module reads the fingerprint keyring with its parser, so without
+# it the service dies at the import, before any catch.
+COPY packages/shared/wording-fingerprint/prod.package.json ./packages/shared/wording-fingerprint/package.json
+COPY packages/shared/wording-fingerprint/dist ./packages/shared/wording-fingerprint/dist
 COPY packages/schemas/recipe/prod.package.json ./packages/schemas/recipe/package.json
 COPY packages/schemas/recipe/dist ./packages/schemas/recipe/dist
 

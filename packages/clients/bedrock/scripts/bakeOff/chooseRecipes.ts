@@ -44,7 +44,9 @@ function ranked(pool: readonly Candidate30[], { value, spread }: Group): readonl
         return { recipe, turn };
     });
 
-    return turns.sort((a, b) => a.turn - b.turn).map(({ recipe }) => recipe);
+    turns.sort((a, b) => a.turn - b.turn);
+
+    return turns.map(({ recipe }) => recipe);
 }
 
 function pickByGroups(pool: readonly Candidate30[], groups: readonly Group[]): readonly string[] {

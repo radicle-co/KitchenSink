@@ -316,7 +316,12 @@ function remove(command: Command): void {
 const COMMANDS: ReadonlyMap<string, (command: Command) => void> = new Map([
     ['choose', choose],
     ['pack', pack],
-    ['score', (command) => score(readingFolder(command), command.options, command.print)],
+    [
+        'score',
+        (command) => {
+            score(readingFolder(command), command.options, command.print);
+        },
+    ],
     ['page', page],
     ['delete', remove],
 ]);

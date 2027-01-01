@@ -252,7 +252,7 @@ export class IngredientRebindService {
         } catch (error) {
             this.logger.warn(
                 `Deleting the binding a rebind left (${lookupId}) failed; it stays until the reaper removes it.`,
-                error instanceof Error ? error.stack : String(error),
+                { error },
             );
         }
     }

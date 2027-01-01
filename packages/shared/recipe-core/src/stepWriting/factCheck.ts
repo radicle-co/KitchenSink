@@ -15,23 +15,11 @@
  *
  * @pattern Specification
  */
-import {
-    buildFactsSheet,
-    type AmountFact,
-    type FactsSheet,
-    type TemperatureFact,
-    type TimeFact,
-    type TimeReader,
-} from './factsSheet.js';
+import { buildFactsSheet, type Fact, type FactsSheet, type TimeReader } from './factsSheet.js';
 import { stepCountRange } from './stepCountRange.js';
 
 /** One fact of a sheet and the step it stands in, counted from 0. The fact is the sheet's own entry. */
-type PlacedFact = { readonly stepIndex: number } & (
-    | { readonly kind: 'amount'; readonly fact: AmountFact }
-    | { readonly kind: 'temperature'; readonly fact: TemperatureFact }
-    | { readonly kind: 'time'; readonly fact: TimeFact }
-    | { readonly kind: 'ingredient'; readonly fact: string }
-);
+type PlacedFact = { readonly stepIndex: number } & Fact;
 
 export type FactKind = PlacedFact['kind'];
 
@@ -41,12 +29,15 @@ type FactCheck = { readonly stepCountInRange: boolean } & (
     | { readonly kind: 'differs'; readonly missing: readonly PlacedFact[]; readonly added: readonly PlacedFact[] }
 );
 
-/** What makes a fact a fact, without its step and its written words: a reader's hit has these too. */
-export type FactValue =
-    | { readonly kind: 'amount'; readonly fact: Pick<AmountFact, 'low' | 'high' | 'unit' | 'ingredient'> }
-    | { readonly kind: 'temperature'; readonly fact: Pick<TemperatureFact, 'low' | 'high' | 'scale'> }
-    | { readonly kind: 'time'; readonly fact: Pick<TimeFact, 'lowSeconds' | 'highSeconds'> }
-    | { readonly kind: 'ingredient'; readonly fact: string };
+type Unwritten<Each extends Fact> = Each extends Fact
+    ? {
+          readonly kind: Each['kind'];
+          readonly fact: Each['fact'] extends string ? string : Omit<Each['fact'], 'written'>;
+      }
+    : never;
+
+/** A fact without its step and its written words: a reader's hit has these too. */
+export type FactValue = Unwritten<Fact>;
 
 /** Every fact of a sheet: by step, then amount, temperature, time and name, then reading order. Pure. */
 function placedFacts(sheet: FactsSheet): PlacedFact[] {

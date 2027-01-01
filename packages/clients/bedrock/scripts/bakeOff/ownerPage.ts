@@ -14,8 +14,8 @@ export interface PageRecipe {
     readonly title: string;
     readonly ingredients: readonly string[];
     readonly names: readonly string[];
-    readonly servings?: string | undefined;
-    readonly times?: string | undefined;
+    readonly servings?: string;
+    readonly times?: string;
     readonly sourceSteps: readonly string[];
     readonly versionSteps: readonly string[];
 }

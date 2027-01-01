@@ -111,13 +111,13 @@ export function scoreFirst(kind: ReadingKind, key: readonly KeyItem[], answers: 
         return { kind: 'missed', missed, marked };
     }
 
-    const counts: Record<string, number> = {};
+    const counts = new Map<string, number>();
 
     for (const word of real.flatMap(answerOf)) {
-        counts[word] = (counts[word] ?? 0) + 1;
+        counts.set(word, (counts.get(word) ?? 0) + 1);
     }
 
-    return { kind: 'counted', counts, marked };
+    return { kind: 'counted', counts: Object.fromEntries(counts), marked };
 }
 
 type SecondOutcome =

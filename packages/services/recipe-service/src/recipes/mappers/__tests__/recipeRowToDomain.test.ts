@@ -253,7 +253,15 @@ describe('recipeRowToDomain reads the origin column (0103, ADR-0104)', () => {
         expect(recipe.sourceKind).toBe(sourceKind);
     });
 
-    it('refuses a commiseWritten row: it has no wire mapping in this release', () => {
-        expect(() => recipeRowToDomain({ ...row(), origin: 'commiseWritten' })).toThrow(UnmappedOriginError);
+    it('decodes a commiseWritten row to a recipe with no stated source', () => {
+        const recipe = recipeRowToDomain({ ...row(), ...STALE_TRIPLE, origin: 'commiseWritten' });
+
+        expect(recipe.sourceType).toBe('user_created');
+        expect(recipe).not.toHaveProperty('sourceKind');
+        expect(recipe).not.toHaveProperty('statementKind');
+    });
+
+    it('refuses a row whose origin no release knows', () => {
+        expect(() => recipeRowToDomain({ ...row(), origin: 'noSuchOrigin' })).toThrow(UnmappedOriginError);
     });
 });

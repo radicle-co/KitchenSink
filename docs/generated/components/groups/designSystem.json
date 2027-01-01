@@ -4,15 +4,15 @@
     "packageName": "@commise/ui",
     "layer": "design-system",
     "coverage": {
-        "components": 121,
-        "implementations": 188,
+        "components": 123,
+        "implementations": 190,
         "props": 1788,
-        "documentedComponents": 121,
-        "implementationsWithModuleDoc": 188,
-        "implementationsWithComponentDoc": 174,
+        "documentedComponents": 123,
+        "implementationsWithModuleDoc": 190,
+        "implementationsWithComponentDoc": 176,
         "documentedProps": 1394,
-        "implementationsWithKind": 157,
-        "componentsWithPatternTag": 120,
+        "implementationsWithKind": 159,
+        "componentsWithPatternTag": 122,
         "crossPlatformComponents": 67
     },
     "components": [
@@ -5834,7 +5834,7 @@
                     "platform": "native",
                     "sourcePath": "packages/apps/commise/ui/src/dialogFrame/DialogBody.native.tsx",
                     "dir": "packages/apps/commise/ui/src/dialogFrame",
-                    "moduleDoc": "@commise/ui/dialog-frame — the dialog card's scrolling body: the card's one scroller, holding the host's\n`DialogContent` and, when `dialogFooterScrolls` says so, the footer as its last item. The scroller shrinks to what\nthe pinned footer leaves, so a tall body scrolls and the footer stays in view. Taps persist through the keyboard\n(`keyboardShouldPersistTaps=\"handled\"`): with the keyboard up, the first tap on an action must press it, not only\nclose the keyboard.\n\nIt also hosts the field reveal for its one scroller: a text field inside it that asks while focused is held clear of\nthe body's bottom edge, which the pinned footer and the keyboard shorten. The host never scrolls a body that has no\nsuch field by itself; a tall body still scrolls by hand. A body height that belongs to the pass before the footer\nmoves is not reported to the host (`isBodyHeightBeforeMove`): pinned, a card at its floor reports a body that the\nmove is about to change.\n\nThe scroller sits in `PinnedFooterScrollRegion`, which holds it at the touch floor through the layout pass that the\nfooter decision lags (`docs/design/compactHeightLayout.md` §3.3, issue #192).",
+                    "moduleDoc": "@commise/ui/dialog-frame — the dialog card's scrolling body: the card's one scroller, holding the host's\n`DialogContent` and, when `dialogFooterScrolls` says so, the footer as its last item. The scroller shrinks to what\nthe pinned footer leaves, so a tall body scrolls and the footer stays in view. Taps persist through the keyboard\n(`keyboardShouldPersistTaps=\"handled\"`): with the keyboard up, the first tap on an action must press it, not only\nclose the keyboard.\n\nIt also hosts the field reveal for its one scroller: a text field inside it that asks while focused is held clear of\nthe body's bottom edge, which the pinned footer and the keyboard shorten; after the cook's own scroll (a drag, the\niPhone's status-bar tap) only a field that a shorter body covered is brought back. The host never scrolls a body\nthat has no such field by itself; a tall body still scrolls by hand. A body height that belongs to the pass before\nthe footer moves is not reported to the host (`isBodyHeightBeforeMove`): pinned, a card at its floor reports a body\nthat the move is about to change.\n\nThe scroller sits in `PinnedFooterScrollRegion`, which holds it at the touch floor through the layout pass that the\nfooter decision lags (`docs/design/compactHeightLayout.md` §3.3, issue #192).",
                     "moduleTags": [
                         {
                             "name": "module",
@@ -6140,6 +6140,104 @@
                         }
                     ],
                     "description": "The dialog card's footer. It reports its height and holds the actions' memento through the frame's context.",
+                    "tags": [
+                        {
+                            "name": "componentKind",
+                            "text": "orchestration"
+                        }
+                    ],
+                    "detectedBy": "react-docgen-typescript",
+                    "exportKind": "named",
+                    "props": [],
+                    "usesRefApi": [],
+                    "booleanPropsSelectingSubtree": [],
+                    "kind": "orchestration"
+                }
+            ]
+        },
+        {
+            "id": "designSystem/dialogFrame/DialogFooterInBody",
+            "name": "DialogFooterInBody",
+            "group": "designSystem",
+            "packageName": "@commise/ui",
+            "layer": "design-system",
+            "dir": "packages/apps/commise/ui/src/dialogFrame",
+            "patterns": [
+                "Compound Components — one of the frame's two footer places, reading the frame's footer decision"
+            ],
+            "platforms": [
+                "native"
+            ],
+            "crossPlatform": false,
+            "propsDiverge": false,
+            "documented": true,
+            "implementations": [
+                {
+                    "name": "DialogFooterInBody",
+                    "platform": "native",
+                    "sourcePath": "packages/apps/commise/ui/src/dialogFrame/DialogFooterInBody.native.tsx",
+                    "dir": "packages/apps/commise/ui/src/dialogFrame",
+                    "moduleDoc": "@commise/ui/dialog-frame — the footer's place inside the scroller. A host nests its one footer element here,\nas the last child of `DialogBody`, and again in `DialogFooterPinned`; the frame's footer rule draws one of the two.",
+                    "moduleTags": [
+                        {
+                            "name": "module",
+                            "text": "@commise/ui/dialog-frame — the footer's place inside the scroller. A host nests its one footer element here,"
+                        },
+                        {
+                            "name": "pattern",
+                            "text": "Compound Components — one of the frame's two footer places, reading the frame's footer decision"
+                        }
+                    ],
+                    "description": "The footer's place inside the scroller.",
+                    "tags": [
+                        {
+                            "name": "componentKind",
+                            "text": "orchestration"
+                        }
+                    ],
+                    "detectedBy": "react-docgen-typescript",
+                    "exportKind": "named",
+                    "props": [],
+                    "usesRefApi": [],
+                    "booleanPropsSelectingSubtree": [],
+                    "kind": "orchestration"
+                }
+            ]
+        },
+        {
+            "id": "designSystem/dialogFrame/DialogFooterPinned",
+            "name": "DialogFooterPinned",
+            "group": "designSystem",
+            "packageName": "@commise/ui",
+            "layer": "design-system",
+            "dir": "packages/apps/commise/ui/src/dialogFrame",
+            "patterns": [
+                "Compound Components — one of the frame's two footer places, reading the frame's footer decision"
+            ],
+            "platforms": [
+                "native"
+            ],
+            "crossPlatform": false,
+            "propsDiverge": false,
+            "documented": true,
+            "implementations": [
+                {
+                    "name": "DialogFooterPinned",
+                    "platform": "native",
+                    "sourcePath": "packages/apps/commise/ui/src/dialogFrame/DialogFooterPinned.native.tsx",
+                    "dir": "packages/apps/commise/ui/src/dialogFrame",
+                    "moduleDoc": "@commise/ui/dialog-frame — the footer's place under the scroller. A host nests its one footer element here,\nafter `DialogBody`, and again in `DialogFooterInBody`; the frame's footer rule draws one of the two.",
+                    "moduleTags": [
+                        {
+                            "name": "module",
+                            "text": "@commise/ui/dialog-frame — the footer's place under the scroller. A host nests its one footer element here,"
+                        },
+                        {
+                            "name": "pattern",
+                            "text": "Compound Components — one of the frame's two footer places, reading the frame's footer decision"
+                        }
+                    ],
+                    "description": "The footer's place under the scroller.",
                     "tags": [
                         {
                             "name": "componentKind",

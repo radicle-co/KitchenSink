@@ -160,7 +160,7 @@ export class TestResetService {
         } catch (error) {
             this.logger.error(
                 `failed to enqueue test reset job ${jobId} for ${userId}; the row is durable and the sweeper will re-drain it`,
-                error instanceof Error ? error.stack : String(error),
+                { error },
             );
         }
     }

@@ -47,6 +47,11 @@ export {
     recipeCollectionAddedViaSchema,
     recipeCollectionSchema,
     recipeDetailSchema,
+    creditCookSchema,
+    isNewWord,
+    SOURCE_CLASSIFICATIONS,
+    publicVersionJobStateViewSchema,
+    publicVersionJobViewSchema,
     recipeImpactSchema,
     recipeDifficultySchema,
     recipeMealTypeSchema,
@@ -245,6 +250,7 @@ export {
 export type { PublicConfirmWording, StatementWording } from './statementWordings.js';
 export {
     HOLD_CLEAR_CAUSES,
+    PAID_CONTENT_HOLD_MONTHS,
     PRIVATE_ONLY_SOURCE_KEYS,
     PRIVATE_ONLY_SOURCE_KEYS_JSON,
     SOURCE_CORRECTION_GROUNDS,
@@ -318,3 +324,15 @@ export {
     splitParseJobLines,
 } from './parsing/parseJobText.js';
 export type { ParseJobLineRefusal } from './parsing/parseJobText.js';
+
+export {
+    PUBLIC_VERSION_JOB_PATHS,
+    PUBLIC_VERSION_JOB_REFUSALS,
+    PUBLIC_VERSION_JOB_STATES,
+    PUBLIC_VERSION_LIVE_JOB_STATES,
+} from './publicVersion/jobStates.js';
+export type {
+    PublicVersionJobPath,
+    PublicVersionJobRefusal,
+    PublicVersionJobState,
+} from './publicVersion/jobStates.js';

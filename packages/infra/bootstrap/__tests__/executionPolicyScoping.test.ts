@@ -20,8 +20,10 @@ import { describe, expect, it } from 'vitest';
 
 import { buildExecutionPolicy } from '../src/executionPolicy.js';
 import { ACCOUNT, REGION, type PolicyDocument, type Statement } from '../src/policyDocument.js';
-import { unconditionalAllow, unconditionalDeny } from '../src/policyEval.js';
+import { anyAllow, covers, unconditionalAllow, unconditionalDeny } from '../src/policyEval.js';
 import { QUALIFIERS, TIER_TAG_KEY, tierTagValue, type QualifierName } from '../src/qualifiers.js';
+import { allows as evaluates } from './boundaryEval.js';
+import { iamCatalogue } from './iamCatalogueFixture.js';
 
 const stageQualifiers = [QUALIFIERS.nonprod, QUALIFIERS.prod] as const;
 const TAG_KEY = `aws:ResourceTag/${TIER_TAG_KEY}`;
@@ -71,6 +73,7 @@ const CREATE_OR_REQUEST_SCOPED: Readonly<Record<string, string>> = {
     CloudFrontCreate:
         'creates distributions, functions and stores; has no name to scope, the request must carry the tier tag',
     TagNew: 'adds a tag only when the request carries the tier tag, to NAMED resources (the other path is the resource tag)',
+    WebAclCreate: 'creates the public read firewall list under its one name, the request must carry the tier tag',
     AcmRequest: 'requests a certificate for this tier domain only (acm:DomainNames)',
     ApiGatewayCreate: 'creates a REST API or domain name; has no name to scope',
     StatesCreate: 'creates a state machine; the generated name carries no prefix',
@@ -96,7 +99,7 @@ const NAMED_RESIDUALS: Readonly<Record<string, string>> = {
     IamPassRoleToEc2:
         "EC2 evaluates an instance profile's PassRole with no role tags in its context; scoped to the tier's own role names, passed to EC2 only",
     CloudFrontPolicies:
-        'cache, origin-request, response-headers policies, access controls, key-value stores and functions are addressed by id and cannot be tagged',
+        'cache, origin-request, response-headers policies and access controls are addressed by id and cannot be tagged; key-value stores and router functions are not scoped by a tag here',
     CloudFrontKeyMaterial:
         'key groups and public keys have no resource type in the Service Authorization Reference, so their actions authorize on "*" only',
     AppAutoScaling: 'Application Auto Scaling takes no resource-level scope; limited to ECS service desired count',
@@ -141,15 +144,6 @@ describe.each(stageQualifiers)('executionPolicy(%s) — create versus modify', (
         expect(unclassified).toEqual([]);
     });
 
-    it('lists no classification for a statement that is not in the policy (a stale entry hides the next gap)', () => {
-        const sids = new Set(statements(qualifier).map((statement) => statement.Sid));
-        const stale = [...Object.keys(CREATE_OR_REQUEST_SCOPED), ...Object.keys(NAMED_RESIDUALS)].filter(
-            (sid) => !sids.has(sid) && qualifier === QUALIFIERS.nonprod,
-        );
-
-        expect(stale).toEqual([]);
-    });
-
     it('never lets a stack-tag statement and a create statement be the same statement', () => {
         const both = mutating.filter(
             (statement) =>
@@ -170,6 +164,15 @@ describe.each(stageQualifiers)('executionPolicy(%s) — create versus modify', (
 
         expect(offenders).toEqual([]);
     });
+});
+
+it('lists no classification for a statement that no stage tier holds (a stale entry hides the next gap)', () => {
+    const sids = new Set(stageQualifiers.flatMap((qualifier) => statements(qualifier).map(({ Sid }) => Sid)));
+    const stale = [...Object.keys(CREATE_OR_REQUEST_SCOPED), ...Object.keys(NAMED_RESIDUALS)].filter(
+        (sid) => !sids.has(sid),
+    );
+
+    expect(stale).toEqual([]);
 });
 
 /** Mutating actions on resources whose names CloudFormation truncated so the stage token is gone. */
@@ -301,5 +304,180 @@ describe.each(stageQualifiers)('executionPolicy(%s) — deploy-time reads', (qua
         );
 
         expect(readable).toBe(true);
+    });
+});
+
+const mediaFunction = (stage: string): string => `arn:aws:cloudfront::${ACCOUNT}:function/kitchensink-media-${stage}`;
+
+const STAGE_OF = { [QUALIFIERS.nonprod]: 'sandbox', [QUALIFIERS.prod]: 'prod' } as const;
+
+const notItsMediaFunction = (qualifier: (typeof stageQualifiers)[number]): readonly string[] => [
+    mediaFunction(qualifier === QUALIFIERS.prod ? 'sandbox' : 'prod'),
+    mediaFunction('other'),
+    `${mediaFunction(STAGE_OF[qualifier])}2`,
+];
+
+const merged = (qualifier: QualifierName): PolicyDocument => ({
+    Version: '2012-10-17',
+    Statement: statements(qualifier),
+});
+
+describe.each(stageQualifiers)('executionPolicy(%s) — the media function', (qualifier) => {
+    const own = mediaFunction(STAGE_OF[qualifier]);
+    const ownTag = { [TAG_KEY]: tierTagValue(qualifier) };
+    const otherTag = { [TAG_KEY]: tierTagValue(qualifier === QUALIFIERS.prod ? QUALIFIERS.nonprod : QUALIFIERS.prod) };
+
+    it.each(['cloudfront:PublishFunction', 'cloudfront:UpdateFunction', 'cloudfront:DeleteFunction'])(
+        'can %s on its own media function only while that carries the tier tag',
+        (action) => {
+            expect(evaluates(merged(qualifier), action, own, ownTag)).toBe(true);
+            expect(evaluates(merged(qualifier), action, own, otherTag)).toBe(false);
+            expect(evaluates(merged(qualifier), action, own)).toBe(false);
+
+            for (const name of notItsMediaFunction(qualifier)) {
+                expect(evaluates(merged(qualifier), action, name, ownTag), name).toBe(false);
+            }
+        },
+    );
+
+    // The evaluators also see the older star statements, so the list is read from the statements that name it.
+    it('holds exactly these actions on its own media function', () => {
+        const held = statements(qualifier)
+            .filter((statement) => statement.Effect === 'Allow' && statement.Sid !== 'TagNew')
+            .filter((statement) => statement.Resource.includes(own))
+            .flatMap((statement) => statement.Action)
+            .sort((a, b) => a.localeCompare(b));
+
+        expect(held).toEqual([
+            'cloudfront:DeleteFunction',
+            'cloudfront:DescribeFunction',
+            'cloudfront:GetFunction',
+            'cloudfront:ListTagsForResource',
+            'cloudfront:PublishFunction',
+            'cloudfront:TagResource',
+            'cloudfront:UntagResource',
+            'cloudfront:UpdateFunction',
+        ]);
+    });
+
+    // CloudFormation reads before it creates, when there is no tag to show.
+    it('can describe its own media function before that carries a tag', () => {
+        expect(evaluates(merged(qualifier), 'cloudfront:DescribeFunction', own)).toBe(true);
+    });
+
+    it.each([
+        'cloudfront:PublishFunction',
+        'cloudfront:UpdateFunction',
+        'cloudfront:DeleteFunction',
+        'cloudfront:DescribeFunction',
+        'cloudfront:UntagResource',
+    ])('has no grant of %s on a name beside its media function', (action) => {
+        for (const name of notItsMediaFunction(qualifier)) {
+            expect(anyAllow(documents(qualifier), action, name), name).toBe(false);
+        }
+    });
+
+    it.each(['cloudfront:TagResource', 'cloudfront:UntagResource'])(
+        'can %s on its own media function once that carries the tier tag, when the request carries no tag',
+        (action) => {
+            expect(evaluates(merged(qualifier), action, own, ownTag)).toBe(true);
+            expect(evaluates(merged(qualifier), action, own, otherTag)).toBe(false);
+            expect(evaluates(merged(qualifier), action, own)).toBe(false);
+
+            for (const name of notItsMediaFunction(qualifier)) {
+                expect(evaluates(merged(qualifier), action, name, ownTag), name).toBe(false);
+            }
+        },
+    );
+});
+
+const webAcl = (scope: string, name: string): string => `arn:aws:wafv2:${REGION}:${ACCOUNT}:${scope}/webacl/${name}`;
+
+const PUBLIC_READ_LIST = webAcl('global', 'kitchensink-public-read-prod/abc');
+
+const WEB_ACL_ACTIONS = [
+    'CreateWebACL',
+    'DeleteWebACL',
+    'GetWebACL',
+    'ListTagsForResource',
+    'TagResource',
+    'UntagResource',
+    'UpdateWebACL',
+] as const;
+
+const listConditions = (action: string): ReadonlyArray<Statement['Condition']> =>
+    statements(QUALIFIERS.prod)
+        .filter((statement) => statement.Effect === 'Allow' && covers(statement, action, PUBLIC_READ_LIST))
+        .map((statement) => statement.Condition);
+
+describe('executionPolicy — the public read firewall list', () => {
+    const requested = { StringEquals: { [`aws:RequestTag/${TIER_TAG_KEY}`]: tierTagValue(QUALIFIERS.prod) } };
+    const carried = { StringEquals: { [TAG_KEY]: tierTagValue(QUALIFIERS.prod) } };
+
+    it('is made only with the production tier tag in the request', () => {
+        expect(listConditions('wafv2:CreateWebACL')).toEqual([requested]);
+    });
+
+    it.each(['wafv2:UpdateWebACL', 'wafv2:DeleteWebACL', 'wafv2:UntagResource'])(
+        'allows %s only while the list carries the production tier tag',
+        (action) => {
+            expect(listConditions(action)).toEqual([carried]);
+        },
+    );
+
+    it('allows wafv2:TagResource while the list carries the tag, or when the request adds it', () => {
+        expect(listConditions('wafv2:TagResource')).toEqual([carried, requested]);
+    });
+
+    it.each([
+        webAcl('global', 'kitchensink-public-read-prod2/x'),
+        webAcl('global', 'kitchensink-public-read-sandbox/x'),
+        webAcl('global', 'kitchensink-other/x'),
+        webAcl('regional', 'kitchensink-public-read-prod/x'),
+        `arn:aws:wafv2:${REGION}:${ACCOUNT}:global/rulegroup/kitchensink-public-read-prod/x`,
+        `arn:aws:wafv2:${REGION}:${ACCOUNT}:global/ipset/kitchensink-public-read-prod/x`,
+    ])('gives production nothing on %s', (resource) => {
+        const built = documents(QUALIFIERS.prod);
+
+        for (const action of WEB_ACL_ACTIONS) {
+            expect(anyAllow(built, `wafv2:${action}`, resource), action).toBe(false);
+        }
+    });
+
+    it.each([
+        [QUALIFIERS.prod, WEB_ACL_ACTIONS],
+        [QUALIFIERS.nonprod, []],
+        [QUALIFIERS.account, []],
+    ])('gives %s exactly these list actions of the whole service', (qualifier, expected) => {
+        const built = documents(qualifier);
+        const granted = iamCatalogue.services['wafv2'].actions.filter((action) =>
+            anyAllow(built, `wafv2:${action}`, PUBLIC_READ_LIST),
+        );
+
+        expect(granted).toEqual(expected);
+    });
+});
+
+/** The `wafv2` side of an Allow's resources. `TagNew` is shared by every service, so only its `wafv2` names and `*` count. */
+const firewallResources = (statement: Statement): readonly string[] =>
+    statement.Resource.filter(
+        (resource) => statement.Sid !== 'TagNew' || resource === '*' || resource.startsWith('arn:aws:wafv2:'),
+    );
+
+const usesFirewall = (statement: Statement): boolean =>
+    statement.Action.some((action) => action.startsWith('wafv2:')) ||
+    statement.Resource.some((resource) => resource.startsWith('arn:aws:wafv2:'));
+
+describe('executionPolicy — the firewall service as a whole', () => {
+    it.each([
+        [QUALIFIERS.prod, [webAcl('global', 'kitchensink-public-read-prod/*')]],
+        [QUALIFIERS.nonprod, []],
+        [QUALIFIERS.account, []],
+    ])('grants %s no firewall resource beyond the public read list', (qualifier, expected) => {
+        const resources = statements(qualifier)
+            .filter((statement) => statement.Effect === 'Allow' && usesFirewall(statement))
+            .flatMap(firewallResources);
+
+        expect([...new Set(resources)]).toEqual(expected);
     });
 });

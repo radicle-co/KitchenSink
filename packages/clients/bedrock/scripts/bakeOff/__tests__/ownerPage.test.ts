@@ -29,6 +29,16 @@ function open(html: string, kept: Readonly<Record<string, string>> = {}): JSDOM 
     });
 }
 
+/** What a browser kept for the page, as plain entries. */
+const entriesOf = ({ window }: JSDOM): Record<string, string> =>
+    Object.fromEntries(
+        Array.from({ length: window.localStorage.length }, (_, index) => {
+            const key = window.localStorage.key(index) ?? '';
+
+            return [key, window.localStorage.getItem(key) ?? ''];
+        }),
+    );
+
 // Only what is shown: the body also holds the page's data and script, with every sentence in them.
 const text = (dom: JSDOM): string => dom.window.document.querySelector('#app')?.textContent ?? '';
 
@@ -42,6 +52,32 @@ function press(dom: JSDOM, name: string): void {
     }
 
     found.click();
+}
+
+/**
+ * The text of each file the page saves from now on.
+ *
+ * @sideEffect Replaces the anchor's click in this window.
+ */
+function capturesSaves(dom: JSDOM): string[] {
+    const saved: string[] = [];
+
+    dom.window.HTMLAnchorElement.prototype.click = function (this: HTMLAnchorElement) {
+        saved.push(decodeURIComponent(this.href.slice(this.href.indexOf(',') + 1)));
+    };
+
+    return saved;
+}
+
+function writeNote(dom: JSDOM, words: string): void {
+    const note = dom.window.document.querySelector('textarea');
+
+    if (note === null) {
+        throw new Error('no note');
+    }
+
+    note.value = words;
+    note.dispatchEvent(new dom.window.Event('input'));
 }
 
 describe('ownerPage', () => {
@@ -75,7 +111,7 @@ describe('ownerPage', () => {
         press(dom, 'I would not publish this');
         press(dom, 'Next');
 
-        const again = open(html, { ...dom.window.localStorage });
+        const again = open(html, entriesOf(dom));
 
         expect(text(again)).toContain('Recipe 4 of 4');
         press(again, 'Back');
@@ -116,21 +152,10 @@ describe('ownerPage', () => {
 
     it('leaves a note out of the saved file once the answer is Fine again', () => {
         const dom = open(ownerPage([recipe('e001')]));
-        const saved: string[] = [];
-
-        dom.window.HTMLAnchorElement.prototype.click = function (this: HTMLAnchorElement) {
-            saved.push(decodeURIComponent(this.href));
-        };
+        const saved = capturesSaves(dom);
 
         press(dom, 'Something is missing or wrong');
-        const note = dom.window.document.querySelector('textarea');
-
-        if (note === null) {
-            throw new Error('no note');
-        }
-
-        note.value = 'water';
-        note.dispatchEvent(new dom.window.Event('input'));
+        writeNote(dom, 'water');
         press(dom, 'Fine');
         press(dom, 'Next');
         press(dom, 'Save my answers');
@@ -138,6 +163,22 @@ describe('ownerPage', () => {
         expect(saved[0]).toContain('"answer":"Fine"');
         expect(saved[0]).not.toContain('water"');
         expect(text(dom)).toContain('Tell us that the newest file is there.');
+    });
+
+    it('shows a note again when he comes back, and writes it into the saved file', () => {
+        const dom = open(ownerPage([recipe('e001'), recipe('e002')]));
+        const saved = capturesSaves(dom);
+
+        press(dom, 'Something is missing or wrong');
+        writeNote(dom, 'the water');
+        press(dom, 'Next');
+        press(dom, 'Back');
+        expect(dom.window.document.querySelector('textarea')?.value).toBe('the water');
+
+        press(dom, 'Next');
+        press(dom, 'Next');
+        press(dom, 'Save my answers');
+        expect(ownerAnswersSchema.parse(JSON.parse(saved.join(''))).answers[0]?.note).toBe('the water');
     });
 
     it('opens a note for the last two answers only', () => {
@@ -166,7 +207,7 @@ describe('ownerPage', () => {
     // A write on load can put an older state over a newer one that the browser has not handed out yet.
     it('writes no answers when it is opened', () => {
         const dom = open(ownerPage([recipe('e001')]));
-        expect(Object.keys({ ...dom.window.localStorage })).toStrictEqual([]);
+        expect(Object.keys(entriesOf(dom))).toStrictEqual([]);
     });
 
     it('says at once when the browser cannot keep the answers', () => {
@@ -192,21 +233,17 @@ describe('ownerPage', () => {
 
         press(first, 'Fine');
         // One browser has one storage: the second tab finds what the first wrote.
-        Object.entries({ ...first.window.localStorage }).forEach(([key, value]) => {
-            second.window.localStorage.setItem(key, String(value));
+        Object.entries(entriesOf(first)).forEach(([key, value]) => {
+            second.window.localStorage.setItem(key, value);
         });
         press(second, 'Next');
 
-        expect(Object.values({ ...second.window.localStorage }).join('')).toContain('"e001":{"answer":"Fine"}');
+        expect(Object.values(entriesOf(second)).join('')).toContain('"e001":{"answer":"Fine"}');
     });
 
     it('saves a file that the deletion can read', () => {
         const dom = open(ownerPage([recipe('e001'), recipe('e002')]));
-        const saved: string[] = [];
-
-        dom.window.HTMLAnchorElement.prototype.click = function (this: HTMLAnchorElement) {
-            saved.push(decodeURIComponent(this.href.slice(this.href.indexOf(',') + 1)));
-        };
+        const saved = capturesSaves(dom);
 
         press(dom, 'I would not publish this');
         press(dom, 'Next');
@@ -221,13 +258,14 @@ describe('ownerPage', () => {
 
     it('allows by its policy exactly the script and the style that it holds', () => {
         const html = ownerPage([recipe('e001')]);
-        const hashOf = (pattern: RegExp): string =>
+        const { document } = new JSDOM(html).window;
+        const hashOf = (selector: string): string =>
             createHash('sha256')
-                .update(pattern.exec(html)?.[1] ?? '')
+                .update(document.querySelector(selector)?.textContent ?? '')
                 .digest('base64');
 
-        expect(html).toContain(`script-src 'sha256-${hashOf(/<script>([\s\S]*?)<\/script>/u)}'`);
-        expect(html).toContain(`style-src 'sha256-${hashOf(/<style>([\s\S]*?)<\/style>/u)}'`);
+        expect(html).toContain(`script-src 'sha256-${hashOf('script:not([type])')}'`);
+        expect(html).toContain(`style-src 'sha256-${hashOf('style')}'`);
     });
 
     it('says it only on a recipe whose shown text is not exactly the original', () => {
@@ -262,11 +300,7 @@ describe('ownerPage', () => {
 
     it('keeps the newer answer when the browser refuses writes and still gives the old ones', () => {
         const dom = open(ownerPage([recipe('e001'), recipe('e002')]));
-        const saved: string[] = [];
-
-        dom.window.HTMLAnchorElement.prototype.click = function (this: HTMLAnchorElement) {
-            saved.push(decodeURIComponent(this.href.slice(this.href.indexOf(',') + 1)));
-        };
+        const saved = capturesSaves(dom);
 
         press(dom, 'Fine');
 

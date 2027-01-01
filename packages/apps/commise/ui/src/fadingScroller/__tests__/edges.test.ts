@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { edgesOf, type AreaSpan } from '../edges.js';
+import { edgesOf, FADE, fadeLengthCss, type AreaSpan } from '../edges.js';
 
 const AREAS: readonly AreaSpan[] = [
     { top: 0, bottom: 150, ground: 'readingGround' },
@@ -74,5 +74,13 @@ describe('edgesOf: a control in an area', () => {
     it('draws as before at an edge outside it', () => {
         expect(edgesOf(view(0), [], controlled).top).toBeNull();
         expect(edgesOf(view(130), [], controlled).top).toEqual({ ground: 'readingGround', cover: 0 });
+    });
+});
+
+describe('the fade length (spec sections 4 and 15), one source for web and native', () => {
+    it('is 28px or 1.25rem, whichever is more, and 12px after a covered line', () => {
+        expect(FADE).toEqual({ minPx: 28, rem: 1.25, afterCoverPx: 12 });
+        expect(fadeLengthCss(0)).toBe('max(28px, 1.25rem)');
+        expect(fadeLengthCss(1)).toBe('12px');
     });
 });

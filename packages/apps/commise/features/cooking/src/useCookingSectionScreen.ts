@@ -105,7 +105,7 @@ export function useCookingSectionScreen(recipe: CookingRecipe, model: CookingSes
                 question: question !== undefined,
                 finished,
                 section: 'none',
-                rowIds: [],
+                rows: [],
                 offer: offer.kind,
             }),
         );
@@ -140,7 +140,7 @@ export function useCookingSectionScreen(recipe: CookingRecipe, model: CookingSes
             question: question !== undefined,
             finished,
             section: section.view.kind,
-            rowIds: section.view.kind === 'open' ? section.view.rows.map((row) => row.id) : [],
+            rows: section.view.kind === 'open' ? section.view.rows : [],
             offer: section.offer.kind,
         });
         focusStore.request(next);

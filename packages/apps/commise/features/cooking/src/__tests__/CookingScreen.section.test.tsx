@@ -357,7 +357,12 @@ describe('a timer that rings while the session loads (D101)', () => {
 });
 
 describe('a control that had the focus leaves the page with no press', () => {
+    /** Keeps the focus event from the page, as a window that is not active does. */
+    const silence = (event: Event): void => event.stopPropagation();
+
     afterEach(() => {
+        window.removeEventListener('focusin', silence, true);
+        vi.restoreAllMocks();
         vi.unstubAllGlobals();
     });
 
@@ -530,13 +535,11 @@ describe('a control that had the focus leaves the page with no press', () => {
         const { ids, end } = await page(390, 844, 2);
         await press(/Open\.$/u);
         vi.spyOn(document, 'hasFocus').mockReturnValue(false);
-        const silence = (event: Event) => event.stopPropagation();
         focus(screen.getAllByRole('button', { name: /^Pause /u })[0]!);
         window.addEventListener('focusin', silence, true);
 
         await end(ids[0]!);
         await end(ids[1]!);
-        window.removeEventListener('focusin', silence, true);
 
         expect([next(), button('Start 20 min')]).toContain(document.activeElement);
     });

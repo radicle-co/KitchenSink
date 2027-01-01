@@ -9,6 +9,7 @@ import {
     timerPrimaryFocusId,
 } from './cookingFocusIds.js';
 import type { StartOffer } from './timerSection/startOffer.js';
+import type { TrayRow } from './timerSection/trayRows.js';
 import {
     TIMER_FINISH_FOCUS_ID,
     TIMER_SECTION_FOCUS_ID,
@@ -23,7 +24,7 @@ export interface FocusPage {
     readonly finished: boolean;
     readonly section: 'none' | 'closed' | 'open';
     /** The open section's rows; none while it is not open. */
-    readonly rowIds: readonly string[];
+    readonly rows: readonly Pick<TrayRow, 'id' | 'kind'>[];
     readonly offer: StartOffer['kind'];
 }
 
@@ -50,10 +51,13 @@ export function focusSuccessor(lost: string | null, page: FocusPage): string {
         return TIMER_STARTED_FOCUS_ID;
     }
 
-    const row = page.rowIds.find((id) => lost === timerPrimaryFocusId(id) || lost === timerCancelFocusId(id));
+    const row = page.rows.find(({ id }) => lost === timerPrimaryFocusId(id) || lost === timerCancelFocusId(id));
 
     if (row !== undefined) {
-        return timerPrimaryFocusId(row);
+        // A lost Cancel stays a Cancel where the row still has one: the next Enter must not resume a paused timer.
+        const keptCancel = lost === timerCancelFocusId(row.id) && (row.kind === 'running' || row.kind === 'paused');
+
+        return keptCancel ? lost : timerPrimaryFocusId(row.id);
     }
 
     if (page.question) {

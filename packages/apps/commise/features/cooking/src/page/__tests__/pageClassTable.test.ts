@@ -156,6 +156,7 @@ const TICK_GAP = [
     ['a phone', 390, 844, 1, 6, 8],
     ['a narrow tablet at 125%', 640, 900, 1.25, 6, 10],
     ['a narrow tablet at 150%, twelve steps', 640, 900, 1.5, 12, 26],
+    ['a tablet at 200%', 820, 1180, 2, 6, 8],
     ['a desktop', 1280, 800, 1, 6, 24],
     ['a desktop, twelve steps', 1280, 800, 1, 12, 24],
     ['a small phone sideways at 150%, twelve steps and no margin', 667, 375, 1.5, 12, 8],

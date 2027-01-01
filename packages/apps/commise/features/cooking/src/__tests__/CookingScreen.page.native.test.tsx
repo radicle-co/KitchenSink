@@ -10,6 +10,7 @@ import { render } from '@commise/ui/testing/tamagui';
 import { act, cleanup, fireEvent, screen, within } from '@testing-library/react';
 import { RecipeStatus } from '@kitchensink/recipe-core';
 import { AccessibilityInfo } from 'react-native';
+import type { FC } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { makeCookingRecipe } from '../__fixtures__/makeCookingRecipe.js';
@@ -18,15 +19,52 @@ import { settle } from '../__fixtures__/settleKept.js';
 import { CookingScreen } from '../CookingScreen.native.js';
 import { DONE_SETTLE_MS } from '../doneSettle.js';
 
-// react-native-web has no screen-reader focus event.
+// react-native-web has no screen-reader focus event, and it drops `accessible`: the View and the Pressable put it on
+// the node instead. A Pressable is one element unless it says `accessible={false}`.
 vi.mock('react-native', async (importOriginal) => {
     const actual = await importOriginal<typeof import('react-native')>();
+    const { createElement, forwardRef } = await import('react');
+    const recording = (base: unknown, isOne: (accessible: unknown) => boolean) =>
+        forwardRef<unknown, Record<string, unknown>>((props, ref) =>
+            createElement(base as FC<Record<string, unknown>>, {
+                ...props,
+                ref,
+                ...(isOne(props['accessible']) ? { dataSet: { accessible: 'true' } } : {}),
+            }),
+        );
 
     return {
         ...actual,
+        View: recording(actual.View, (accessible) => accessible === true),
+        Pressable: recording(actual.Pressable, (accessible) => accessible !== false),
         AccessibilityInfo: { ...actual.AccessibilityInfo, sendAccessibilityEvent: vi.fn() },
         // A phone upright: the swipe leaves the screen edges to the system, so it needs a width.
         useWindowDimensions: () => ({ ...actual.useWindowDimensions(), width: 390, height: 844 }),
+    };
+});
+
+// Tamagui's web build draws its stacks without React Native's View, so they record the prop themselves. The copied
+// `staticConfig` lets a `styled()` of one build from the real component.
+vi.mock('tamagui', async (importOriginal) => {
+    const actual = await importOriginal<typeof import('tamagui')>();
+    const { createElement, forwardRef } = await import('react');
+    const recording = <Stack extends object>(base: Stack): Stack =>
+        Object.assign(
+            forwardRef<unknown, Record<string, unknown>>((props, ref) =>
+                createElement(base as unknown as FC<Record<string, unknown>>, {
+                    ...props,
+                    ref,
+                    ...(props['accessible'] === true ? { 'data-accessible': 'true' } : {}),
+                }),
+            ),
+            { staticConfig: (base as { staticConfig?: unknown }).staticConfig },
+        ) as unknown as Stack;
+
+    return {
+        ...actual,
+        View: recording(actual.View),
+        XStack: recording(actual.XStack),
+        YStack: recording(actual.YStack),
     };
 });
 
@@ -38,8 +76,8 @@ const STEPS = [
     { stepNumber: 3, instruction: 'Roast the meat. Baste it.' },
 ];
 
-const screenOf = (visit: string) => {
-    const recipe = makeCookingRecipe({ id: 'page', status: RecipeStatus.PUBLISHED, steps: STEPS });
+const screenOf = (visit: string, steps: NonNullable<Parameters<typeof makeCookingRecipe>[0]>['steps'] = STEPS) => {
+    const recipe = makeCookingRecipe({ id: 'page', status: RecipeStatus.PUBLISHED, steps });
 
     return (
         <CookingScreen
@@ -238,5 +276,41 @@ describe('the page', () => {
             'Back to the recipe',
             'Next step, step 2',
         ]);
+    });
+});
+
+describe('what a screen reader can reach on the page', () => {
+    /** The nodes around `node` that are one accessibility element, so they hide it. */
+    const hiding = (node: Element): readonly Element[] => {
+        const found: Element[] = [];
+
+        for (let parent = node.parentElement; parent !== null; parent = parent.parentElement) {
+            if (parent.getAttribute('data-accessible') === 'true') {
+                found.push(parent);
+            }
+        }
+
+        return found;
+    };
+
+    it('is the step’s words, each tick box and the timer’s Start, with no element around them', async () => {
+        const steps = [
+            { stepNumber: 1, instruction: 'Roast for 20 min.', timerSeconds: 1200 },
+            { stepNumber: 2, instruction: 'Add the butter. Stir well.' },
+        ];
+        render(screenOf('reach', steps), { wrapper: Wrapper });
+        await settle();
+        await settle();
+
+        const words = screen.getByLabelText('Roast for 20 min.');
+        expect(words.getAttribute('data-accessible')).toBe('true');
+        expect(hiding(words)).toEqual([]);
+        expect(hiding(screen.getByRole('button', { name: 'Time 20 min' }))).toEqual([]);
+
+        await press(/^Next step/u);
+
+        for (const box of screen.getAllByRole('checkbox')) {
+            expect(hiding(box)).toEqual([]);
+        }
     });
 });

@@ -1,6 +1,8 @@
 /**
  * @module alertWords — what an alert says: which food, and where (plan 0020, R11 and KTD8). The name comes from the
  * same rule as the timer's row. Pure.
+ *
+ * ⚠️ DELIBERATE — ADR-0117: these words go to the phone, and never to our record, a log or an error report.
  */
 import { fillTemplate } from '@commise/i18n';
 import type { ActiveTimer } from '@kitchensink/cooking-core';

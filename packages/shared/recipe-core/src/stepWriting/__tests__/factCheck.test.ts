@@ -236,8 +236,112 @@ describe('factCheck', () => {
     });
 
     it('reads the result with the names of the sheet as they were given', () => {
-        const names = ['ｆlour', 'cre\u0301me'];
+        const names = ['ｆlour', 'cre\u0300me'];
 
-        expect(check(['Add ｆlour.'], ['Add flour and crème.'], names)).toEqual(differs([], [named(0, 'cre\u0301me')]));
+        expect(check(['Add ｆlour.'], ['Add flour and crème.'], names)).toEqual(differs([], [named(0, 'cre\u0300me')]));
+    });
+
+    // Invented steps. Each ends with a full stop, so that joined steps keep their times and ties apart.
+    const recipes: readonly [string, readonly string[], readonly string[]][] = [
+        [
+            'en',
+            ['flour', 'sugar', 'eggs'],
+            [
+                'Heat the oven to 180 °C.',
+                'Whisk 250 g flour with 100 g sugar.',
+                'Beat in 2 eggs.',
+                'Rest for 1 h 30 min.',
+                'Roll to 5 mm and cut 12 rounds.',
+                'Bake for 10–12 min, as in https://example.com/rounds9 shows, then cool.',
+            ],
+        ],
+        [
+            'de',
+            ['Mehl', 'Milch'],
+            [
+                'Den Ofen auf 200 °C heizen.',
+                '300 g Mehl in eine Schüssel geben.',
+                '1/2 l Milch zugießen.',
+                'Den Teig 45 min ruhen lassen.',
+                'In 8 Stücke teilen.',
+                'Jedes Stück 1,5 min je Seite backen.',
+            ],
+        ],
+        [
+            'es',
+            ['arroz', 'caldo'],
+            [
+                'Rehogar 400 g de arroz 3 min.',
+                'Verter 1 l de caldo caliente.',
+                'Cocer 18 min a fuego medio.',
+                'Añadir 150 ml de caldo si falta.',
+                'Dejar reposar 5 min.',
+                'Repartir en 4 platos.',
+            ],
+        ],
+        [
+            'fr',
+            ['beurre', 'crème'],
+            [
+                'Faire fondre 40 g de beurre.',
+                'Ajouter 20 cl de crème.',
+                'Laisser réduire 7 min.',
+                'Verser dans 6 ramequins.',
+                'Cuire 35 min à 150 °C.',
+                'Réfrigérer 2 h avant de servir.',
+            ],
+        ],
+        [
+            'ja',
+            ['塩', '水'],
+            [
+                '水 600 ml を沸かす。',
+                '塩 5 g を加える。',
+                '麺を 3 min ゆでる。',
+                '170 °C の油で 4 min 揚げる。',
+                '2〜3 枚に切る。',
+                '器に 2 杯分を盛る。',
+            ],
+        ],
+    ];
+
+    const joinedInPairs = (steps: readonly string[]): string[] =>
+        steps.flatMap((_, index) => (index % 2 === 0 ? [steps.slice(index, index + 2).join(' ')] : []));
+
+    it.each(recipes)(
+        'passes a recipe against itself (%s): as it is, joined and in another order',
+        (tag, names, steps) => {
+            const source = sheetFor(steps, names, tag);
+
+            for (const result of [steps, joinedInPairs(steps), [...steps].reverse()]) {
+                expect(factCheck(source, result, digitTimesOf)).toEqual(faithful);
+            }
+        },
+    );
+
+    it('refuses the recipe with any one digit outside a link changed', () => {
+        let changes = 0;
+
+        for (const [tag, names, steps] of recipes) {
+            const source = sheetFor(steps, names, tag);
+
+            steps.forEach((step, stepIndex) => {
+                // A link is matched first, so its digits are left as they are.
+                for (const found of step.matchAll(/https:[^ ,]+|\d/gu)) {
+                    if (found[0].length > 1) {
+                        continue;
+                    }
+
+                    const digit = found[0] === '9' ? '8' : String(Number(found[0]) + 1);
+                    const changed = step.slice(0, found.index) + digit + step.slice(found.index + 1);
+                    const result = steps.map((other, index) => (index === stepIndex ? changed : other));
+
+                    expect(factCheck(source, result, digitTimesOf).kind, changed).toBe('differs');
+                    changes += 1;
+                }
+            });
+        }
+
+        expect(changes).toBe(69);
     });
 });

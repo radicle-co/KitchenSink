@@ -69,7 +69,7 @@ describe('rewriteSteps, a refused answer', () => {
             expected: factsRefusal(['time'], ['time', 'ingredient']),
         },
         {
-            // The time is lost in an earlier step than the amount, and the list is by kind, each kind once.
+            // The time is added in an earlier step than the amount, and the list is by kind.
             name: 'all four kinds, in more than one step',
             answer: answerOf('Bake it for 1 h.', 'Sift 300 g flour at 200 °C.', 'Finish it.'),
             expected: factsRefusal(['amount', 'temperature', 'time', 'ingredient'], ['amount', 'temperature', 'time']),
@@ -183,6 +183,12 @@ describe('rewriteSteps, a call that the caller got wrong', () => {
             steps: [marked],
             sheetSteps: [marked, marked],
             error: new RangeError('the sheet and the source steps must have the same length'),
+        },
+        {
+            name: 'a sheet of other facts than the steps',
+            steps: [marked, 'Bake the secretword at 200 °C.'],
+            sheetSteps: [marked, 'Bake the secretword at 180 °C.'],
+            error: new RangeError('the sheet is not the sheet of the source steps'),
         },
         {
             name: 'a recipe over the limit',

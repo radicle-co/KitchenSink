@@ -17,18 +17,7 @@ import { useTimerFocus } from './useTimerFocus.native.js';
  *
  * @componentKind render
  */
-export const TimerBar: FC<TimerBarProps> = ({
-    time,
-    name,
-    nameRole,
-    nameOwnRow,
-    pausedWord,
-    fraction,
-    children,
-    spoken,
-    onPress,
-    side,
-}) => {
+export const TimerBar: FC<TimerBarProps> = ({ time, timeInk, fill, fraction, children, spoken, onPress, side }) => {
     const scale = useTextScale();
 
     return (
@@ -49,24 +38,12 @@ export const TimerBar: FC<TimerBarProps> = ({
                     minHeight={barRowHeight(scale)}
                     columnGap={gapFor('between', typeRole.timerFigure.lineHeight * scale)}
                 >
-                    <Text typeRole="timerFigure" color="$ink">
+                    <Text typeRole="timerFigure" color={`$${timeInk}` as const}>
                         {time}
                     </Text>
-                    {pausedWord === undefined ? null : (
-                        <Text typeRole="body" color="$inkMuted">
-                            {pausedWord}
-                        </Text>
-                    )}
-                    {name === undefined ? null : (
-                        <YStack flexShrink={1} flexBasis={nameOwnRow ? '100%' : 'auto'}>
-                            <Text typeRole={nameRole} color="$ink">
-                                {name}
-                            </Text>
-                        </YStack>
-                    )}
-                    <YStack marginStart="auto">{children}</YStack>
+                    {children}
                 </XStack>
-                <TimerLine fraction={fraction} fill={pausedWord === undefined ? 'progressFill' : 'lineControl'} />
+                <TimerLine fraction={fraction} fill={fill} />
             </YStack>
         </PressScale>
     );

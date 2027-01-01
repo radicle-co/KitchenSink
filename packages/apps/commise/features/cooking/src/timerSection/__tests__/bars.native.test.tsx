@@ -15,6 +15,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { htmlElementOf } from '../../__fixtures__/htmlElementOf.js';
 import { typeRole } from '@commise/ui/typography';
 import { BarCountClock, BarCountWords } from '../BarCount.native.js';
+import { BarName, BarNameOwnRow, BarPaused } from '../BarName.native.js';
 import { DoneBar } from '../DoneBar.native.js';
 import type { DoneBarProps, TimerBarProps } from '../sectionProps.js';
 import { TimerBar } from '../TimerBar.native.js';
@@ -42,11 +43,14 @@ afterEach(() => {
 
 const running = (over: Partial<TimerBarProps> = {}): TimerBarProps => ({
     time: '3:12',
-    name: 'Water',
-    nameRole: 'timerName',
-    nameOwnRow: false,
-    pausedWord: undefined,
-    children: <BarCountWords text="2 timers" ink="inkMuted" />,
+    timeInk: 'ink',
+    fill: 'progressFill',
+    children: (
+        <>
+            <BarName name="Water" nameRole="timerName" />
+            <BarCountWords text="2 timers" ink="inkMuted" />
+        </>
+    ),
     fraction: 0.25,
     side: 16,
     spoken: 'Timers. Water, 3 minutes 12 seconds left. Open.',
@@ -56,6 +60,7 @@ const running = (over: Partial<TimerBarProps> = {}): TimerBarProps => ({
 
 const done = (over: Partial<DoneBarProps> = {}): DoneBarProps => ({
     name: 'Garlic',
+    nameRole: 'timerFigure',
     doneWord: 'done',
     lines: ['Tap to silence'],
     side: 16,
@@ -100,27 +105,18 @@ describe('TimerBar', () => {
         expect(bar().textContent).toBe('3:12Water2 timers');
     });
 
-    it('draws the paused word after the time, and no name or count that the form left out', () => {
-        render(<TimerBar {...running({ name: undefined, children: undefined, pausedWord: 'paused' })} />);
+    it('draws what it is given after the time', () => {
+        render(<TimerBar {...running({ children: <BarPaused words="paused" /> })} />);
 
         expect(bar().textContent).toBe('3:12paused');
     });
 
-    it('sets the name in the role the fit measured, and on its own row when asked', () => {
-        render(<TimerBar {...running({ nameRole: 'body', nameOwnRow: true })} />);
+    it('sets a name in the role the fit measured, and one on its own row across the bar', () => {
+        render(<BarNameOwnRow name="Water" nameRole="timerNameNarrow" />);
         const name = screen.getByText('Water');
 
-        expect(resolvedStyle(name, 'fontSize')).toBe(`${String(typeRole.body.size)}px`);
+        expect(resolvedStyle(name, 'fontSize')).toBe(`${String(typeRole.timerNameNarrow.size)}px`);
         expect(resolvedStyle(htmlElementOf(name.parentElement), 'flexBasis')).toBe('100%');
-    });
-
-    it('keeps the name in the line otherwise', () => {
-        render(<TimerBar {...running()} />);
-
-        const name = screen.getByText('Water');
-
-        expect(resolvedStyle(name, 'fontSize')).toBe(`${String(typeRole.timerName.size)}px`);
-        expect(resolvedStyle(htmlElementOf(name.parentElement), 'flexBasis')).not.toBe('100%');
     });
 
     it('takes the focus when the section closes', () => {

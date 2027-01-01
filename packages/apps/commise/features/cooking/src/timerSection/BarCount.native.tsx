@@ -17,7 +17,7 @@ const INK = { inkMuted: '$inkMuted', onRinging: '$onRinging' } as const;
  * @componentKind render
  */
 export const BarCountWords: FC<BarCountWordsProps> = ({ text, ink }) => (
-    <Text typeRole="caption" color={INK[ink]}>
+    <Text typeRole="label" color={INK[ink]} marginStart="auto">
         {text}
     </Text>
 );
@@ -28,9 +28,9 @@ export const BarCountWords: FC<BarCountWordsProps> = ({ text, ink }) => (
  * @componentKind render
  */
 export const BarCountClock: FC<BarCountClockProps> = ({ n, ink }) => (
-    <XStack alignItems="center" gap={8}>
-        <Icon name="timer" size={16} scaleWith={{ role: 'caption' }} tone={ink} />
-        <Text typeRole="caption" color={INK[ink]}>
+    <XStack alignItems="center" gap={8} marginStart="auto">
+        <Icon name="timer" size={16} scaleWith={{ role: 'label' }} tone={ink} />
+        <Text typeRole="label" color={INK[ink]}>
             {String(n)}
         </Text>
     </XStack>

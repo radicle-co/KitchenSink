@@ -16,6 +16,8 @@ import { barFit } from './barFit.js';
 import { BarCountClock, BarCountWords } from './BarCount.js';
 import { CancelledTrayRow } from './CancelledTrayRow.js';
 import { DoneBar } from './DoneBar.js';
+import { BarName, BarNameOwnRow, BarPaused } from './BarName.js';
+import { DoneButtonsBeside, DoneButtonsUnder } from './DoneRowButtons.js';
 import { DoneRowLine } from './DoneRowLine.js';
 import { DoneTrayRow } from './DoneTrayRow.js';
 import { PausedTrayRow } from './PausedTrayRow.js';
@@ -24,6 +26,9 @@ import { RunningTrayRow } from './RunningTrayRow.js';
 import { countingPropsOf, doneBarTextOf } from './sectionElementProps.js';
 import { sectionLayoutOf } from './sectionLayout.js';
 import type { TimerSectionModel } from './useTimerSection.js';
+import type { BarForm } from './barFit.js';
+import type { TimerBarProps } from './sectionProps.js';
+import type { SectionBar } from './sectionView.js';
 import type { TrayRow } from './trayRows.js';
 import { TimerBar } from './TimerBar.js';
 import { TimerTray } from './TimerTray.js';
@@ -37,6 +42,28 @@ export interface SectionRoom {
     readonly room: CookingRoom;
     /** The width of the section's content. */
     readonly width: number;
+}
+
+/** The running or paused bar: on its own row the name stands after the count, else beside the time. */
+function countingBarElement(
+    bar: Extract<SectionBar, { kind: 'counting' }>,
+    form: BarForm,
+    frame: Pick<TimerBarProps, 'side' | 'onPress'>,
+    count: ReactElement | undefined,
+): ReactElement {
+    const { name, pausedWord, ...timer } = countingPropsOf(bar, form);
+    const Name = form.name === 'ownRow' ? BarNameOwnRow : BarName;
+    const drawnName = name === undefined ? null : <Name name={name} nameRole={form.nameRole} />;
+    const paused = pausedWord === undefined ? null : <BarPaused words={pausedWord} />;
+
+    return (
+        <TimerBar {...timer} {...frame}>
+            {form.name === 'ownRow' ? null : drawnName}
+            {paused}
+            {count}
+            {form.name === 'ownRow' ? drawnName : null}
+        </TimerBar>
+    );
 }
 
 function barElement(model: TimerSectionModel, { room, width }: SectionRoom): ReactElement | null {
@@ -59,9 +86,7 @@ function barElement(model: TimerSectionModel, { room, width }: SectionRoom): Rea
 
     const drawn =
         bar.kind === 'counting' ? (
-            <TimerBar {...countingPropsOf(bar, form)} side={side} onPress={open}>
-                {count}
-            </TimerBar>
+            countingBarElement(bar, form, { side, onPress: open }, count)
         ) : (
             <DoneBar {...doneBarTextOf(bar, form)} side={side} spoken={bar.spoken} onPress={open}>
                 {count}
@@ -71,7 +96,12 @@ function barElement(model: TimerSectionModel, { room, width }: SectionRoom): Rea
     return <PullArea onPull={open}>{drawn}</PullArea>;
 }
 
-function rowElement(model: TimerSectionModel, row: TrayRow, buttons: 'beside' | 'under'): ReactElement {
+function rowElement(
+    model: TimerSectionModel,
+    row: TrayRow,
+    buttons: 'beside' | 'under',
+    narrowest: boolean,
+): ReactElement {
     const { copy } = model;
     const { tray } = copy.section;
     const { dock, alarm } = copy.cooking;
@@ -128,30 +158,36 @@ function rowElement(model: TimerSectionModel, row: TrayRow, buttons: 'beside' | 
                     }}
                 />
             );
-        case 'done':
+        case 'done': {
+            const Buttons = buttons === 'under' ? DoneButtonsUnder : DoneButtonsBeside;
+
             return (
                 <DoneTrayRow
                     name={row.name}
+                    nameRole={narrowest ? 'cardTitle' : 'bodyStrong'}
                     line={row.ago}
                     spoken={row.spoken}
-                    buttons={buttons}
-                    add={{
-                        label: alarm.add5,
-                        accessibilityLabel: fillTemplate(tray.addA11y, label),
-                        onPress: () => {
-                            model.add(row);
-                        },
-                    }}
-                    stop={{
-                        focusId: timerPrimaryFocusId(row.id),
-                        label: tray.stop,
-                        accessibilityLabel: fillTemplate(dock.stopA11y, label),
-                        onPress: () => {
-                            model.stop(row);
-                        },
-                    }}
-                />
+                >
+                    <Buttons
+                        add={{
+                            label: alarm.add5,
+                            accessibilityLabel: fillTemplate(tray.addA11y, label),
+                            onPress: () => {
+                                model.add(row);
+                            },
+                        }}
+                        stop={{
+                            focusId: timerPrimaryFocusId(row.id),
+                            label: tray.stop,
+                            accessibilityLabel: fillTemplate(dock.stopA11y, label),
+                            onPress: () => {
+                                model.stop(row);
+                            },
+                        }}
+                    />
+                </DoneTrayRow>
             );
+        }
     }
 }
 
@@ -208,7 +244,7 @@ export function timerSectionElement(model: TimerSectionModel, space: SectionRoom
                             side={frameEdges(space.room).section}
                             above={trayRowPadOf(row.kind, view.rows[index - 1]?.kind, narrowest)}
                         >
-                            {rowElement(model, row, buttons)}
+                            {rowElement(model, row, buttons, narrowest)}
                         </TrayRowFrame>
                     </ScrollerArea>
                 ))}

@@ -14,7 +14,7 @@ export const CancelledTrayRow: FC<CancelledTrayRowProps> = ({ name, line, spoken
     <YStack gap="$2">
         <XStack alignItems="center" gap="$3">
             <YStack accessible aria-label={spoken} flex={1}>
-                <Text typeRole="cardTitle" color="$ink">
+                <Text typeRole="bodyStrong" color="$ink">
                     {name}
                 </Text>
                 <Text typeRole="meta" color="$inkMuted">

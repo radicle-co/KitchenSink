@@ -14,7 +14,7 @@ export const FinishQuestion: FC<FinishQuestionProps> = ({ words, back, stop, kee
     <div className="flex flex-col gap-[16px]">
         <h2
             tabIndex={-1}
-            className="text-card-title text-ink"
+            className="text-body-strong text-ink"
             {...useTimerFocus<HTMLHeadingElement>(TIMER_FINISH_FOCUS_ID)}
         >
             {words}

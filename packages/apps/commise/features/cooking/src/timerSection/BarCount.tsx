@@ -15,7 +15,7 @@ const INK = { inkMuted: 'text-ink-muted', onRinging: 'text-on-ringing' } as cons
  * @componentKind render
  */
 export const BarCountWords: FC<BarCountWordsProps> = ({ text, ink }) => (
-    <span className={`shrink-0 text-caption font-semibold ${INK[ink]}`}>{text}</span>
+    <span className={`ms-auto shrink-0 text-caption font-semibold ${INK[ink]}`}>{text}</span>
 );
 
 /**
@@ -24,7 +24,7 @@ export const BarCountWords: FC<BarCountWordsProps> = ({ text, ink }) => (
  * @componentKind render
  */
 export const BarCountClock: FC<BarCountClockProps> = ({ n, ink }) => (
-    <span className={`flex shrink-0 items-center gap-[8px] text-caption font-semibold ${INK[ink]}`}>
+    <span className={`ms-auto flex shrink-0 items-center gap-[8px] text-caption font-semibold ${INK[ink]}`}>
         <Icon name="timer" size={16} scaleWith={{ role: 'caption' }} />
         {String(n)}
     </span>

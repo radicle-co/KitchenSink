@@ -12,7 +12,7 @@ export const CancelledTrayRow: FC<CancelledTrayRowProps> = ({ name, line, spoken
     <div className="flex flex-col gap-[8px]">
         <div className="flex items-center gap-[12px]">
             <div role="group" aria-label={spoken} className="flex min-w-0 grow flex-col">
-                <span className="break-words text-card-title text-ink">{name}</span>
+                <span className="break-words text-body-strong text-ink">{name}</span>
                 <span className="break-words text-meta text-ink-muted">{line}</span>
             </div>
             <Button

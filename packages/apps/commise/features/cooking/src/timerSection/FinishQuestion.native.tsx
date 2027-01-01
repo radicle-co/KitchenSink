@@ -19,7 +19,7 @@ export const FinishQuestion: FC<FinishQuestionProps> = ({ words, back, stop, kee
     return (
         <YStack gap="$4">
             <View ref={ref} accessible accessibilityRole="header" {...focus}>
-                <Text typeRole="cardTitle" color="$ink">
+                <Text typeRole="bodyStrong" color="$ink">
                     {words}
                 </Text>
             </View>

@@ -10,12 +10,18 @@ import type { DoneBarProps } from './sectionProps.js';
 import { TIMER_SECTION_FOCUS_ID } from './timerFocusIds.js';
 import { useTimerFocus } from './useTimerFocus.js';
 
+const NAME = {
+    timerFigure: 'font-display text-timer-figure',
+    timerName: 'font-display text-timer-name',
+    timerNameNarrow: 'font-display text-timer-name-narrow',
+} as const;
+
 /**
  * The closed section of a timer that is done or ringing: one button on the amber, with the bell at the far left.
  *
  * @componentKind render
  */
-export const DoneBar: FC<DoneBarProps> = ({ name, doneWord, lines, children, spoken, onPress }) => (
+export const DoneBar: FC<DoneBarProps> = ({ name, nameRole, doneWord, lines, children, spoken, onPress }) => (
     <Surface tone="ringing" className="rounded-t-[24px]">
         <button
             type="button"
@@ -34,14 +40,12 @@ export const DoneBar: FC<DoneBarProps> = ({ name, doneWord, lines, children, spo
                         className="flex flex-wrap items-baseline"
                         style={{ columnGap: `calc(${gapCss('between', 'timerFigure')} / 2)` }}
                     >
-                        <span className="break-words font-display text-timer-figure">{name}</span>
-                        {doneWord === undefined ? null : (
-                            <span className="font-display text-card-title">{doneWord}</span>
-                        )}
-                        <span className="ms-auto">{children}</span>
+                        <span className={`break-words ${NAME[nameRole]}`}>{name}</span>
+                        {doneWord === undefined ? null : <span className="text-body-strong">{doneWord}</span>}
+                        {children}
                     </span>
                     {lines.map((line) => (
-                        <span key={line} className="break-words text-body font-semibold">
+                        <span key={line} className="break-words text-body-strong">
                             {line}
                         </span>
                     ))}

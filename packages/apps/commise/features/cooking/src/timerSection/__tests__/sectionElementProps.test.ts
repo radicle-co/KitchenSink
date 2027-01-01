@@ -37,16 +37,19 @@ const form = { count: 'words', name: 'inline', nameRole: 'timerName', action: 'i
 
 describe('countingPropsOf', () => {
     it.each([
-        ['inline', 'Water', false],
-        ['ownRow', 'Water', true],
-        ['short', 'Step 1', false],
-        ['none', undefined, false],
-    ] as const)('takes the name as the fit says: %s', (name, text, ownRow) => {
-        expect(countingPropsOf(counting, { ...form, name })).toMatchObject({ name: text, nameOwnRow: ownRow });
+        ['inline', 'Water'],
+        ['ownRow', 'Water'],
+        ['short', 'Step 1'],
+        ['none', undefined],
+    ] as const)('takes the name as the fit says: %s', (name, text) => {
+        expect(countingPropsOf(counting, { ...form, name })).toMatchObject({ name: text });
     });
 
-    it('keeps the measured role', () => {
-        expect(countingPropsOf(counting, { ...form, nameRole: 'body' }).nameRole).toBe('body');
+    it.each([
+        [undefined, 'ink', 'progressFill'],
+        ['paused', 'inkSoft', 'lineControl'],
+    ] as const)('draws the time and the line of a timer that is %s', (pausedWord, timeInk, fill) => {
+        expect(countingPropsOf({ ...counting, pausedWord }, form)).toMatchObject({ pausedWord, timeInk, fill });
     });
 });
 
@@ -54,6 +57,7 @@ describe('doneBarTextOf', () => {
     it('names the timer with "done", and joins the other recipe and the action', () => {
         expect(doneBarTextOf(done, form)).toEqual({
             name: 'Garlic',
+            nameRole: 'timerName',
             doneWord: 'done',
             lines: ['Crumble. Tap to silence'],
         });
@@ -83,6 +87,7 @@ describe('doneBarTextOf', () => {
 
         expect(doneBarTextOf(several, { ...form, ago: true })).toEqual({
             name: 'Garlic, Rice',
+            nameRole: 'timerName',
             doneWord: undefined,
             lines: ['done. 2 min ago. Tap to open'],
         });

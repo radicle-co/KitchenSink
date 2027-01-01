@@ -9,13 +9,15 @@ import { gapFor } from '@commise/ui/gap';
 import { typeRole } from '@commise/ui/typography';
 
 import { isNarrowPage } from './narrowPage.js';
+import type { BarNameRole } from './sectionProps.js';
+
 import type { SectionBar } from './sectionView.js';
 
 /** From this text size on, a name that does not fit leaves the bar in place of taking its own line. */
 const LARGE_TEXT_SCALE = 1.5;
 
 /** The roles the bar is set in. */
-type BarRole = 'timerFigure' | 'timerName' | 'caption' | 'body' | 'cardTitle';
+type BarRole = 'timerFigure' | 'timerName' | 'timerNameNarrow' | 'caption' | 'body' | 'bodyStrong';
 
 /** The bell of a done bar, and the gap after it (spec 7). */
 const BELL_PX = 48;
@@ -36,7 +38,7 @@ export interface BarForm {
     /** `short`: the second label stands for the name. `none`: no name; a done bar draws `waiting` for it. */
     readonly name: 'inline' | 'ownRow' | 'short' | 'none';
     /** The type role the name is set in, and was measured in. */
-    readonly nameRole: 'timerFigure' | 'timerName' | 'body';
+    readonly nameRole: BarNameRole;
     readonly action: 'inline' | 'short' | 'ownRow';
     /** Whether "2 min ago" stands before the action. */
     readonly ago: boolean;
@@ -69,7 +71,7 @@ function countForms(bar: SectionBar, scale: number): readonly { form: 'words' | 
 /** The running or paused bar: time, "paused", name, count on one line. */
 function countingForm(bar: Extract<SectionBar, { kind: 'counting' }>, space: BarSpace): BarForm {
     const { width, scale } = space;
-    const nameRole = isNarrowPage(space.pageWidth, scale) ? 'body' : 'timerName';
+    const nameRole = isNarrowPage(space.pageWidth, scale) ? 'timerNameNarrow' : 'timerName';
     const gap = lineGap('timerFigure', scale);
     const time =
         widthOf(bar.time, 'manropeSemibold', 'timerFigure', scale) +
@@ -130,9 +132,9 @@ function doneForm(bar: Extract<SectionBar, { kind: 'done' | 'ringing' }>, space:
     const { scale } = space;
     const room = space.width - BELL_PX - BELL_GAP_PX;
     const gap = lineGap('timerFigure', scale);
-    const nameRole = isNarrowPage(space.pageWidth, scale) ? 'body' : 'timerFigure';
+    const nameRole = isNarrowPage(space.pageWidth, scale) ? 'timerNameNarrow' : 'timerFigure';
     const several = bar.waiting !== undefined;
-    const done = several ? 0 : gap / 2 + widthOf(bar.doneWord, 'interSemibold', 'cardTitle', scale);
+    const done = several ? 0 : gap / 2 + widthOf(bar.doneWord, 'interSemibold', 'bodyStrong', scale);
     const nameWidth = (label: string): number => widthOf(label, 'manropeSemibold', nameRole, scale) + done;
     const name = doneName(bar, room, nameWidth);
     const shown = bar.names.map((labels) => labels[name === 'short' ? 1 : 0] ?? labels[0]).join(', ');
@@ -143,7 +145,7 @@ function doneForm(bar: Extract<SectionBar, { kind: 'done' | 'ringing' }>, space:
     // What stands before the action: "done" for several names, else the other recipe.
     const lead = several ? bar.doneWord : bar.recipe;
     const fits = (...parts: readonly (string | undefined)[]): boolean =>
-        widthOf(parts.filter((part) => part !== undefined).join('. '), 'interSemibold', 'body', scale) <= room;
+        widthOf(parts.filter((part) => part !== undefined).join('. '), 'interSemibold', 'bodyStrong', scale) <= room;
     const [long] = bar.action;
     const short = bar.action.at(1);
     const fixed = { count, name, nameRole } as const;

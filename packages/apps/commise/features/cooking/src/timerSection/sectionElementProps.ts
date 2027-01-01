@@ -23,14 +23,18 @@ const joined = (parts: readonly (string | undefined)[]): string =>
 export function countingPropsOf(
     bar: CountingBar,
     form: BarForm,
-): Pick<TimerBarProps, 'time' | 'name' | 'nameRole' | 'nameOwnRow' | 'pausedWord' | 'fraction' | 'spoken'> {
+): Pick<TimerBarProps, 'time' | 'timeInk' | 'fill' | 'fraction' | 'spoken'> & {
+    readonly name: string | undefined;
+    readonly pausedWord: string | undefined;
+} {
     const name = form.name === 'none' ? undefined : (bar.name[form.name === 'short' ? 1 : 0] ?? bar.name[0]);
 
     return {
         time: bar.time,
         name,
-        nameRole: form.nameRole,
-        nameOwnRow: form.name === 'ownRow',
+        timeInk: bar.pausedWord === undefined ? 'ink' : 'inkSoft',
+        fill: bar.pausedWord === undefined ? 'progressFill' : 'lineControl',
+
         pausedWord: bar.pausedWord,
         fraction: bar.fraction,
         spoken: bar.spoken,
@@ -44,7 +48,10 @@ export function countingPropsOf(
  * @param form - What fits.
  * @returns The words. Pure.
  */
-export function doneBarTextOf(bar: WaitingBar, form: BarForm): Pick<DoneBarProps, 'name' | 'doneWord' | 'lines'> {
+export function doneBarTextOf(
+    bar: WaitingBar,
+    form: BarForm,
+): Pick<DoneBarProps, 'name' | 'nameRole' | 'doneWord' | 'lines'> {
     const several = bar.waiting !== undefined;
     const names = bar.names.map((labels) => labels[form.name === 'short' ? 1 : 0] ?? labels[0]).join(', ');
     const action = (form.action === 'short' ? bar.action[1] : undefined) ?? bar.action[0];
@@ -55,7 +62,9 @@ export function doneBarTextOf(bar: WaitingBar, form: BarForm): Pick<DoneBarProps
 
     return {
         name: form.name === 'none' ? (bar.waiting ?? names) : names,
+        nameRole: form.nameRole,
         doneWord: several ? undefined : bar.doneWord,
+
         lines: lines.filter((line) => line !== ''),
     };
 }

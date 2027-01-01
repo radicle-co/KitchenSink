@@ -9,28 +9,14 @@ import { TimerLine } from './TimerLine.js';
 import { TIMER_SECTION_FOCUS_ID } from './timerFocusIds.js';
 import { useTimerFocus } from './useTimerFocus.js';
 
-const NAME = {
-    timerFigure: 'font-display text-timer-figure',
-    timerName: 'font-display text-timer-name',
-    body: 'text-body',
-} as const;
+const TIME_INK = { ink: 'text-ink', inkSoft: 'text-ink-soft' } as const;
 
 /**
  * The closed section of a running or paused timer: one button that opens the tray.
  *
  * @componentKind render
  */
-export const TimerBar: FC<TimerBarProps> = ({
-    time,
-    name,
-    nameRole,
-    nameOwnRow,
-    pausedWord,
-    fraction,
-    children,
-    spoken,
-    onPress,
-}) => (
+export const TimerBar: FC<TimerBarProps> = ({ time, timeInk, fill, fraction, children, spoken, onPress }) => (
     <button
         type="button"
         aria-expanded={false}
@@ -44,15 +30,9 @@ export const TimerBar: FC<TimerBarProps> = ({
             className="flex min-h-[max(48px,1.5rem+16px)] w-full flex-wrap content-center items-baseline"
             style={{ columnGap: gapCss('between', 'timerFigure') }}
         >
-            <span className="font-display text-timer-figure text-ink">{time}</span>
-            {pausedWord === undefined ? null : <span className="text-body text-ink-muted">{pausedWord}</span>}
-            {name === undefined ? null : (
-                <span className={`min-w-0 break-words text-ink ${NAME[nameRole]} ${nameOwnRow ? 'basis-full' : ''}`}>
-                    {name}
-                </span>
-            )}
-            <span className="ms-auto">{children}</span>
+            <span className={`font-display text-timer-figure ${TIME_INK[timeInk]}`}>{time}</span>
+            {children}
         </span>
-        <TimerLine fraction={fraction} fill={pausedWord === undefined ? 'progressFill' : 'lineControl'} />
+        <TimerLine fraction={fraction} fill={fill} />
     </button>
 );

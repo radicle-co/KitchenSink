@@ -1,45 +1,26 @@
-import { Button } from '@commise/ui/button';
 import { Surface } from '@commise/ui/surface-tone';
 import type { FC } from 'react';
 
 import { RingingBell } from './RingingBell.js';
 import type { DoneTrayRowProps } from './sectionProps.js';
 
+const NAME = { bodyStrong: 'text-body-strong', cardTitle: 'text-card-title' } as const;
+
 /**
- * The row of a timer that is done, on the amber, with the step's words under its name.
+ * The row of a timer that is done, on the amber: the bell and who it is, then its buttons and the step's words as
+ * children of one wrapping row.
  *
  * @componentKind render
  */
-export const DoneTrayRow: FC<DoneTrayRowProps> = ({ name, line, spoken, buttons, add, stop, children }) => (
+export const DoneTrayRow: FC<DoneTrayRowProps> = ({ name, nameRole, line, spoken, children }) => (
     <Surface tone="ringing">
-        <div className="flex flex-col gap-[8px]">
-            <div className="flex flex-wrap items-center gap-[8px]">
-                <RingingBell />
-                <div role="group" aria-label={spoken} className="flex min-w-0 grow flex-col">
-                    <span className="break-words text-card-title">{name}</span>
-                    <span className="break-words text-meta">{line}</span>
-                </div>
-                <div className={`flex gap-[8px] ${buttons === 'under' ? 'basis-full ps-[56px]' : ''}`}>
-                    <Button
-                        variant="ringingButton"
-                        size="mdSnug"
-                        accessibilityLabel={add.accessibilityLabel}
-                        onPress={add.onPress}
-                    >
-                        {add.label}
-                    </Button>
-                    <Button
-                        variant="onRinging"
-                        size="mdSnug"
-                        focusId={stop.focusId}
-                        accessibilityLabel={stop.accessibilityLabel}
-                        onPress={stop.onPress}
-                    >
-                        {stop.label}
-                    </Button>
-                </div>
+        <div className="flex flex-wrap items-center gap-x-[12px]">
+            <RingingBell />
+            <div role="group" aria-label={spoken} className="flex min-w-0 flex-1 flex-col">
+                <span className={`break-words ${NAME[nameRole]}`}>{name}</span>
+                <span className="break-words text-meta">{line}</span>
             </div>
-            <div className="ps-[56px]">{children}</div>
+            {children}
         </div>
     </Surface>
 );

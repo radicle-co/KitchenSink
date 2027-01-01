@@ -12,6 +12,7 @@ import { cleanup, fireEvent, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { CancelledTrayRow } from '../CancelledTrayRow.native.js';
+import { DoneButtonsBeside, DoneButtonsUnder } from '../DoneRowButtons.native.js';
 import { DoneTrayRow } from '../DoneTrayRow.native.js';
 
 afterEach(cleanup);
@@ -50,19 +51,18 @@ describe('DoneTrayRow', () => {
         name: 'Water',
         line: 'Done',
         spoken: 'Water timer done',
-        buttons: 'beside' as const,
-        add: control('+ 5 min'),
-        stop: control('Stop'),
+        nameRole: 'bodyStrong' as const,
     });
+    const buttons = () => ({ add: control('+ 5 min'), stop: { ...control('Stop'), focusId: 'stop' } });
 
     it('stands on the amber, says the row and holds its words', () => {
-        const { container } = render(
+        render(
             <DoneTrayRow {...props()}>
                 <Text typeRole="body">Roast for 40 minutes.</Text>
             </DoneTrayRow>,
         );
 
-        const surface = container.querySelector('button')?.closest('[style*="background-color"]');
+        const surface = screen.getByText('Roast for 40 minutes.').closest('[style*="background-color"]');
 
         expect(surface && resolvedStyle(surface, 'backgroundColor')).toBe(rgb(role.ringing));
         expect(screen.getByLabelText('Water timer done').textContent).toBe('WaterDone');
@@ -70,23 +70,23 @@ describe('DoneTrayRow', () => {
     });
 
     it('presses each button into its own handler', () => {
-        const row = props();
-        render(<DoneTrayRow {...row} />);
+        const pair = buttons();
+        render(<DoneButtonsBeside {...pair} />);
 
         fireEvent.click(screen.getByRole('button', { name: 'Stop Water' }));
-        expect(row.stop.onPress).toHaveBeenCalledTimes(1);
-        expect(row.add.onPress).not.toHaveBeenCalled();
+        expect(pair.stop.onPress).toHaveBeenCalledTimes(1);
+        expect(pair.add.onPress).not.toHaveBeenCalled();
         fireEvent.click(screen.getByRole('button', { name: '+ 5 min Water' }));
-        expect(row.add.onPress).toHaveBeenCalledTimes(1);
+        expect(pair.add.onPress).toHaveBeenCalledTimes(1);
     });
 
     it.each([
-        ['under', '100%'],
-        ['beside', 'auto'],
-    ] as const)('stands its buttons %s the name', (buttons, basis) => {
-        render(<DoneTrayRow {...props()} buttons={buttons} />);
-        const holder = screen.getByRole('button', { name: 'Stop Water' }).closest('[data-testid="done-row-buttons"]');
+        ['under', DoneButtonsUnder, true],
+        ['beside', DoneButtonsBeside, false],
+    ] as const)('stands its buttons %s the name', (_place, Buttons, ownRow) => {
+        render(<Buttons {...buttons()} />);
+        const holder = screen.getByTestId('done-row-buttons');
 
-        expect(holder && resolvedStyle(holder, 'flexBasis')).toBe(basis);
+        expect(resolvedStyle(holder, 'flexBasis')).toBe(ownRow ? '100%' : 'auto');
     });
 });

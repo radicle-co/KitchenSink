@@ -23,7 +23,8 @@ const button = (scale: number): number => Math.max(48, 24 * scale + 16);
 const footButton = (scale: number): number => Math.max(52, 24 * scale + 16);
 
 /** The size a role is drawn at. */
-const fontPx = (role: 'caption' | 'body' | 'cardTitle', scale: number): number => typeRole[role].size * scale;
+const fontPx = (role: 'caption' | 'body' | 'cardTitle' | 'bodyStrong', scale: number): number =>
+    typeRole[role].size * scale;
 
 /** The text column of a row in px, and the cook's text size. */
 interface RowSpace {
@@ -45,7 +46,7 @@ export function doneNameHeight(
     ago: string,
     { width, scale, pageWidth }: RowSpace & { readonly pageWidth: number },
 ): number {
-    const names = lineCount(name, 'interSemibold', fontPx('cardTitle', scale), width);
+    const names = lineCount(name, 'interSemibold', fontPx('bodyStrong', scale), width);
 
     if (isNarrowestPage(pageWidth, scale)) {
         return names * 20 * scale;
@@ -121,7 +122,7 @@ export function footHeightOf(input: FootInput): number {
     const { width, question } = input;
     const answers = labelledWidth(question.stop, scale) + BUTTON_GAP_PX + labelledWidth(question.keep, scale);
     const rows = buttonRows(answers, labelledWidth(question.back, scale) + BUTTON_GAP_PX + answers, width);
-    const words = lineCount(question.words, 'interSemibold', fontPx('cardTitle', scale), width) * 24 * scale;
+    const words = lineCount(question.words, 'interSemibold', fontPx('bodyStrong', scale), width) * 24 * scale;
 
     return words + 8 + rows * footButton(scale) + (rows - 1) * BUTTON_GAP_PX;
 }
@@ -164,7 +165,8 @@ export function doneRowForm(
     const { scale } = room;
     const pill = (label: string): number => Math.max(button(scale), labelledWidth(label, scale));
     const beside = width - BELL_PX - pill(add) - pill(stop) - ROW_GAPS_PX;
-    const wordFits = (word: string): boolean => labelWidth(word, 'interSemibold', fontPx('cardTitle', scale)) <= beside;
+    const wordFits = (word: string): boolean =>
+        labelWidth(word, 'interSemibold', fontPx('bodyStrong', scale)) <= beside;
     const under =
         !isSideways(room) &&
         (isNarrowPage(room.width, scale) || !names.every((name) => name.split(' ').every(wordFits)));

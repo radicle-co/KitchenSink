@@ -21,54 +21,56 @@ const UNDER_ROW_PX = 12 + 5;
  *
  * @componentKind render
  */
-export const DoneBar: FC<DoneBarProps> = ({ name, doneWord, lines, children, spoken, onPress, side }) => {
+export const DoneBar: FC<DoneBarProps> = ({ name, nameRole, doneWord, lines, children, spoken, onPress, side }) => {
     const scale = useTextScale();
 
     return (
-        <Surface tone="ringing">
-            <PressScale
-                width="fill"
-                expanded={false}
-                accessibilityLabel={spoken}
-                onPress={onPress}
-                {...useTimerFocus(TIMER_SECTION_FOCUS_ID)}
-            >
-                <YStack testID="bar-body" gap="$3" paddingTop="$2" paddingBottom="$3" paddingHorizontal={side}>
-                    <GrabBar fill="onRinging" />
-                    {/* As high as the running bar's row, gap and line, so nothing moves when a timer rings. */}
-                    <XStack
-                        testID="bar-row"
-                        alignItems="center"
-                        gap="$3"
-                        minHeight={barRowHeight(scale) + UNDER_ROW_PX}
-                    >
-                        <RingingBell />
-                        <YStack flex={1}>
-                            <XStack
-                                testID="bar-head"
-                                flexWrap="wrap"
-                                alignItems="baseline"
-                                columnGap={gapFor('between', typeRole.timerFigure.lineHeight * scale) / 2}
-                            >
-                                <Text typeRole="timerFigure" color="$onRinging">
-                                    {name}
-                                </Text>
-                                {doneWord === undefined ? null : (
-                                    <Text typeRole="cardTitle" color="$onRinging">
-                                        {doneWord}
+        <YStack borderTopLeftRadius={24} borderTopRightRadius={24} overflow="hidden">
+            <Surface tone="ringing">
+                <PressScale
+                    width="fill"
+                    expanded={false}
+                    accessibilityLabel={spoken}
+                    onPress={onPress}
+                    {...useTimerFocus(TIMER_SECTION_FOCUS_ID)}
+                >
+                    <YStack testID="bar-body" gap="$3" paddingTop="$2" paddingBottom="$3" paddingHorizontal={side}>
+                        <GrabBar fill="onRinging" />
+                        {/* As high as the running bar's row, gap and line, so nothing moves when a timer rings. */}
+                        <XStack
+                            testID="bar-row"
+                            alignItems="center"
+                            gap="$3"
+                            minHeight={barRowHeight(scale) + UNDER_ROW_PX}
+                        >
+                            <RingingBell />
+                            <YStack flex={1}>
+                                <XStack
+                                    testID="bar-head"
+                                    flexWrap="wrap"
+                                    alignItems="baseline"
+                                    columnGap={gapFor('between', typeRole.timerFigure.lineHeight * scale) / 2}
+                                >
+                                    <Text typeRole={nameRole} color="$onRinging">
+                                        {name}
                                     </Text>
-                                )}
-                                <YStack marginStart="auto">{children}</YStack>
-                            </XStack>
-                            {lines.map((line) => (
-                                <Text key={line} typeRole="body" color="$onRinging">
-                                    {line}
-                                </Text>
-                            ))}
-                        </YStack>
-                    </XStack>
-                </YStack>
-            </PressScale>
-        </Surface>
+                                    {doneWord === undefined ? null : (
+                                        <Text typeRole="bodyStrong" color="$onRinging">
+                                            {doneWord}
+                                        </Text>
+                                    )}
+                                    {children}
+                                </XStack>
+                                {lines.map((line) => (
+                                    <Text key={line} typeRole="bodyStrong" color="$onRinging">
+                                        {line}
+                                    </Text>
+                                ))}
+                            </YStack>
+                        </XStack>
+                    </YStack>
+                </PressScale>
+            </Surface>
+        </YStack>
     );
 };

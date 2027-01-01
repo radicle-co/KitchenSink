@@ -18,7 +18,7 @@ export const LiveRowLayout: FC<LiveRowLayoutProps> = ({ time, name, line, spoken
                     {time}
                 </Text>
                 <YStack flex={1}>
-                    <Text typeRole="cardTitle" color="$ink">
+                    <Text typeRole="bodyStrong" color="$ink">
                         {name}
                     </Text>
                     <Text typeRole="meta" color="$inkMuted">

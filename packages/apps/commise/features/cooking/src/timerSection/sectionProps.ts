@@ -39,19 +39,26 @@ interface ClosedBarProps {
     readonly onPress: () => void;
 }
 
+/** The role a closed bar's name was measured and is drawn in. */
+export type BarNameRole = 'timerFigure' | 'timerName' | 'timerNameNarrow';
+
+export interface BarNameProps {
+    readonly name: string;
+    readonly nameRole: BarNameRole;
+}
+
 export interface TimerBarProps extends ClosedBarProps {
     readonly time: string;
-    readonly name: string | undefined;
-    /** The type role the name was measured in. */
-    readonly nameRole: 'timerFigure' | 'timerName' | 'body';
-    readonly nameOwnRow: boolean;
-    readonly pausedWord: string | undefined;
+    /** `inkSoft` while paused. */
+    readonly timeInk: 'ink' | 'inkSoft';
+    readonly fill: TimerLineFill;
     readonly fraction: number;
 }
 
 export interface DoneBarProps extends ClosedBarProps {
     /** The names, or "2 timers" where the names do not fit. */
     readonly name: string;
+    readonly nameRole: BarNameRole;
     readonly doneWord: string | undefined;
     /** The rows under the name: how long ago, the other recipe and what a tap does, already joined as they fit. */
     readonly lines: readonly string[];
@@ -103,14 +110,17 @@ export interface CancelledTrayRowProps {
 
 export interface DoneTrayRowProps {
     readonly name: string;
+    /** `cardTitle`, the tighter leading, on the narrowest page only. */
+    readonly nameRole: 'bodyStrong' | 'cardTitle';
     readonly line: string;
     readonly spoken: string;
-    /** Where the two buttons stand, as `doneRowForm` decided for all done rows. */
-    readonly buttons: 'beside' | 'under';
+    /** The buttons, then the step's words. */
+    readonly children?: ReactNode;
+}
+
+export interface DoneRowButtonsProps {
     readonly add: RowAction;
     readonly stop: FocusedRowAction;
-    /** The step's words, under the name. */
-    readonly children?: ReactNode;
 }
 
 export interface TimerTrayProps {

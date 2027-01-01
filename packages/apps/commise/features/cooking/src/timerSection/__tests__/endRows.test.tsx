@@ -9,6 +9,7 @@ import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { CancelledTrayRow } from '../CancelledTrayRow.js';
+import { DoneButtonsBeside, DoneButtonsUnder } from '../DoneRowButtons.js';
 import { DoneTrayRow } from '../DoneTrayRow.js';
 
 afterEach(cleanup);
@@ -47,10 +48,9 @@ describe('DoneTrayRow', () => {
         name: 'Water',
         line: 'Done',
         spoken: 'Water timer done',
-        buttons: 'beside' as const,
-        add: control('+ 5 min'),
-        stop: control('Stop'),
+        nameRole: 'bodyStrong' as const,
     });
+    const buttons = () => ({ add: control('+ 5 min'), stop: { ...control('Stop'), focusId: 'stop' } });
 
     it('stands on the amber, says the row and holds its words', () => {
         const { container } = render(
@@ -65,21 +65,21 @@ describe('DoneTrayRow', () => {
     });
 
     it('presses each button into its own handler', () => {
-        const row = props();
-        render(<DoneTrayRow {...row} />);
+        const pair = buttons();
+        render(<DoneButtonsBeside {...pair} />);
 
         fireEvent.click(screen.getByRole('button', { name: 'Stop Water' }));
-        expect(row.stop.onPress).toHaveBeenCalledTimes(1);
-        expect(row.add.onPress).not.toHaveBeenCalled();
+        expect(pair.stop.onPress).toHaveBeenCalledTimes(1);
+        expect(pair.add.onPress).not.toHaveBeenCalled();
         fireEvent.click(screen.getByRole('button', { name: '+ 5 min Water' }));
-        expect(row.add.onPress).toHaveBeenCalledTimes(1);
+        expect(pair.add.onPress).toHaveBeenCalledTimes(1);
     });
 
     it.each([
-        ['under', true],
-        ['beside', false],
-    ] as const)('stands its buttons %s the name', (buttons, ownRow) => {
-        render(<DoneTrayRow {...props()} buttons={buttons} />);
+        ['under', DoneButtonsUnder, true],
+        ['beside', DoneButtonsBeside, false],
+    ] as const)('stands its buttons %s the name', (_place, Buttons, ownRow) => {
+        render(<Buttons {...buttons()} />);
         const holder = screen.getByRole('button', { name: 'Stop Water' }).closest('div');
 
         expect(holder?.className.includes('basis-full')).toBe(ownRow);

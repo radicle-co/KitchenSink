@@ -242,16 +242,16 @@ describe('barFit on the boundary of each form, done and ringing', () => {
 describe('barFit, the page decides the size of the name (spec 7)', () => {
     it.each([
         [844, 2, 'timerFigure'],
-        [456, 2, 'body'],
-        [480, 2, 'body'],
+        [456, 2, 'timerNameNarrow'],
+        [480, 2, 'timerNameNarrow'],
         [481, 2, 'timerFigure'],
     ] as const)('on a page of %i px at scale %s a done name is set as %s', (pageWidth, scale, nameRole) => {
         expect(barFit(waiting('done'), { width: 424, scale, pageWidth }).nameRole).toBe(nameRole);
     });
 
-    it('sets a running name as timerName, and as body on the narrow page', () => {
+    it('sets a running name as timerName, and in the narrow role on the narrow page', () => {
         expect(barFit(counting(), { width: 358, scale: 1 }).nameRole).toBe('timerName');
-        expect(barFit(counting(), { width: 208, scale: 1, pageWidth: 240 }).nameRole).toBe('body');
+        expect(barFit(counting(), { width: 208, scale: 1, pageWidth: 240 }).nameRole).toBe('timerNameNarrow');
     });
 });
 

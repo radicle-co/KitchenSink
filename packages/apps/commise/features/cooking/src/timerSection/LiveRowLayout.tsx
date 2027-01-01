@@ -14,7 +14,7 @@ export const LiveRowLayout: FC<LiveRowLayoutProps> = ({ time, name, line, spoken
             <div role="group" aria-label={spoken} className="flex min-w-0 grow items-center gap-[12px]">
                 <span className="font-display text-timer-figure text-ink">{time}</span>
                 <span className="flex min-w-0 flex-col">
-                    <span className="break-words text-card-title text-ink">{name}</span>
+                    <span className="break-words text-body-strong text-ink">{name}</span>
                     <span className="break-words text-meta text-ink-muted">{line}</span>
                 </span>
             </div>

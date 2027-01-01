@@ -95,4 +95,23 @@ describe('createTimerStore', () => {
         expect(store.start({ ...STEP, durationMs: MINUTE })).toBeUndefined();
         expect(store.getSnapshot().undo).toEqual([held]);
     });
+
+    it('tells a refusal by its own list, for a start and for an Undo, until the listener stops', () => {
+        const step = { ...STEP, stepDigest: 's1:0000000d', durationMs: 5 * MINUTE };
+        const held = { ...step, id: 'held', run: 1, ordinal: 1, kind: 'paused', remainingMs: 1, pausedAt: 0 } as const;
+        const live = { ...step, id: 'live', run: 1, ordinal: 2, kind: 'running', endsAt: Date.now() + MINUTE } as const;
+        const store = createTimerStore({ timers: [live], undo: [held] });
+        const heard = vi.fn();
+        const stop = store.onRefused(heard);
+
+        store.start({ ...STEP, durationMs: MINUTE });
+        store.command({ kind: 'restore', id: 'held' });
+
+        expect(heard.mock.calls).toMatchObject([[{ kind: 'start' }], [{ kind: 'restore', id: 'held' }]]);
+
+        stop();
+        store.command({ kind: 'restore', id: 'held' });
+
+        expect(heard).toHaveBeenCalledTimes(2);
+    });
 });

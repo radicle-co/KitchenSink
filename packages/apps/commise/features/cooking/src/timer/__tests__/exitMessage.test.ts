@@ -63,6 +63,7 @@ const message = (state: TimerState, overrides: { recipeId?: string; nowMs?: numb
         recipeId: overrides.recipeId ?? 'r1',
         recipe: overrides.recipe === false ? undefined : makeCookingRecipe({ id: 'r1', title: 'Soup' }),
         copy: en,
+        locale: 'en',
         nowMs: overrides.nowMs ?? START,
     });
 
@@ -77,14 +78,6 @@ describe('exitMessageOf', () => {
         const state = stateOf('paused', { label: { kind: 'typed', text: 'Rice' } });
 
         expect(message(state)).toBe(fillTemplate(en.exit.timerPaused, { label: 'Rice' }));
-    });
-
-    it('prefers the running timer over a paused one (mutant: first live timer of any kind)', () => {
-        const paused = stateOf('paused', { label: { kind: 'typed', text: 'Beans' } });
-        const running = stateOf('running', { label: { kind: 'typed', text: 'Rice' } });
-        const both = { ...running, timers: [...paused.timers, ...running.timers] };
-
-        expect(message(both)).toBe(fillTemplate(en.exit.timerRunning, { label: 'Rice' }));
     });
 
     it('says nothing for a ringing timer, which already has the cook’s attention (mutant: any held timer)', () => {
@@ -125,6 +118,48 @@ describe('exitMessageOf', () => {
 
         expect(message(state, { recipe: false })).toBe(fillTemplate(en.exit.timerRunning, { label: stepName }));
         expect(message(state)).not.toContain('Soup');
+    });
+});
+
+describe('exitMessageOf with several timers (R57)', () => {
+    /** `running` timers with time left, then `paused` ones, all of one recipe. */
+    function several(running: number, paused: number, recipeId = 'r1'): TimerState {
+        const timers = Array.from({ length: running + paused }, (_, index) => {
+            const one = stateOf(index < running ? 'running' : 'paused', { recipeId }).timers[0];
+
+            if (one === undefined) {
+                throw new Error('the case needs a timer');
+            }
+
+            return { ...one, id: `${recipeId}-${String(index)}`, ordinal: index + 1 };
+        });
+
+        return { timers, undo: [] };
+    }
+
+    it.each([
+        [2, 0, '2 timers keep running. They ring only in cooking mode.'],
+        [1, 1, '1 timer keeps running, and 1 is paused. It rings only in cooking mode.'],
+        [2, 1, '2 timers keep running, and 1 is paused. They ring only in cooking mode.'],
+        [1, 2, '1 timer keeps running, and 2 are paused. It rings only in cooking mode.'],
+        [0, 2, 'Your 2 timers are paused. Open cooking mode to start them again.'],
+    ])('counts %i running and %i paused', (running, paused, words) => {
+        expect(message(several(running, paused))).toBe(words);
+    });
+
+    it('does not count a timer of another recipe (AE41)', () => {
+        const mine = several(1, 0);
+        const both = { ...mine, timers: [...mine.timers, ...several(1, 0, 'other').timers] };
+
+        expect(message(both)).toBe(message(mine));
+    });
+
+    it('does not count a ringing timer or one with no time left', () => {
+        const mine = several(1, 0);
+        const ringing = stateOf('ringing').timers;
+
+        expect(message({ ...mine, timers: [...mine.timers, ...ringing] })).toBe(message(mine));
+        expect(message(several(2, 1), { nowMs: START + 60 * MINUTE })).toBe(message(several(0, 1)));
     });
 });
 

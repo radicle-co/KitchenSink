@@ -15,7 +15,8 @@
  * The timeout is a nudge, never the source of truth (KTD5). A phone may run it late or not at all, so the end of a
  * timer is always decided from the clock, and every `ring` is idempotent.
  *
- * @pattern Observer — `subscribe` for React, `onEnded` for the alarm and, later, a phone alert
+ * @pattern Observer — `subscribe` for React, `onEnded` for the alarm and, later, a phone alert, `onRefused` for the
+ *     words of a refused start or Undo
  * @pattern Adapter over TanStack's `focusManager` singleton, which each platform already drives (web from
  *     `visibilitychange`, mobile from `AppState`)
  * @pattern Command — every change is a `TimerCommand` the reducer applies
@@ -63,6 +64,13 @@ type TimerCall = DistributiveOmit<
     'nowMs' | 'limit'
 >;
 
+/** A start or an Undo that did not take: this list is full, or the record refused it. */
+interface RefusedTimer {
+    readonly kind: 'start' | 'restore';
+    /** The id of the timer that was refused. */
+    readonly id: string;
+}
+
 /** The timer list of one session on this device. */
 export interface TimerStore {
     /** The state now. The same object until something changes, as `useSyncExternalStore` needs. */
@@ -75,6 +83,8 @@ export interface TimerStore {
     readonly command: (call: TimerCall) => void;
     /** Calls `listener` once for each timer run that ends. Returns the way to stop. */
     readonly onEnded: (listener: (event: TimerEvent) => void) => () => void;
+    /** Calls `listener` for each refused start or Undo, after the list shows the result. Returns the way to stop. */
+    readonly onRefused: (listener: (refusal: RefusedTimer) => void) => () => void;
     /** Tells the store who is signed in (Clerk's `userId`): a change of cook ends the session. */
     readonly observeCook: (subject: string | null | undefined) => void;
     /**
@@ -118,6 +128,13 @@ export function createTimerStore(initial: TimerState = NO_TIMER, kept?: KeptSess
     let connected = false;
     const changed = new Set<() => void>();
     const ended = new Set<(event: TimerEvent) => void>();
+    const refused = new Set<(refusal: RefusedTimer) => void>();
+
+    function tellRefused(refusal: RefusedTimer): void {
+        for (const listener of refused) {
+            listener(refusal);
+        }
+    }
 
     /** One timeout, at the earlier of a minute and the earliest end. Cleared and set again after every change. */
     function arm(): void {
@@ -134,7 +151,7 @@ export function createTimerStore(initial: TimerState = NO_TIMER, kept?: KeptSess
     }
 
     /** Reduces one command, publishes a changed state, re-arms, and tells each ended to its listeners. */
-    function apply(command: TimerCommand, quiet = false, dropped: readonly HeldTimer[] = []): TimerResult {
+    function apply(command: TimerCommand, quiet = false): TimerResult {
         const undoBefore = state.undo;
         const result = reduceTimer(state, command);
         const moved = result.state !== state;
@@ -160,7 +177,7 @@ export function createTimerStore(initial: TimerState = NO_TIMER, kept?: KeptSess
             }
 
             if (moved && command.kind !== 'discardUndo') {
-                persist(command, undoBefore, dropped);
+                persist(command, undoBefore, result.state.undo);
             }
         }
 
@@ -254,10 +271,14 @@ export function createTimerStore(initial: TimerState = NO_TIMER, kept?: KeptSess
     }
 
     /** Writes one applied command through to the record, then reads the record back once nothing is in flight. */
-    function persist(command: TimerCommand, undo: readonly HeldTimer[], dropped: readonly HeldTimer[]): void {
+    function persist(command: TimerCommand, undo: readonly HeldTimer[], after: readonly HeldTimer[]): void {
         if (kept === undefined) {
             return;
         }
+
+        // The Undos the command took, to give back if the record refuses it.
+        const stayed = new Set(after.map((timer) => timer.id));
+        const taken = undo.filter((timer) => !stayed.has(timer.id));
 
         inFlight += 1;
         const sentIn = session;
@@ -267,16 +288,15 @@ export function createTimerStore(initial: TimerState = NO_TIMER, kept?: KeptSess
                 const outcome = await kept.dispatch({ type: 'timer', command, undo });
 
                 // The record refused the command (it is full, or the length is past 24 h): the cook keeps the Undo, to
-                // free a slot and try again.
+                // free a slot and try again. A restored timer the cook has since ended or cancelled gives nothing back.
                 if (
                     outcome.kind === 'refused' &&
                     sentIn === session &&
-                    (command.kind === 'restore' || command.kind === 'start')
+                    (command.kind === 'start' ||
+                        (command.kind === 'restore' && state.timers.some((timer) => timer.id === command.id)))
                 ) {
-                    giveBack(
-                        command.id,
-                        command.kind === 'start' ? dropped : undo.filter((timer) => timer.id === command.id),
-                    );
+                    giveBack(command.id, taken);
+                    tellRefused({ kind: command.kind, id: command.id });
                 }
 
                 // Nothing was written, so this tab's copy was stale (another tab got there first): read the record.
@@ -329,21 +349,10 @@ export function createTimerStore(initial: TimerState = NO_TIMER, kept?: KeptSess
         start(timer) {
             const id = mintTimerId();
 
-            // Today's screen has room for one Undo, so a start drops them all (T-034 removes this).
-            const dropped = state.undo;
-
-            for (const held of dropped) {
-                apply({ kind: 'discardUndo', id: held.id, nowMs: Date.now() });
-            }
-
-            const result = apply(
-                { kind: 'start', id, ...timer, limit: TIMER_LIMIT, nowMs: Date.now() },
-                false,
-                dropped,
-            );
+            const result = apply({ kind: 'start', id, ...timer, limit: TIMER_LIMIT, nowMs: Date.now() });
 
             if (result.refused !== undefined) {
-                giveBack(id, dropped);
+                tellRefused({ kind: 'start', id });
 
                 return undefined;
             }
@@ -357,12 +366,21 @@ export function createTimerStore(initial: TimerState = NO_TIMER, kept?: KeptSess
         command(call) {
             const nowMs = Date.now();
 
-            apply(call.kind === 'restore' ? { ...call, limit: TIMER_LIMIT, nowMs } : { ...call, nowMs });
+            const result = apply(call.kind === 'restore' ? { ...call, limit: TIMER_LIMIT, nowMs } : { ...call, nowMs });
+
+            if (call.kind === 'restore' && result.refused !== undefined) {
+                tellRefused({ kind: 'restore', id: call.id });
+            }
         },
         onEnded(listener) {
             ended.add(listener);
 
             return () => ended.delete(listener);
+        },
+        onRefused(listener) {
+            refused.add(listener);
+
+            return () => refused.delete(listener);
         },
         observeCook(subject) {
             if (subject === undefined) {

@@ -1,11 +1,11 @@
 /**
- * @module useExitMessageWays — the ways out of cooking mode, each one first telling the cook that a timer of this
- * recipe is still going.
+ * @module useExitMessageWays — the ways out of cooking mode, each one first telling the cook that timers of this
+ * recipe are still going.
  *
  * @pattern Decorator — wraps the way out the route handed in and adds the message before it, leaving its contract alone
  */
 import { useSnackbar } from '@commise/ui/snackbar';
-import { useMessages } from '@commise/i18n/react';
+import { useLocale, useMessages } from '@commise/i18n/react';
 
 import type { CookingRecipe, CookingWays } from '../cookingViewProps.js';
 import { cookingMessages } from '../messages.js';
@@ -30,6 +30,7 @@ export function useExitMessageWays(
 ): CookingWays {
     const copy = useMessages(cookingMessages);
     const store = useTimerStore();
+    const locale = useLocale();
     const snackbar = useSnackbar();
 
     const leaving = (way: () => void) => (): void => {
@@ -38,6 +39,7 @@ export function useExitMessageWays(
             recipeId,
             recipe,
             copy,
+            locale,
             nowMs: Date.now(),
         });
 

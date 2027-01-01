@@ -240,12 +240,24 @@ interface CookingAddTimerMessages {
     readonly secondsUnit: string;
 }
 
-/** What cooking mode says on the way out while a timer of this recipe is still counting or paused. */
+/** What cooking mode says on the way out while timers of this recipe are still counting or paused. */
 interface CookingExitMessages {
     /** A running timer (contains `{label}`). It says where the timer rings. */
     readonly timerRunning: string;
     /** A paused timer (contains `{label}`). */
     readonly timerPaused: string;
+    /** Two or more paused timers and none running (contains `{count}`). */
+    readonly timersPaused: string;
+    /** Two or more running timers and none paused (contains `{running}` and `{rings}`). */
+    readonly onlyRunning: string;
+    /** Running and paused timers together (contains `{running}`, `{paused}` and `{rings}`). */
+    readonly runningAndPaused: string;
+    /** The `{running}` part (contains `{count}`). */
+    readonly runningCount: PluralText;
+    /** The `{paused}` part (contains `{count}`). */
+    readonly pausedCount: PluralText;
+    /** The `{rings}` part: it agrees with the number of running timers. */
+    readonly rings: PluralText;
 }
 
 /** Every string the cooking surface says. */
@@ -371,6 +383,15 @@ export const cookingMessages: LocalizedMessages<CookingMessages> = {
         exit: {
             timerRunning: 'Your {label} timer keeps running. It rings only in cooking mode.',
             timerPaused: 'Your {label} timer is paused. Open cooking mode to start it again.',
+            timersPaused: 'Your {count} timers are paused. Open cooking mode to start them again.',
+            onlyRunning: '{running}. {rings}',
+            runningAndPaused: '{running}, and {paused}. {rings}',
+            runningCount: { one: '{count} timer keeps running', other: '{count} timers keep running' },
+            pausedCount: { one: '{count} is paused', other: '{count} are paused' },
+            rings: {
+                one: 'It rings only in cooking mode.',
+                other: 'They ring only in cooking mode.',
+            },
         },
         duration: {
             hoursMinutes: '{h} h {m}',

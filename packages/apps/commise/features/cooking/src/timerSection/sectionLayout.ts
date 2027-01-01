@@ -5,6 +5,7 @@ import type { CookingRoom } from '../room/cookingRoom.js';
 import {
     doneNameHeight,
     doneRowForm,
+    doneWordsInsetOf,
     doneWordsLinesOf,
     footHeightOf,
     openLayout,
@@ -37,7 +38,7 @@ export function sectionLayoutOf(
         { add: copy.cooking.alarm.add5, stop: copy.section.tray.stop },
         { room, width },
     );
-    const space = { width, scale: room.scale };
+    const space = { width: width - doneWordsInsetOf(room), scale: room.scale };
     const ago = agoText(LONGEST_AGO_MS, copy.section.ago);
     const layout = openLayout({
         room,

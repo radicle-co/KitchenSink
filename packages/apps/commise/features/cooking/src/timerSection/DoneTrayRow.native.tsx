@@ -20,9 +20,11 @@ export const DoneTrayRow: FC<DoneTrayRowProps> = ({ name, nameRole, line, spoken
                 <Text typeRole={nameRole} color="$onRinging">
                     {name}
                 </Text>
-                <Text typeRole="meta" color="$onRinging">
-                    {line}
-                </Text>
+                {line === undefined ? null : (
+                    <Text typeRole="meta" color="$onRinging">
+                        {line}
+                    </Text>
+                )}
             </YStack>
             {children}
         </XStack>

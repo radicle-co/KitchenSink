@@ -45,7 +45,7 @@ const Section: FC<{ readonly room?: { width: number; height: number } }> = ({ ro
         language: 'en',
         locale: 'en-US',
         press: 'tap',
-        scale: 1,
+        room: { ...room, scale: 1 },
         width: 358,
         focus,
         hint: { wasShown: async () => Promise.resolve(true), markShown: async () => Promise.resolve() },

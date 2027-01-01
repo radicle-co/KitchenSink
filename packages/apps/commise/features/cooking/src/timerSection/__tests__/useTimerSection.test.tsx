@@ -51,7 +51,7 @@ const draw = ({ scale = 1, shown = false, state = NO_TIMER } = {}) => {
                 language: 'en',
                 locale: 'en-US',
                 press: 'tap',
-                scale,
+                room: { width: 390, height: 844, scale },
                 width: 358,
                 focus,
                 hint,

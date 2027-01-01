@@ -46,7 +46,7 @@ export const DoneButtonsBeside: FC<DoneRowButtonsProps> = (props) => (
  * @componentKind render
  */
 export const DoneButtonsUnder: FC<DoneRowButtonsProps> = (props) => (
-    <div className="mt-[4px] flex basis-full flex-wrap gap-[8px]">
+    <div className="my-[4px] flex basis-full flex-wrap gap-[8px]">
         <Pair {...props} />
     </div>
 );

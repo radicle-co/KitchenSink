@@ -47,7 +47,7 @@ export const DoneButtonsBeside: FC<DoneRowButtonsProps> = (props) => (
  * @componentKind render
  */
 export const DoneButtonsUnder: FC<DoneRowButtonsProps> = (props) => (
-    <XStack testID="done-row-buttons" flexBasis="100%" flexWrap="wrap" gap="$2" marginTop={4}>
+    <XStack testID="done-row-buttons" flexBasis="100%" flexWrap="wrap" gap="$2" marginVertical={4}>
         <Pair {...props} />
     </XStack>
 );

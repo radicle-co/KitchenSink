@@ -18,7 +18,7 @@ export const DoneTrayRow: FC<DoneTrayRowProps> = ({ name, nameRole, line, spoken
             <RingingBell />
             <div role="group" aria-label={spoken} className="flex min-w-0 flex-1 flex-col">
                 <span className={`break-words ${NAME[nameRole]}`}>{name}</span>
-                <span className="break-words text-meta">{line}</span>
+                {line === undefined ? null : <span className="break-words text-meta">{line}</span>}
             </div>
             {children}
         </div>

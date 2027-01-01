@@ -232,6 +232,17 @@ function sideOf(room: CookingRoom): Side {
     return room.width < 832 * room.scale ? 'narrowSideways' : 'sideways';
 }
 
+/**
+ * Where the cook's words of a done row start: the row's edge on a narrow page and on a narrow sideways one, else after
+ * the bell and its gap.
+ *
+ * @param room - The room.
+ * @returns The px from the row's edge. Pure.
+ */
+export function doneWordsInsetOf(room: CookingRoom): 0 | 60 {
+    return isNarrowPage(room.width, room.scale) || sideOf(room) === 'narrowSideways' ? 0 : 60;
+}
+
 /** The row the dock may never cover. */
 function topRowOf({ width, scale }: CookingRoom, side: Side): number {
     if (isNarrowPage(width, scale)) {

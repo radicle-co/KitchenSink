@@ -10,6 +10,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { CancelledTrayRow } from '../CancelledTrayRow.js';
 import { DoneButtonsBeside, DoneButtonsUnder } from '../DoneRowButtons.js';
+import { DoneRowAgo, DoneRowWords } from '../DoneRowWords.js';
 import { DoneTrayRow } from '../DoneTrayRow.js';
 
 afterEach(cleanup);
@@ -62,6 +63,26 @@ describe('DoneTrayRow', () => {
         expect(container.firstElementChild?.className).toContain(surfaceToneClass('ringing'));
         expect(screen.getByRole('group', { name: 'Water timer done' }).textContent).toBe('WaterDone');
         expect(screen.getByText('Roast for 40 minutes.')).toBeTruthy();
+    });
+
+    it.each([
+        [0, 'ps-0'],
+        [60, 'ps-[60px]'],
+    ] as const)('starts the words at %s from the row’s edge, on a row of their own', (inset, pad) => {
+        render(
+            <DoneRowWords inset={inset}>
+                <DoneRowAgo line="Done 2 min ago" />
+            </DoneRowWords>,
+        );
+        const holder = screen.getByText('Done 2 min ago').parentElement;
+
+        expect(holder?.className.split(' ')).toEqual(expect.arrayContaining([pad, 'basis-full']));
+    });
+
+    it('draws no line under the name where that line stands after the words', () => {
+        render(<DoneTrayRow {...props()} line={undefined} />);
+
+        expect(screen.getByRole('group', { name: 'Water timer done' }).textContent).toBe('Water');
     });
 
     it('presses each button into its own handler', () => {

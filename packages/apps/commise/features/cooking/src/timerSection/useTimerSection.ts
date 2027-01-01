@@ -4,6 +4,8 @@
  *
  * @pattern Mediator — the section's parts know none of each other; each action comes here
  */
+import type { CookingRoom } from '../room/cookingRoom.js';
+import { doneWordsInsetOf } from './openLayout.js';
 import { commonMessages, type CommonMessages } from '@commise/features-core/common';
 import { fillTemplate } from '@commise/i18n';
 import { useMessages } from '@commise/i18n/react';
@@ -39,7 +41,8 @@ export interface TimerSectionInput {
     readonly language: CatalogLanguage | undefined;
     readonly locale: string;
     readonly press: 'tap' | 'click';
-    readonly scale: number;
+    /** The page, which decides the column of a done row's words. */
+    readonly room: CookingRoom;
     /** The width of the section's content. */
     readonly width: number;
     readonly focus: Pick<FocusRequestStore, 'request'>;
@@ -103,7 +106,8 @@ const serverSnapshot = (): TimerState => NO_TIMER;
  * @sideEffect Sends timer commands, primes the alarm sound inside the press and asks for focus.
  */
 export function useTimerSection(input: TimerSectionInput): TimerSectionModel {
-    const { recipeId, recipeOf, language, locale, press, scale, width, focus, step } = input;
+    const { recipeId, recipeOf, language, locale, press, room, width, focus, step } = input;
+    const { scale } = room;
     const copy = useMessages(timerSectionMessages);
     const cooking = useMessages(cookingMessages);
     const common = useMessages(commonMessages);
@@ -138,7 +142,7 @@ export function useTimerSection(input: TimerSectionInput): TimerSectionModel {
         locale,
         order,
         refused: refusedUndo,
-        space: { width, scale },
+        space: { width: width - doneWordsInsetOf(room), scale },
         language,
     };
 

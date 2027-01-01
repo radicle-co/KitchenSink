@@ -114,9 +114,16 @@ export interface DoneTrayRowProps {
     readonly name: string;
     /** `cardTitle`, the tighter leading, on the narrowest page only. */
     readonly nameRole: 'bodyStrong' | 'cardTitle';
-    readonly line: string;
+    /** "Done 2 min ago", or nothing on the narrowest page, where it stands after the words. */
+    readonly line: string | undefined;
     readonly spoken: string;
     /** The buttons, then the step's words. */
+    readonly children?: ReactNode;
+}
+
+export interface DoneRowWordsProps {
+    /** From the row's edge (px), as `doneWordsInsetOf` says. */
+    readonly inset: 0 | 60;
     readonly children?: ReactNode;
 }
 

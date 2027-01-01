@@ -18,7 +18,9 @@ import { CancelledTrayRow } from './CancelledTrayRow.js';
 import { DoneBar } from './DoneBar.js';
 import { BarName, BarNameOwnRow, BarPaused } from './BarName.js';
 import { DoneButtonsBeside, DoneButtonsUnder } from './DoneRowButtons.js';
+import { DoneRowAgo, DoneRowWords } from './DoneRowWords.js';
 import { DoneRowLine } from './DoneRowLine.js';
+import { doneWordsInsetOf } from './openLayout.js';
 import { DoneTrayRow } from './DoneTrayRow.js';
 import { PausedTrayRow } from './PausedTrayRow.js';
 import { PullArea } from './PullArea.js';
@@ -100,7 +102,7 @@ function rowElement(
     model: TimerSectionModel,
     row: TrayRow,
     buttons: 'beside' | 'under',
-    narrowest: boolean,
+    { narrowest, wordsInset }: { readonly narrowest: boolean; readonly wordsInset: 0 | 60 },
 ): ReactElement {
     const { copy } = model;
     const { tray } = copy.section;
@@ -165,7 +167,7 @@ function rowElement(
                 <DoneTrayRow
                     name={row.name}
                     nameRole={narrowest ? 'cardTitle' : 'bodyStrong'}
-                    line={row.ago}
+                    line={narrowest ? undefined : row.ago}
                     spoken={row.spoken}
                 >
                     <Buttons
@@ -185,6 +187,7 @@ function rowElement(
                             },
                         }}
                     />
+                    <DoneRowWords inset={wordsInset}>{narrowest ? <DoneRowAgo line={row.ago} /> : null}</DoneRowWords>
                 </DoneTrayRow>
             );
         }
@@ -244,7 +247,7 @@ export function timerSectionElement(model: TimerSectionModel, space: SectionRoom
                             side={frameEdges(space.room).section}
                             above={trayRowPadOf(row.kind, view.rows[index - 1]?.kind, narrowest)}
                         >
-                            {rowElement(model, row, buttons, narrowest)}
+                            {rowElement(model, row, buttons, { narrowest, wordsInset: doneWordsInsetOf(space.room) })}
                         </TrayRowFrame>
                     </ScrollerArea>
                 ))}

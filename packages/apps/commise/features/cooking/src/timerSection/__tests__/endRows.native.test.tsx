@@ -13,6 +13,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { CancelledTrayRow } from '../CancelledTrayRow.native.js';
 import { DoneButtonsBeside, DoneButtonsUnder } from '../DoneRowButtons.native.js';
+import { DoneRowAgo, DoneRowWords } from '../DoneRowWords.native.js';
 import { DoneTrayRow } from '../DoneTrayRow.native.js';
 
 afterEach(cleanup);
@@ -67,6 +68,25 @@ describe('DoneTrayRow', () => {
         expect(surface && resolvedStyle(surface, 'backgroundColor')).toBe(rgb(role.ringing));
         expect(screen.getByLabelText('Water timer done').textContent).toBe('WaterDone');
         expect(screen.getByText('Roast for 40 minutes.')).toBeTruthy();
+    });
+
+    it.each([0, 60] as const)('starts the words at %s from the row’s edge, on a row of their own', (inset) => {
+        render(
+            <DoneRowWords inset={inset}>
+                <DoneRowAgo line="Done 2 min ago" />
+            </DoneRowWords>,
+        );
+        const holder = screen.getByTestId('done-row-words');
+
+        expect(resolvedStyle(holder, 'paddingInlineStart')).toBe(`${String(inset)}px`);
+        expect(resolvedStyle(holder, 'flexBasis')).toBe('100%');
+        expect(holder.textContent).toBe('Done 2 min ago');
+    });
+
+    it('draws no line under the name where that line stands after the words', () => {
+        render(<DoneTrayRow {...props()} line={undefined} />);
+
+        expect(screen.getByLabelText('Water timer done').textContent).toBe('Water');
     });
 
     it('presses each button into its own handler', () => {

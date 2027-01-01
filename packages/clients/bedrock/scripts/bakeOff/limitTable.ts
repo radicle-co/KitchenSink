@@ -44,6 +44,7 @@ import {
     requireReadingName,
     resultKeyOf,
     RESULT_FILE,
+    HAND_FILE,
 } from './readingFiles.js';
 import { BakeOffRefusal } from './refusal.js';
 import {
@@ -58,7 +59,6 @@ import {
     type PairSource,
 } from './table.js';
 
-const HAND_FILE = 'hand.jsonl';
 const HAND_MODEL = 'hand';
 const MOST_PAIRS = 60;
 /** The shortest run: a pair that shares none of three words says nothing about a limit. */

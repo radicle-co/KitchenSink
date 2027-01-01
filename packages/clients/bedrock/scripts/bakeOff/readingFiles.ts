@@ -33,6 +33,8 @@ export function requireReadingName(name: string): string {
 
 export const JUDGED_FILE = 'judged.jsonl';
 export const PAIRS_FILE = 'pairs.jsonl';
+/** Steps written by hand from a recipe: a text of the set, so `delete` removes it. */
+export const HAND_FILE = 'hand.jsonl';
 export const PAGE_FILE = 'owner.html';
 export const BUILT_FILE = 'owner.json';
 export const KEY_FILE = 'key.json';

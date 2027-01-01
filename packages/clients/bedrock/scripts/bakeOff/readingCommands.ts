@@ -20,6 +20,7 @@ import { OWNER_ANSWERS, ownerPage, pageDigestOf, type PageRecipe } from './owner
 import { assertPrivateFolder, requireJson, writeJson, jsonLinesOf, writePrivate } from './privateFolder.js';
 import {
     BUILT_FILE,
+    HAND_FILE,
     JUDGED_FILE,
     KEY_FILE,
     keySchema,
@@ -289,6 +290,7 @@ function remove(command: Command): void {
         ANSWERS_FILE,
         JUDGED_FILE,
         PAIRS_FILE,
+        HAND_FILE,
         PAGE_FILE,
         ...readdirSync(folder).filter((file) => PLANTS_FILE.test(file)),
         ...(existsSync(readings) ? readdirSync(readings).map((name) => join('readings', name, 'reader')) : []),

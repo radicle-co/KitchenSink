@@ -4,6 +4,7 @@
  * has touched takes the lock from the others, and a tab whose `play` is refused gives it back.
  *
  * @pattern Proxy — the same `AlarmSound` port, with access to `play` controlled by the lock
+ * @pattern State — what this tab has to do with the lock
  */
 import type { ErrorReporter } from '@commise/features-core';
 
@@ -66,6 +67,15 @@ export function watchBrowserPage(): () => AlarmPage {
     });
 }
 
+/** What this tab has to do with the lock. Each request makes its own object, so a late answer finds another one here. */
+type LockState =
+    | { readonly kind: 'idle' }
+    | { readonly kind: 'waiting'; readonly controller: AbortController }
+    | { readonly kind: 'stealing' }
+    | { readonly kind: 'holding'; readonly release: () => void };
+
+const IDLE: LockState = { kind: 'idle' };
+
 const isAbort = (error: unknown): boolean => error instanceof DOMException && error.name === 'AbortError';
 
 /**
@@ -87,14 +97,9 @@ export function createOneTabAlarmSound({
     }
 
     let ringing = false;
-    /** Goes up when a ring ends, so a grant that arrives afterwards is given back. */
-    let ring = 0;
     let primed = false;
     let reported = false;
-    /** Set while this tab holds the lock. */
-    let release: (() => void) | undefined;
-    let waiting: AbortController | undefined;
-    let stealing = false;
+    let lock: LockState = IDLE;
 
     /** One report for each ring, whatever failed. */
     const report: ErrorReporter = (error, context) => {
@@ -115,85 +120,70 @@ export function createOneTabAlarmSound({
     /** Silences this tab, then gives the lock back. The inner stop also keeps a later `prime` from starting the ring. */
     function letGo(): void {
         inner.stop();
-        release?.();
-        release = undefined;
+
+        if (lock.kind === 'holding') {
+            const { release } = lock;
+            lock = IDLE;
+            release();
+        }
     }
 
-    function request(manager: AlarmLocks, steal: boolean): void {
-        const asked = ring;
-        const controller = steal ? undefined : new AbortController();
-        let held: (() => void) | undefined;
-        /** Set once the browser rejected this request: a callback that still comes must not play. */
-        let dead = false;
-
-        if (controller === undefined) {
-            stealing = true;
-        } else {
-            waiting = controller;
+    /** Takes back a wait or a steal that is on its way. */
+    function cancel(): void {
+        if (lock.kind === 'waiting') {
+            lock.controller.abort();
         }
 
-        /** This request is no longer on its way. A flag or a wait of a later ring stays. */
-        const settled = (): void => {
-            if (controller === undefined) {
-                stealing &&= asked !== ring;
-            } else if (waiting === controller) {
-                waiting = undefined;
-            }
-        };
+        lock = IDLE;
+    }
+
+    function request(manager: AlarmLocks, asking: Extract<LockState, { kind: 'waiting' | 'stealing' }>): void {
+        /** Where this request stands: asking, then holding. */
+        let mine: LockState = asking;
+        lock = asking;
 
         const hold = (): Promise<void> | undefined => {
-            if (dead || controller?.signal.aborted === true) {
-                return undefined;
-            }
-
-            settled();
-
-            if (!ringing || asked !== ring || release !== undefined) {
+            // The ring ended, a newer request replaced this one, or the browser already refused it.
+            if (lock !== asking) {
                 return undefined;
             }
 
             return new Promise<void>((resolve) => {
-                held = resolve;
-                release = resolve;
+                mine = { kind: 'holding', release: resolve };
+                lock = mine;
                 inner.play();
             });
         };
 
         manager
-            .request(lockName, controller === undefined ? { steal: true } : { signal: controller.signal }, hold)
+            .request(
+                lockName,
+                asking.kind === 'stealing' ? { steal: true } : { signal: asking.controller.signal },
+                hold,
+            )
             .catch((error: unknown) => {
-                // This tab's own cancel.
-                if (controller?.signal.aborted === true) {
-                    return;
-                }
-
-                dead = true;
-                settled();
+                const current = lock === mine;
 
                 if (!isAbort(error)) {
                     // The browser gives no lock: this tab plays for itself, as one without Web Locks does.
                     report(error, { alarmSound: 'lock' });
 
-                    if (ringing && asked === ring) {
+                    if (current) {
+                        lock = IDLE;
                         inner.play();
                     }
 
                     return;
                 }
 
-                // This request held the lock and let go itself (a refusal, a stop): it is not waited for again.
-                if (held !== undefined && release !== held) {
+                // This tab ended the request itself: a cancel, a stop or a refusal.
+                if (!current) {
                     return;
                 }
 
-                // Another tab took the lock from this one, before or after it ran: stop, and wait for it.
-                if (held !== undefined) {
-                    letGo();
-                }
-
-                if (ringing && asked === ring && release === undefined && !stealing && waiting === undefined) {
-                    request(manager, false);
-                }
+                // Another tab took the lock, before or after this request ran: stop, and wait for it.
+                letGo();
+                request(manager, { kind: 'waiting', controller: new AbortController() });
             });
     }
 
@@ -202,16 +192,15 @@ export function createOneTabAlarmSound({
         const { visible, activated, seen } = page();
         const tapped = primed || activated;
 
-        if (release !== undefined || stealing) {
+        if (lock.kind === 'holding' || lock.kind === 'stealing') {
             return;
         }
 
         if (visible && tapped) {
-            waiting?.abort();
-            waiting = undefined;
-            request(manager, true);
-        } else if (waiting === undefined && (visible || seen || tapped)) {
-            request(manager, false);
+            cancel();
+            request(manager, { kind: 'stealing' });
+        } else if (lock.kind === 'idle' && (visible || seen || tapped)) {
+            request(manager, { kind: 'waiting', controller: new AbortController() });
         }
     };
 
@@ -229,19 +218,16 @@ export function createOneTabAlarmSound({
             reported &&= ringing;
             ringing = true;
 
-            if (release === undefined) {
-                ask(locks);
-            } else {
+            if (lock.kind === 'holding') {
                 inner.play();
+            } else {
+                ask(locks);
             }
         },
         stop: () => {
             ringing = false;
-            ring += 1;
-            stealing = false;
-            waiting?.abort();
-            waiting = undefined;
             letGo();
+            cancel();
         },
     };
 }

@@ -293,6 +293,20 @@ describe('a steal that is stolen before it ran', () => {
     });
 });
 
+describe('a grant that arrives after its ring ended', () => {
+    it('plays once, for the ring that asked (mutant: any grant counts)', () => {
+        const { calls, inner, sound } = heldBackLocks();
+        sound.play();
+        sound.stop();
+        sound.play();
+
+        calls[0]?.grant();
+        calls[1]?.grant();
+
+        expect(inner.play).toHaveBeenCalledTimes(1);
+    });
+});
+
 describe('a refused tab that another one then steals from', () => {
     it('does not ask again in the same ring (mutant: it waits again and tries twice)', async () => {
         const { calls, sound, refuse } = heldBackLocks();

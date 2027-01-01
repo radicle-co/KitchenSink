@@ -8,6 +8,7 @@ import { createAlarmSound, createOneTabAlarmSound, watchBrowserPage } from '@com
 import { keptAlarmLockName } from '@commise/features-recipes/session';
 import { useState } from 'react';
 
+import { browserLocks } from '@/components/recipes/browserLocks';
 import { withBasePath } from '@/lib/basePath';
 import { reportErrorToSentry } from '@/lib/sentryErrorReporter';
 
@@ -21,8 +22,8 @@ const soundFor = (subject: string | null | undefined) => ({
         soundOf: (onFailure, onRefused) =>
             createAlarmSound(withBasePath('/sounds/cookingAlarm.wav'), onFailure, onRefused),
         onFailure: reportErrorToSentry,
-        // Its own check, not `browserLocks()`: a steal and a signal need the browser's whole `LockManager`.
-        locks: typeof navigator !== 'undefined' && 'locks' in navigator ? navigator.locks : undefined,
+        // `browserLocks()` is the one presence check; a steal and a signal need the DOM's whole `LockManager`.
+        locks: browserLocks() === undefined ? undefined : navigator.locks,
         lockName: keptAlarmLockName(subject ?? ''),
         page: readPage,
     }),

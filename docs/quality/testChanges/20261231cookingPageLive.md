@@ -504,7 +504,7 @@ TEST-CHANGE: `packages/shared/cooking/tests/stepWalk.integration.test.ts` blob=f
 - coverage: this file keeps the focus index of every line.
 - reviewer: qse
 
-TEST-CHANGE: `packages/apps/commise/ui/src/tokens/__tests__/nativeElevation.test.ts` blob=b9b8ed1ddc544878b5aae47270de53469ff5864c
+TEST-CHANGE: `packages/apps/commise/ui/src/tokens/__tests__/nativeElevation.test.ts` blob=4915e5a27203433479eeb461928c1fcc318c4db6
 
 - kind: assertionEdit
 - reason: the level `edge` joins the elevation table for the raised button (D202, staff on point 2).
@@ -553,14 +553,14 @@ TEST-CHANGE: `packages/apps/commise/ui/src/button/__tests__/Button.native.test.t
 - coverage: this file.
 - reviewer: qse
 
-TEST-CHANGE: `packages/apps/commise/ui/src/button/__tests__/shortButtonLabels.test.ts` blob=f1527a1d4809a371e8d5b4bf151f33819ae5c87f
+TEST-CHANGE: `packages/apps/commise/ui/src/button/__tests__/shortButtonLabels.test.ts` blob=19fd7ce33fc20adb4449d79eeb08c6ceb0f84540
 
 - kind: assertionEdit
 - reason: the register row of cooking's `done.backToRecipeShort` was missing, so the row over the register failed.
 - coverage: this file, which measures the label.
 - reviewer: qse
 
-TEST-CHANGE: `packages/apps/commise/features/cooking/src/page/__tests__/pageClassTable.test.ts` blob=38c90418d69caa1ce8950515a933a5c9559e3986
+TEST-CHANGE: `packages/apps/commise/features/cooking/src/page/__tests__/pageClassTable.test.ts` blob=8a4823b8c9af69284dcdc06f8ef00aa71c92fb1f
 
 - kind: assertionEdit
 - reason: two sideways rows go from 16 to 24 (D203); the file comes from #832.

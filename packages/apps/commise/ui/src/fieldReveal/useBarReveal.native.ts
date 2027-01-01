@@ -15,7 +15,8 @@
  * React Native cannot say where the screen-reader cursor is, so an older one may name a control the cook has left.
  *
  * ⚠️ It holds refs, sanctioned in `patternRegister.test.ts`'s `REF_MODULES`: what each held control was at its last
- * look, and the scroller's content height and cover. None is read in render.
+ * look, which `clear` met a bar (`met`), the content's height, the phase of the cook's scroll, and a count that makes a
+ * stale measure write nothing. None is read in render.
  *
  * @pattern Observer — re-reads the held requests when the bar, the area or the content changes
  */
@@ -110,6 +111,7 @@ export function useBarReveal({ bar, focus, scroller, height, animated }: BarReve
     const contentRef = useRef(0);
     const [relooks, setRelooks] = useState(0);
     // The cook's scroll: under the finger, just let go, or coasting. No render reads it.
+    // Android reports no drag end for a touch the system cancels: until the next drag, a new bar then moves nothing.
     const phase = useRef<'none' | 'finger' | 'ended' | 'coasting'>('none');
     // Counts the cook's scrolls and the bars that left: an answer measured before either is stale.
     const epoch = useRef(0);

@@ -85,7 +85,7 @@ export interface FieldRevealHost {
     readonly spacer: RevealSpacerProps | null;
     /** For the scroller's `onContentSizeChange`, where the host makes room for the snackbar. */
     readonly onContentSizeChange: (width: number, height: number) => void;
-    /** The cook's scroll ended (a drag or its momentum). */
+    /** A momentum ended: for the scroller's `onMomentumScrollEnd`. */
     readonly onScrollSettled: () => void;
     /** How much of the scroller the bar takes, measured at each change of the bar or the layout; 0 without a bar. */
     readonly cover: number;

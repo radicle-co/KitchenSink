@@ -412,6 +412,43 @@ describe('a look while the cook scrolls', () => {
         expect(seam.scrolls).toEqual([]);
     });
 
+    it('looks again once a different scroller replaced the one that never ended its drag', async () => {
+        const { ask, setBar, result } = await host(null);
+        await ask({ kind: 'clear', field: fieldAt(500) });
+        act(() => {
+            result.current.onCookScroll();
+        });
+        act(() => {
+            result.current.endScroll();
+        });
+
+        await setBar(BAR);
+
+        expect(seam.scrolls).toHaveLength(1);
+    });
+
+    // Android reports a momentum begin for our own scrolls too.
+    it('does not take a momentum of its own scroll for a coast after the drag', async () => {
+        const { ask, setBar, result } = await host(null);
+        await ask({ kind: 'clear', field: fieldAt(500) });
+        act(() => {
+            result.current.onCookScroll();
+        });
+        act(() => {
+            result.current.onDragEnd();
+        });
+        await settle();
+        await setBar(BAR);
+        expect(seam.scrolls).toHaveLength(1);
+
+        act(() => {
+            result.current.onMomentumBegin();
+        });
+        await setBar({ ...BAR, top: 300 });
+
+        expect(seam.scrolls).toHaveLength(2);
+    });
+
     it('moves nothing for a bar that comes during a drag, until the drag ends', async () => {
         const { ask, setBar, result } = await host(null);
         await ask({ kind: 'clear', field: fieldAt(500) });

@@ -393,17 +393,30 @@ const TALL_LINES = [1, 2].map((step) =>
     Array.from({ length: 8 }, (_, line) => `Step ${String(step)} line ${String(line + 1)} has words enough to wrap.`),
 );
 
+const tallRecipe = (): ReturnType<typeof makeRecipeDetail> =>
+    makeRecipeDetail({
+        id: TALL_ID,
+        title: 'Two long steps',
+        steps: TALL_LINES.map((lines, index) => ({ stepNumber: index + 1, instruction: lines.join(' ') })),
+    });
+
+/** How far the scroll box that holds the element is scrolled. */
+const scrollTopAround = (locator: Locator): Promise<number | undefined> =>
+    locator.evaluate((node) => {
+        let box: HTMLElement | null = node.parentElement;
+
+        while (box !== null && getComputedStyle(box).overflowY !== 'auto') {
+            box = box.parentElement;
+        }
+
+        return box?.scrollTop;
+    });
+
 test.describe('a new step opens at its first line (AE28)', () => {
     test.use({ viewport: { width: 390, height: 640 } });
 
     test('after Next step, Back and the arrow keys, from the end of a long step', async ({ page }) => {
-        await seed(page, [
-            makeRecipeDetail({
-                id: TALL_ID,
-                title: 'Two long steps',
-                steps: TALL_LINES.map((lines, index) => ({ stepNumber: index + 1, instruction: lines.join(' ') })),
-            }),
-        ]);
+        await seed(page, [tallRecipe()]);
         await page.goto(route(`/recipes/${TALL_ID}/cook`));
         await expect(stepRegion(page, 1, 2)).toBeVisible();
 
@@ -422,8 +435,28 @@ test.describe('a new step opens at its first line (AE28)', () => {
 
             await move();
 
-            await expect(checkbox(page, TALL_LINES[to - 1]?.[0] ?? '')).toBeInViewport({ ratio: 1 });
+            const first = checkbox(page, TALL_LINES[to - 1]?.[0] ?? '');
+            await expect(first).toBeInViewport({ ratio: 1 });
+            expect(await scrollTopAround(first)).toBe(0);
         }
+    });
+
+    // A ticked first line must not move the step: the focus takes the first line, not the first unticked one.
+    test('also where the first lines of the step are ticked', async ({ page }) => {
+        await seed(page, [tallRecipe()]);
+        await page.goto(route(`/recipes/${TALL_ID}/cook`));
+        await nextButton(page, 2).click();
+
+        for (const line of (TALL_LINES[1] ?? []).slice(0, 3)) {
+            await checkbox(page, line).click();
+        }
+
+        await backButton(page).click();
+        await nextButton(page, 2).click();
+
+        const first = checkbox(page, TALL_LINES[1]?.[0] ?? '');
+        await expect(first).toBeFocused();
+        expect(await scrollTopAround(first)).toBe(0);
     });
 });
 

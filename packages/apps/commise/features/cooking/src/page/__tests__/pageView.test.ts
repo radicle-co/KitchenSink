@@ -157,12 +157,14 @@ describe('pageViewOf', () => {
 });
 
 describe('the line the screen reader moves to', () => {
-    it('is the first line, not drawn large, where every line is ticked', () => {
-        const { now } = stepAt({ index: 1, ticked: [0, 1], focusLine: null });
+    // A step opens at its first line (R42): a move to a later line would scroll past it.
+    it.each([
+        ['every line is ticked', [0, 1], null, [false, false]],
+        ['the first line is ticked', [0], 1, [false, true]],
+    ])('is the first line where %s', (_name, ticked, focusLine, current) => {
+        const { now } = stepAt({ index: 1, ticked, focusLine });
 
-        expect(now.lines.map(({ current, focus }) => [current, focus])).toEqual([
-            [false, true],
-            [false, false],
-        ]);
+        expect(now.lines.map((line) => line.focus)).toEqual([true, false]);
+        expect(now.lines.map((line) => line.current)).toEqual(current);
     });
 });

@@ -79,7 +79,7 @@ quickstart.md, agentNotes.md) and `specs/027-rewritten-steps/` (agentNotes.md, p
 
 ### Implementation
 
-- [x] T016 {A2} Implement `RC/stepWriting/factsSheet.ts` from digits, fractions, unit symbols and times and temperatures in digits (no word lexicons).
+- [ ] T016 {A2} Implement `RC/stepWriting/factsSheet.ts` from digits, fractions, unit symbols and times and temperatures in digits (no word lexicons).
 - [ ] T017 {A3} Implement `RC/stepWriting/stepPrompt.ts` (pure, arity pinned).
 - [x] T018 {A3} Implement `RC/stepWriting/stepAnswer.ts` (zod, data only).
 - [x] T019 {A4} Implement `RC/stepWriting/factCheck.ts` (multiset, whole recipe, no model judge).
@@ -90,7 +90,7 @@ quickstart.md, agentNotes.md) and `specs/027-rewritten-steps/` (agentNotes.md, p
 - [x] T172 {A2} Dropped: there is no per-language fact lexicon to move, because the fact sheet uses digits and symbols only (T168).
 - [ ] T021 {A4} Implement `RC/stepWriting/contentDigest.ts` and `RC/stepWriting/rewriteSteps.ts`. `rewriteSteps` also receives the source steps and the time reader, the same reader that built the source's sheet. It receives the wording check as a function, so recipe-core does not import the server-only wording package (ADR-0112). `contentDigest.ts` is done.
 - [x] T022 {A5} Implement `RC/copy/bannedWords.ts` and move the comment beside `editor.source.rightsLabel` in `FR/editor/messages.ts` to import it.
-- [ ] T023 {A1-A4} Add subpath exports for each engine module in `RC/../package.json` (as `parsing/parse-prompt` does). No barrel files. `wordShingles` is exported by `packages/shared/wording-fingerprint` instead, as `./word-shingles`, with `./keyed-shingle-hash` beside it. `./step-writing/content-digest`, `./step-writing/digit-times` and `./step-writing/facts-sheet` are added.
+- [ ] T023 {A1-A4} Add subpath exports for each engine module in `RC/../package.json` (as `parsing/parse-prompt` does). No barrel files. `wordShingles` is exported by `packages/shared/wording-fingerprint` instead, as `./word-shingles`, with `./keyed-shingle-hash` beside it. `./step-writing/content-digest`, `./step-writing/digit-times`, `./step-writing/facts-sheet` and `./step-writing/fact-check` are added.
 - [ ] T024 {A4} Run the mutation suite over the fact check, fingerprint and measure. Record the surviving mutants and kill them.
 - [ ] T025 {A4} Integration test (the engine has no database): a round trip with a stub writer proves the prompt holds only the facts sheet and the source step text, with no address, statement or source title, and a second call with the same input (a retry) builds the same prompt, in `packages/shared/recipe-core/tests/engineRoundTrip.integration.test.ts`. It is built in three parts: A3a adds the tier with the answer reader and the language profile, A3b the round trip through the facts sheet and the prompt, A4 the rest.
 

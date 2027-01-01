@@ -3,6 +3,7 @@
  *
  * Mutation lens: measure the "ago" of this minute instead of the longest one, and a row fails.
  */
+import { commonMessages } from '@commise/features-core/common';
 import { describe, expect, it } from 'vitest';
 
 import { cookingMessages } from '../../messages.js';
@@ -18,7 +19,7 @@ const heightAfter = (minutes: number, width: number, height: number) => {
 
     return trayHeightOf(
         rows,
-        { section: timerSectionMessages.en, cooking: cookingMessages.en },
+        { section: timerSectionMessages.en, cooking: cookingMessages.en, common: commonMessages.en },
         { room: { width, height, scale: 2 }, width: width - 32 },
     );
 };

@@ -7,13 +7,16 @@
 import { createFocusRequestStore, FocusRequestProvider } from '@commise/ui/focus-request';
 import { Text } from '@commise/ui/text';
 import { render, resolvedStyle } from '@commise/ui/testing/tamagui';
-import { act, cleanup, fireEvent, screen } from '@testing-library/react';
+import { act, cleanup, fireEvent, renderHook, screen } from '@testing-library/react';
 import { BackInterceptProvider } from '@commise/ui/back-intercept';
 import { AccessibilityInfo, type PanResponderCallbacks } from 'react-native';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 const backs = vi.hoisted((): { press: (() => boolean) | undefined } => ({ press: undefined }));
-const pans = vi.hoisted((): { config: PanResponderCallbacks | undefined } => ({ config: undefined }));
+const pans = vi.hoisted((): { config: PanResponderCallbacks | undefined; created: number } => ({
+    config: undefined,
+    created: 0,
+}));
 
 // jsdom delivers no touch gestures, so the config the leaf gives `PanResponder` is read and called.
 vi.mock('react-native', async (importOriginal) => {
@@ -31,6 +34,7 @@ vi.mock('react-native', async (importOriginal) => {
         PanResponder: {
             create: (config: PanResponderCallbacks) => {
                 pans.config = config;
+                pans.created += 1;
 
                 return { panHandlers: {} };
             },
@@ -42,6 +46,7 @@ vi.mock('react-native', async (importOriginal) => {
 import { htmlElementOf } from '../../__fixtures__/htmlElementOf.js';
 import { TIMER_TRAY_HEADING_FOCUS_ID } from '../timerFocusIds.js';
 import { TimerTray } from '../TimerTray.native.js';
+import { useTrayPull } from '../useTrayPull.native.js';
 
 afterEach(() => {
     cleanup();
@@ -115,7 +120,9 @@ describe('TimerTray', () => {
     ])('a released pull %s', (_, dx, dy, vy, calls) => {
         const { onPress } = draw();
 
-        pans.config?.onPanResponderRelease?.(event, gesture(dx, dy, vy));
+        act(() => {
+            pans.config?.onPanResponderRelease?.(event, gesture(dx, dy, vy));
+        });
         expect(onPress).toHaveBeenCalledTimes(calls);
     });
 
@@ -135,5 +142,23 @@ describe('TimerTray', () => {
         expect(backs.press?.()).toBe(true);
         expect(onPress).toHaveBeenCalledTimes(1);
         expect(unhandled).not.toHaveBeenCalled();
+    });
+});
+
+describe('useTrayPull', () => {
+    it('keeps one responder while the caller draws again, and calls the newest handler', () => {
+        pans.created = 0;
+        const first = vi.fn();
+        const latest = vi.fn();
+        const hook = renderHook(({ onPull }) => useTrayPull('down', onPull), { initialProps: { onPull: first } });
+
+        hook.rerender({ onPull: latest });
+        act(() => {
+            pans.config?.onPanResponderRelease?.(event, gesture(0, 120, 0.5));
+        });
+
+        expect(pans.created).toBe(1);
+        expect(latest).toHaveBeenCalledTimes(1);
+        expect(first).not.toHaveBeenCalled();
     });
 });

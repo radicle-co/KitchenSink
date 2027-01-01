@@ -112,7 +112,7 @@ function rowElement(model: TimerSectionModel, row: TrayRow, buttons: 'beside' | 
                     refusal={row.refusal}
                     undo={{
                         focusId: timerPrimaryFocusId(row.id),
-                        label: tray.undo,
+                        label: copy.common.undo,
                         accessibilityLabel: fillTemplate(tray.undoA11y, label),
                         onPress: () => {
                             model.undo(row);

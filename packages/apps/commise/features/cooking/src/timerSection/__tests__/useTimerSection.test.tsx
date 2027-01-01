@@ -4,14 +4,14 @@
  * Mutation lens: forget the frozen order, keep an Undo after the section closed, press without priming the sound, send
  * focus elsewhere, or let a refused Start pass in silence, and a row fails.
  */
-import { NO_TIMER } from '@kitchensink/cooking-core';
+import { NO_TIMER, type TimerState } from '@kitchensink/cooking-core';
 import { makeSectionFocus } from '../__fixtures__/makeSectionFocus.js';
-import { makeRunning } from '../__fixtures__/makeSectionTimers.js';
+import { makeEndedAway, makeRunning } from '../__fixtures__/makeSectionTimers.js';
 import { act, cleanup, renderHook } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { makeCookingWrapper } from '../../__fixtures__/makeCookingWrapper.js';
-import { timerPrimaryFocusId } from '../../cookingFocusIds.js';
+import { COOKING_FORWARD_FOCUS_ID, timerPrimaryFocusId } from '../../cookingFocusIds.js';
 import { createTimerStore } from '../../timer/timerStore.js';
 import { TIMER_SECTION_FOCUS_ID, TIMER_TRAY_HEADING_FOCUS_ID } from '../timerFocusIds.js';
 import { useTimerSection } from '../useTimerSection.js';
@@ -91,7 +91,7 @@ describe('useTimerSection', () => {
         expect(prime).toHaveBeenCalledTimes(1);
         expect(drawn.store.getSnapshot().timers).toHaveLength(1);
         expect(drawn.hook.result.current.offer.kind).toBe('started');
-        expect(drawn.hook.result.current.announcement).toEqual({ text: '5 min timer started', occurrence: 1 });
+        expect(drawn.hook.result.current.announcement).toEqual({ text: '5 minute timer started', occurrence: 1 });
         expect(drawn.hook.result.current.view.kind).toBe('closed');
     });
 
@@ -221,5 +221,96 @@ describe('the order of the rows', () => {
             drawn.hook.result.current.pause(row(drawn));
         });
         expect(ids()).toEqual(['a', 'b']);
+    });
+});
+
+describe('the actions that end or lengthen a timer', () => {
+    const openWith = (state: TimerState) => {
+        const drawn = draw({ state });
+        act(() => {
+            drawn.hook.result.current.open();
+        });
+
+        return drawn;
+    };
+    const done = (id: string) => makeEndedAway({ id, endedAt: Date.now() - 60_000 });
+    const running = (id: string) => makeRunning({ id, endsAt: Date.now() + 60_000 });
+
+    it('closes the section with its last row, so the next Start shows the closed bar', () => {
+        const drawn = openWith({ timers: [done('a')], undo: [] });
+
+        act(() => {
+            drawn.hook.result.current.stop(row(drawn));
+        });
+        expect(drawn.focus.request).toHaveBeenLastCalledWith(COOKING_FORWARD_FOCUS_ID);
+        start(drawn);
+        expect(drawn.hook.result.current.view.kind).toBe('closed');
+    });
+
+    it('keeps the focus in the section after a Stop that leaves rows', () => {
+        const drawn = openWith({ timers: [done('a'), done('b')], undo: [] });
+
+        act(() => {
+            drawn.hook.result.current.stop(row(drawn));
+        });
+        expect(drawn.focus.request).toHaveBeenLastCalledWith(TIMER_TRAY_HEADING_FOCUS_ID);
+    });
+
+    it('adds five minutes to a done timer and goes to its pause button', () => {
+        const drawn = openWith({ timers: [done('a')], undo: [] });
+
+        act(() => {
+            drawn.hook.result.current.add(row(drawn));
+        });
+        expect(row(drawn)).toMatchObject({ kind: 'running', time: '5:00' });
+        expect(prime).toHaveBeenCalledTimes(1);
+        expect(drawn.focus.request).toHaveBeenLastCalledWith(timerPrimaryFocusId('a'));
+    });
+
+    it('ends running and done timers alike on "Stop all", and keeps no Undo', () => {
+        const drawn = draw({ state: { timers: [running('a'), done('b')], undo: [] } });
+
+        act(() => {
+            drawn.hook.result.current.stopAll();
+        });
+        expect(drawn.store.getSnapshot()).toMatchObject({ timers: [], undo: [] });
+    });
+
+    it('forgets a refused Undo once the timer is back', () => {
+        const drawn = openWith({ timers: [running('b')], undo: [running('a')] });
+        const rowOf = (id: string) => {
+            const { view } = drawn.hook.result.current;
+            const found = view.kind === 'open' ? view.rows.find((one) => one.id === id) : undefined;
+
+            if (found === undefined) {
+                throw new Error(`no row ${id}`);
+            }
+
+            return found;
+        };
+
+        act(() => {
+            drawn.hook.result.current.undo(rowOf('a'));
+        });
+        expect(rowOf('a')).toMatchObject({ kind: 'cancelled', refusal: expect.any(String) });
+        act(() => {
+            drawn.hook.result.current.cancel(rowOf('b'));
+        });
+        act(() => {
+            drawn.hook.result.current.undo(rowOf('a'));
+        });
+        act(() => {
+            drawn.hook.result.current.cancel(rowOf('a'));
+        });
+        expect(rowOf('a')).toMatchObject({ kind: 'cancelled', refusal: undefined });
+    });
+
+    it('says the refusal of a Start past the limit', () => {
+        const drawn = draw({ state: { timers: [{ ...running('a'), recipeId: 'other' }], undo: [] } });
+
+        start(drawn);
+
+        expect(drawn.hook.result.current.offer).toMatchObject({ kind: 'start', refusal: expect.any(String) });
+        expect(drawn.store.getSnapshot().timers).toHaveLength(1);
     });
 });

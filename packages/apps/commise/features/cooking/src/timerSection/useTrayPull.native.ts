@@ -4,7 +4,7 @@
  * @pattern Adapter — `PanResponder` to the sheet's pure swipe predicates
  */
 import { isDismissingSwipe, isDownwardDrag } from '@commise/ui/sheet';
-import { useMemo } from 'react';
+import { useEffect, useEffectEvent, useState } from 'react';
 import { PanResponder, type GestureResponderHandlers } from 'react-native';
 
 /** Travel before a touch is a drag and no longer a tap. */
@@ -19,7 +19,9 @@ const TAP_SLOP_DP = 4;
  * @sideEffect Calls `onPull`.
  */
 export function useTrayPull(direction: 'up' | 'down', onPull: () => void): GestureResponderHandlers {
-    return useMemo(() => {
+    // Counts the pulls, so the newest `onPull` runs while one responder lives for the whole press.
+    const [pulls, setPulls] = useState(0);
+    const [responder] = useState(() => {
         const way = direction === 'down' ? 1 : -1;
 
         return PanResponder.create({
@@ -28,9 +30,18 @@ export function useTrayPull(direction: 'up' | 'down', onPull: () => void): Gestu
                 isDownwardDrag(dx, dy * way) && dy * way > TAP_SLOP_DP,
             onPanResponderRelease: (_event, { dx, dy, vy }) => {
                 if (isDownwardDrag(dx, dy * way) && isDismissingSwipe(dy * way, vy * way)) {
-                    onPull();
+                    setPulls((count) => count + 1);
                 }
             },
-        }).panHandlers;
-    }, [direction, onPull]);
+        });
+    });
+    const pulled = useEffectEvent(onPull);
+
+    useEffect(() => {
+        if (pulls > 0) {
+            pulled();
+        }
+    }, [pulls]);
+
+    return responder.panHandlers;
 }

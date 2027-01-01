@@ -4,14 +4,15 @@
  *
  * @pattern Mediator — the section's parts know none of each other; each action comes here
  */
+import { commonMessages, type CommonMessages } from '@commise/features-core/common';
 import { fillTemplate } from '@commise/i18n';
 import { useMessages } from '@commise/i18n/react';
 import type { FocusRequestStore } from '@commise/ui/focus-request';
-import { NO_TIMER, type CatalogLanguage, type TimerState } from '@kitchensink/cooking-core';
+import { isWaitingForCook, NO_TIMER, type CatalogLanguage, type TimerState } from '@kitchensink/cooking-core';
 import { useState, useSyncExternalStore } from 'react';
 
-import { timerPrimaryFocusId } from '../cookingFocusIds.js';
-import { cookingMessages, type CookingMessages } from '../messages.js';
+import { COOKING_FORWARD_FOCUS_ID, timerPrimaryFocusId } from '../cookingFocusIds.js';
+import { cookingMessages, type CookingDurationMessages, type CookingMessages } from '../messages.js';
 import { useAlarmSound } from '../timer/alarmSound.js';
 import { shownDuration } from '../timer/timerCopy.js';
 import { useSecondTick } from '../timer/useSecondTick.js';
@@ -60,7 +61,11 @@ type RowRef = Pick<TrayRow, 'id' | 'run'>;
 export interface TimerSectionModel {
     readonly view: TimerSectionView;
     /** The words the factory draws the parts with. */
-    readonly copy: { readonly section: TimerSectionMessages; readonly cooking: CookingMessages };
+    readonly copy: {
+        readonly section: TimerSectionMessages;
+        readonly cooking: CookingMessages;
+        readonly common: CommonMessages;
+    };
     readonly offer: StartOffer;
     readonly finish: FinishQuestionView | undefined;
     /** The one hint of the first timer. It goes when the section opens or the step changes. */
@@ -80,6 +85,13 @@ export interface TimerSectionModel {
     stopAll(): void;
 }
 
+/** "5 minute timer started". A length that is not whole minutes under an hour is said as it is shown. */
+function startedSpoken(seconds: number, copy: TimerSectionMessages, duration: CookingDurationMessages): string {
+    return seconds % 60 === 0 && seconds < 3600
+        ? fillTemplate(copy.start.startedSpoken, { count: seconds / 60 })
+        : fillTemplate(copy.start.started, { duration: shownDuration(seconds * 1000, duration) });
+}
+
 const serverSnapshot = (): TimerState => NO_TIMER;
 
 /**
@@ -94,6 +106,7 @@ export function useTimerSection(input: TimerSectionInput): TimerSectionModel {
     const { recipeId, recipeOf, language, locale, press, scale, width, focus, step } = input;
     const copy = useMessages(timerSectionMessages);
     const cooking = useMessages(cookingMessages);
+    const common = useMessages(commonMessages);
     const store = useTimerStore();
     const sound = useAlarmSound();
     const state = useSyncExternalStore(store.subscribe, store.getSnapshot, serverSnapshot);
@@ -125,13 +138,15 @@ export function useTimerSection(input: TimerSectionInput): TimerSectionModel {
         setHintStep(undefined);
     }
 
-    // A timer that appears while the section is open takes the last place, and keeps it.
+    // A timer that appears while the section is open takes the last place, and keeps it. With no row left the section
+    // is closed, so the next timer does not open it.
     if (order !== undefined) {
-        const added = trayRows(viewInput)
-            .map(({ id }) => id)
-            .filter((id) => !order.includes(id));
+        const ids = trayRows(viewInput).map(({ id }) => id);
+        const added = ids.filter((id) => !order.includes(id));
 
-        if (added.length > 0) {
+        if (ids.length === 0) {
+            setOrder(undefined);
+        } else if (added.length > 0) {
             setOrder([...order, ...added]);
         }
     }
@@ -147,7 +162,7 @@ export function useTimerSection(input: TimerSectionInput): TimerSectionModel {
 
     return {
         view: sectionView({ ...viewInput, open, press }),
-        copy: { section: copy, cooking },
+        copy: { section: copy, cooking, common },
         offer,
         finish: finishQuestionOf(state.timers, recipeId, copy, locale),
         announcement,
@@ -194,10 +209,10 @@ export function useTimerSection(input: TimerSectionInput): TimerSectionModel {
             }
 
             if (id !== undefined) {
-                const duration = shownDuration(offer.seconds * 1000, cooking.duration);
+                const text = startedSpoken(offer.seconds, copy, cooking.duration);
 
                 setAnnouncement(({ occurrence }) => ({
-                    text: fillTemplate(copy.start.started, { duration }),
+                    text,
                     occurrence: occurrence + 1,
                 }));
             }
@@ -227,18 +242,33 @@ export function useTimerSection(input: TimerSectionInput): TimerSectionModel {
                 return;
             }
 
+            setRefusedUndo((refused) => new Set([...refused].filter((other) => other !== id)));
             focus.request(timerPrimaryFocusId(id));
         },
         add: ({ id, run }) => {
             sound.prime();
             store.command({ kind: 'addTime', id, run, addMs: ADD_MS });
+            focus.request(timerPrimaryFocusId(id));
         },
         stop: ({ id, run }) => {
             store.command({ kind: 'stop', id, run });
+            focus.request(
+                store.getSnapshot().timers.length + store.getSnapshot().undo.length > 0
+                    ? TIMER_TRAY_HEADING_FOCUS_ID
+                    : COOKING_FORWARD_FOCUS_ID,
+            );
         },
         stopAll: () => {
-            for (const { id, run } of finishQuestionOf(state.timers, recipeId, copy, locale)?.timers ?? []) {
-                store.command({ kind: 'stop', id, run });
+            for (const timer of state.timers.filter((one) => one.recipeId === recipeId)) {
+                const { id, run } = timer;
+
+                if (isWaitingForCook(timer)) {
+                    store.command({ kind: 'stop', id, run });
+                } else {
+                    // `stop` leaves a live timer be. Cancel holds an Undo, which the cook who finishes does not want.
+                    store.command({ kind: 'cancel', id, run });
+                    store.command({ kind: 'discardUndo', id });
+                }
             }
         },
     };

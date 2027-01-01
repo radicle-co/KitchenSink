@@ -45,8 +45,9 @@ distribution, and never `s3:GetObjectVersion`. Block Public Access stays `BLOCK_
 
 **2. Plain, unsigned URLs.** One behaviour covers the whole bucket, with no key group and no trusted signer. The cache key is the
 path alone: no query string, header or cookie. The cache lifetime is one year. A response-headers policy sets `nosniff` and
-`Cache-Control: public, max-age=31536000, immutable`, and removes `Last-Modified` and `x-amz-version-id`. A `403` or `404` is cached for ten seconds, so an object written just after a
-miss is not hidden. The price class is the cheapest, HTTP/2 and HTTP/3 are on, and the minimum TLS version is `TLSv1_2_2021`.
+`Cache-Control: public, max-age=31536000, immutable`, and removes `Last-Modified`, `x-amz-version-id`, `Age` and `Date`:
+an answer carries only the headers that a browser needs. A `403` or `404` is cached for ten seconds, so an object
+written just after a miss is not hidden. The price class is the cheapest, HTTP/2 and HTTP/3 are on, and the minimum TLS version is `TLSv1_2_2021`.
 
 **3. A base-stage distribution in the data stack is outside ADR-0020's premise.** That rule keeps CloudFront prod-only because a
 distribution takes minutes to create and must be disabled before deletion, which cannot fit a `pr-{N}` preview's lifetime. This

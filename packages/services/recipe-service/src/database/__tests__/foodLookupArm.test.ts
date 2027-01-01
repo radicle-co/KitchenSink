@@ -50,6 +50,7 @@ function makeFailure(partial: Partial<UnresolvedFoodRow>): FailureRow {
         firstAttemptedAt: CREATED_AT,
         lastAttemptedAt: CREATED_AT,
         settledLookupId: null,
+        isWholeLine: false,
         ...partial,
     };
 }
@@ -73,6 +74,10 @@ function expectCorrupt(row: FoodLookupJoinedRow): void {
 }
 
 describe('foodLookupArmOf', () => {
+    it.each([true, false])('reads the whole-line mark %s of a failure record', (isWholeLine) => {
+        expect(foodLookupArmOf(unresolvedRow({ isWholeLine }))).toMatchObject({ failure: { isWholeLine } });
+    });
+
     it('reads a root binding, carrying its private owner', () => {
         expect(
             foodLookupArmOf({ lookup: makeLookup({ foodId: 'food-1', foodOwnerId: 'user-1' }), failure: null }),
@@ -113,6 +118,7 @@ describe('foodLookupArmOf', () => {
                 tiersUnavailable: ['memo'],
                 attempts: 1,
                 settledLookupId: null,
+                isWholeLine: false,
             },
             createdAt: CREATED_AT,
         });

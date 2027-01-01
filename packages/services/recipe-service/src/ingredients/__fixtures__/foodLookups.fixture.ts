@@ -64,6 +64,7 @@ export function makeUnresolvedArm(
             tiersUnavailable: [],
             attempts: 1,
             settledLookupId: null,
+            isWholeLine: false,
             ...failure,
         },
     };

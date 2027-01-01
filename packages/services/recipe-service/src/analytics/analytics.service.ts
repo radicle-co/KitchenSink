@@ -131,10 +131,7 @@ export class AnalyticsService {
         try {
             await this.insert(event);
         } catch (error) {
-            this.logger.warn(
-                `Analytics ${event.type} write failed; the user-facing action is unaffected.`,
-                error instanceof Error ? error.stack : String(error),
-            );
+            this.logger.warn(`Analytics ${event.type} write failed; the user-facing action is unaffected.`, { error });
         } finally {
             this.inFlight -= 1;
         }
@@ -273,10 +270,9 @@ export class AnalyticsService {
 
             return { saveCount: Number(row.save_count), viewCount: Number(row.view_count) };
         } catch (error) {
-            this.logger.warn(
-                'Impact-signals read failed; the detail response degrades to an absent impact field.',
-                error instanceof Error ? error.stack : String(error),
-            );
+            this.logger.warn('Impact-signals read failed; the detail response degrades to an absent impact field.', {
+                error,
+            });
 
             return undefined;
         }

@@ -37,6 +37,7 @@ function pendingFailure(overrides: Partial<UnresolvedArm['failure']> = {}): Unre
             tiersUnavailable: [],
             attempts: 1,
             settledLookupId: null,
+            isWholeLine: false,
             ...overrides,
         },
     };

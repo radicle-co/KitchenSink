@@ -153,6 +153,16 @@ export { useProposeParseJobMatches } from './hooks/useProposeParseJobMatches.js'
 export { useWithdrawParseJobLines } from './hooks/useWithdrawParseJobLines.js';
 export { useEditParseJobLine } from './hooks/useEditParseJobLine.js';
 
+// ─── Public versions (003B) ───────────────────────────────────────────────────────────────────────
+
+export { usePublicVersionJob } from './hooks/usePublicVersionJob.js';
+export { usePublicVersionOffer } from './hooks/usePublicVersionOffer.js';
+export { useStartPublicVersion } from './hooks/useStartPublicVersion.js';
+export { usePublishPublicVersion } from './hooks/usePublishPublicVersion.js';
+export { useKeepPrivatePublicVersion } from './hooks/useKeepPrivatePublicVersion.js';
+export { useRetryPublicVersion } from './hooks/useRetryPublicVersion.js';
+export { useCancelPublicVersionJob } from './hooks/useCancelPublicVersionJob.js';
+
 // ─── Photo mutations ──────────────────────────────────────────────────────────────────────────────
 
 export { useCreatePhotoUploadUrl } from './hooks/useCreatePhotoUploadUrl.js';

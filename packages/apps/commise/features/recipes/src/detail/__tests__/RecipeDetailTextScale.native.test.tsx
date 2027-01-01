@@ -15,13 +15,12 @@ import { createFakeRecipeServiceClient } from '@kitchensink/recipe-service-clien
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { cleanup, fireEvent, screen, within } from '@testing-library/react';
 import type { FC, ReactElement, ReactNode } from 'react';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { idleUnreachableRetry, makeIngredientView, makeRecipeDetail } from '../../__fixtures__/index.js';
 import { CookMarksTestProvider } from '../../__fixtures__/cookMarks.js';
 import { recipeMessages } from '../../messages.js';
 import { RecipeRatingInput } from '../../rating/RecipeRatingInput.native.js';
-import { resetServingScale } from '../servingScale.js';
 import { RecipeDetailView } from '../RecipeDetailView.native.js';
 
 const { detail } = recipeMessages.en;
@@ -38,8 +37,6 @@ vi.mock('react-native', async (importOriginal) => {
         AccessibilityInfo: { ...actual.AccessibilityInfo, sendAccessibilityEvent: vi.fn() },
     };
 });
-
-beforeEach(resetServingScale);
 afterEach(cleanup);
 
 const Scope: FC<{ readonly children: ReactNode }> = ({ children }) => (

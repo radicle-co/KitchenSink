@@ -204,6 +204,8 @@ describe('recipe-service schema — table contracts (T011–T014, T118, T119, T1
             last_attempted_at: { type: 'timestamp with time zone', notNull: true },
             // Where a food-service answer settled the failure; NULL while it stands (plan 002 R13).
             settled_lookup_id: { type: 'uuid', notNull: false },
+            // The name is a whole line, kept as written (0121).
+            is_whole_line: { type: 'boolean', notNull: true },
         });
     });
 

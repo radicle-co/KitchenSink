@@ -9,7 +9,8 @@
  * The tokens in `DEFAULT_DOUBLES` are the exception: every suite gets a default that answers "nothing", so a forgotten
  * mock for one of them does NOT fail loud. `ErasureJobsDal.findActiveJob` feeds `ErasureLockGuard`, so a suite gets
  * "no erasure in progress"; a suite that tests the erasure lock stages its own double. `PendingArchivesDal.enqueueMany`
- * is a WRITE that is accepted and forgotten; a suite that asserts on it stages its own too. A default is the WHOLE
+ * is a WRITE that is accepted and forgotten; a suite that asserts on it stages its own too. `RecipeAddressDal` is an ECHO
+ * and not "nothing": an address names the row of the same id. A default is the WHOLE
  * token: `bootServiceApp` replaces a token's whole `useValue` and never merges members, so a suite whose double
  * differs keeps its whole copy.
  */
@@ -18,6 +19,7 @@ import { bootServiceApp, type BootedServiceApp, type ProviderDouble } from '@kit
 import { RECIPE_HTTP_SETUP } from '../../src/config/httpSetup.js';
 import { ErasureJobsDal } from '../../src/account/dal/erasureJobs.dal.js';
 import { AuthorHandlesDal } from '../../src/authors/dal/authorHandles.dal.js';
+import { RecipeAddressDal } from '../../src/recipes/dal/recipeAddress.dal.js';
 import type { PhotosDal } from '../../src/photos/dal/photos.dal.js';
 import type { LineVerdictRow, LineVerificationsDal } from '../../src/recipes/dal/lineVerifications.dal.js';
 import { RecipeStatementAttestationsDal } from '../../src/recipes/dal/recipeStatementAttestations.dal.js';
@@ -36,7 +38,7 @@ const CLOSED = 'http://127.0.0.1:9';
 /**
  * What each defaulted DAL answers when a suite does not stage it: nothing found, and every write accepted and
  * forgotten. Each is checked against the real DAL's own member types, so a signature change fails `tsc` here rather
- * than going quietly stale.
+ * than going quietly stale. `address` is the exception: it echoes.
  */
 export const DEFAULT_ANSWERS = {
     // The attestation record: an append accepted and forgotten, and no attestation on file. A suite that asserts on the
@@ -55,6 +57,7 @@ export const DEFAULT_ANSWERS = {
     } satisfies Partial<LineVerificationsDal>,
     erasureJobs: { findActiveJob: () => Promise.resolve(undefined) } satisfies Partial<ErasureJobsDal>,
     authorHandles: { findByline: () => Promise.resolve(undefined) } satisfies Partial<AuthorHandlesDal>,
+    address: { findRowId: (address: string) => Promise.resolve(address) } satisfies Partial<RecipeAddressDal>,
 };
 
 const DEFAULT_DOUBLES: readonly ProviderDouble[] = [
@@ -65,6 +68,7 @@ const DEFAULT_DOUBLES: readonly ProviderDouble[] = [
     { provide: RECIPE_LINE_VERIFICATIONS_DAL, useValue: DEFAULT_ANSWERS.lineVerifications },
     { provide: ErasureJobsDal, useValue: DEFAULT_ANSWERS.erasureJobs },
     { provide: AuthorHandlesDal, useValue: DEFAULT_ANSWERS.authorHandles },
+    { provide: RecipeAddressDal, useValue: DEFAULT_ANSWERS.address },
 ];
 
 /**

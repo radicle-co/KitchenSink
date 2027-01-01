@@ -14,13 +14,15 @@ import { inspect } from 'node:util';
 
 import { Controller, Get, HttpStatus, Logger, Module, type INestApplication } from '@nestjs/common';
 import { APP_FILTER, NestFactory } from '@nestjs/core';
+import { NestRoutedLogger } from '@kitchensink/service-logging';
 import { DrizzleQueryError } from 'drizzle-orm';
 import pg from 'pg';
 import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 
 const { mockCaptureException } = vi.hoisted(() => ({ mockCaptureException: vi.fn() }));
 
-vi.mock('@sentry/nestjs', () => ({ captureException: mockCaptureException }));
+// No client, so the logger writes to the console.
+vi.mock('@sentry/nestjs', () => ({ captureException: mockCaptureException, getClient: () => undefined }));
 
 import { recipeApiErrorSchema } from '../../../src/common/apiError.schema.js';
 import { ApiExceptionFilter } from '../../../src/common/filters/apiException.filter.js';
@@ -42,6 +44,8 @@ const ADDRESS = 'recipes/6f1c2b7a-3d4e-4f5a-9b6c-7d8e9f0a1b2c/0a9b8c7d-6e5f-4a3b
 function makeDriverError(code: string): pg.DatabaseError {
     const error = new pg.DatabaseError('invalid byte sequence for encoding "UTF8": 0x00', 0, 'error');
     error.code = code;
+    // PostgreSQL sends one with every refusal.
+    error.severity = 'ERROR';
 
     return error;
 }
@@ -101,11 +105,14 @@ describe('ApiExceptionFilter — text PostgreSQL refuses (integration, database 
 
     beforeAll(async () => {
         app = await NestFactory.create(FilterTestModule, { logger: false, abortOnError: false });
+        // The logger `main.ts` installs: what a failed statement looks like is decided there, not in the filter.
+        Logger.overrideLogger(new NestRoutedLogger());
         await app.listen(0);
         baseUrl = await app.getUrl();
     });
 
     afterAll(async () => {
+        Logger.overrideLogger(false);
         await app.close();
     });
 
@@ -128,11 +135,11 @@ describe('ApiExceptionFilter — text PostgreSQL refuses (integration, database 
     );
 
     it('logs and reports a failed statement without its values, keeping the state and the rule', async () => {
-        const logged = vi.spyOn(Logger.prototype, 'error');
+        const written = vi.spyOn(console, 'error').mockImplementation(() => undefined);
 
         const response = await fetch(`${baseUrl}/api/v1/probe/photo`);
-        const seen = inspect([logged.mock.calls, mockCaptureException.mock.calls], { depth: 10 });
-        logged.mockRestore();
+        const seen = inspect([written.mock.calls, mockCaptureException.mock.calls], { depth: 10 });
+        written.mockRestore();
 
         expect(response.status).toBe(HttpStatus.INTERNAL_SERVER_ERROR);
         expect(mockCaptureException).toHaveBeenCalledTimes(1);
@@ -143,13 +150,13 @@ describe('ApiExceptionFilter — text PostgreSQL refuses (integration, database 
     });
 
     it('logs, reports and answers a refusal by the object store without the address', async () => {
-        const logged = vi.spyOn(Logger.prototype, 'error');
+        const written = vi.spyOn(console, 'error').mockImplementation(() => undefined);
 
         const response = await fetch(`${baseUrl}/api/v1/probe/store`);
-        const seen = inspect([logged.mock.calls, mockCaptureException.mock.calls, await response.text()], {
+        const seen = inspect([written.mock.calls, mockCaptureException.mock.calls, await response.text()], {
             depth: 10,
         });
-        logged.mockRestore();
+        written.mockRestore();
 
         expect(response.status).toBe(HttpStatus.INTERNAL_SERVER_ERROR);
         expect(mockCaptureException).toHaveBeenCalledTimes(1);

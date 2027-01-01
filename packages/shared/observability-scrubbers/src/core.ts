@@ -75,6 +75,81 @@ const redactAll = (text: string, pattern: RegExp): string => {
     }
 };
 
+/** Fields that hold an address: each ends at its path. */
+const ADDRESS_FIELDS: readonly string[] = ['url', 'http.url', 'http.target', 'url.full'];
+
+/** Fields that hold only an address's query or fragment: a value that is not empty is redacted whole. */
+const QUERY_FIELDS: readonly string[] = ['http.query', 'url.query', 'query_string', 'http.fragment', 'url.fragment'];
+
+/**
+ * End each named field that is text at its path, before the first `?` or `#`.
+ *
+ * @sideEffect Mutates the record.
+ */
+const cutToPaths = (record: object, fields: readonly string[]): void => {
+    for (const field of fields) {
+        const value: unknown = Reflect.get(record, field);
+
+        if (typeof value === 'string') {
+            Reflect.set(record, field, value.split(/[?#]/u, 1).join(''));
+        }
+    }
+};
+
+/**
+ * Take the query out of a record's address and query fields.
+ *
+ * @sideEffect Mutates the record.
+ */
+const removeQueries = (record: unknown): void => {
+    if (typeof record !== 'object' || record === null) {
+        return;
+    }
+
+    cutToPaths(record, ADDRESS_FIELDS);
+
+    for (const field of QUERY_FIELDS) {
+        const value: unknown = Reflect.get(record, field);
+
+        if (value !== undefined && value !== '') {
+            Reflect.set(record, field, REDACTED);
+        }
+    }
+};
+
+/**
+ * Take the queries out of every part of a report that records an address.
+ *
+ * @sideEffect Mutates the event.
+ */
+const removeEventQueries = (event: ScrubbableEvent): void => {
+    removeQueries(event.request);
+
+    for (const span of event.spans ?? []) {
+        removeQueries(span.data);
+    }
+
+    for (const crumb of event.breadcrumbs ?? []) {
+        removeQueries(crumb.data);
+
+        // `from` and `to` are addresses only here; in other records they are ordinary words.
+        if (crumb.category === 'navigation' && crumb.data) {
+            cutToPaths(crumb.data, ['from', 'to']);
+        }
+    }
+
+    const trace: unknown = event.contexts?.['trace'];
+    const nextjs: unknown = event.contexts?.['nextjs'];
+
+    if (typeof trace === 'object' && trace !== null) {
+        removeQueries(Reflect.get(trace, 'data'));
+    }
+
+    if (typeof nextjs === 'object' && nextjs !== null) {
+        cutToPaths(nextjs, ['request_path']);
+    }
+};
+
 /**
  * Structural shape of the parts of a Sentry error event or transaction we scrub. Declared locally rather than
  * imported because `@sentry/aws-serverless` re-exports runtime values from `@sentry/node` but not the
@@ -87,7 +162,14 @@ export interface ScrubbableEvent {
     extra?: Record<string, unknown>;
     contexts?: Record<string, unknown>;
     tags?: Record<string, unknown>;
-    request?: { data?: unknown; headers?: Record<string, unknown>; cookies?: unknown };
+    request?: {
+        data?: unknown;
+        headers?: Record<string, unknown>;
+        cookies?: unknown;
+        url?: unknown;
+        query_string?: unknown;
+    };
+    breadcrumbs?: Array<{ category?: string; data?: Record<string, unknown> }>;
     spans?: Array<{ data?: Record<string, unknown> }>;
     user?: { id?: string | number } & Record<string, unknown>;
 }
@@ -246,6 +328,9 @@ export function createScrubbers(pseudonymize?: (raw: string) => string): Scrubbe
                 span.data = scrubAttributes(span.data);
             }
         }
+
+        // After the walks above, which replace contexts and span data.
+        removeEventQueries(event);
 
         if (event.user) {
             // ⛔ THE ID IS PUT BACK AFTER THE WALK, AND IT IS PSEUDONYMIZED ON ITS WAY. It is the one

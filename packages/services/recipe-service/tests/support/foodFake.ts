@@ -181,7 +181,8 @@ export async function startFoodFake(): Promise<FoodFake> {
             const callerId = callerOf(req);
 
             const send = (status: number, body: unknown): void => {
-                res.writeHead(status, { 'content-type': 'application/json' });
+                // One connection per call: the SDK records an outgoing call in the scope that opened the socket.
+                res.writeHead(status, { 'content-type': 'application/json', connection: 'close' });
                 res.end(JSON.stringify(body));
             };
 

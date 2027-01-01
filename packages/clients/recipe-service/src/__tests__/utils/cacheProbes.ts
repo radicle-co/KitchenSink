@@ -36,6 +36,10 @@ export const CACHE_PROBES = {
     collectionB: ['recipe-service', 'collections', 'detail', 'col_b'],
     recipeSearch: ['recipe-service', 'search', 'recipes', {}],
     ingredientSearch: ['recipe-service', 'search', 'ingredients', 'tom', null],
+    importItem: ['recipe-service', 'imports', 'imp_a', 0],
+    otherImportItem: ['recipe-service', 'imports', 'imp_b', 0],
+    publicVersionJob: ['recipe-service', 'public-version-jobs', 'job_a'],
+    otherPublicVersionJob: ['recipe-service', 'public-version-jobs', 'job_b'],
 } as const satisfies Record<string, readonly unknown[]>;
 
 /** A probe's name — the readable handle an invalidation assertion is written in terms of. */

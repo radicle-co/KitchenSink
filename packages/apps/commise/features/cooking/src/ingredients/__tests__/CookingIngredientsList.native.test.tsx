@@ -5,14 +5,13 @@
  * that does not call back, fails here. The list owns no state: every case reads what it draws and what it calls.
  */
 import { resolveMessages } from '@commise/i18n';
-import { CookMarksProvider } from '@commise/features-recipes/cook';
 import { render } from '@commise/ui/testing/tamagui';
 import { FoodResolutionStatus, type RecipeIngredientView } from '@kitchensink/recipe-core';
 import { cleanup, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import type { FC, ReactNode } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
+import { makeKeptWrapper } from '../../__fixtures__/makeKeptWrapper.js';
 import { cookingMessages } from '../../messages.js';
 import { makeRecipeIngredientView } from '../../__fixtures__/makeRecipeIngredientView.js';
 import { CookingIngredientsList } from '../CookingIngredientsList.native.js';
@@ -23,6 +22,7 @@ const user = userEvent.setup({ delay: null });
 const copy = resolveMessages(cookingMessages, 'en');
 
 afterEach(() => {
+    Wrapper = makeKeptWrapper();
     cleanup();
     vi.restoreAllMocks();
 });
@@ -32,9 +32,7 @@ const SUGAR = makeRecipeIngredientView({ ingredientId: 'ing_sugar', name: 'sugar
 const BUTTER = makeRecipeIngredientView({ ingredientId: 'ing_butter', name: 'butter' });
 const LINES = [FLOUR, SUGAR, BUTTER];
 
-const Wrapper: FC<{ readonly children: ReactNode }> = ({ children }) => (
-    <CookMarksProvider subject="user_test">{children}</CookMarksProvider>
-);
+let Wrapper = makeKeptWrapper();
 
 /** What a case may change about the list the screen would hand over. */
 interface MountOptions {
